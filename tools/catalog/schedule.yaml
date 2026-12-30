@@ -10,6 +10,7 @@ domains:
       signals.
     resources:
       - path: schedules
+        saved_by: {create: [saveScheduleDay], update: [saveScheduleDay], delete: [saveScheduleDay]}
         table: Schedule
         label: schedule blocks
         label_one: schedule block
@@ -660,6 +661,7 @@ domains:
               AptNumsSkipped: {type: array, items: {type: integer, format: int64}, description: 'Left as they were: their provider or hygienist ends before the appointment.'}
 
       - path: providers
+        saved_by: {create: [saveProvider], update: [saveProvider]}
         table: Provider
         label: providers
         label_one: provider
@@ -967,6 +969,7 @@ domains:
               KeptClinicNums: {type: array, items: {type: integer, format: int64}, description: 'The clinics that were missing from `ClinicNums` and that the provider keeps, as the caller does not see them.'}
 
       - path: providerclinics
+        saved_by: {create: [saveProvider], update: [saveProvider], delete: [saveProvider]}
         table: ProviderClinic
         label: provider clinic details
         label_one: provider clinic details
@@ -1705,6 +1708,7 @@ domains:
           delete: [Setup]
 
       - path: clinics
+        saved_by: {create: [saveClinic], update: [saveClinic]}
         table: Clinic
         label: clinics
         label_one: clinic

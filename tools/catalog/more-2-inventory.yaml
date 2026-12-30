@@ -120,6 +120,7 @@ domains:
                   ETag: {type: string, description: 'The `ETag` that `getSupplier` answers with, so a client can send `If-Match` without reading it again. It says nothing of the sign-in.'}
 
       - path: supplies
+        saved_by: {create: [saveSupply], update: [saveSupply]}
         table: Supply
         key: SupplyNum
         noun: Supply
@@ -468,6 +469,7 @@ domains:
               CountLots: {type: integer, description: 'Lots whose quantity on hand changed.'}
 
       - path: supplysettings
+        saved_by: {create: [saveSupply], update: [saveSupply], delete: [saveSupply]}
         table: SupplySetting
         key: SupplySettingNum
         noun: SupplySetting
@@ -580,6 +582,7 @@ domains:
             and blanks around it aside. Entered in the security log (`InventoryAdjust`) with the old and the new values.
 
       - path: supplycounts
+        saved_by: {create: [saveSupplyCountLine]}
         table: SupplyCount
         key: SupplyCountNum
         noun: SupplyCount
@@ -704,6 +707,7 @@ domains:
                   LinesAdjusted: {type: integer, minimum: 0, description: 'The lines whose difference went into stock: all of the count, also those written before a stop that was gone on with, or before a post that failed and was sent again.'}
 
       - path: supplycountlines
+        saved_by: {create: [saveSupplyCountLine], update: [saveSupplyCountLine]}
         table: SupplyCountLine
         key: SupplyCountLineNum
         noun: SupplyCountLine
@@ -935,6 +939,7 @@ domains:
               Items: {type: array, items: {$ref: '#/components/schemas/SupplyOrder'}, description: 'The orders made.'}
 
       - path: supplyorderitems
+        saved_by: {create: [addSupplyOrderItems]}
         table: SupplyOrderItem
         key: SupplyOrderItemNum
         noun: SupplyOrderItem
@@ -956,6 +961,7 @@ domains:
           delete: Deletes the item, then writes the order's total. What was received of it stays in stock.
 
       - path: supplyproccodes
+        saved_by: {create: [replaceSupplyProcCodes], update: [replaceSupplyProcCodes], delete: [replaceSupplyProcCodes]}
         table: SupplyProcCode
         key: SupplyProcCodeNum
         noun: SupplyProcCode
@@ -1197,6 +1203,7 @@ domains:
       Completions are never deleted; their note, ticks and results can be corrected.
     resources:
       - path: maintitems
+        saved_by: {update: [saveMaintItemSetup]}
         table: MaintItem
         key: MaintItemNum
         noun: MaintItem

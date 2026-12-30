@@ -36,6 +36,7 @@ domains:
             As `create`. A finding of an analysis service is deleted with all of the image's (`deleteImageAnalysis`; 409 `analysis_finding`).
 
       - path: documentadjusts
+        saved_by: {create: [saveImageAdjustments], update: [saveImageAdjustments], delete: [saveImageAdjustments]}
         table: DocumentAdjust
         label: image display filters
         label_one: image display filter set

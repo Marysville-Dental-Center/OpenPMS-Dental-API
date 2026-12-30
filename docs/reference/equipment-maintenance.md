@@ -4,159 +4,27 @@
 
 The maintenance board: every piece of equipment, room, system or compliance routine the practice maintains on a schedule, each with a checklist and result fields, and the history of each time it was done. Completions are never deleted; their note, ticks and results can be corrected.
 
-[Reference index](README.md)
+[Reference index](README.md) · Supplies and equipment
+
+**Window's reads:** [`getMaintBoard`](#get-maintitemsboard) · [`getMaintItemWhole`](#get-maintitemsmaintitemnumwhole)
+
+**Saves:** [`saveMaintItemSetup`](#post-maintitemsmaintitemnumsetup)
+
+**Other operations:** [`createMaintItemSetup`](#post-maintitemssetup) · [`getMaintWorkDaySettings`](#get-maintitemsworkdaysettings) · [`updateMaintWorkDaySettings`](#post-maintitemsworkdaysettings) · [`getMaintWorkDays`](#get-maintitemsworkdays) · [`uploadMaintFile`](#post-maintitemsmaintitemnumfiles) · [`correctMaintRecord`](#post-maintrecordsmaintrecordnumcorrect) · [`getMaintRecordValueFile`](#get-maintrecordvaluesmaintrecordvaluenumfile) · [`getMaintStepPicture`](#get-maintstepsmaintstepnumpicture)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-equipment-maintenance.md](simple-equipment-maintenance.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/maintfields` | [list](simple-equipment-maintenance.md#get-maintfields) · [get](simple-equipment-maintenance.md#get-maintfieldsmaintfieldnum) · [create](simple-equipment-maintenance.md#post-maintfields) · [update](simple-equipment-maintenance.md#put-maintfieldsmaintfieldnum) · [delete](simple-equipment-maintenance.md#delete-maintfieldsmaintfieldnum) |  |
+| `/maintitems` | [list](simple-equipment-maintenance.md#get-maintitems) · [get](simple-equipment-maintenance.md#get-maintitemsmaintitemnum) · [create](simple-equipment-maintenance.md#post-maintitems) · [update](simple-equipment-maintenance.md#put-maintitemsmaintitemnum) · [delete](simple-equipment-maintenance.md#delete-maintitemsmaintitemnum) | [`saveMaintItemSetup`](equipment-maintenance.md#post-maintitemsmaintitemnumsetup) (update) |
+| `/maintrecords` | [list](simple-equipment-maintenance.md#get-maintrecords) · [get](simple-equipment-maintenance.md#get-maintrecordsmaintrecordnum) · [create](simple-equipment-maintenance.md#post-maintrecords) |  |
+| `/maintrecordvalues` | [list](simple-equipment-maintenance.md#get-maintrecordvalues) · [get](simple-equipment-maintenance.md#get-maintrecordvaluesmaintrecordvaluenum) |  |
+| `/maintsteps` | [list](simple-equipment-maintenance.md#get-maintsteps) · [get](simple-equipment-maintenance.md#get-maintstepsmaintstepnum) · [create](simple-equipment-maintenance.md#post-maintsteps) · [update](simple-equipment-maintenance.md#put-maintstepsmaintstepnum) · [delete](simple-equipment-maintenance.md#delete-maintstepsmaintstepnum) |  |
 
 ## Operations
-
-### `GET /maintfields`
-
-**List maintenance result fields.**
-
-Operation: `listMaintFields` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `MaintItemNum` | query | integer (int64) | Only items whose MaintItemNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MaintFieldList](#maintfieldlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /maintfields`
-
-**Create a maintenance result field.**
-
-Operation: `createMaintField` · since 1.0 · permission: `MaintenanceSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [MaintFieldCreate](#maintfieldcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [MaintField](#maintfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /maintfields/{MaintFieldNum}`
-
-**Get one maintenance result field.**
-
-Operation: `getMaintField` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MaintFieldNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MaintField](#maintfield)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /maintfields/{MaintFieldNum}`
-
-**Update a maintenance result field: only the fields sent change.**
-
-Operation: `updateMaintField` · since 1.0 · permission: `MaintenanceSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MaintFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [MaintFieldUpdate](#maintfieldupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [MaintField](#maintfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /maintfields/{MaintFieldNum}`
-
-**Delete a maintenance result field.**
-
-Operation: `deleteMaintField` · since 1.0 · permission: `MaintenanceSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MaintFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /maintitems`
-
-**List maintenance items.**
-
-Operation: `listMaintItems` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
-| `EquipmentNum` | query | integer (int64) | Only items whose EquipmentNum is this value. |
-| `UserNumAssigned` | query | integer (int64) | Only items whose UserNumAssigned is this value. |
-| `UserGroupNumAssigned` | query | integer (int64) | Only items whose UserGroupNumAssigned is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MaintItemList](#maintitemlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /maintitems`
-
-**Create a maintenance item.**
-
-Operation: `createMaintItem` · since 1.0 · permission: `MaintenanceSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [MaintItemCreate](#maintitemcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [MaintItem](#maintitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `GET /maintitems/Board`
 
@@ -274,71 +142,6 @@ Operation: `getMaintWorkDays` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /maintitems/{MaintItemNum}`
-
-**Get one maintenance item.**
-
-Operation: `getMaintItem` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MaintItemNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MaintItem](#maintitem)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /maintitems/{MaintItemNum}`
-
-**Update a maintenance item: only the fields sent change.**
-
-Operation: `updateMaintItem` · since 1.0 · permission: `MaintenanceSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MaintItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [MaintItemUpdate](#maintitemupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [MaintItem](#maintitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /maintitems/{MaintItemNum}`
-
-**Delete a maintenance item.**
-
-Deletes an item with no recorded completion, with its steps and fields; refused with 409 otherwise (hide it instead).
-
-Operation: `deleteMaintItem` · since 1.0 · permission: `MaintenanceSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MaintItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `POST /maintitems/{MaintItemNum}/Files`
 
 **Give the API a file of a maintenance item.**
@@ -419,73 +222,6 @@ Operation: `getMaintItemWhole` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /maintrecords`
-
-**List maintenance completions.**
-
-Operation: `listMaintRecords` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `MaintItemNum` | query | integer (int64) | Only items whose MaintItemNum is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `IsFlagged` | query | boolean | Only items whose IsFlagged is this value. No index: use it beside another filter. |
-| `DateFrom` | query | string (date) | Only completions done on or after this date. |
-| `DateTo` | query | string (date) | Only completions done on or before this date. |
-| `MaintItemNums` | query | array of integer (int64) | Only items whose MaintItemNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MaintRecordList](#maintrecordlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /maintrecords`
-
-**Create a maintenance completion.**
-
-Records a completion by the caller with its values, one per checklist step and result field of the item; a required field must have a value (422). Pass/Fail, Yes/No and checklist values are "1" (pass, yes, done) or "0". Sets `IsFlagged` from the values: a Pass/Fail value "0", a number outside its limits, or a Yes/No value equal to its field's `FailingAnswer` ("Yes" is "1", "No" is "0", "None" never). A flagged completion needs `CorrectiveActions` (422, code `corrective_actions_required`); one that is not flagged is stored with none. Writes the security log entry `MaintenanceRecord`, "Maintenance recorded: <ItemName>, done <DateDone>", then ", due <DateDue>" when it closes a due date, ", flagged" when flagged and ", corrective actions recorded" when they were given (dates yyyy-MM-dd). Emits `maintrecord.created`.
-
-Operation: `createMaintRecord` · since 1.0 · permission: `MaintenanceRecord`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [MaintRecordCreateRequest](#maintrecordcreaterequest)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [MaintRecord](#maintrecord)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /maintrecords/{MaintRecordNum}`
-
-**Get one maintenance completion.**
-
-Operation: `getMaintRecord` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MaintRecordNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MaintRecord](#maintrecord)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
 ### `POST /maintrecords/{MaintRecordNum}/Correct`
 
 **Correct a recorded maintenance completion.**
@@ -512,48 +248,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /maintrecordvalues`
-
-**List maintenance completion values.**
-
-Operation: `listMaintRecordValues` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `MaintRecordNum` | query | integer (int64) | Only items whose MaintRecordNum is this value. |
-| `MaintStepNum` | query | integer (int64) | Only items whose MaintStepNum is this value. |
-| `MaintFieldNum` | query | integer (int64) | Only items whose MaintFieldNum is this value. |
-| `IsFlagged` | query | boolean | Only items whose IsFlagged is this value. No index: use it beside another filter. |
-| `MaintRecordNums` | query | array of integer (int64) | Only items whose MaintRecordNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MaintRecordValueList](#maintrecordvaluelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /maintrecordvalues/{MaintRecordValueNum}`
-
-**Get one maintenance completion value.**
-
-Operation: `getMaintRecordValue` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MaintRecordValueNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MaintRecordValue](#maintrecordvalue)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
 ### `GET /maintrecordvalues/{MaintRecordValueNum}/File`
 
 **Get the file that is the result of a completion.**
@@ -578,111 +272,6 @@ Operation: `getMaintRecordValueFile` · since 1.0 · permission: any signed-in u
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
 | `503` | A dependency is down (the database, the file store, an outside party). |
-
-### `GET /maintsteps`
-
-**List maintenance checklist steps.**
-
-Operation: `listMaintSteps` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `MaintItemNum` | query | integer (int64) | Only items whose MaintItemNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MaintStepList](#maintsteplist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /maintsteps`
-
-**Create a maintenance checklist step.**
-
-Operation: `createMaintStep` · since 1.0 · permission: `MaintenanceSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [MaintStepCreate](#maintstepcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [MaintStep](#maintstep)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /maintsteps/{MaintStepNum}`
-
-**Get one maintenance checklist step.**
-
-Operation: `getMaintStep` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MaintStepNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MaintStep](#maintstep)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /maintsteps/{MaintStepNum}`
-
-**Update a maintenance checklist step: only the fields sent change.**
-
-Operation: `updateMaintStep` · since 1.0 · permission: `MaintenanceSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MaintStepNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [MaintStepUpdate](#maintstepupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [MaintStep](#maintstep)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /maintsteps/{MaintStepNum}`
-
-**Delete a maintenance checklist step.**
-
-Operation: `deleteMaintStep` · since 1.0 · permission: `MaintenanceSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MaintStepNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
 
 ### `GET /maintsteps/{MaintStepNum}/Picture`
 
@@ -751,68 +340,6 @@ One piece of equipment with its serial number, purchase and sale dates, cost and
 | `DateCoveredThrough` | string (date), or null | **required** · The latest of the due dates closed and the days done; the next due date comes after it. |
 | `LastRecord` | [MaintRecord](#maintrecord) or null | **required** · The latest completion by its day, then the newest. |
 
-### MaintField
-
-One result field of a maintenance item, filled in at each completion: pass or fail, yes or no, a number with a unit and optional limits, text, a date or an attachment.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MaintFieldNum` | integer (int64) | read-only · Primary key |
-| `MaintItemNum` | integer (int64), or null | set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
-| `ItemOrder` | integer (int32) | 0-based position among the item's fields |
-| `FieldName` | string, at most 255 characters | Label, for example "Chamber temperature". Required |
-| `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | PassFail, Number, Text, Date or Attachment (never ChecklistStep) |
-| `Unit` | string, at most 255 characters | Number fields: the unit shown next to the value, for example "°C" |
-| `HasMin` | boolean | Number fields: ValueMin applies |
-| `ValueMin` | number | Number fields: the lower limit (inclusive). A lower value is out of range and flagged |
-| `HasMax` | boolean | Number fields: ValueMax applies |
-| `ValueMax` | number | Number fields: the upper limit (inclusive). A higher value is out of range and flagged |
-| `IsRequired` | boolean | A completion cannot be recorded without a value for this field |
-| `FailingAnswer` | [EnumMaintFailingAnswer](enums.md#enummaintfailinganswer) | For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs corrective actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types. |
-
-### MaintFieldCreate
-
-Fields for a new MaintField.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MaintItemNum` | integer (int64), or null | **required** · set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
-| `ItemOrder` | integer (int32) | 0-based position among the item's fields |
-| `FieldName` | string, at most 255 characters | **required** · Label, for example "Chamber temperature". Required |
-| `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | **required** · PassFail, Number, Text, Date or Attachment (never ChecklistStep) |
-| `Unit` | string, at most 255 characters | Number fields: the unit shown next to the value, for example "°C" |
-| `HasMin` | boolean | Number fields: ValueMin applies |
-| `ValueMin` | number | Number fields: the lower limit (inclusive). A lower value is out of range and flagged |
-| `HasMax` | boolean | Number fields: ValueMax applies |
-| `ValueMax` | number | Number fields: the upper limit (inclusive). A higher value is out of range and flagged |
-| `IsRequired` | boolean | A completion cannot be recorded without a value for this field |
-| `FailingAnswer` | [EnumMaintFailingAnswer](enums.md#enummaintfailinganswer) | For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs corrective actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types. |
-
-### MaintFieldList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MaintField](#maintfield) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MaintFieldUpdate
-
-The MaintField fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ItemOrder` | integer (int32) | 0-based position among the item's fields |
-| `FieldName` | string, at most 255 characters | Label, for example "Chamber temperature". Required |
-| `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | PassFail, Number, Text, Date or Attachment (never ChecklistStep) |
-| `Unit` | string, at most 255 characters | Number fields: the unit shown next to the value, for example "°C" |
-| `HasMin` | boolean | Number fields: ValueMin applies |
-| `ValueMin` | number | Number fields: the lower limit (inclusive). A lower value is out of range and flagged |
-| `HasMax` | boolean | Number fields: ValueMax applies |
-| `ValueMax` | number | Number fields: the upper limit (inclusive). A higher value is out of range and flagged |
-| `IsRequired` | boolean | A completion cannot be recorded without a value for this field |
-| `FailingAnswer` | [EnumMaintFailingAnswer](enums.md#enummaintfailinganswer) | For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs corrective actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types. |
-
 ### MaintItem
 
 One maintenance item and its schedule (a fixed interval, chosen weekdays or once), the days of notice before it is due, and who it is assigned to (a user or a user group). Optionally linked to a piece of equipment. Retired items are hidden.
@@ -836,6 +363,41 @@ One maintenance item and its schedule (a fixed interval, chosen weekdays or once
 | `SecDateTEntry` | string (date-time), or null | read-only · When the item was added. Set by the server |
 | `SecDateTEdit` | string (date-time), or null | read-only · Last change. Kept by the server |
 
+### MaintItemSetup
+
+| Field | Type | Notes |
+|---|---|---|
+| `Item` | [MaintItem](#maintitem) | **required** |
+| `Steps` | array of [MaintStep](#maintstep) | **required** |
+| `Fields` | array of [MaintField](#maintfield) | **required** |
+
+### MaintField
+
+One result field of a maintenance item, filled in at each completion: pass or fail, yes or no, a number with a unit and optional limits, text, a date or an attachment.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MaintFieldNum` | integer (int64) | read-only · Primary key |
+| `MaintItemNum` | integer (int64), or null | set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
+| `ItemOrder` | integer (int32) | 0-based position among the item's fields |
+| `FieldName` | string, at most 255 characters | Label, for example "Chamber temperature". Required |
+| `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | PassFail, Number, Text, Date or Attachment (never ChecklistStep) |
+| `Unit` | string, at most 255 characters | Number fields: the unit shown next to the value, for example "°C" |
+| `HasMin` | boolean | Number fields: ValueMin applies |
+| `ValueMin` | number | Number fields: the lower limit (inclusive). A lower value is out of range and flagged |
+| `HasMax` | boolean | Number fields: ValueMax applies |
+| `ValueMax` | number | Number fields: the upper limit (inclusive). A higher value is out of range and flagged |
+| `IsRequired` | boolean | A completion cannot be recorded without a value for this field |
+| `FailingAnswer` | [EnumMaintFailingAnswer](enums.md#enummaintfailinganswer) | For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs corrective actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types. |
+
+### MaintItemSetupRequest
+
+| Field | Type | Notes |
+|---|---|---|
+| `Item` | [MaintItemCreate](#maintitemcreate) | **required** |
+| `Steps` | array of [MaintItemSetupStep](#maintitemsetupstep) | **required** · The whole checklist, in order. |
+| `Fields` | array of [MaintItemSetupField](#maintitemsetupfield) | **required** · Every result field, in order. |
+
 ### MaintItemCreate
 
 Fields for a new MaintItem.
@@ -854,30 +416,6 @@ Fields for a new MaintItem.
 | `UserNumAssigned` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who does the task. 0 when assigned to a user group or to nobody |
 | `UserGroupNumAssigned` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum. A user group as the role that does the task. 0 when assigned to a user or to nobody |
 | `IsHidden` | boolean | Retired: off the board and no alerts. Completions are kept |
-
-### MaintItemList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MaintItem](#maintitem) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MaintItemSetup
-
-| Field | Type | Notes |
-|---|---|---|
-| `Item` | [MaintItem](#maintitem) | **required** |
-| `Steps` | array of [MaintStep](#maintstep) | **required** |
-| `Fields` | array of [MaintField](#maintfield) | **required** |
-
-### MaintItemSetupRequest
-
-| Field | Type | Notes |
-|---|---|---|
-| `Item` | [MaintItemCreate](#maintitemcreate) | **required** |
-| `Steps` | array of [MaintItemSetupStep](#maintitemsetupstep) | **required** · The whole checklist, in order. |
-| `Fields` | array of [MaintItemSetupField](#maintitemsetupfield) | **required** · Every result field, in order. |
 
 ### MaintItemSetupField
 
@@ -905,25 +443,6 @@ A checklist step of a setup request; the server sets its item and its order.
 | `MaintStepNum` | integer (int64), or null | The step kept; absent or null for a new step. |
 | `Description` | string, at most 65,535 bytes | **required** |
 | `ImageFileName` | string, at most 255 characters | As `MaintStep.ImageFileName`; absent means "". |
-
-### MaintItemUpdate
-
-The MaintItem fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ItemName` | string, at most 255 characters | Short name shown on the board. Required |
-| `Description` | string, at most 65,535 bytes | What to do, where, which supplies |
-| `EquipmentNum` | integer (int64), or null | refers to `equipment.EquipmentNum` · FK to equipment.EquipmentNum. 0 when the item is not linked to an asset of the Equipment list |
-| `ScheduleType` | [EnumMaintScheduleType](enums.md#enummaintscheduletype) | How the due dates are worked out |
-| `IntervalCount` | integer (int32) | N of "every N units" (Interval) or "N units after the last completion" (AfterCompletion). 1 or more. Not used by Weekdays |
-| `IntervalUnit` | [EnumMaintIntervalUnit](enums.md#enummaintintervalunit) | The unit of IntervalCount, for Interval and AfterCompletion |
-| `Weekdays` | integer (int32) | Weekdays schedule: one bit per day, bit (int)DayOfWeek (Sunday 1, Monday 2 ... Saturday 64). 0 for the other schedules |
-| `DateAnchor` | string (date), or null | The first due date (Interval, AfterCompletion) or the first day the weekday schedule applies (Weekdays) |
-| `LeadDays` | integer (int32) | Reminder lead time in days (0 to 365): the item is due soon from this many days before its due date |
-| `UserNumAssigned` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who does the task. 0 when assigned to a user group or to nobody |
-| `UserGroupNumAssigned` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum. A user group as the role that does the task. 0 when assigned to a user or to nobody |
-| `IsHidden` | boolean | Retired: off the board and no alerts. Completions are kept |
 
 ### MaintItemWhole
 
@@ -955,75 +474,6 @@ One completion of a maintenance item: who recorded it, when, the due date it clo
 | `UserNumCorrected` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Who made the last correction. 0 when it was never corrected. Set by MaintRecords.Correct |
 | `DateTCorrected` | string (date-time), or null | read-only · When the last correction was saved (the server's time). MinValue when it was never corrected. Set by MaintRecords.Correct |
 
-### MaintRecordCreateRequest
-
-All of: [MaintRecordCreate](#maintrecordcreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Values` | array of [MaintRecordValueCreate](#maintrecordvaluecreate) | **required** |
-
-### MaintRecordCreate
-
-Fields for a new MaintRecord.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MaintItemNum` | integer (int64), or null | refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
-| `DateDone` | string (date), or null | The day the task was done. Never later than the day it was recorded |
-| `DateDue` | string (date), or null | The due date this completion closes: the item's due date when it was recorded. MinValue when the item had none |
-| `Note` | string, at most 65,535 bytes | Free text |
-| `CorrectiveActions` | string, at most 65,535 bytes | What was done about the failed checks. Required (not blank) when the completion is flagged; always "" when it is not. |
-
-### MaintRecordList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MaintRecord](#maintrecord) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MaintRecordValue
-
-One line of a recorded completion: a checklist step (ticked or not) or a result field's value, with copies of the label and unit taken when it was recorded. Written with the completion.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MaintRecordValueNum` | integer (int64) | read-only · Primary key |
-| `MaintRecordNum` | integer (int64), or null | refers to `maintrecord.MaintRecordNum` · FK to maintrecord.MaintRecordNum |
-| `MaintStepNum` | integer (int64), or null | refers to `maintstep.MaintStepNum` · FK to maintstep.MaintStepNum for a checklist line, otherwise 0. The step may have been deleted since |
-| `MaintFieldNum` | integer (int64), or null | refers to `maintfield.MaintFieldNum` · FK to maintfield.MaintFieldNum for a result, otherwise 0. The field may have been deleted since |
-| `ItemOrder` | integer (int32) | Checklist lines first, then results, each in the item's order |
-| `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | ChecklistStep for a checklist line, otherwise the field's type |
-| `Label` | string, at most 255 characters | The step text or the field name, as it was when recorded |
-| `Unit` | string, at most 255 characters | The unit of a Number field, as it was when recorded |
-| `ValueText` | string, at most 65,535 bytes | The value, culture-independent: "1" or "0" for a checklist step (done) and PassFail (pass), the number in invariant culture, the date as yyyy-MM-dd, the text as typed, or the attachment's file name in the item's Maintenance folder. Empty when left blank |
-| `IsFlagged` | boolean | Fail, or a number outside its limits |
-
-### MaintRecordValueCreate
-
-Fields for a new MaintRecordValue.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MaintRecordNum` | integer (int64), or null | refers to `maintrecord.MaintRecordNum` · FK to maintrecord.MaintRecordNum |
-| `MaintStepNum` | integer (int64), or null | refers to `maintstep.MaintStepNum` · FK to maintstep.MaintStepNum for a checklist line, otherwise 0. The step may have been deleted since |
-| `MaintFieldNum` | integer (int64), or null | refers to `maintfield.MaintFieldNum` · FK to maintfield.MaintFieldNum for a result, otherwise 0. The field may have been deleted since |
-| `ItemOrder` | integer (int32) | Checklist lines first, then results, each in the item's order |
-| `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | ChecklistStep for a checklist line, otherwise the field's type |
-| `Label` | string, at most 255 characters | The step text or the field name, as it was when recorded |
-| `Unit` | string, at most 255 characters | The unit of a Number field, as it was when recorded |
-| `ValueText` | string, at most 65,535 bytes | The value, culture-independent: "1" or "0" for a checklist step (done) and PassFail (pass), the number in invariant culture, the date as yyyy-MM-dd, the text as typed, or the attachment's file name in the item's Maintenance folder. Empty when left blank |
-| `IsFlagged` | boolean | Fail, or a number outside its limits |
-
-### MaintRecordValueList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MaintRecordValue](#maintrecordvalue) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### MaintStep
 
 One step of a maintenance item's checklist, in `ItemOrder`, optionally with a reference picture of what to look for. Recorded completions keep their own copy of the text.
@@ -1032,35 +482,6 @@ One step of a maintenance item's checklist, in `ItemOrder`, optionally with a re
 |---|---|---|
 | `MaintStepNum` | integer (int64) | read-only · Primary key |
 | `MaintItemNum` | integer (int64), or null | set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
-| `ItemOrder` | integer (int32) | 0-based position in the checklist |
-| `Description` | string, at most 255 characters | The step, for example "Drain and refill the reservoir" |
-| `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). Saving a step stores and checks the name only. From the version on that serves `uploadMaintFile` the file can be given with it, and is read with `getMaintStepPicture`. |
-
-### MaintStepCreate
-
-Fields for a new MaintStep.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MaintItemNum` | integer (int64), or null | **required** · set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
-| `ItemOrder` | integer (int32) | 0-based position in the checklist |
-| `Description` | string, at most 255 characters | **required** · The step, for example "Drain and refill the reservoir" |
-| `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). Saving a step stores and checks the name only. From the version on that serves `uploadMaintFile` the file can be given with it, and is read with `getMaintStepPicture`. |
-
-### MaintStepList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MaintStep](#maintstep) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MaintStepUpdate
-
-The MaintStep fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
 | `Description` | string, at most 255 characters | The step, for example "Drain and refill the reservoir" |
 | `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). Saving a step stores and checks the name only. From the version on that serves `uploadMaintFile` the file can be given with it, and is read with `getMaintStepPicture`. |
@@ -1081,10 +502,6 @@ The MaintStep fields to change; fields left out keep their value.
 | `ScheduledDays` | array of string (date) | **required** · The days of the range with an open provider or employee schedule, in order, each once. |
 | `Holidays` | array of string (date) | **required** · The practice holidays of the range, in order, each once. |
 
-### NextLink
-
-The URL of the next page, or null on the last page.
-
 ### PracticeFile
 
 | Field | Type | Notes |
@@ -1092,7 +509,3 @@ The URL of the next page, or null on the last page.
 | `Name` | string | **required** · The file's name, as records name it. |
 | `Size` | integer (int64) | **required** |
 | `ModifiedAt` | string (date-time), or null | **required** · When it was last written, as far as the store says it. |
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.

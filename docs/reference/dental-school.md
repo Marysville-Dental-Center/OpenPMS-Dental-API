@@ -4,54 +4,24 @@
 
 For a dental or hygiene school: classes of students (students are providers with a `SchoolClassNum`), courses, the requirements a student must complete in a course, and the requirements completed, each attached to an appointment and signed by an instructor (an instructor is a provider too).
 
-[Reference index](README.md)
+[Reference index](README.md) · Staff and security
+
+**Window's reads:** [`getAllReqNeededs`](#get-reqneededsall) · [`listClassRequirements`](#get-reqstudentsclasscounts) · [`listStudentRequirements`](#get-reqstudentsofstudent)
+
+**Saves:** [`replaceReqNeededs`](#put-reqneededs) · [`saveAppointmentRequirements`](#post-reqstudentssaveforappointment)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-dental-school.md](simple-dental-school.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/reqneededs` | [list](simple-dental-school.md#get-reqneededs) · [get](simple-dental-school.md#get-reqneededsreqneedednum) · [create](simple-dental-school.md#post-reqneededs) · [update](simple-dental-school.md#put-reqneededsreqneedednum) · [delete](simple-dental-school.md#delete-reqneededsreqneedednum) | [`replaceReqNeededs`](dental-school.md#put-reqneededs) |
+| `/reqstudents` | [list](simple-dental-school.md#get-reqstudents) · [get](simple-dental-school.md#get-reqstudentsreqstudentnum) · [create](simple-dental-school.md#post-reqstudents) · [update](simple-dental-school.md#put-reqstudentsreqstudentnum) · [delete](simple-dental-school.md#delete-reqstudentsreqstudentnum) | [`saveAppointmentRequirements`](dental-school.md#post-reqstudentssaveforappointment) |
+| `/schoolclasses` | [list](simple-dental-school.md#get-schoolclasses) · [get](simple-dental-school.md#get-schoolclassesschoolclassnum) · [create](simple-dental-school.md#post-schoolclasses) · [update](simple-dental-school.md#put-schoolclassesschoolclassnum) · [delete](simple-dental-school.md#delete-schoolclassesschoolclassnum) |  |
+| `/schoolcourses` | [list](simple-dental-school.md#get-schoolcourses) · [get](simple-dental-school.md#get-schoolcoursesschoolcoursenum) · [create](simple-dental-school.md#post-schoolcourses) · [update](simple-dental-school.md#put-schoolcoursesschoolcoursenum) · [delete](simple-dental-school.md#delete-schoolcoursesschoolcoursenum) |  |
 
 ## Operations
-
-### `GET /reqneededs`
-
-**List course requirements.**
-
-Operation: `listReqNeededs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `SchoolCourseNum` | query | integer (int64) | Only items whose SchoolCourseNum is this value. No index: use it beside another filter. |
-| `SchoolClassNum` | query | integer (int64) | Only items whose SchoolClassNum is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ReqNeededList](#reqneededlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /reqneededs`
-
-**Create a course requirement.**
-
-400 `duplicate` when the class has a requirement of that description in the course.
-
-Operation: `createReqNeeded` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ReqNeededCreate](#reqneededcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ReqNeeded](#reqneeded)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `PUT /reqneededs`
 
@@ -92,120 +62,6 @@ Operation: `getAllReqNeededs` · since 1.0 · permission: any signed-in user
 | `200` | The whole list. (application/json: [ReqNeededWholeList](#reqneededwholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
-### `GET /reqneededs/{ReqNeededNum}`
-
-**Get one course requirement.**
-
-Operation: `getReqNeeded` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReqNeededNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ReqNeeded](#reqneeded)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /reqneededs/{ReqNeededNum}`
-
-**Update a course requirement: only the fields sent change.**
-
-Operation: `updateReqNeeded` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReqNeededNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ReqNeededUpdate](#reqneededupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ReqNeeded](#reqneeded)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /reqneededs/{ReqNeededNum}`
-
-**Delete a course requirement.**
-
-Students' requirements made from it stay.
-
-Operation: `deleteReqNeeded` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReqNeededNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /reqstudents`
-
-**List completed requirements.**
-
-Operation: `listReqStudents` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. No index: use it beside another filter. |
-| `ReqNeededNum` | query | integer (int64) | Only items whose ReqNeededNum is this value. |
-| `SchoolCourseNum` | query | integer (int64) | Only items whose SchoolCourseNum is this value. No index: use it beside another filter. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `AptNum` | query | integer (int64) | Only items whose AptNum is this value. No index: use it beside another filter. |
-| `InstructorNum` | query | integer (int64) | Only items whose InstructorNum is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ReqStudentList](#reqstudentlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /reqstudents`
-
-**Create a completed requirement.**
-
-`Descript` and `SchoolCourseNum` are copied from the requirement when left out.
-
-Operation: `createReqStudent` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ReqStudentCreate](#reqstudentcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ReqStudent](#reqstudent)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /reqstudents/ClassCounts`
@@ -288,290 +144,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /reqstudents/{ReqStudentNum}`
-
-**Get one completed requirement.**
-
-Operation: `getReqStudent` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReqStudentNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ReqStudent](#reqstudent)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /reqstudents/{ReqStudentNum}`
-
-**Update a completed requirement: only the fields sent change.**
-
-An appointment brings its patient; another patient without an appointment detaches the appointment.
-
-Operation: `updateReqStudent` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `listStudentRequirements` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReqStudentNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [ReqStudentUpdate](#reqstudentupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ReqStudent](#reqstudent)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /reqstudents/{ReqStudentNum}`
-
-**Delete a completed requirement.**
-
-Not by a student.
-
-Operation: `deleteReqStudent` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `listStudentRequirements` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReqStudentNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /schoolclasses`
-
-**List school classes.**
-
-Operation: `listSchoolClasses` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SchoolClassList](#schoolclasslist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /schoolclasses`
-
-**Create a school class.**
-
-Operation: `createSchoolClass` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SchoolClassCreate](#schoolclasscreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SchoolClass](#schoolclass)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /schoolclasses/{SchoolClassNum}`
-
-**Get one school class.**
-
-Operation: `getSchoolClass` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SchoolClassNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SchoolClass](#schoolclass)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /schoolclasses/{SchoolClassNum}`
-
-**Update a school class: only the fields sent change.**
-
-Operation: `updateSchoolClass` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SchoolClassNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [SchoolClassUpdate](#schoolclassupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SchoolClass](#schoolclass)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /schoolclasses/{SchoolClassNum}`
-
-**Delete a school class.**
-
-Refused with 409 `in_use` while a student (provider) or a requirement refers to the class.
-
-Operation: `deleteSchoolClass` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SchoolClassNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /schoolcourses`
-
-**List school courses.**
-
-Operation: `listSchoolCourses` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `SchoolClassNum` | query | integer (int64) | Only items whose SchoolClassNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SchoolCourseList](#schoolcourselist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /schoolcourses`
-
-**Create a school course.**
-
-Operation: `createSchoolCourse` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SchoolCourseCreate](#schoolcoursecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SchoolCourse](#schoolcourse)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /schoolcourses/{SchoolCourseNum}`
-
-**Get one school course.**
-
-Operation: `getSchoolCourse` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SchoolCourseNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SchoolCourse](#schoolcourse)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /schoolcourses/{SchoolCourseNum}`
-
-**Update a school course: only the fields sent change.**
-
-Operation: `updateSchoolCourse` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SchoolCourseNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [SchoolCourseUpdate](#schoolcourseupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SchoolCourse](#schoolcourse)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /schoolcourses/{SchoolCourseNum}`
-
-**Delete a school course.**
-
-Refused with 409 `in_use` while something refers to the course. The problem's `UsedBy` has every kind that there is: `ReqNeeded`, `ReqStudent`, `EvaluationDef` and `Evaluation`, and `count` how many there are in all. Forms and evaluations whose course is gone already stay in their lists.
-
-Operation: `deleteSchoolCourse` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SchoolCourseNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ## Schemas
 
 ### ClassRequirements
@@ -604,6 +176,14 @@ Whose data the answer shows or depends on, as the member `Covers` of a GET whose
 |---|---|---|
 | `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
+### ReqNeededWholeList
+
+All course requirements, hidden ones too, by `Descript`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ReqNeeded](#reqneeded) | **required** |
+
 ### ReqNeeded
 
 A requirement students of a class must complete in a course, for example "Class II amalgam".
@@ -616,46 +196,6 @@ A requirement students of a class must complete in a course, for example "Class 
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum. Never 0 |
 
 Never returned: `SchoolCourseDefNum`.
-
-### ReqNeededCreate
-
-Fields for a new ReqNeeded.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Descript` | string, at most 255 characters | **required** |
-| `SchoolCourseNum` | integer (int64), or null | **required** · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
-| `SchoolClassNum` | integer (int64), or null | **required** · refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum. Never 0 |
-
-### ReqNeededList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ReqNeeded](#reqneeded) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### ReqNeededUpdate
-
-The ReqNeeded fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Descript` | string, at most 255 characters |  |
-| `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
-| `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum. Never 0 |
-
-### ReqNeededWholeList
-
-All course requirements, hidden ones too, by `Descript`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ReqNeeded](#reqneeded) | **required** |
 
 ### ReqNeededWholeListUpdate
 
@@ -676,6 +216,12 @@ One of the course requirements in `replaceReqNeededs`: every field it writes, an
 | `SchoolCourseNum` | integer (int64), or null | **required** · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
 | `SchoolClassNum` | integer (int64), or null | **required** · refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum. Never 0 |
 
+### ReqStudentList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ReqStudent](#reqstudent) | **required** |
+
 ### ReqStudent
 
 One requirement completed (or in progress) by a student (`ProvNum`) on a patient, attached to an appointment, and signed off by an instructor (`InstructorNum`, `DateCompleted`). A requirement may be completed several times. No permission guards it: a user whose provider is a student may change their own only, and of those only the patient and the appointment; an instructor may change those of no instructor and their own; other users may change all (403 `not_granted`).
@@ -692,122 +238,6 @@ One requirement completed (or in progress) by a student (`ProvNum`) on a patient
 | `InstructorNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `DateCompleted` | string (date), or null | The date that the requirement was completed |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The procedure that satisfied the requirement, if recorded. |
-
-### ReqStudentCreate
-
-Fields for a new ReqStudent.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ReqNeededNum` | integer (int64), or null | **required** · set on create only · refers to `reqneeded.ReqNeededNum` · FK to reqneeded.ReqNeededNum |
-| `ProvNum` | integer (int64), or null | **required** · set on create only · refers to `provider.ProvNum` · FK to provider.ProvNum. The student. Never 0 |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `InstructorNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `DateCompleted` | string (date), or null | The date that the requirement was completed |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The procedure that satisfied the requirement, if recorded. |
-
-### ReqStudentList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ReqStudent](#reqstudent) | **required** |
-
-### ReqStudentUpdate
-
-The ReqStudent fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `InstructorNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `DateCompleted` | string (date), or null | The date that the requirement was completed |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The procedure that satisfied the requirement, if recorded. |
-
-### SchoolClass
-
-A class of students by graduation year, for example "Dental 2027" or "Hygiene 2026".
-
-| Field | Type | Notes |
-|---|---|---|
-| `SchoolClassNum` | integer (int64) | read-only · Primary key |
-| `GradYear` | integer (int32) | The year this class will graduate |
-| `Descript` | string, at most 255 characters | Description of this class. eg Dental or Hygiene |
-
-### SchoolClassCreate
-
-Fields for a new SchoolClass.
-
-| Field | Type | Notes |
-|---|---|---|
-| `GradYear` | integer (int32) | **required** · The year this class will graduate |
-| `Descript` | string, at most 255 characters | Description of this class. eg Dental or Hygiene |
-
-### SchoolClassList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SchoolClass](#schoolclass) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SchoolClassUpdate
-
-The SchoolClass fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `GradYear` | integer (int32) | The year this class will graduate |
-| `Descript` | string, at most 255 characters | Description of this class. eg Dental or Hygiene |
-
-### SchoolCourse
-
-A course, for example "OP 732 Operative Dentistry Clinic II", with its dates, class and grading scale.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SchoolCourseNum` | integer (int64) | read-only · Primary key |
-| `CourseID` | string, at most 255 characters | Alphanumeric. eg PEDO 732 |
-| `Descript` | string, at most 255 characters | eg: Pediatric Dentistry Clinic II |
-| `DateStart` | string (date), or null | The first day of the course. |
-| `DateEnd` | string (date), or null | The last day of the course. |
-| `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · The class that takes the course; null for older courses. |
-| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · The grading scale the course's evaluations use. |
-
-### SchoolCourseCreate
-
-Fields for a new SchoolCourse.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CourseID` | string, at most 255 characters | Alphanumeric. eg PEDO 732 |
-| `Descript` | string, at most 255 characters | eg: Pediatric Dentistry Clinic II |
-| `DateStart` | string (date), or null | The first day of the course. |
-| `DateEnd` | string (date), or null | The last day of the course. |
-| `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · The class that takes the course; null for older courses. |
-| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · The grading scale the course's evaluations use. |
-
-### SchoolCourseList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SchoolCourse](#schoolcourse) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SchoolCourseUpdate
-
-The SchoolCourse fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CourseID` | string, at most 255 characters | Alphanumeric. eg PEDO 732 |
-| `Descript` | string, at most 255 characters | eg: Pediatric Dentistry Clinic II |
-| `DateStart` | string (date), or null | The first day of the course. |
-| `DateEnd` | string (date), or null | The last day of the course. |
-| `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · The class that takes the course; null for older courses. |
-| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · The grading scale the course's evaluations use. |
 
 ### ServerDateTime
 

@@ -4,7 +4,9 @@
 
 Configured jobs: a job type, a trigger (a schedule in practice time, or events), settings, a start-at time, and controls to preview, run now and pause.
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Other operations:** [`listWorkflowJobs`](#get-workflowjobs) · [`createWorkflowJob`](#post-workflowjobs) · [`getWorkflowJob`](#get-workflowjobsjobnum) · [`updateWorkflowJob`](#put-workflowjobsjobnum) · [`deleteWorkflowJob`](#delete-workflowjobsjobnum) · [`previewWorkflowJob`](#post-workflowjobsjobnumpreview) · [`runWorkflowJob`](#post-workflowjobsjobnumrun) · [`checkHieExportFolder`](#post-workflowhieexportcheckfolder)
 
 ## Operations
 

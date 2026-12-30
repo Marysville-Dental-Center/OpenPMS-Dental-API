@@ -11,6 +11,7 @@ domains:
       module (`/scheduling/...`).
     resources:
       - path: appointments
+        saved_by: {create: [saveAppointmentEdit], update: [saveAppointmentEdit]}
         table: Appointment
         label: appointments
         label_one: appointment

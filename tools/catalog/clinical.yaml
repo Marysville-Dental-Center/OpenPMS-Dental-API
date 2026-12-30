@@ -12,6 +12,7 @@ domains:
       chart, perio charting, and the chart's computed views.
     resources:
       - path: procedurelogs
+        saved_by: {create: [saveProcedure], update: [saveProcedure]}
         table: Procedure
         key: ProcNum
         noun: Procedure
@@ -1913,6 +1914,7 @@ domains:
                 CountProcCodesKept: {type: integer, description: 'Default groups that took the codes of the group they replace.'}
 
       - path: treatplans
+        saved_by: {update: [saveTreatPlanEdit]}
         screens: {create: [getChartModule, getTreatPlanModule], update: [getChartModule, getTreatPlanModule], delete: [getChartModule, getTreatPlanModule]}
         table: TreatPlan
         key: TreatPlanNum
@@ -2687,6 +2689,7 @@ domains:
           update: Changes the priority only (several at once with `setTreatPlanPriorities`).
 
       - path: toothinitials
+        saved_by: {create: [setToothMarks], update: [setToothMarks], delete: [setToothMarks]}
         screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
         table: ToothInitial
         key: ToothInitialNum
@@ -2773,6 +2776,7 @@ domains:
               Items: {type: array, items: {$ref: '#/components/schemas/ToothInitial'}}
 
       - path: perioexams
+        saved_by: {create: [savePerioExam], update: [savePerioExam]}
         table: PerioExam
         key: PerioExamNum
         noun: PerioExam
@@ -5034,6 +5038,7 @@ domains:
               order: By `PharmClinicNum`.
 
       - path: vitalsigns
+        saved_by: {create: [saveVitalsign], update: [saveVitalsign]}
         screens: {create: [getMedicalHistory], update: [getMedicalHistory], delete: [getMedicalHistory]}
         table: Vitalsign
         key: VitalsignNum

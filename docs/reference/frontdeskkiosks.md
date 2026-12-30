@@ -4,7 +4,9 @@
 
 A **kiosk** is a workstation on which the Open PMS program shows a patient the forms queued for them (`sheets` with `ShowInTerminal`), while the staff member who started it stays signed in. It is no shared device: it has no certificate of its own and opens no patient session. A kiosk says that it runs, and staff choose from their own computer whose forms it shows. Any signed-in user may do all of it. The kiosk fills the forms with `saveSheet` (`InKiosk`).
 
-[Reference index](README.md)
+[Reference index](README.md) · Forms and the front desk
+
+**Other operations:** [`listFrontdeskKiosks`](#get-frontdeskkiosks) · [`openFrontdeskKiosk`](#post-frontdeskkiosks) · [`checkFrontdeskKioskPassword`](#post-frontdeskkioskscheckpassword) · [`getFrontdeskKiosk`](#get-frontdeskkioskskiosknum) · [`closeFrontdeskKiosk`](#delete-frontdeskkioskskiosknum) · [`loadFrontdeskKiosk`](#post-frontdeskkioskskiosknumload) · [`clearFrontdeskKiosk`](#post-frontdeskkioskskiosknumclear)
 
 ## Operations
 

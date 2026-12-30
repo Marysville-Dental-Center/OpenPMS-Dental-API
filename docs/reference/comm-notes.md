@@ -4,7 +4,9 @@
 
 Notes on a contact, a call or a text, with every earlier version kept. Notes are never deleted.
 
-[Reference index](README.md)
+[Reference index](README.md) · Messages and calls
+
+**Other operations:** [`listCommNotes`](#get-commnotes) · [`createCommNote`](#post-commnotes) · [`getCommNote`](#get-commnotesnotenum) · [`updateCommNote`](#put-commnotesnotenum) · [`listCommNoteRevisions`](#get-commnotesnotenumrevisions)
 
 ## Operations
 

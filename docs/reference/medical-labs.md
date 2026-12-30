@@ -4,130 +4,25 @@
 
 Medical lab orders and results received from a lab's HL7 interface (structured for reading rather than for HL7): the order with its observations, specimens and the facilities that performed the tests. Results arrive through the HL7 interface; the client attaches unmatched results to a patient and views their history.
 
-[Reference index](README.md)
+[Reference index](README.md) · Health records and labs
+
+**Window's reads:** [`listMedLabOrders`](#get-medlabsorders) · [`getMedLabReport`](#get-medlabsmedlabnumreport)
+
+**Other operations:** [`getMedLabResultHistory`](#get-medlabresultsmedlabresultnumhistory) · [`importMedLabMessage`](#post-medlabsimport) · [`reconcileMedLabs`](#post-medlabsreconcile) · [`deleteMedLabReport`](#post-medlabsmedlabnumdeletereport) · [`getMedLabMessage`](#get-medlabsmedlabnummessage) · [`moveMedLabsToPatient`](#post-medlabsmedlabnumpatient) · [`setMedLabProvider`](#post-medlabsmedlabnumprovider)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-medical-labs.md](simple-medical-labs.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/medlabfacattaches` | [list](simple-medical-labs.md#get-medlabfacattaches) · [get](simple-medical-labs.md#get-medlabfacattachesmedlabfacattachnum) |  |
+| `/medlabfacilities` | [list](simple-medical-labs.md#get-medlabfacilities) · [get](simple-medical-labs.md#get-medlabfacilitiesmedlabfacilitynum) |  |
+| `/medlabresults` | [list](simple-medical-labs.md#get-medlabresults) · [get](simple-medical-labs.md#get-medlabresultsmedlabresultnum) |  |
+| `/medlabs` | [list](simple-medical-labs.md#get-medlabs) · [get](simple-medical-labs.md#get-medlabsmedlabnum) |  |
+| `/medlabspecimens` | [list](simple-medical-labs.md#get-medlabspecimens) · [get](simple-medical-labs.md#get-medlabspecimensmedlabspecimennum) |  |
 
 ## Operations
-
-### `GET /medlabfacattaches`
-
-**List medical lab facility links.**
-
-Operation: `listMedLabFacAttaches` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `MedLabNum` | query | integer (int64) | Only items whose MedLabNum is this value. |
-| `MedLabResultNum` | query | integer (int64) | Only items whose MedLabResultNum is this value. |
-| `MedLabFacilityNum` | query | integer (int64) | Only items whose MedLabFacilityNum is this value. |
-| `MedLabResultNums` | query | array of integer (int64) | Only items whose MedLabResultNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MedLabFacAttachList](#medlabfacattachlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /medlabfacattaches/{MedLabFacAttachNum}`
-
-**Get one medical lab facility link.**
-
-Operation: `getMedLabFacAttach` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MedLabFacAttachNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MedLabFacAttach](#medlabfacattach)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /medlabfacilities`
-
-**List medical lab facilities.**
-
-Operation: `listMedLabFacilities` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `FacilityName` | query | string | Only items whose FacilityName is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MedLabFacilityList](#medlabfacilitylist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /medlabfacilities/{MedLabFacilityNum}`
-
-**Get one medical lab facility.**
-
-Operation: `getMedLabFacility` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MedLabFacilityNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MedLabFacility](#medlabfacility)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /medlabresults`
-
-**List medical lab results.**
-
-Operation: `listMedLabResults` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `MedLabNum` | query | integer (int64) | Only items whose MedLabNum is this value. |
-| `ObsID` | query | string | Only items whose ObsID is this value. No index: use it beside another filter. |
-| `AbnormalFlag` | query | [AbnormalFlag](enums.md#abnormalflag) | Only items whose AbnormalFlag is this value. No index: use it beside another filter. |
-| `ResultStatus` | query | [ResultStatus](enums.md#resultstatus) | Only items whose ResultStatus is this value. No index: use it beside another filter. |
-| `DocNum` | query | integer (int64) | Only items whose DocNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MedLabResultList](#medlabresultlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /medlabresults/{MedLabResultNum}`
-
-**Get one medical lab result.**
-
-Operation: `getMedLabResult` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MedLabResultNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MedLabResult](#medlabresult)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
 
 ### `GET /medlabresults/{MedLabResultNum}/History`
 
@@ -148,32 +43,6 @@ Operation: `getMedLabResultHistory` · since 1.0 · permission: `ChartModule`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /medlabs`
-
-**List medical lab orders.**
-
-Operation: `listMedLabs` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `SpecimenID` | query | string | Only items whose SpecimenID is this value. No index: use it beside another filter. |
-| `ResultStatus` | query | [ResultStatus](enums.md#resultstatus) | Only items whose ResultStatus is this value. No index: use it beside another filter. |
-| `Unmatched` | query | boolean | true: only orders not yet attached to a patient. |
-| `DateReportedFrom` | query | string (date) | Only orders reported on or after this date, and those without a reported date. |
-| `DateReportedTo` | query | string (date) | Only orders reported on or before this date, and those without a reported date. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MedLabList](#medlablist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
 ### `POST /medlabs/Import`
@@ -278,24 +147,6 @@ Operation: `reconcileMedLabs` · since 1.0 · permission: `ChartModule`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /medlabs/{MedLabNum}`
-
-**Get one medical lab order.**
-
-Operation: `getMedLab` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MedLabNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MedLab](#medlab)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /medlabs/{MedLabNum}/DeleteReport`
@@ -437,139 +288,7 @@ Operation: `getMedLabReport` · since 1.0 · permission: `ChartModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /medlabspecimens`
-
-**List medical lab specimens.**
-
-Operation: `listMedLabSpecimens` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `MedLabNum` | query | integer (int64) | Only items whose MedLabNum is this value. |
-| `SpecimenID` | query | string | Only items whose SpecimenID is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MedLabSpecimenList](#medlabspecimenlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /medlabspecimens/{MedLabSpecimenNum}`
-
-**Get one medical lab specimen.**
-
-Operation: `getMedLabSpecimen` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MedLabSpecimenNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MedLabSpecimen](#medlabspecimen)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
 ## Schemas
-
-### MedLab
-
-One medical lab order with its status, as reported by the lab: the patient (0 until matched), the ordering provider, the specimen, the test ordered and the dates collected, entered and reported. Its results are `medlabresults`; `FileName` is the result report in the practice's file store.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MedLabNum` | integer (int64) | read-only · Primary key |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Can be 0. Attempt to match ordering prov external IDs to internal provnum |
-| `SendingApp` | string, at most 255 characters | The application that sent the results, as named in the HL7 message. |
-| `SendingFacility` | string, at most 255 characters | The lab facility that sent the results, as named in the HL7 message. |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · The patient (PID.2, the practice's patient ID sent with the order); null until the results are matched to a patient. |
-| `PatIDLab` | string, at most 255 characters | The patient ID the lab assigned (PID.3). Empty where `OriginalPIDSegment` has it empty for the caller. |
-| `PatIDAlt` | string, at most 255 characters | An alternate patient ID (PID.4). Empty where `OriginalPIDSegment` has it empty for the caller. |
-| `PatAge` | string, at most 255 characters | The patient's age when the specimen was collected (PID.7), as years/months/days (`YYY/MM/DD`). Empty for a caller without `PatientDOBView`, as it gives the birth date. |
-| `PatAccountNum` | string, at most 255 characters | The practice's account number with the lab (PID.18.1). |
-| `PatFasting` | [YN](enums.md#yn) | Whether the patient was fasting (PID.18.7); Unknown when not reported. |
-| `SpecimenID` | string, at most 255 characters | The practice's accession or specimen ID, sent on the specimen container (ORC.2 and OBR.2). |
-| `SpecimenIDFiller` | string, at most 255 characters | The lab's own accession or specimen ID (ORC.3 and OBR.3), which a lab may reuse yearly. |
-| `ObsTestID` | string, at most 255 characters | OBR.4.1 - Observation Battery Identifier. Reflex result will have this value in OBR.29 to link the reflex to the parent |
-| `ObsTestDescript` | string, at most 255 characters | The name of the test ordered (OBR.4.2), the name to show. |
-| `ObsTestLoinc` | string, at most 255 characters | The LOINC code of the test ordered (OBR.4.4). |
-| `ObsTestLoincText` | string, at most 255 characters | The LOINC description of the test ordered (OBR.4.5), kept for reporting. |
-| `DateTimeCollected` | string (date-time), or null | When the specimen was collected (OBR.7); null if not reported. |
-| `TotalVolume` | string, at most 255 characters | The collection volume (OBR.9), as reported, with its units. |
-| `ActionCode` | [ResultAction](enums.md#resultaction) | OBR.11 - Action Code. Blank for normal result, "G" for reflex result |
-| `ClinicalInfo` | string, at most 255 characters | Relevant clinical information sent with the order (OBR.13). |
-| `DateTimeEntered` | string (date-time), or null | When the lab received the specimen (OBR.14). |
-| `OrderingProvNPI` | string, at most 255 characters | The ordering provider's national provider ID (ORC.12 and OBR.16). |
-| `OrderingProvLocalID` | string, at most 255 characters | The ordering provider's ID with the lab (ORC.12 and OBR.16). |
-| `OrderingProvLName` | string, at most 255 characters | The ordering provider's last name (ORC.12.2 and OBR.16.2). |
-| `OrderingProvFName` | string, at most 255 characters | The ordering provider's first initial (ORC.12.3 and OBR.16.3). |
-| `SpecimenIDAlt` | string, at most 255 characters | An alternate accession or specimen ID, such as a control number (OBR.18). |
-| `DateTimeReported` | string (date-time), or null | When the lab released the results (OBR.22). |
-| `ResultStatus` | [ResultStatus](enums.md#resultstatus) | The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. Left out when the laboratory sent none. |
-| `ParentObsID` | string, at most 255 characters | OBR.26.1 - Link to Parent Result or Organism Link to Susceptibility. A reflex test will have the parent's OBX.3.1 value here for linking |
-| `ParentObsTestID` | string, at most 255 characters | OBR.29 - Link to Parent Order. A reflex test will have the value from OBR.4.1 of the original order in this field for linking |
-| `NotePat` | string, at most 65,535 bytes | NTE.3 - Comment Text, PID Level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the PID level will be concatenated and stored in this one field |
-| `NoteLab` | string, at most 65,535 bytes | NTE.3 - Comment Text, OBR level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the OBR level will be concatenated and stored in this one field |
-| `FileName` | string, at most 255 characters | The archived HL7 message the order came in, in the practice's file store; several orders can share one file. |
-| `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message, kept to match the patient later. PID-7 (birth date) is empty for a caller without `PatientDOBView`; PID-19 (social security number), and in PID-2 to PID-4 the number of an identifier whose type says that it is one, for a caller without `PatientSSNView`. The separators and all else stay. An empty field is no difference to the patient. A segment that can't be taken apart for certain is left out for a caller without one of the two. |
-
-### MedLabFacAttach
-
-Links a facility to the lab order (`MedLabNum`) or the single result (`MedLabResultNum`) it performed; exactly one of the two is set.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MedLabFacAttachNum` | integer (int64) | read-only · Primary key |
-| `MedLabNum` | integer (int64), or null | refers to `medlab.MedLabNum` · FK to medlab.MedLabNum |
-| `MedLabResultNum` | integer (int64), or null | refers to `medlabresult.MedLabResultNum` · FK to medlabresult.MedLabResultNum |
-| `MedLabFacilityNum` | integer (int64), or null | refers to `medlabfacility.MedLabFacilityNum` · FK to medlabfacility.MedLabFacilityNum |
-
-### MedLabFacAttachList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MedLabFacAttach](#medlabfacattach) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MedLabFacility
-
-A lab facility that performed tests, with its address, phone and director, as reported in the results.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MedLabFacilityNum` | integer (int64) | read-only · Primary key |
-| `FacilityName` | string, at most 255 characters | ZPS.3 - Facility Name. Medical lab location name that performed the testing |
-| `Address` | string, at most 255 characters | ZPS.4.1 - Facility Address |
-| `City` | string, at most 255 characters | ZPS.4.3 - Facility City |
-| `State` | string, at most 255 characters | ZPS.4.4 - Facility State or Province. Upper case state abbreviation |
-| `Zip` | string, at most 255 characters | ZPS.4.5 - Facility Zip or Postal Code |
-| `Phone` | string, at most 255 characters | ZPS.5 - Facility Phone Number |
-| `DirectorTitle` | string, at most 255 characters | ZPS.7.1 - Facility Director Title |
-| `DirectorLName` | string, at most 255 characters | ZPS.7.2 - Facility Director Last Name |
-| `DirectorFName` | string, at most 255 characters | ZPS.7.3 - Facility Director First Name |
-
-### MedLabFacilityList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MedLabFacility](#medlabfacility) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MedLabList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MedLab](#medlab) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### MedLabMessage
 
@@ -629,6 +348,23 @@ The tests ordered on one specimen.
 | `Covers` | [Covers](#covers) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### MedLabFacility
+
+A lab facility that performed tests, with its address, phone and director, as reported in the results.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MedLabFacilityNum` | integer (int64) | read-only · Primary key |
+| `FacilityName` | string, at most 255 characters | ZPS.3 - Facility Name. Medical lab location name that performed the testing |
+| `Address` | string, at most 255 characters | ZPS.4.1 - Facility Address |
+| `City` | string, at most 255 characters | ZPS.4.3 - Facility City |
+| `State` | string, at most 255 characters | ZPS.4.4 - Facility State or Province. Upper case state abbreviation |
+| `Zip` | string, at most 255 characters | ZPS.4.5 - Facility Zip or Postal Code |
+| `Phone` | string, at most 255 characters | ZPS.5 - Facility Phone Number |
+| `DirectorTitle` | string, at most 255 characters | ZPS.7.1 - Facility Director Title |
+| `DirectorLName` | string, at most 255 characters | ZPS.7.2 - Facility Director Last Name |
+| `DirectorFName` | string, at most 255 characters | ZPS.7.3 - Facility Director First Name |
+
 ### MedLabReportOrder
 
 An order of the report, as `getMedLab` has it.
@@ -639,6 +375,47 @@ All of: [MedLab](#medlab), the fields below.
 |---|---|---|
 | `ETag` | string | **required** · The `ETag` that `getMedLab` answers with. |
 | `PatientDifference` | one of `Name`, `Birthdate`, `NameAndBirthdate`, `None`, or null | **required** · What of the patient whom the order's message names is not the chart's, by the rule of the alert of `importMedLabMessage`: the name, the birth date or both, never what either has. Both are compared as stored, also for a caller who sees a mask or no birth date, and the names and birth dates of the charts that were merged into the patient count as the patient's. A message without a name differs in the name, and one without a birth date in the birth date, unless one of these charts has none either; one that has nothing of the patient differs in the same way. The message is read by the lab interface that is enabled, or by the built-in one while none is.  `null` has two meanings: nothing differs, or nothing was compared, because the order is attached to no patient or the patient's record is gone. A client tells them apart by the order's `PatNum` (and `Patient`, which is `null` where the record is gone). |
+
+### MedLab
+
+One medical lab order with its status, as reported by the lab: the patient (0 until matched), the ordering provider, the specimen, the test ordered and the dates collected, entered and reported. Its results are `medlabresults`; `FileName` is the result report in the practice's file store.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MedLabNum` | integer (int64) | read-only · Primary key |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Can be 0. Attempt to match ordering prov external IDs to internal provnum |
+| `SendingApp` | string, at most 255 characters | The application that sent the results, as named in the HL7 message. |
+| `SendingFacility` | string, at most 255 characters | The lab facility that sent the results, as named in the HL7 message. |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · The patient (PID.2, the practice's patient ID sent with the order); null until the results are matched to a patient. |
+| `PatIDLab` | string, at most 255 characters | The patient ID the lab assigned (PID.3). Empty where `OriginalPIDSegment` has it empty for the caller. |
+| `PatIDAlt` | string, at most 255 characters | An alternate patient ID (PID.4). Empty where `OriginalPIDSegment` has it empty for the caller. |
+| `PatAge` | string, at most 255 characters | The patient's age when the specimen was collected (PID.7), as years/months/days (`YYY/MM/DD`). Empty for a caller without `PatientDOBView`, as it gives the birth date. |
+| `PatAccountNum` | string, at most 255 characters | The practice's account number with the lab (PID.18.1). |
+| `PatFasting` | [YN](enums.md#yn) | Whether the patient was fasting (PID.18.7); Unknown when not reported. |
+| `SpecimenID` | string, at most 255 characters | The practice's accession or specimen ID, sent on the specimen container (ORC.2 and OBR.2). |
+| `SpecimenIDFiller` | string, at most 255 characters | The lab's own accession or specimen ID (ORC.3 and OBR.3), which a lab may reuse yearly. |
+| `ObsTestID` | string, at most 255 characters | OBR.4.1 - Observation Battery Identifier. Reflex result will have this value in OBR.29 to link the reflex to the parent |
+| `ObsTestDescript` | string, at most 255 characters | The name of the test ordered (OBR.4.2), the name to show. |
+| `ObsTestLoinc` | string, at most 255 characters | The LOINC code of the test ordered (OBR.4.4). |
+| `ObsTestLoincText` | string, at most 255 characters | The LOINC description of the test ordered (OBR.4.5), kept for reporting. |
+| `DateTimeCollected` | string (date-time), or null | When the specimen was collected (OBR.7); null if not reported. |
+| `TotalVolume` | string, at most 255 characters | The collection volume (OBR.9), as reported, with its units. |
+| `ActionCode` | [ResultAction](enums.md#resultaction) | OBR.11 - Action Code. Blank for normal result, "G" for reflex result |
+| `ClinicalInfo` | string, at most 255 characters | Relevant clinical information sent with the order (OBR.13). |
+| `DateTimeEntered` | string (date-time), or null | When the lab received the specimen (OBR.14). |
+| `OrderingProvNPI` | string, at most 255 characters | The ordering provider's national provider ID (ORC.12 and OBR.16). |
+| `OrderingProvLocalID` | string, at most 255 characters | The ordering provider's ID with the lab (ORC.12 and OBR.16). |
+| `OrderingProvLName` | string, at most 255 characters | The ordering provider's last name (ORC.12.2 and OBR.16.2). |
+| `OrderingProvFName` | string, at most 255 characters | The ordering provider's first initial (ORC.12.3 and OBR.16.3). |
+| `SpecimenIDAlt` | string, at most 255 characters | An alternate accession or specimen ID, such as a control number (OBR.18). |
+| `DateTimeReported` | string (date-time), or null | When the lab released the results (OBR.22). |
+| `ResultStatus` | [ResultStatus](enums.md#resultstatus) | The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. Left out when the laboratory sent none. |
+| `ParentObsID` | string, at most 255 characters | OBR.26.1 - Link to Parent Result or Organism Link to Susceptibility. A reflex test will have the parent's OBX.3.1 value here for linking |
+| `ParentObsTestID` | string, at most 255 characters | OBR.29 - Link to Parent Order. A reflex test will have the value from OBR.4.1 of the original order in this field for linking |
+| `NotePat` | string, at most 65,535 bytes | NTE.3 - Comment Text, PID Level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the PID level will be concatenated and stored in this one field |
+| `NoteLab` | string, at most 65,535 bytes | NTE.3 - Comment Text, OBR level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the OBR level will be concatenated and stored in this one field |
+| `FileName` | string, at most 255 characters | The archived HL7 message the order came in, in the practice's file store; several orders can share one file. |
+| `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message, kept to match the patient later. PID-7 (birth date) is empty for a caller without `PatientDOBView`; PID-19 (social security number), and in PID-2 to PID-4 the number of an identifier whose type says that it is one, for a caller without `PatientSSNView`. The separators and all else stay. An empty field is no difference to the patient. A segment that can't be taken apart for certain is left out for a caller without one of the two. |
 
 ### MedLabReportPatient
 
@@ -692,26 +469,6 @@ One observation of a medical lab order, with its value, units, reference range, 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [MedLabResult](#medlabresult) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MedLabSpecimen
-
-A specimen of a medical lab order, with its description and when it was collected.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MedLabSpecimenNum` | integer (int64) | read-only · Primary key |
-| `MedLabNum` | integer (int64), or null | refers to `medlab.MedLabNum` · FK to medlab.MedLabNum. Each MedLab object can have 0 to many specimens pointing to it |
-| `SpecimenID` | string, at most 255 characters | SPM.2 - Specimen ID. Unique identifier for the specimen as referenced by the Placer application, the Filler application, or both. The value sent in this field should be the identification value sent on the specimen container |
-| `SpecimenDescript` | string, at most 255 characters | SPM.14 - Specimen Description. Additional information about the specimen |
-| `DateTimeCollected` | string (date-time), or null | SPM.17 - Specimen Collection Date/Time. yyyyMMddHHmm format in the message, no seconds. The date and time when the specimen was acquired from the source. This is a DR - Date/Time Range data type, so it may have more than one component if a specimen was collected over a period of time. The first component is the start date/time so we will make sure to only store SPM.17.1 in this field |
-
-### MedLabSpecimenList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MedLabSpecimen](#medlabspecimen) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 

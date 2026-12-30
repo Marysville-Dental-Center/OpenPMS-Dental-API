@@ -4,7 +4,9 @@
 
 Online booking rules as data, so every client (a patient-facing application, a shared device, the Open PMS client, workflow) offers the same times and applies the same cancellation policy. A rule set says which operatories and appointment types may be booked, on which days and hours, with which breaks, how much notice and how far ahead, how the day is packed, and what a late cancellation costs. Closed dates are their own resource (`/scheduling/closures`) and apply to every rule set and to workflow's calendar. A practice with clinics keeps one rule set per clinic.
 
-[Reference index](README.md)
+[Reference index](README.md) · Appointments and schedule
+
+**Other operations:** [`listSchedulingRules`](#get-schedulingrules) · [`createSchedulingRule`](#post-schedulingrules) · [`getSchedulingRule`](#get-schedulingrulesrulenum) · [`updateSchedulingRule`](#put-schedulingrulesrulenum) · [`deleteSchedulingRule`](#delete-schedulingrulesrulenum) · [`listSchedulingClosures`](#get-schedulingclosures) · [`createSchedulingClosure`](#post-schedulingclosures) · [`getSchedulingClosure`](#get-schedulingclosuresclosurenum) · [`updateSchedulingClosure`](#put-schedulingclosuresclosurenum) · [`deleteSchedulingClosure`](#delete-schedulingclosuresclosurenum)
 
 ## Operations
 

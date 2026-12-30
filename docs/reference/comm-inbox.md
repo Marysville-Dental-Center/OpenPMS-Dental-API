@@ -4,7 +4,9 @@
 
 The follow-up inbox: contacts with something a person must do (a missed call, a voicemail, a text, a new number to sort, a follow-up that is due), why each is there, and the actions that close them.
 
-[Reference index](README.md)
+[Reference index](README.md) · Messages and calls
+
+**Other operations:** [`classifyCommContact`](#post-commcontactscontactnumclassify) · [`listCommInbox`](#get-comminbox) · [`putCommContactInInbox`](#post-comminbox) · [`countCommInbox`](#get-comminboxcount) · [`listCommInboxItems`](#get-comminboxitems) · [`getCommInboxItem`](#get-comminboxitemsinboxitemnum) · [`reopenCommInboxItem`](#post-comminboxitemsinboxitemnumreopen) · [`handleCommInboxContact`](#post-comminboxcontactnumhandle) · [`markCommContactNotAFit`](#post-comminboxcontactnumnotafit)
 
 ## Operations
 

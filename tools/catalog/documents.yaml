@@ -1833,6 +1833,7 @@ domains:
             response: DocumentImport
 
       - path: mounts
+        saved_by: {create: [createMountFromDef]}
         table: Mount
         key: MountNum
         noun: Mount
@@ -2260,6 +2261,7 @@ domains:
 
       # ------------------------------------------------------------------ sheets
       - path: sheets
+        saved_by: {create: [createSheets, saveSheet], update: [saveSheet]}
         screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule, getPatientForms]}
         table: Sheet
         key: SheetNum
@@ -2682,6 +2684,7 @@ domains:
               Valid: {type: [boolean, 'null'], description: 'Whether it is still bound to the values as they are stored. `null` for an empty box, and for a signature pad''s, which only the client can open.'}
 
       - path: sheetfields
+        saved_by: {create: [saveSheet], update: [saveSheet], delete: [saveSheet]}
         table: SheetField
         key: SheetFieldNum
         noun: SheetField
@@ -2702,6 +2705,7 @@ domains:
             A sheet's fields are in the order of `SheetFieldNum`. A signature box's value is bound to the values of all others in that order, so they are written only together (`saveSheet`).
 
       - path: sheetdefs
+        saved_by: {create: [saveSheetDef], update: [saveSheetDef]}
         table: SheetDef
         key: SheetDefNum
         noun: SheetDef
@@ -2791,6 +2795,7 @@ domains:
               Fields: {type: array, items: {$ref: '#/components/schemas/SheetFieldDef'}, description: 'Of every language, in the order of `SheetFieldDefNum`.'}
 
       - path: sheetfielddefs
+        saved_by: {create: [saveSheetDef], update: [saveSheetDef], delete: [saveSheetDef]}
         table: SheetFieldDef
         key: SheetFieldDefNum
         noun: SheetFieldDef
@@ -2811,6 +2816,7 @@ domains:
 
       # ------------------------------------------------------------------ eForms, as data
       - path: eforms
+        saved_by: {create: [saveEForm], update: [saveEForm]}
         screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule, getPatientForms]}
         table: EForm
         key: EFormNum
@@ -2957,6 +2963,7 @@ domains:
               IsAutoImportDue: {type: boolean, description: 'This save made the form, and it has answers that import by themselves.'}
 
       - path: eformfields
+        saved_by: {create: [saveEForm], update: [saveEForm], delete: [saveEForm]}
         table: EFormField
         key: EFormFieldNum
         noun: EFormField
@@ -2976,6 +2983,7 @@ domains:
           list: A form's fields in `ItemOrder`, with the values entered (`ValueString`). A signature box's value is bound to all others in that order, so they are written only together (`saveEForm`).
 
       - path: eformdefs
+        saved_by: {create: [createEFormDefs, saveEFormDef], update: [saveEFormDef]}
         table: EFormDef
         key: EFormDefNum
         noun: EFormDef
@@ -3105,6 +3113,7 @@ domains:
                         Translations: {type: array, items: {$ref: '#/components/schemas/EFormFieldTranslation'}}
 
       - path: eformfielddefs
+        saved_by: {create: [saveEFormDef], update: [saveEFormDef], delete: [saveEFormDef]}
         table: EFormFieldDef
         key: EFormFieldDefNum
         noun: EFormFieldDef

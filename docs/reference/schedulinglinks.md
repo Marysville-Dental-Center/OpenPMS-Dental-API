@@ -4,7 +4,9 @@
 
 One-time booking links for messages (a recall reminder, unscheduled treatment, a missed visit, a waitlist offer, a confirmation). A link's token is a random secret that stands for one patient and one offer (the server keeps only its hash, so the token says nothing by itself); it needs no sign-in. A patient-facing application resolves it, shows the offer (first name only), and books, requests or confirms with it. Reading a link never changes anything (mail scanners open links); the offer is spent once it has been used, and the token expires.
 
-[Reference index](README.md)
+[Reference index](README.md) · Appointments and schedule
+
+**Other operations:** [`listSchedulingLinks`](#get-schedulinglinks) · [`createSchedulingLink`](#post-schedulinglinks) · [`getSchedulingLink`](#get-schedulinglinkslinknum) · [`revokeSchedulingLink`](#post-schedulinglinkslinknumrevoke) · [`resolveSchedulingLink`](#post-schedulinglinksresolve) · [`listSchedulingLinkSlots`](#post-schedulinglinksslots) · [`bookSchedulingLink`](#post-schedulinglinksbook) · [`requestSchedulingLink`](#post-schedulinglinksrequest) · [`confirmSchedulingLink`](#post-schedulinglinksconfirm)
 
 ## Operations
 

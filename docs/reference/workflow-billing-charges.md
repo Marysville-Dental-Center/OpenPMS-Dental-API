@@ -4,7 +4,11 @@
 
 The runs of the practice's billing charge jobs that the Open PMS program's windows start (Repeating Charges, Recurring Charges, the Family Balancer), the recurring charges due, and settling a card charge whose outcome was not known (decision 2026-12-12).
 
-[Reference index](README.md)
+[Reference index](README.md) · Money
+
+**Window's reads:** [`listDueRecurringCharges`](#get-workflowbillingchargesduerecurringcharges) · [`listRecurringChargeHistory`](#get-workflowbillingchargesrecurringchargehistory)
+
+**Other operations:** [`runRepeatingCharges`](#post-workflowbillingchargesrepeatingcharges) · [`runRecurringCharges`](#post-workflowbillingchargesrecurringcharges) · [`resolveRecurringChargeInDoubt`](#post-workflowbillingchargesrecurringchargesrecurringchargenumresolve) · [`runFamilyBalancer`](#post-workflowbillingchargesfamilybalancer) · [`runFinanceCharges`](#post-workflowbillingchargesfinancecharges) · [`undoFinanceCharges`](#post-workflowbillingchargesfinancechargesundo) · [`runLateCharges`](#post-workflowbillingchargeslatecharges) · [`undoLateCharges`](#post-workflowbillingchargeslatechargesundo) · [`deletePendingRecurringCharge`](#post-workflowbillingchargesrecurringchargesrecurringchargenumdeletepending) · [`getBillingChargeRun`](#get-workflowbillingchargerunsrunnum)
 
 ## Operations
 

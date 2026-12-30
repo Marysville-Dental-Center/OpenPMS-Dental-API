@@ -4,116 +4,32 @@
 
 Patients and their families: demographics, the head of household (guarantor) and super families, notes, custom patient fields, races and ethnicities, scheduling restrictions, guardians and other relationships, employers, and the extra details kept for electronic health records. A family is every patient who shares a guarantor.
 
-[Reference index](README.md)
+[Reference index](README.md) · Patients and family
+
+**Window's reads:** [`getFamilyModule`](#get-familymodulespatnum) · [`getPatFieldDefWhole`](#get-patfielddefspatfielddefnumwhole) · [`getPatientAppointments`](#get-patientspatnumappointmentsshown) · [`getPatientDashboard`](#get-patientspatnumdashboard) · [`getPatientEdit`](#get-patientspatnumedit) · [`getPatientFormImport`](#get-patientspatnumformimport) · [`getPatientForms`](#get-patientspatnumforms) · [`getImagesToChoose`](#get-patientspatnumimagestochoose) · [`getInsPlansToChoose`](#get-patientspatnuminsplanstochoose) · [`getPatientKioskForms`](#get-patientspatnumkioskforms) · [`getLetterToothChart`](#get-patientspatnumlettertoothchart) · [`getOrthoChartWindow`](#get-patientspatnumorthochart) · [`getPerioChart`](#get-patientspatnumperiochart) · [`getRecordsForSheet`](#get-patientspatnumrecordsforsheet) · [`getPatientReferrals`](#get-patientspatnumreferrals) · [`getTreatPlanEdit`](#get-patientspatnumtreatplanedit)
+
+**Saves:** [`savePatFieldDef`](#post-patfielddefssave) · [`replacePatientRaces`](#post-patientracesreplace) · [`savePatientEdit`](#post-patientspatnumsave)
+
+**Other operations:** [`combineEmployers`](#post-employerscombine) · [`findOrCreateEmployer`](#post-employersfindorcreate) · [`getFamilyModuleInsurance`](#get-familymodulespatnuminsurance) · [`reorderPatFieldDefs`](#post-patfielddefsreorder) · [`mergePatFieldPickItems`](#post-patfielddefspatfielddefnummergepickitems) · [`setPatientNoteFamilyFinancial`](#post-patientnotespatnumfamilyfinancial) · [`getOrthoChartLock`](#get-patientnotespatnumortholock) · [`setOrthoChartLock`](#post-patientnotespatnumsetortholock) · [`addFamily`](#post-patientsaddfamily) · [`countPatientsBy`](#get-patientscounts) · [`listPatientsForDemandForce`](#get-patientsfordemandforce) · [`listPatientsForExport`](#post-patientsforexport) · [`listPatientsForLabels`](#post-patientsforlabels) · [`listPatientsForMailing`](#get-patientsformailing) · [`listPatientsForStatus`](#get-patientsforstatus) · [`importHl7Patient`](#post-patientsimportmessage) · [`runPatientsMaintenanceCheck`](#post-patientsmaintenancecheck) · [`getPatientsToMerge`](#get-patientsmerge) · [`mergePatients`](#post-patientsmerge) · [`movePatientsToClinic`](#post-patientsmovetoclinic) · [`movePatientsToProvider`](#post-patientsmovetoprovider) · [`getNextChartNumber`](#get-patientsnextchartnumber) · [`reassignPrimaryProviders`](#post-patientsreassignprimaryproviders) · [`rebuildPatientPhoneIndex`](#post-patientsrebuildphoneindex) · [`listRecordUses`](#get-patientsrecorduses) · [`reformatPhoneNumbers`](#post-patientsreformatphonenumbers) · [`restrictFamilySchedules`](#post-patientsrestrictfamilyschedules) · [`searchPatients`](#post-patientssearch) · [`setPatientStatuses`](#post-patientssetstatuses) · [`searchPatientsSimple`](#get-patientssimple) · [`startPatient`](#post-patientsstart) · [`listTrophyFoldersInUse`](#post-patientstrophyfoldersinuse) · [`addToSuperFamily`](#post-patientspatnumaddtosuperfamily) · [`breakPatientClones`](#post-patientspatnumbreakclones) · [`cancelNewPatient`](#post-patientspatnumcancelnew) · [`createPatientClone`](#post-patientspatnumclone) · [`getPatientCommOptOuts`](#get-patientspatnumcommoptouts) · [`updatePatientCommOptOuts`](#put-patientspatnumcommoptouts) · [`disbandSuperFamily`](#post-patientspatnumdisbandsuperfamily) · [`getPatientFamily`](#get-patientspatnumfamily) · [`getPatientForProgramLink`](#post-patientspatnumforprogramlink) · [`ensurePatientImageFolder`](#post-patientspatnumimagefolder) · [`importPatientForm`](#post-patientspatnumimportform) · [`logPatientFieldView`](#post-patientspatnumlogfieldview) · [`getPatientMergedInto`](#get-patientspatnummergedinto) · [`movePatient`](#post-patientspatnummove) · [`removeFromSuperFamily`](#post-patientspatnumremovefromsuperfamily) · [`setFamilyBillingType`](#post-patientspatnumsetfamilybillingtype) · [`setPatientGuarantor`](#post-patientspatnumsetguarantor) · [`setPatientStatus`](#post-patientspatnumsetstatus) · [`showPatientField`](#post-patientspatnumshowfield) · [`syncPatientClones`](#post-patientspatnumsyncclones) · [`setPatientTrophyFolder`](#post-patientspatnumtrophyfolder)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-patients.md](simple-patients.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/ehrpatients` | [list](simple-patients.md#get-ehrpatients) · [get](simple-patients.md#get-ehrpatientspatnum) · [update](simple-patients.md#put-ehrpatientspatnum) |  |
+| `/employers` | [list](simple-patients.md#get-employers) · [get](simple-patients.md#get-employersemployernum) · [create](simple-patients.md#post-employers) · [update](simple-patients.md#put-employersemployernum) · [delete](simple-patients.md#delete-employersemployernum) |  |
+| `/guardians` | [list](simple-patients.md#get-guardians) · [get](simple-patients.md#get-guardiansguardiannum) · [create](simple-patients.md#post-guardians) · [update](simple-patients.md#put-guardiansguardiannum) · [delete](simple-patients.md#delete-guardiansguardiannum) |  |
+| `/patfielddefs` | [list](simple-patients.md#get-patfielddefs) · [get](simple-patients.md#get-patfielddefspatfielddefnum) · [delete](simple-patients.md#delete-patfielddefspatfielddefnum) | [`savePatFieldDef`](patients.md#post-patfielddefssave) |
+| `/patfieldpickitems` | [list](simple-patients.md#get-patfieldpickitems) · [get](simple-patients.md#get-patfieldpickitemspatfieldpickitemnum) | [`savePatFieldDef`](patients.md#post-patfielddefssave) |
+| `/patfields` | [list](simple-patients.md#get-patfields) · [get](simple-patients.md#get-patfieldspatfieldnum) · [create](simple-patients.md#post-patfields) · [update](simple-patients.md#put-patfieldspatfieldnum) · [delete](simple-patients.md#delete-patfieldspatfieldnum) |  |
+| `/patientnotes` | [list](simple-patients.md#get-patientnotes) · [get](simple-patients.md#get-patientnotespatnum) · [update](simple-patients.md#put-patientnotespatnum) |  |
+| `/patientraces` | [list](simple-patients.md#get-patientraces) · [get](simple-patients.md#get-patientracespatientracenum) | [`replacePatientRaces`](patients.md#post-patientracesreplace) |
+| `/patients` | [list](simple-patients.md#get-patients) · [get](simple-patients.md#get-patientspatnum) · [create](simple-patients.md#post-patients) · [update](simple-patients.md#put-patientspatnum) · [delete](simple-patients.md#delete-patientspatnum) | [`savePatientEdit`](patients.md#post-patientspatnumsave) |
+| `/patrestrictions` | [list](simple-patients.md#get-patrestrictions) · [get](simple-patients.md#get-patrestrictionspatrestrictionnum) · [create](simple-patients.md#post-patrestrictions) · [delete](simple-patients.md#delete-patrestrictionspatrestrictionnum) |  |
 
 ## Operations
-
-### `GET /ehrpatients`
-
-**List EHR patient details.**
-
-Operation: `listEhrPatients` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EhrPatientList](#ehrpatientlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /ehrpatients/{PatNum}`
-
-**Get one EHR patient details.**
-
-Operation: `getEhrPatient` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EhrPatient](#ehrpatient)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /ehrpatients/{PatNum}`
-
-**Update a EHR patient details: only the fields sent change.**
-
-`VacShareOk` needs `ChartModule` or `PatientEdit`, the other fields `PatientEdit`. Emits `ehrpatient.updated`.
-
-Operation: `updateEhrPatient` · since 1.0 · permission: `PatientEdit` or `ChartModule` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [EhrPatientUpdate](#ehrpatientupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EhrPatient](#ehrpatient)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /employers`
-
-**List employers.**
-
-Operation: `listEmployers` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EmpName` | query | string, at most 255 characters | Only employers whose name starts with this text (case ignored). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EmployerList](#employerlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /employers`
-
-**Create a employer.**
-
-Operation: `createEmployer` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EmployerNew](#employernew)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Employer](#employer)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /employers/Combine`
 
@@ -163,71 +79,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /employers/{EmployerNum}`
-
-**Get one employer.**
-
-Operation: `getEmployer` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmployerNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Employer](#employer)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /employers/{EmployerNum}`
-
-**Update a employer: only the fields sent change.**
-
-Operation: `updateEmployer` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmployerNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EmployerUpdate](#employerupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Employer](#employer)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /employers/{EmployerNum}`
-
-**Delete a employer.**
-
-Refused with 409 `in_use` while a patient or an insurance plan names the employer; the message names the first 100. Combine it with another instead.
-
-Operation: `deleteEmployer` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmployerNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /familymodules/{PatNum}`
@@ -292,139 +143,6 @@ Operation: `getFamilyModuleInsurance` · since 1.0 · permission: `FamilyModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /guardians`
-
-**List patient relationships.**
-
-Operation: `listGuardians` · since 1.0 · permission: `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNumChild` | query | integer (int64) | Only items whose PatNumChild is this value. |
-| `PatNumGuardian` | query | integer (int64) | Only items whose PatNumGuardian is this value. |
-| `IsGuardian` | query | boolean | Only items whose IsGuardian is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [GuardianList](#guardianlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /guardians`
-
-**Create a patient relationship.**
-
-Operation: `createGuardian` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [GuardianCreate](#guardiancreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Guardian](#guardian)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /guardians/{GuardianNum}`
-
-**Get one patient relationship.**
-
-Operation: `getGuardian` · since 1.0 · permission: `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `GuardianNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Guardian](#guardian)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /guardians/{GuardianNum}`
-
-**Update a patient relationship: only the fields sent change.**
-
-Operation: `updateGuardian` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `GuardianNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [GuardianUpdate](#guardianupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Guardian](#guardian)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /guardians/{GuardianNum}`
-
-**Delete a patient relationship.**
-
-Operation: `deleteGuardian` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `GuardianNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /patfielddefs`
-
-**List patient field definitions.**
-
-Operation: `listPatFieldDefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `FieldType` | query | [PatFieldType](enums.md#patfieldtype) | Only items whose FieldType is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PatFieldDefList](#patfielddeflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
 ### `POST /patfielddefs/Reorder`
 
 **Move patient field definitions in their list.**
@@ -475,47 +193,6 @@ Request body (`application/json`): [PatFieldDefSave](#patfielddefsave)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /patfielddefs/{PatFieldDefNum}`
-
-**Get one patient field definition.**
-
-Operation: `getPatFieldDef` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatFieldDefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [PatFieldDef](#patfielddef)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /patfielddefs/{PatFieldDefNum}`
-
-**Delete a patient field definition.**
-
-Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient has a value, and for the last definition of a CareCredit type (`last_of_type`). Its rows go with it. `If-Match` is the `ETag` of `getPatFieldDefWhole` or of the patient field definition alone.
-
-Operation: `deletePatFieldDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatFieldDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `POST /patfielddefs/{PatFieldDefNum}/MergePickItems`
 
 **Merge two items of a picklist into one.**
@@ -562,226 +239,6 @@ Operation: `getPatFieldDefWhole` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /patfieldpickitems`
-
-**List patient field picklist items.**
-
-Operation: `listPatFieldPickItems` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatFieldDefNum` | query | integer (int64) | Only items whose PatFieldDefNum is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PatFieldPickItemList](#patfieldpickitemlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /patfieldpickitems/{PatFieldPickItemNum}`
-
-**Get one patient field picklist item.**
-
-Operation: `getPatFieldPickItem` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatFieldPickItemNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [PatFieldPickItem](#patfieldpickitem)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /patfields`
-
-**List patient field values.**
-
-Operation: `listPatFields` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `FieldName` | query | string | Only items whose FieldName is this value. |
-| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PatFieldList](#patfieldlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /patfields`
-
-**Create a patient field value.**
-
-Operation: `createPatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PatFieldCreate](#patfieldcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [PatField](#patfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /patfields/{PatFieldNum}`
-
-**Get one patient field value.**
-
-Operation: `getPatField` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatFieldNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [PatField](#patfield)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /patfields/{PatFieldNum}`
-
-**Update a patient field value: only the fields sent change.**
-
-The old and the new value are entered in the security log. Emits `patfield.updated`.
-
-Operation: `updatePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PatFieldUpdate](#patfieldupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [PatField](#patfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /patfields/{PatFieldNum}`
-
-**Delete a patient field value.**
-
-The value is entered in the security log. Emits `patfield.deleted`.
-
-Operation: `deletePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /patientnotes`
-
-**List patient notes.**
-
-Operation: `listPatientNotes` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AppointmentsModule` or `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNums` | query | array of integer (int64) | Only these patients' notes (at most 1000); each patient listed has one. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PatientNoteList](#patientnotelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /patientnotes/{PatNum}`
-
-**Get one patient note.**
-
-Operation: `getPatientNote` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AppointmentsModule` or `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [PatientNote](#patientnote)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /patientnotes/{PatNum}`
-
-**Update a patient note: only the fields sent change.**
-
-Each field needs the permission of the screen it is on, or `PatientEdit`: `Treatment`, `Medical`, `Service` and `MedicalComp` `ChartModule`; `OrthoMonthsTreatOverride` and `DateOrthoPlacementOverride` `AccountModule`; the others `PatientEdit`. A text that differs only in its line ends is no change. Emits `patientnote.updated`.
-
-Operation: `updatePatientNote` · since 1.0 · permission: `PatientEdit` or `ChartModule` or `AccountModule` · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PatientNoteUpdate](#patientnoteupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [PatientNote](#patientnote)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /patientnotes/{PatNum}/FamilyFinancial`
@@ -864,26 +321,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /patientraces`
-
-**List patient races and ethnicities.**
-
-Operation: `listPatientRaces` · since 1.0 · permission: `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PatientRaceList](#patientracelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
 ### `POST /patientraces/Replace`
 
 **Save all of a patient's races and ethnicities.**
@@ -905,95 +342,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /patientraces/{PatientRaceNum}`
-
-**Get one patient race or ethnicity.**
-
-Operation: `getPatientRace` · since 1.0 · permission: `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatientRaceNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [PatientRace](#patientrace)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /patients`
-
-**List patients.**
-
-Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `TPModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `LName` | query | string | Only items whose LName is this value. Personal: it stands in the URL. |
-| `FName` | query | string | Only items whose FName is this value. Personal: it stands in the URL. |
-| `PatStatus` | query | [PatientStatus](enums.md#patientstatus) | Only items whose PatStatus is this value. |
-| `Gender` | query | [PatientGender](enums.md#patientgender) | Only items whose Gender is this value. No index: use it beside another filter. |
-| `Birthdate` | query | string (date) | Only items whose Birthdate is this value. Personal: it stands in the URL. |
-| `Guarantor` | query | integer (int64) | Only items whose Guarantor is this value. |
-| `SuperFamily` | query | integer (int64) | Only items whose SuperFamily is this value. |
-| `PriProv` | query | integer (int64) | Only items whose PriProv is this value. |
-| `SecProv` | query | integer (int64) | Only items whose SecProv is this value. |
-| `BillingType` | query | integer (int64) | Only items whose BillingType is this value. No index: use it beside another filter. |
-| `EmployerNum` | query | integer (int64) | Only items whose EmployerNum is this value. No index: use it beside another filter. |
-| `SiteNum` | query | integer (int64) | Only items whose SiteNum is this value. |
-| `ChartNumber` | query | string | Only items whose ChartNumber is this value. |
-| `Email` | query | string | Only items whose Email is this value. Personal: it stands in the URL. |
-| `TxtMsgOk` | query | [YN](enums.md#yn) | Only items whose TxtMsgOk is this value. No index: use it beside another filter. |
-| `Phone` | query | string, at most 30 characters | Only patients with this phone number in `HmPhone`, `WkPhone` or `WirelessPhone`. Punctuation is ignored and the last 10 digits are compared. Personal: it stands in the URL. |
-| `PatNums` | query | array of integer (int64) | Only these patients (at most 1000). |
-| `SecDateEntryFrom` | query | string (date) | Only patients entered on or after this date. |
-| `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
-| `FeeSched` | query | integer (int64) | Only items whose FeeSched is this value. |
-| `Guarantors` | query | array of integer (int64) | Only items whose Guarantor is one of these (at most 1000). |
-| `PatStatuses` | query | array of [PatientStatus](enums.md#patientstatus) | Only items whose PatStatus is one of these (at most 1000). |
-| `PriProvs` | query | array of integer (int64) | Only items whose PriProv is one of these (at most 1000). |
-| `SuperFamilies` | query | array of integer (int64) | Only items whose SuperFamily is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PatientList](#patientlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /patients`
-
-**Create a patient.**
-
-Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family; with one (a family's head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`, except a `NonPatient` (a subscriber entered for an insurance plan): that person is not entered twice, and the answer is 200 with the existing person, to link as the subscriber, as the program links an existing subscriber. `DuplicateOk` `true` adds the patient all the same. An `Email` another chart already holds is refused with 409 `email_taken`, as for an update. Entered in the security log; emits `patient.created`. For an import: `Source` chooses the security log's text and source, `WhenEmailTaken` `LeaveOut` creates the patient without an address that is taken (the answer's `Email` is empty then). With the source `EForm`, a person added to a form's patient list, `Guarantor` and a `Birthdate` from 1880 until today are required, no duplicate is asked about, the names get a capital, the status is `NonPatient` unless sent, and address, home phone, primary provider and clinic are the guarantor's unless sent.
-
-Operation: `createPatient` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PatientNew](#patientnew)
-
-| Response | Meaning |
-|---|---|
-| `200` | A `NonPatient` (a subscriber entered for an insurance plan) with this name and birth date was there already: the existing person. (application/json: [Patient](#patient)) |
-| `201` | Created. (application/json: [Patient](#patient)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1711,78 +1059,6 @@ Request body (`application/json`): object
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /patients/{PatNum}`
-
-**Get one patient.**
-
-Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `TPModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Patient](#patient)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /patients/{PatNum}`
-
-**Update a patient: only the fields sent change.**
-
-Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit` alone is enough for one change: `BillingType`, sent by itself, as the plan of the patient's primary coverage added in the last day names it, where the practice wants that (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken. When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may get one text that confirms it: `OptOutText` of the answer says what became of it.
-
-Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `PatientBillingEdit` · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` or `getPatientAppointments` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PatientChange](#patientchange)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [PatientSaved](#patientsaved)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /patients/{PatNum}`
-
-**Delete a patient.**
-
-A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor, in no super family and without a chart number, clinic and fee schedule; the record is kept. Pending insurance is deleted, and family pop-ups stay with the family. Refused with 409 `in_use` while the patient has anything the program asks to delete first (procedures, appointments, claims, payments, insurance, images, eForms and the rest), all of it in `Kinds` (each with `Kind` and `Count`; a mount is one image), and with 409 `guarantor_has_family` for a guarantor with other members. Entered in the security log.
-
-Operation: `deletePatient` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -2885,135 +2161,7 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /patrestrictions`
-
-**List patient restrictions.**
-
-Operation: `listPatRestrictions` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `PatRestrictType` | query | [PatRestrict](enums.md#patrestrict) | Only items whose PatRestrictType is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PatRestrictionList](#patrestrictionlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /patrestrictions`
-
-**Create a patient restriction.**
-
-Operation: `createPatRestriction` · since 1.0 · permission: `PatientApptRestrict` · can answer with `getFamilyModule` or `getChartModule` or `getPatientAppointments` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PatRestrictionCreate](#patrestrictioncreate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The patient had this restriction already. (application/json: [PatRestriction](#patrestriction)) |
-| `201` | Created. (application/json: [PatRestriction](#patrestriction)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /patrestrictions/{PatRestrictionNum}`
-
-**Get one patient restriction.**
-
-Operation: `getPatRestriction` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatRestrictionNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [PatRestriction](#patrestriction)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /patrestrictions/{PatRestrictionNum}`
-
-**Delete a patient restriction.**
-
-Operation: `deletePatRestriction` · since 1.0 · permission: `PatientApptRestrict` · can answer with `getFamilyModule` or `getChartModule` or `getPatientAppointments` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatRestrictionNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ## Schemas
-
-### EhrPatient
-
-Extra details kept for electronic health records and public-health reporting (mother's maiden name, vaccination sharing, sexual orientation and gender identity, discharge date), one per patient, keyed by `PatNum`. Reading a patient without a row returns empty details; an update creates it.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum. Also the primary key for this table. Always one to one relationship with patient table. A new patient might not have an entry here until needed |
-| `MotherMaidenFname` | string, at most 255 characters | Mother's maiden first name. Exported in HL7 PID-6 for immunization messages |
-| `MotherMaidenLname` | string, at most 255 characters | Mother's maiden last name. Exported in HL7 PID-6 for immunization messages |
-| `VacShareOk` | [YN](enums.md#yn) | Indicates whether or not the patient wants to share their vaccination information with other EHRs. Used in immunization export |
-| `MedicaidState` | string, at most 50 characters | The abbreviation for the state for the patient's MedicaidID. Displayed in patient information window, used to validate the length of the MedicaidID |
-| `SexualOrientation` | string, at most 255 characters | The patient's sexual orientation. Stored as a SNOMED code or HL7 null flavor |
-| `GenderIdentity` | string, at most 255 characters | The patient's gender identity. Stored as a SNOMED code or HL7 null flavor |
-| `SexualOrientationNote` | string, at most 255 characters | Will be blank unless SexualOrientation is OTH, additional orientation |
-| `GenderIdentityNote` | string, at most 255 characters | Will be blank unless GenderIdentity is OTH, additional gender identity |
-| `DischargeDate` | string (date-time), or null | Used in hospitals. Used to track patients discharge date |
-
-### EhrPatientList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrPatient](#ehrpatient) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrPatientUpdate
-
-The EhrPatient fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MotherMaidenFname` | string, at most 255 characters | Mother's maiden first name. Exported in HL7 PID-6 for immunization messages |
-| `MotherMaidenLname` | string, at most 255 characters | Mother's maiden last name. Exported in HL7 PID-6 for immunization messages |
-| `VacShareOk` | [YN](enums.md#yn) | Indicates whether or not the patient wants to share their vaccination information with other EHRs. Used in immunization export |
-| `MedicaidState` | string, at most 50 characters | The abbreviation for the state for the patient's MedicaidID. Displayed in patient information window, used to validate the length of the MedicaidID |
-| `SexualOrientation` | string, at most 255 characters | The patient's sexual orientation. Stored as a SNOMED code or HL7 null flavor |
-| `GenderIdentity` | string, at most 255 characters | The patient's gender identity. Stored as a SNOMED code or HL7 null flavor |
-| `SexualOrientationNote` | string, at most 255 characters | Will be blank unless SexualOrientation is OTH, additional orientation |
-| `GenderIdentityNote` | string, at most 255 characters | Will be blank unless GenderIdentity is OTH, additional gender identity |
-| `DischargeDate` | string (date-time), or null | Used in hospitals. Used to track patients discharge date |
 
 ### Employer
 
@@ -3022,50 +2170,6 @@ An employer, linked from patients and insurance plans. Two may have the same nam
 | Field | Type | Notes |
 |---|---|---|
 | `EmployerNum` | integer (int64) | read-only · Primary key |
-| `EmpName` | string, at most 255 characters | Name of the employer |
-| `Address` | string, at most 255 characters |  |
-| `Address2` | string, at most 255 characters | Second line of address |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters | 2 char in the US |
-| `Zip` | string, at most 255 characters |  |
-| `Phone` | string, at most 255 characters | Includes any punctuation |
-
-### EmployerList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Employer](#employer) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EmployerNew
-
-All of: [EmployerCreate](#employercreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Source` | one of `Api`, `Ins834` | Where the employer comes from, for the security log: `Ins834` for one an insurance enrollment file names. |
-
-### EmployerCreate
-
-Fields for a new Employer.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmpName` | string, at most 255 characters | **required** · Name of the employer |
-| `Address` | string, at most 255 characters |  |
-| `Address2` | string, at most 255 characters | Second line of address |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters | 2 char in the US |
-| `Zip` | string, at most 255 characters |  |
-| `Phone` | string, at most 255 characters | Includes any punctuation |
-
-### EmployerUpdate
-
-The Employer fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
 | `EmpName` | string, at most 255 characters | Name of the employer |
 | `Address` | string, at most 255 characters |  |
 | `Address2` | string, at most 255 characters | Second line of address |
@@ -3228,34 +2332,6 @@ A relationship between two patients (mother, spouse, caregiver...), usually in t
 | `Relationship` | [GuardianRelationship](enums.md#guardianrelationship) |  |
 | `IsGuardian` | boolean | True if this specifies a guardian relationship, or false if any other relationship. When this flag is true, the relationship will show in the "Guardians" appointment view field and in the family module "Guardians" display field for the patient. This also grants PHI access in the patient portal to the specific patient designated via PatNumChild |
 
-### GuardianCreate
-
-Fields for a new Guardian.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNumChild` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this PatNum is the child of the mother |
-| `PatNumGuardian` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this is the PatNum of the mother |
-| `Relationship` | [GuardianRelationship](enums.md#guardianrelationship) | **required** |
-| `IsGuardian` | boolean | True if this specifies a guardian relationship, or false if any other relationship. When this flag is true, the relationship will show in the "Guardians" appointment view field and in the family module "Guardians" display field for the patient. This also grants PHI access in the patient portal to the specific patient designated via PatNumChild |
-
-### GuardianList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Guardian](#guardian) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### GuardianUpdate
-
-The Guardian fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Relationship` | [GuardianRelationship](enums.md#guardianrelationship) |  |
-| `IsGuardian` | boolean | True if this specifies a guardian relationship, or false if any other relationship. When this flag is true, the relationship will show in the "Guardians" appointment view field and in the family module "Guardians" display field for the patient. This also grants PHI access in the patient portal to the specific patient designated via PatNumChild |
-
 ### ImagesToChoose
 
 | Field | Type | Notes |
@@ -3365,10 +2441,6 @@ Insurance a patient entered on a form (carrier, phone, group name and number, em
 | `OrthoHardwares` | array of object | **required** · Of every exam, by date, kind and teeth. |
 | `Covers` | [Covers](#covers) | **required** |
 
-### NextLink
-
-The URL of the next page, or null on the last page.
-
 ### OrthoChartLock
 
 Who has a patient's orthodontic chart open for changes.
@@ -3458,38 +2530,6 @@ The value of one custom patient field for one patient. `FieldName` names a `patf
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 
-### PatFieldCreate
-
-Fields for a new PatField.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `FieldName` | string, at most 255 characters | **required** · set on create only · FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string, at most 65,535 bytes | **required** · Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
-
-### PatFieldDef
-
-A custom patient field the practice has defined. `FieldName` is unique. A picklist's items are in `patfieldpickitems`; the `PickList` column is no longer used. Renaming a field renames it on every patient's value. A definition in use cannot be deleted (409); hide it instead.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatFieldDefNum` | integer (int64) | read-only · Primary key |
-| `FieldName` | string, at most 255 characters | This is treated as the key. The name of the field that the user will be allowed to fill in the patient info window |
-| `FieldType` | [PatFieldType](enums.md#patfieldtype) | Text=0,PickList=1,Date=2,Checkbox=3,Currency=4 |
-| `ItemOrder` | integer (int32) |  |
-| `IsHidden` | boolean | Hides this PatField for any patient where it's currently blank. If already in use by a patient, then it still shows |
-
-Never returned: `PickList`.
-
-### PatFieldDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PatFieldDef](#patfielddef) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### PatFieldDefSave
 
 A patient field definition as it is to be. A field left out keeps its value; on a new row it takes the program's default.
@@ -3513,13 +2553,19 @@ All of: [PatFieldDef](#patfielddef), the fields below.
 |---|---|---|
 | `PickItems` | array of [PatFieldPickItem](#patfieldpickitem) | In order. |
 
-### PatFieldList
+### PatFieldDef
+
+A custom patient field the practice has defined. `FieldName` is unique. A picklist's items are in `patfieldpickitems`; the `PickList` column is no longer used. Renaming a field renames it on every patient's value. A definition in use cannot be deleted (409); hide it instead.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [PatField](#patfield) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `PatFieldDefNum` | integer (int64) | read-only · Primary key |
+| `FieldName` | string, at most 255 characters | This is treated as the key. The name of the field that the user will be allowed to fill in the patient info window |
+| `FieldType` | [PatFieldType](enums.md#patfieldtype) | Text=0,PickList=1,Date=2,Checkbox=3,Currency=4 |
+| `ItemOrder` | integer (int32) |  |
+| `IsHidden` | boolean | Hides this PatField for any patient where it's currently blank. If already in use by a patient, then it still shows |
+
+Never returned: `PickList`.
 
 ### PatFieldPickItem
 
@@ -3534,14 +2580,6 @@ One choice of a picklist patient field. An item in use is hidden rather than del
 | `IsHidden` | boolean | False for normal PickList items. Even if true/hidden, this item will still show in all the various windows where patient fields show. A hidden item will not normally show when picking from list for a patient unless the patient has already been assigned this item |
 | `ItemOrder` | integer (int32) | 0-based |
 
-### PatFieldPickItemList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PatFieldPickItem](#patfieldpickitem) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### PatFieldPickItemSave
 
 One row of `PickItems` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
@@ -3552,14 +2590,6 @@ One row of `PickItems` as it is to be. A field left out keeps its value; on a ne
 | `Name` | string, at most 255 characters | Full text of PickList item |
 | `Abbreviation` | string, at most 255 characters | Abbr to show when PickList item is displayed in cramped spaces like columns. Only implemented in Superfamily grid so far |
 | `IsHidden` | boolean | False for normal PickList items. Even if true/hidden, this item will still show in all the various windows where patient fields show. A hidden item will not normally show when picking from list for a patient unless the patient has already been assigned this item |
-
-### PatFieldUpdate
-
-The PatField fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldValue` | string, at most 65,535 bytes | Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
 
 ### PatPlanInvalid
 
@@ -3579,23 +2609,6 @@ A restriction on a patient. `ApptSchedule` blocks new appointments for the patie
 | `PatRestrictionNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `PatRestrictType` | [PatRestrict](enums.md#patrestrict) |  |
-
-### PatRestrictionCreate
-
-Fields for a new PatRestriction.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `PatRestrictType` | [PatRestrict](enums.md#patrestrict) | **required** |
-
-### PatRestrictionList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PatRestriction](#patrestriction) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### Patient
 
@@ -3761,16 +2774,6 @@ What the window shows of the patient, and what it asks about before an appointme
 | `HasCompletedProcedures` | boolean | **required** · Any completed procedure; `D9986` and `D9987` don't count. |
 | `IsScheduleRestricted` | boolean | **required** · No appointment may be made for the patient (`patrestrictions`, `ApptSchedule`). |
 | `MergedInto` | array of object | **required** · Only of a patient who was merged into another: whom with, by number. The program offers those who are `Patient` or `Inactive`. Empty for everybody else. |
-
-### PatientChange
-
-All of: [PatientUpdate](#patientupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SameForFamily` | array of one of `ArriveEarly`, `Address`, `AddressSuperFamily`, `BillingAndProviders`, `Notes`, `Phones` | The groups of `PatientEditBoxes` to copy to the family (`AddressSuperFamily`: to the super family, by its head only), and no others. Left out, the shared fields that change are copied as described above. An empty list copies nothing. |
-| `Source` | one of `Api`, `Ins834` | Where the change comes from, for the security log. |
-| `WhenEmailTaken` | [WhenEmailTaken](enums.md#whenemailtaken) |  |
 
 ### PatientCloneSync
 
@@ -4139,14 +3142,6 @@ Who an HL7 message saved.
 | `Forms` | array of object | **required** · By `ShowInTerminal`, then `DateTimeSheet`, then `SheetNum`. Empty when nothing waits. |
 | `Covers` | [Covers](#covers) | **required** |
 
-### PatientList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Patient](#patient) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### PatientMemberFacts
 
 | Field | Type | Notes |
@@ -4185,90 +3180,6 @@ All of: [Patient](#patient), the fields below.
 | `MiddleI` | string | **required** |
 | `Preferred` | string | **required** |
 
-### PatientNew
-
-All of: [PatientCreate](#patientcreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DuplicateOk` | boolean | `true` adds the patient even when one with the same name and birth date exists. |
-| `Source` | one of `Api`, `SelectPatient`, `FamilyModule`, `Hl7`, `Ins834`, `EForm`, `Clone` | Where the patient comes from, for the security log. |
-| `EFormNum` | integer (int64), or null | With the source `EForm`: the saved eForm, for the security log. Left out for an eForm that is not saved yet. |
-| `WhenEmailTaken` | [WhenEmailTaken](enums.md#whenemailtaken) |  |
-
-### PatientCreate
-
-Fields for a new Patient.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LName` | string, at most 100 characters | **required** · Last name |
-| `FName` | string, at most 100 characters | **required** · First name |
-| `MiddleI` | string, at most 100 characters | Middle initial or name |
-| `Preferred` | string, at most 100 characters | Preferred name, aka nickname |
-| `PatStatus` | [PatientStatus](enums.md#patientstatus) |  |
-| `Gender` | [PatientGender](enums.md#patientgender) |  |
-| `Position` | [PatientPosition](enums.md#patientposition) | Marital status would probably be a better name for this column |
-| `Birthdate` | string (date), or null | Age is not stored in the database. Age is always calculated as needed from birthdate |
-| `SSN` | string, at most 100 characters | In the US, this is 9 digits, no dashes. For all other countries, any punctuation or format is allowed |
-| `Address` | string, at most 100 characters |  |
-| `Address2` | string, at most 100 characters | Optional second address line |
-| `City` | string, at most 100 characters |  |
-| `State` | string, at most 100 characters | 2 Char in USA. Used to store province for Canadian users |
-| `Zip` | string, at most 100 characters | Postal code. For Canadian claims, it must be ANANAN. No validation gets done except there |
-| `HmPhone` | string, at most 30 characters | Home phone. Includes any punctuation |
-| `WkPhone` | string, at most 30 characters |  |
-| `WirelessPhone` | string, at most 30 characters |  |
-| `Guarantor` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Head of household |
-| `CreditType` | string, at most 1 characters | Single char. Shows at upper right corner of appointments. Suggested use is A,B,or C to designate creditworthiness, but it can actually be used for any purpose |
-| `Email` | string, at most 100 characters |  |
-| `Salutation` | string, at most 100 characters | Dear __. This field does not include the "Dear" or a trailing comma. If this field is blank, then the typical salutation is FName. Or, if a Preferred name is present, that is used instead of FName |
-| `PriProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The patient's primary provider. Required. The database maintenance tool ensures that every patient always has this number set, so the program no longer has to handle 0 |
-| `SecProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Secondary provider (hygienist). Optional |
-| `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Fee schedule for this patient. Usually not used. If missing, the practice default fee schedule is used. If patient has insurance, then the fee schedule for the insplan is used |
-| `BillingType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Must have a value, or the patient will not show on some reports |
-| `AddrNote` | string, at most 65,535 bytes | Address or phone note. Unlimited length in order to handle data from other programs during a conversion |
-| `FamFinUrgNote` | string, at most 65,535 bytes | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay. |
-| `MedUrgNote` | string, at most 255 characters | Individual patient note for Urgent medical |
-| `ApptModNote` | string, at most 255 characters | Individual patient note for Appointment module note |
-| `StudentStatus` | string, at most 1 characters | Single char. Nonstudent='N' or blank, Parttime='P', Fulltime='F' |
-| `SchoolName` | string, at most 255 characters | College name. If Canadian, then this is field C10 and must be filled if C9 (patient.CanadianEligibilityCode) is 1 and patient is 18 or older |
-| `ChartNumber` | string, at most 100 characters | Usually blank. Alternative and supplement to PatNum. Can take alphanumeric. Usually set during conversion or when bridging to imaging software. Historically, it typically showed as a sticker on the outside of a paper chart. Max length 100 to support larger ids for bridging to imaging softwares |
-| `MedicaidID` | string, at most 20 characters | Optional. The Medicaid ID for this patient |
-| `EmployerNum` | integer (int64), or null | refers to `employer.EmployerNum` · FK to employer.EmployerNum |
-| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
-| `GradeLevel` | [PatientGrade](enums.md#patientgrade) | Gradelevel |
-| `Urgency` | [TreatmentUrgency](enums.md#treatmenturgency) | Used in public health screenings |
-| `DateFirstVisit` | string (date), or null | The date that the patient first visited the office. Automated |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be zero if not attached to a clinic or no clinics set up |
-| `TrophyFolder` | string, at most 255 characters | The Trophy bridge is inadequate, this attempts to make it usable for offices that have invested in Trophy hardware |
-| `PlannedIsDone` | boolean | This simply indicates whether the 'done' box is checked in the chart module. Used to be handled as a -1 in the NextAptNum field, but now that field is unsigned |
-| `Premed` | boolean | Set to true if patient needs to be premedicated for appointments, includes PAC, halcion, etc |
-| `Ward` | string, at most 255 characters | Only used in hospitals |
-| `PreferConfirmMethod` | [ContactMethod](enums.md#contactmethod) | Used for eCR, which includes eReminders eConfirmations |
-| `PreferContactMethod` | [ContactMethod](enums.md#contactmethod) |  |
-| `PreferRecallMethod` | [ContactMethod](enums.md#contactmethod) |  |
-| `SchedBeforeTime` | string (duration-hms) |  |
-| `SchedAfterTime` | string (duration-hms) |  |
-| `SchedDayOfWeek` | integer (int32) | We do not use this, but some users do, so here it is. 0=none. Otherwise, 1-7 for day |
-| `Language` | string, at most 100 characters | The primary language of the patient. Typically eng (English), fra (French), spa (Spanish), or similar. If it's a custom language, then it might look like Tahitian. If none, then empty string |
-| `AdmitDate` | string (date), or null | Used in hospitals. It can be before the first visit date. It typically gets set automatically by the hospital system |
-| `Title` | string, at most 15 characters | Includes any punctuation. For example, Mr., Mrs., Miss, Dr., etc. There is no selection mechanism yet for user; they must simply type it in |
-| `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum. Can be zero. Replaces the old GradeSchool field with a proper foreign key |
-| `ResponsParty` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be zero. Person responsible for medical decisions rather than finances. Guarantor is still responsible for finances. This is useful for nursing home residents. Part of public health |
-| `CanadianEligibilityCode` | integer (int32) | C09. Eligibility Exception Code. A number between 1-4. 0 is not acceptable for e-claims. 1=FT student, 2=disabled, 3=disabled student, 4=code not applicable. Warning. 4 is a 0 if using CDAnet version 02. This column should have been created as an int |
-| `AskToArriveEarly` | integer (int32) | Number of minutes patient is asked to come early to appointments |
-| `PreferContactConfidential` | [ContactMethod](enums.md#contactmethod) | Used for EHR |
-| `SuperFamily` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. If this is the same as PatNum, then this is a SuperHead. If zero, then not part of a superfamily. Synched for entire family. If family is part of a superfamily, then the guarantor for this family will show in the superfamily list in the Family module for anyone else who is in the superfamily. Only a guarantor can be a superfamily head |
-| `TxtMsgOk` | [YN](enums.md#yn) |  |
-| `SmokingSnoMed` | string, at most 32 characters | EHR smoking status as a SNOMED code. Will always be the most recent smoking status for the patient |
-| `Country` | string, at most 255 characters | Country name. Only used by HQ to add country names to statements |
-| `DateTimeDeceased` | string (date-time), or null | Needed for EHR syndromic surveillance messaging. Used in HL7 PID-29. Also for feature request #3040. Date and time because we need precision to the minute in syndromic surveillence messging |
-| `BillingCycleDay` | integer (int32) | A number between 1 and 31 that is the day of month that repeat charges should be applied to this account. Previously this was determined by the start date of the repeate charges |
-| `HasSuperBilling` | boolean | 0 by default. If true, this guarantor should be included in superbilling statements |
-| `HasSignedTil` | boolean | Signed Truth in Lending, relates to client permission to be charged interest on a payment plan |
-| `ShortCodeOptIn` | [YN](enums.md#yn) | Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts |
-
 ### PatientNote
 
 The longer notes kept for each patient (medical summary, service notes, treatment notes, emergency contact), one per patient, keyed by `PatNum`. It exists for every patient: reading a patient without one returns empty notes, and an update creates it. The family financial note is shared by the family and stored with the guarantor; change it with `FamilyFinancial`. Each field sent replaces the stored text; the others keep theirs.
@@ -4293,37 +3204,24 @@ The longer notes kept for each patient (medical summary, service notes, treatmen
 
 Never returned: `ApptPhone`.
 
-### PatientNoteList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PatientNote](#patientnote) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### PatientNoteUpdate
-
-The PatientNote fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Medical` | string, at most 65,535 bytes | Medical Summary |
-| `Service` | string, at most 65,535 bytes | Service notes. Shows in Medical information window and in the Pt Info section of the Chart module |
-| `MedicalComp` | string, at most 65,535 bytes | Complete current Medical History |
-| `Treatment` | string, at most 65,535 bytes | Shows in the Chart module normally just below the graphical tooth chart. Also known as Odontogram Notes |
-| `ICEName` | string, at most 255 characters | In Case of Emergency Name |
-| `ICEPhone` | string, at most 30 characters | In Case of Emergency Phone |
-| `OrthoMonthsTreatOverride` | integer (int32) | -1 by default. Overrides the default number of months for an ortho treatment for this patient. Gets automatically set to the current value found in the pref OrthoDefaultMonthsTreat when the first placement procedure has been completed and this value is -1. This column is an integer instead of a byte because it needs to store -1 so that users can override with the value of 0. When set to -1 the default practice value for the pref OrthoDefaultMonthsTreat is used |
-| `DateOrthoPlacementOverride` | string (date), or null | Overrides the date of the first ortho procedure for this patient to use for ortho case patients. If MinDate, then the date is derived by looking at the first ortho procedure for this patient |
-| `Consent` | array of [PatConsentFlags](enums.md#patconsentflags) | None=0,ShareMedicationHistoryErx=1, Indicates if the patient consents for DoseSpot to access their medication history, bitwise |
-| `Pronoun` | [PronounPreferred](enums.md#pronounpreferred) | Patient Pronoun override. None indicates no override |
-
 ### PatientProviderChanges
 
 | Field | Type | Notes |
 |---|---|---|
 | `Run` | boolean | **required** · Whether they were changed. |
 | `Patients` | array of object | **required** |
+
+### PatientRaceList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PatientRace](#patientrace) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
 
 ### PatientRace
 
@@ -4336,14 +3234,6 @@ One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCod
 | `Race` | [PatRace](enums.md#patrace) | read-only · Deprecated. CdcrecCode should be used exclusively |
 | `CdcrecCode` | string, at most 255 characters | FK to cdcrec.CdcrecCode. Example 2054-5. The value 'Declined to Specify' is stored as ASKU-ETHNICITY for ethnicity and ASKU-RACE as race |
 
-### PatientRaceList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PatientRace](#patientrace) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### PatientReferrals
 
 | Field | Type | Notes |
@@ -4355,16 +3245,6 @@ One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCod
 | `PriProv` | integer (int64), or null | **required** · The patient's primary provider. |
 | `LastVisitProvNum` | integer (int64), or null | **required** · The provider of the last appointment that has begun by now, completed or still scheduled. The program offers for a new referral out the user's own provider, else this one, else `PriProv`. |
 | `Covers` | [Covers](#covers) | **required** |
-
-### PatientSaved
-
-The patient as stored, with what the save did beside it.
-
-All of: [Patient](#patient), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `OptOutText` | [OptOutText](#optouttext) | Only when a signed-in member of staff turned `TxtMsgOk` from `Yes` to `No`. |
 
 ### PatientSearch
 

@@ -4,7 +4,9 @@
 
 Faxes sent (a PDF to a number, with delivery confirmation) and received.
 
-[Reference index](README.md)
+[Reference index](README.md) · Messages and calls
+
+**Other operations:** [`listCommFaxes`](#get-commfaxes) · [`sendCommFax`](#post-commfaxes) · [`getCommFax`](#get-commfaxesfaxnum) · [`updateCommFax`](#put-commfaxesfaxnum) · [`getCommFaxDocument`](#get-commfaxesfaxnumdocument)
 
 ## Operations
 

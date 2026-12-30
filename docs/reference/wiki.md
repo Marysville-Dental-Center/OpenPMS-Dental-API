@@ -4,112 +4,24 @@
 
 The practice's internal wiki: pages in the client's wiki markup, each saved as a new version with the earlier versions kept in history, drafts, locked pages, and wiki lists (small tables the practice keeps in the wiki) with their column settings and saved versions. Wiki pages are practice documentation, not patient records.
 
-[Reference index](README.md)
+[Reference index](README.md) · Tasks and notes
+
+**Saves:** [`saveWikiMasterPage`](#post-wikipagessavemaster) · [`replaceWikiPageLink`](#post-wikipageswikipagenumreplacelink)
+
+**Other operations:** [`revertWikiListHist`](#post-wikilisthistswikilisthistnumrevert) · [`restoreWikiPageHist`](#post-wikipagehistswikipagenumrestore) · [`deleteWikiHistory`](#post-wikipagesdeletehistory) · [`rebuildWikiPageText`](#post-wikipagesrebuildtext) · [`renameWikiPage`](#post-wikipageswikipagenumrename) · [`restoreWikiPage`](#post-wikipageswikipagenumrestore)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-wiki.md](simple-wiki.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/wikilistheaderwidths` | [list](simple-wiki.md#get-wikilistheaderwidths) · [get](simple-wiki.md#get-wikilistheaderwidthswikilistheaderwidthnum) · [update](simple-wiki.md#put-wikilistheaderwidthswikilistheaderwidthnum) |  |
+| `/wikilisthists` | [list](simple-wiki.md#get-wikilisthists) · [get](simple-wiki.md#get-wikilisthistswikilisthistnum) |  |
+| `/wikipagehists` | [list](simple-wiki.md#get-wikipagehists) · [get](simple-wiki.md#get-wikipagehistswikipagenum) |  |
+| `/wikipages` | [list](simple-wiki.md#get-wikipages) · [get](simple-wiki.md#get-wikipageswikipagenum) · [create](simple-wiki.md#post-wikipages) · [update](simple-wiki.md#put-wikipageswikipagenum) · [delete](simple-wiki.md#delete-wikipageswikipagenum) |  |
 
 ## Operations
-
-### `GET /wikilistheaderwidths`
-
-**List wiki list columns.**
-
-Operation: `listWikiListHeaderWidths` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ListName` | query | string | Only items whose ListName is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [WikiListHeaderWidthList](#wikilistheaderwidthlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /wikilistheaderwidths/{WikiListHeaderWidthNum}`
-
-**Get one wiki list column.**
-
-Operation: `getWikiListHeaderWidth` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `WikiListHeaderWidthNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [WikiListHeaderWidth](#wikilistheaderwidth)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /wikilistheaderwidths/{WikiListHeaderWidthNum}`
-
-**Update a wiki list column: only the fields sent change.**
-
-Operation: `updateWikiListHeaderWidth` · since 1.0 · permission: `WikiListSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `WikiListHeaderWidthNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [WikiListHeaderWidthUpdate](#wikilistheaderwidthupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [WikiListHeaderWidth](#wikilistheaderwidth)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /wikilisthists`
-
-**List wiki list history.**
-
-Versions newest first. `ListHeaders` and `ListContent` are left out of the list; get a version for them.
-
-Operation: `listWikiListHists` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ListName` | query | string | Only items whose ListName is this value. No index: use it beside another filter. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [WikiListHistList](#wikilisthistlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /wikilisthists/{WikiListHistNum}`
-
-**Get one wiki list version.**
-
-Operation: `getWikiListHist` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `WikiListHistNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [WikiListHist](#wikilisthist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
 
 ### `POST /wikilisthists/{WikiListHistNum}/Revert`
 
@@ -135,48 +47,6 @@ Operation: `revertWikiListHist` · since 1.0 · permission: `WikiListSetup`
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /wikipagehists`
-
-**List wiki page history.**
-
-Versions newest first. `PageContent` is blank in the list; get a version for its content.
-
-Operation: `listWikiPageHists` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PageTitle` | query | string | Only items whose PageTitle is this value. No index: use it beside another filter. |
-| `IsDeleted` | query | boolean | Only items whose IsDeleted is this value. No index: use it beside another filter. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [WikiPageHistList](#wikipagehistlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /wikipagehists/{WikiPageNum}`
-
-**Get one wiki page version.**
-
-Operation: `getWikiPageHist` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `WikiPageNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [WikiPageHist](#wikipagehist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
 ### `POST /wikipagehists/{WikiPageNum}/Restore`
 
 **Restore an earlier version of a wiki page.**
@@ -198,60 +68,6 @@ Operation: `restoreWikiPageHist` · since 1.0 · permission: any signed-in user
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /wikipages`
-
-**List wiki pages.**
-
-In pages, by key. `Search` looks for each of its words in one place: the keywords, the title or, with `SearchContent`, the text; it leaves out drafts and pages whose title starts with an underscore.
-
-Operation: `listWikiPages` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PageTitle` | query | string | Only items whose PageTitle is this value. |
-| `IsDraft` | query | boolean | Only items whose IsDraft is this value. |
-| `IsDeleted` | query | boolean | Only items whose IsDeleted is this value. |
-| `IsLocked` | query | boolean | Only items whose IsLocked is this value. |
-| `Search` | query | string, at most 255 characters | Only pages whose title or keywords, or (with SearchContent) content, contain this text. |
-| `SearchContent` | query | boolean | With Search, also search the content. |
-| `LinksTo` | query | string, at most 255 characters | Only pages that link to the page with this title (incoming links). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [WikiPageList](#wikipagelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /wikipages`
-
-**Create a wiki page.**
-
-Saves a page under `PageTitle`. When a page has that title (upper and lower case are the same), the version it replaces goes to the history and the page keeps its `WikiPageNum`, which other pages' links use; an archived page of that title comes back; otherwise it is new, and its title is checked: not blank, no `#`, no double quote, no line break, no underscore first (`_Master` has its own operation). `IsDraft` true adds a draft of a page that exists (409 `no_page` otherwise). The keywords are those of the first `[[keywords:...]]` of the content. A locked page, and a change of `IsLocked`, need `WikiAdmin` (403). Emits `wikipage.created` or `wikipage.updated`.
-
-Operation: `createWikiPage` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `If-Match` | header | string | The `ETag` of the page saved over, as it was read; refused with 412 if it was saved since. Without it the page is saved whatever is there now. |
-
-Request body (`application/json`): [WikiPageSave](#wikipagesave)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [WikiPage](#wikipage)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -326,74 +142,6 @@ Request body (`application/json`): [WikiMasterPageSave](#wikimasterpagesave)
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /wikipages/{WikiPageNum}`
-
-**Get one wiki page.**
-
-Operation: `getWikiPage` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `WikiPageNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [WikiPage](#wikipage)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /wikipages/{WikiPageNum}`
-
-**Update a wiki page: only the fields sent change.**
-
-Changes a draft (409 `not_a_draft` for a published page: save it with `POST /wikipages`). A draft of a locked page, and a change of `IsLocked`, need `WikiAdmin`.
-
-Operation: `updateWikiPage` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `WikiPageNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [WikiPageDraftSave](#wikipagedraftsave)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [WikiPage](#wikipage)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /wikipages/{WikiPageNum}`
-
-**Delete a wiki page.**
-
-A draft is deleted. A published page is archived: the page and an entry of who archived it go to the history, the page is marked deleted, and it is no user's home page any more. `Home` and `_Master` are not archived (409 `required_page`). A locked page needs `WikiAdmin`.
-
-Operation: `deleteWikiPage` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `WikiPageNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /wikipages/{WikiPageNum}/Rename`
@@ -489,45 +237,6 @@ Operation: `restoreWikiPage` · since 1.0 · permission: any signed-in user
 | `NumberPages` | integer (int64) | **required** |
 | `NumberLists` | integer (int64) | **required** |
 
-### WikiListHeaderWidth
-
-One column of a wiki list (`ListName`, `ColName`): its width, whether it is hidden, and the choices it offers (`PickList`, one per line). The lists' rows are kept in a table per list and are not served by this resource.
-
-| Field | Type | Notes |
-|---|---|---|
-| `WikiListHeaderWidthNum` | integer (int64) | read-only · Primary key |
-| `ListName` | string, at most 255 characters | read-only · Name of the list that this header belongs to. Tablename without the prefix |
-| `ColName` | string, at most 255 characters | read-only · Name of the column that this header belongs to |
-| `ColWidth` | integer (int32) | Width in pixels of column |
-| `PickList` | string, at most 65,535 bytes | Newline delimited list of options for the user to select from when adding or editing a wiki list item |
-| `IsHidden` | boolean | Hide or show this column in the UI |
-
-### WikiListHeaderWidthList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [WikiListHeaderWidth](#wikilistheaderwidth) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.
-
-### WikiListHeaderWidthUpdate
-
-The WikiListHeaderWidth fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ColWidth` | integer (int32) | Width in pixels of column |
-| `PickList` | string, at most 65,535 bytes | Newline delimited list of options for the user to select from when adding or editing a wiki list item |
-| `IsHidden` | boolean | Hide or show this column in the UI |
-
 ### WikiListHist
 
 A saved version of a whole wiki list (its columns and rows as text), with who saved it and when. A version is saved whenever the list changes.
@@ -540,14 +249,6 @@ A saved version of a whole wiki list (its columns and rows as text), with who sa
 | `ListHeaders` | string, at most 65,535 bytes | The contents of the corresponding WikiListHeaderWidths row converted to a string in format ColName1,ColWidth1;ColName2,ColWidth2;... Database type text/varChar2(4000) (65K/4K) |
 | `ListContent` | string | The entire contents of the revision are stored as XML. Database type mediumtext/clob (16M,4G) |
 | `DateTimeSaved` | string (date-time), or null | The DateTime from the original WikiPage object |
-
-### WikiListHistList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [WikiListHist](#wikilisthist) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### WikiMasterPageSave
 
@@ -572,35 +273,6 @@ The current version of one wiki page, by its unique title, or a draft of it (`Is
 | `IsLocked` | boolean | Records if a wiki page is locked. If it is locked, only user swith the WikiAdmin permission are allowed to edit the page |
 | `PageContentPlainText` | string | read-only · Content of page stored without any HTML markup or wiki page links. This plain text allows for easier searching |
 
-### WikiPageDraftSave
-
-| Field | Type | Notes |
-|---|---|---|
-| `PageContent` | string |  |
-| `IsLocked` | boolean |  |
-| `LinksAreTitles` | boolean | As in `WikiPageSave`. |
-
-### WikiPageHist
-
-One earlier version of a wiki page, by title, with who saved it and when; an entry with `IsDeleted` records that the page was deleted. Its key `WikiPageNum` numbers history rows; it is not the page's number in `wikipages`. Written when a page is saved or deleted.
-
-| Field | Type | Notes |
-|---|---|---|
-| `WikiPageNum` | integer (int64) | read-only · Primary key |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `PageTitle` | string, at most 255 characters | Will not be unique because there are multiple revisions per page |
-| `PageContent` | string | The entire contents of the revision are stored in "wiki markup language". This should never be updated. Medtext (16M) |
-| `DateTimeSaved` | string (date-time), or null | The DateTime from the original WikiPage object |
-| `IsDeleted` | boolean | This flag will only be set for the revision where the user marked it deleted, not the ones prior |
-
-### WikiPageHistList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [WikiPageHist](#wikipagehist) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### WikiPageLinkReplace
 
 | Field | Type | Notes |
@@ -609,26 +281,6 @@ One earlier version of a wiki page, by title, with who saved it and when; an ent
 | `WikiPageNumOld` | integer (int64) | Every link to this page is changed. |
 | `MissingLink` | integer (int32) | Only this link is changed: its place, from 1, among the page's links to no page. Needs `LinksShown`. |
 | `LinksShown` | array of integer (int64) | With `MissingLink`: the numbers in the page's links, in order, as the page was shown. |
-
-### WikiPageList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [WikiPage](#wikipage) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### WikiPageSave
-
-| Field | Type | Notes |
-|---|---|---|
-| `PageTitle` | string, at most 255 characters | **required** |
-| `PageContent` | string | **required** · The page in wiki markup. A link to a page is `[[WikiPageNum]]`, or `[[Title]]` with `LinksAreTitles`. |
-| `IsLocked` | boolean | Only users with `WikiAdmin` may change the page. Left out, a page keeps what it has. |
-| `IsDraft` | boolean |  |
-| `LinksAreTitles` | boolean | The links in `PageContent` are titles, as people write them; they are stored as page numbers, and one to no page as `[[0]]`. |
-| `CreateMissingPages` | boolean | With `LinksAreTitles`, makes a page for each linked title that has none, with a link back to this page. Not for a draft. |
-| `FromDraftNum` | integer (int64) | The draft this was, of the same title; it is deleted once the page is saved. |
 
 ### WikiTextRebuilt
 

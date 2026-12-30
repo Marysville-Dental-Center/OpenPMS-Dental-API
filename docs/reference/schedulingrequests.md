@@ -4,7 +4,9 @@
 
 A request for a time that staff confirm later: an unscheduled appointment (with its procedures) and a task for staff, since a person must choose the time. A request closes by itself when the patient is booked by any route.
 
-[Reference index](README.md)
+[Reference index](README.md) · Appointments and schedule
+
+**Other operations:** [`listSchedulingRequests`](#get-schedulingrequests) · [`createSchedulingRequest`](#post-schedulingrequests) · [`getSchedulingRequest`](#get-schedulingrequestsrequestnum) · [`updateSchedulingRequest`](#put-schedulingrequestsrequestnum) · [`bookSchedulingRequest`](#post-schedulingrequestsrequestnumbook) · [`withdrawSchedulingRequest`](#post-schedulingrequestsrequestnumwithdraw) · [`declineSchedulingRequest`](#post-schedulingrequestsrequestnumdecline) · [`closeBookedSchedulingRequests`](#post-schedulingrequestsclosebooked)
 
 ## Operations
 

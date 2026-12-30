@@ -4,50 +4,34 @@
 
 Supplies, suppliers and supply orders, and the optional inventory tracking: every change of stock is a ledger row (opening, receipt, use, restore, count adjustment, adjustment, dispensing), stock per lot for supplies tracked by lot, stock counts, the default materials of procedure codes, and the completed procedures whose materials are still to be confirmed. A supply's and a lot's quantity on hand are always the sum of their ledger rows, so they are read-only here and change only through the actions below.  **How stock is written.** The ledger rows come first, one by one, and then each quantity is summed again from the rows, so two computers never overwrite each other's stock. Everything is checked before the first row. What follows the rows (dates, log entries) never makes the call fail. A stop part-way is finished by the same request with the same `Idempotency-Key`, or by the next change of stock: the server knows which of its rows are written, and never writes one twice. A quantity on hand that a stop left behind is put right by the next movement of that supply, or by `repairSupplyStock`. Quantities have two decimals.  **A change that is not finished** an hour after it stopped, with something of it written, raises a `NeedsPerson` alert (code `stock_change_unfinished.<n>`, `<n>` being the server's own number of the change). The alert names the supplies (`RecordKind` `Supply`), says what to count or look at, and has the first of them as its `Resource`. It is raised once for a change and closes by itself when the change is finished. Later changes are not refused because of it; when the server gives the change up, the alert stays for a person.  **Permissions** are the program's: anyone who may use the program keeps supplies, orders and needed supplies, counts stock and confirms the materials of a procedure just completed. Suppliers need `SupplierEdit`; adjusting by hand, correcting a lot, posting and discarding a count, and the repair `InventoryAdjust`; the default materials of a code `Setup`.
 
-[Reference index](README.md)
+[Reference index](README.md) · Supplies and equipment
+
+**Window's reads:** [`listSuppliersShown`](#get-suppliersshown) · [`listSuppliesShown`](#get-suppliesshown) · [`getSupplyStock`](#get-suppliessupplynumstock) · [`getSupplyCountOpen`](#get-supplycountsopen) · [`listSupplyNeededsShown`](#get-supplyneededsshown) · [`getSupplyOrderWhole`](#get-supplyorderssupplyordernumwhole) · [`getSupplyMaterials`](#get-supplyprocpendingsmaterials) · [`listSupplyProcPendingsShown`](#get-supplyprocpendingsshown)
+
+**Saves:** [`saveSupply`](#post-suppliessave) · [`saveSupplyCountLine`](#post-supplycountlinessave) · [`replaceSupplyProcCodes`](#post-supplyproccodesreplaceforcode)
+
+**Other operations:** [`showSupplierPassword`](#post-supplierssuppliernumshowpassword) · [`getSupplierSignIn`](#get-supplierssuppliernumsignin) · [`runSuppliesMaintenanceCheck`](#post-suppliesmaintenancecheck) · [`moveSupplies`](#post-suppliesmove) · [`receiveSupplies`](#post-suppliesreceive) · [`repairSupplyStock`](#post-suppliesrepairstock) · [`adjustSupplyStock`](#post-suppliessupplynumadjust) · [`setSupplyOnHand`](#post-suppliessupplynumsetonhand) · [`discardSupplyCount`](#post-supplycountssupplycountnumdiscard) · [`postSupplyCount`](#post-supplycountssupplycountnumpost) · [`resumeSupplyCount`](#post-supplycountssupplycountnumresume) · [`getSupplyUsageReport`](#get-supplyledgersusagereport) · [`createSupplyOrders`](#post-supplyorderscreatemany) · [`addSupplyOrderItems`](#post-supplyorderssupplyordernumadditems) · [`confirmSupplyMaterials`](#post-supplyprocpendingsconfirm)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-inventory.md](simple-inventory.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/suppliers` | [list](simple-inventory.md#get-suppliers) · [get](simple-inventory.md#get-supplierssuppliernum) · [create](simple-inventory.md#post-suppliers) · [update](simple-inventory.md#put-supplierssuppliernum) · [delete](simple-inventory.md#delete-supplierssuppliernum) |  |
+| `/supplies` | [list](simple-inventory.md#get-supplies) · [get](simple-inventory.md#get-suppliessupplynum) · [update](simple-inventory.md#put-suppliessupplynum) · [delete](simple-inventory.md#delete-suppliessupplynum) | [`saveSupply`](inventory.md#post-suppliessave) |
+| `/supplycountlines` | [list](simple-inventory.md#get-supplycountlines) · [get](simple-inventory.md#get-supplycountlinessupplycountlinenum) · [delete](simple-inventory.md#delete-supplycountlinessupplycountlinenum) | [`saveSupplyCountLine`](inventory.md#post-supplycountlinessave) |
+| `/supplycounts` | [list](simple-inventory.md#get-supplycounts) · [get](simple-inventory.md#get-supplycountssupplycountnum) | [`saveSupplyCountLine`](inventory.md#post-supplycountlinessave) (create) |
+| `/supplyledgers` | [list](simple-inventory.md#get-supplyledgers) · [get](simple-inventory.md#get-supplyledgerssupplyledgernum) |  |
+| `/supplylots` | [list](simple-inventory.md#get-supplylots) · [get](simple-inventory.md#get-supplylotssupplylotnum) · [update](simple-inventory.md#put-supplylotssupplylotnum) |  |
+| `/supplyneededs` | [list](simple-inventory.md#get-supplyneededs) · [get](simple-inventory.md#get-supplyneededssupplyneedednum) · [create](simple-inventory.md#post-supplyneededs) · [update](simple-inventory.md#put-supplyneededssupplyneedednum) · [delete](simple-inventory.md#delete-supplyneededssupplyneedednum) |  |
+| `/supplyorderitems` | [list](simple-inventory.md#get-supplyorderitems) · [get](simple-inventory.md#get-supplyorderitemssupplyorderitemnum) · [update](simple-inventory.md#put-supplyorderitemssupplyorderitemnum) · [delete](simple-inventory.md#delete-supplyorderitemssupplyorderitemnum) | [`addSupplyOrderItems`](inventory.md#post-supplyorderssupplyordernumadditems) (create) |
+| `/supplyorders` | [list](simple-inventory.md#get-supplyorders) · [get](simple-inventory.md#get-supplyorderssupplyordernum) · [create](simple-inventory.md#post-supplyorders) · [update](simple-inventory.md#put-supplyorderssupplyordernum) · [delete](simple-inventory.md#delete-supplyorderssupplyordernum) |  |
+| `/supplyproccodes` | [list](simple-inventory.md#get-supplyproccodes) · [get](simple-inventory.md#get-supplyproccodessupplyproccodenum) | [`replaceSupplyProcCodes`](inventory.md#post-supplyproccodesreplaceforcode) |
+| `/supplyprocpendings` | [list](simple-inventory.md#get-supplyprocpendings) · [get](simple-inventory.md#get-supplyprocpendingssupplyprocpendingnum) |  |
+| `/supplysettings` | [list](simple-inventory.md#get-supplysettings) · [get](simple-inventory.md#get-supplysettingssupplysettingnum) | [`saveSupply`](inventory.md#post-suppliessave) |
 
 ## Operations
-
-### `GET /suppliers`
-
-**List suppliers.**
-
-Operation: `listSuppliers` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplierList](#supplierlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /suppliers`
-
-**Create a supplier.**
-
-Operation: `createSupplier` · since 1.0 · permission: `SupplierEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplierNew](#suppliernew)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Supplier](#supplier)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `GET /suppliers/Shown`
 
@@ -68,75 +52,6 @@ Operation: `listSuppliersShown` · since 1.0 · permission: `SupplierEdit`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /suppliers/{SupplierNum}`
-
-**Get one supplier.**
-
-Operation: `getSupplier` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplierNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Supplier](#supplier)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /suppliers/{SupplierNum}`
-
-**Update a supplier: only the fields sent change.**
-
-Only the fields sent change. A client that does not know the sign-in leaves `UserName` and `Password` out, and they stay; an empty text takes them away.
-
-Operation: `updateSupplier` · since 1.0 · permission: `SupplierEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplierNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplierChange](#supplierchange)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Supplier](#supplier)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /suppliers/{SupplierNum}`
-
-**Delete a supplier.**
-
-Refused with 409 `in_use` while an order ("Supplier is already in use on an order. Not allowed to delete.") or a supply ("Supplier is already in use on a supply. Not allowed to delete.") refers to it. The problem's `UsedBy` has every kind that there is, `SupplyOrder` and `Supply`, and `count` how many there are together.
-
-Operation: `deleteSupplier` · since 1.0 · permission: `SupplierEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplierNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /suppliers/{SupplierNum}/ShowPassword`
@@ -182,58 +97,6 @@ Operation: `getSupplierSignIn` · since 1.0 · permission: `SupplierEdit`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /supplies`
-
-**List supplies.**
-
-Reading the list writes nothing. Supplies come by category and by their place in it.
-
-Operation: `listSupplies` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `SupplierNum` | query | integer (int64) | Only items whose SupplierNum is this value. |
-| `Category` | query | integer (int64) | Only items whose Category is this value. No index: use it beside another filter. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
-| `BarCodeOrID` | query | string | Only items whose BarCodeOrID is this value. No index: use it beside another filter. |
-| `Search` | query | string, at most 255 characters | Only supplies whose description or catalog number contains this text. |
-| `Scan` | query | string, at most 255 characters | The supplies with this scanned code: by barcode, blanks around it aside; when none has it, by catalog number. Those not hidden come first. |
-| `SupplyNums` | query | array of integer (int64) | Only items whose SupplyNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplyList](#supplylist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /supplies`
-
-**Create a supply.**
-
-**Deprecated** and never served: `saveSupply` adds a supply, with its opening stock, its tracking settings and its place in the list. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupply` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplyCreate](#supplycreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Supply](#supply)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /supplies/MaintenanceCheck`
@@ -423,78 +286,6 @@ Operation: `listSuppliesShown` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /supplies/{SupplyNum}`
-
-**Get one supply.**
-
-Operation: `getSupply` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Supply](#supply)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /supplies/{SupplyNum}`
-
-**Update a supply: only the fields sent change.**
-
-Changes the fields sent and nothing of the stock, for example `OrderQty` from the ordering list. A description must stay (422 `description_required`), and a supply keeps its supplier (400 for another). A new category or place moves the others there. The window that edits a supply saves with `saveSupply`.
-
-Operation: `updateSupply` · since 1.0 · permission: any signed-in user · can answer with `listSuppliesShown` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplyUpdate](#supplyupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Supply](#supply)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /supplies/{SupplyNum}`
-
-**Delete a supply.**
-
-Refused with 409 `in_use` while the supply is on an order ("Supply is already in use on an order. Not allowed to delete.") or has stock history ("Supply has stock history (receipts, uses, counts or dispensing). Hide it instead."), also with tracking off. The problem's `UsedBy` has every kind that there is, `SupplyOrderItem` and `SupplyLedger`, and `count` how many there are together. Deletes, in this order: its opening and adjustment rows, its lots, its tracking settings, its place among the default materials, the supply; then the others move up. A call that stopped part-way is finished by the same call.
-
-Operation: `deleteSupply` · since 1.0 · permission: any signed-in user · can answer with `listSuppliesShown` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /supplies/{SupplyNum}/Adjust`
 
 **Adjust a supply's stock by hand.**
@@ -581,52 +372,6 @@ Operation: `getSupplyStock` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /supplycountlines`
-
-**List stock count lines.**
-
-Operation: `listSupplyCountLines` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `SupplyCountNum` | query | integer (int64) | Only items whose SupplyCountNum is this value. |
-| `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
-| `SupplyLotNum` | query | integer (int64) | Only items whose SupplyLotNum is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplyCountLineList](#supplycountlinelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /supplycountlines`
-
-**Create a stock count line.**
-
-**Deprecated** and never served: `saveSupplyCountLine` saves a line, and starts the count when none is open. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupplyCountLine` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplyCountLineCreate](#supplycountlinecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SupplyCountLine](#supplycountline)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /supplycountlines/Save`
 
 **Save one counted line of the stock count.**
@@ -665,122 +410,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /supplycountlines/{SupplyCountLineNum}`
-
-**Get one stock count line.**
-
-Operation: `getSupplyCountLine` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyCountLineNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SupplyCountLine](#supplycountline)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /supplycountlines/{SupplyCountLineNum}`
-
-**Update a stock count line: only the fields sent change.**
-
-**Deprecated** and never served: `saveSupplyCountLine` counts a line again. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateSupplyCountLine` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyCountLineNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [SupplyCountLineUpdate](#supplycountlineupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SupplyCountLine](#supplycountline)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /supplycountlines/{SupplyCountLineNum}`
-
-**Delete a stock count line.**
-
-Takes a line out of an open count (409 `count_not_open` for another). A line that is gone already is 404, which a client takes as done.
-
-Operation: `deleteSupplyCountLine` · since 1.0 · permission: any signed-in user · can answer with `getSupplyCountOpen` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyCountLineNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /supplycounts`
-
-**List stock counts.**
-
-Operation: `listSupplyCounts` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `CountStatus` | query | [SupplyCountStatus](enums.md#supplycountstatus) | Only items whose CountStatus is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. No index: use it beside another filter. |
-| `CountStatuses` | query | array of [SupplyCountStatus](enums.md#supplycountstatus) | Only items whose CountStatus is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplyCountList](#supplycountlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /supplycounts`
-
-**Create a stock count.**
-
-**Deprecated** and never served: `saveSupplyCountLine` starts the count with its first line, so that there is never an empty one. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupplyCount` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplyCountCreate](#supplycountcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SupplyCount](#supplycount)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /supplycounts/Open`
 
 **Get the open stock count, or that there is none.**
@@ -806,24 +435,6 @@ Operation: `getSupplyCountOpen` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The open count. (application/json: [SupplyCountOpen](#supplycountopen)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /supplycounts/{SupplyCountNum}`
-
-**Get one stock count.**
-
-Operation: `getSupplyCount` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyCountNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SupplyCount](#supplycount)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
@@ -918,36 +529,6 @@ Operation: `resumeSupplyCount` · since 1.0 · permission: any signed-in user ·
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /supplyledgers`
-
-**List stock movements.**
-
-Operation: `listSupplyLedgers` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. No index: use it beside another filter. |
-| `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
-| `SupplyLotNum` | query | integer (int64) | Only items whose SupplyLotNum is this value. |
-| `LedgerType` | query | [SupplyLedgerType](enums.md#supplyledgertype) | Only items whose LedgerType is this value. No index: use it beside another filter. |
-| `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
-| `SupplyOrderItemNum` | query | integer (int64) | Only items whose SupplyOrderItemNum is this value. |
-| `SupplyCountLineNum` | query | integer (int64) | Only items whose SupplyCountLineNum is this value. |
-| `DateFrom` | query | string (date) | Only movements on or after this date. |
-| `DateTo` | query | string (date) | Only movements on or before this date. |
-| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
-| `SupplyOrderItemNums` | query | array of integer (int64) | Only items whose SupplyOrderItemNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplyLedgerList](#supplyledgerlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
 ### `GET /supplyledgers/UsageReport`
 
 **Get what was used of each supply, and what it cost.**
@@ -971,138 +552,6 @@ Operation: `getSupplyUsageReport` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /supplyledgers/{SupplyLedgerNum}`
-
-**Get one stock movement.**
-
-Operation: `getSupplyLedger` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyLedgerNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SupplyLedger](#supplyledger)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /supplylots`
-
-**List supply lots.**
-
-Operation: `listSupplyLots` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
-| `SupplyOrderItemNum` | query | integer (int64) | Only items whose SupplyOrderItemNum is this value. No index: use it beside another filter. |
-| `InStock` | query | boolean | true: only lots with stock on hand. |
-| `ExpiresBefore` | query | string (date) | Only lots that expire on or before this date (with InStock, the expiry alert list). |
-| `SupplyLotNums` | query | array of integer (int64) | Only items whose SupplyLotNum is one of these (at most 1000). |
-| `SupplyNums` | query | array of integer (int64) | Only items whose SupplyNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplyLotList](#supplylotlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /supplylots/{SupplyLotNum}`
-
-**Get one supply lot.**
-
-Operation: `getSupplyLot` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyLotNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SupplyLot](#supplylot)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /supplylots/{SupplyLotNum}`
-
-**Update a supply lot: only the fields sent change.**
-
-Corrects the lot number or the expiry date; the quantity changes only through stock movements. A lot number is required (422 `lot_number_required`), and one that another lot of the supply has is 409 `lot_exists` ("This supply already has a lot with this number."), capitals and blanks around it aside. Entered in the security log (`InventoryAdjust`) with the old and the new values.
-
-Operation: `updateSupplyLot` · since 1.0 · permission: `InventoryAdjust` · can answer with `getSupplyStock` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyLotNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [SupplyLotUpdate](#supplylotupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SupplyLot](#supplylot)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /supplyneededs`
-
-**List needed supplies.**
-
-Operation: `listSupplyNeededs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplyNeededList](#supplyneededlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /supplyneededs`
-
-**Create a needed supply.**
-
-`DateAdded` left out is today; `null` is no date.
-
-Operation: `createSupplyNeeded` · since 1.0 · permission: any signed-in user · can answer with `listSupplyNeededsShown` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [SupplyNeededCreate](#supplyneededcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SupplyNeeded](#supplyneeded)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /supplyneededs/Shown`
@@ -1129,235 +578,6 @@ Operation: `listSupplyNeededsShown` · since 1.0 · permission: any signed-in us
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /supplyneededs/{SupplyNeededNum}`
-
-**Get one needed supply.**
-
-Operation: `getSupplyNeeded` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyNeededNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SupplyNeeded](#supplyneeded)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /supplyneededs/{SupplyNeededNum}`
-
-**Update a needed supply: only the fields sent change.**
-
-Operation: `updateSupplyNeeded` · since 1.0 · permission: any signed-in user · can answer with `listSupplyNeededsShown` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyNeededNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [SupplyNeededUpdate](#supplyneededupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SupplyNeeded](#supplyneeded)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /supplyneededs/{SupplyNeededNum}`
-
-**Delete a needed supply.**
-
-Operation: `deleteSupplyNeeded` · since 1.0 · permission: any signed-in user · can answer with `listSupplyNeededsShown` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyNeededNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /supplyorderitems`
-
-**List supply order items.**
-
-Operation: `listSupplyOrderItems` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `SupplyOrderNum` | query | integer (int64) | Only items whose SupplyOrderNum is this value. |
-| `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplyOrderItemList](#supplyorderitemlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /supplyorderitems`
-
-**Create a supply order item.**
-
-**Deprecated** and never served: `addSupplyOrderItems` adds supplies to an order. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupplyOrderItem` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplyOrderItemCreate](#supplyorderitemcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SupplyOrderItem](#supplyorderitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /supplyorderitems/{SupplyOrderItemNum}`
-
-**Get one supply order item.**
-
-Operation: `getSupplyOrderItem` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyOrderItemNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SupplyOrderItem](#supplyorderitem)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /supplyorderitems/{SupplyOrderItemNum}`
-
-**Update a supply order item: only the fields sent change.**
-
-`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date. The order's total follows. A stop between the two leaves the old total, which the same request, or the next change of an item, puts right.
-
-Operation: `updateSupplyOrderItem` · since 1.0 · permission: any signed-in user · can answer with `getSupplyOrderWhole` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyOrderItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplyOrderItemUpdate](#supplyorderitemupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SupplyOrderItem](#supplyorderitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /supplyorderitems/{SupplyOrderItemNum}`
-
-**Delete a supply order item.**
-
-Deletes the item, then writes the order's total. What was received of it stays in stock.
-
-Operation: `deleteSupplyOrderItem` · since 1.0 · permission: any signed-in user · can answer with `getSupplyOrderWhole` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyOrderItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /supplyorders`
-
-**List supply orders.**
-
-Operation: `listSupplyOrders` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `SupplierNum` | query | integer (int64) | Only items whose SupplierNum is this value. |
-| `Received` | query | boolean | true: only orders received; false: only orders not yet received. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplyOrderList](#supplyorderlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /supplyorders`
-
-**Create a supply order.**
-
-New Order: an order without items, not placed, for a supplier that exists. 409 `order_pending` while one of the supplier's is not placed. Entered in the security log (`SupplyPurchases`).
-
-Operation: `createSupplyOrder` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplyOrderCreate](#supplyordercreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SupplyOrder](#supplyorder)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /supplyorders/CreateMany`
@@ -1389,76 +609,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /supplyorders/{SupplyOrderNum}`
-
-**Get one supply order.**
-
-Operation: `getSupplyOrder` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyOrderNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SupplyOrder](#supplyorder)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /supplyorders/{SupplyOrderNum}`
-
-**Update a supply order: only the fields sent change.**
-
-The Save of the program's Edit Order window. Taking `DatePlaced` away takes `UserNum` away too. Written, in this order: with `MarkItemsReceived`, `DateReceived` on the items that have none; the order; when it is placed now, an entry in the security log (`SupplyPurchases`) with the date, the amount, the shipping and the supplier. **It moves no stock:** only `receiveSupplies` does. A stop leaves items marked and the order not saved, or no entry; the same request with the same `Idempotency-Key` finishes it.
-
-Operation: `updateSupplyOrder` · since 1.0 · permission: any signed-in user · can answer with `getSupplyOrderWhole` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyOrderNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplyOrderChange](#supplyorderchange)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SupplyOrder](#supplyorder)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /supplyorders/{SupplyOrderNum}`
-
-**Delete a supply order.**
-
-Deletes the order with its items, the items first, after an entry in the security log (`SupplyPurchases`) with the supplier. What was received stays in stock. A call that stopped part-way is finished by the same call.
-
-Operation: `deleteSupplyOrder` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyOrderNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /supplyorders/{SupplyOrderNum}/AddItems`
@@ -1514,52 +664,6 @@ Operation: `getSupplyOrderWhole` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /supplyproccodes`
-
-**List procedure code materials.**
-
-Operation: `listSupplyProcCodes` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `CodeNum` | query | integer (int64) | Only items whose CodeNum is this value. |
-| `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
-| `CodeNums` | query | array of integer (int64) | Only items whose CodeNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplyProcCodeList](#supplyproccodelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /supplyproccodes`
-
-**Create a procedure code material.**
-
-**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupplyProcCode` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplyProcCodeCreate](#supplyproccodecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SupplyProcCode](#supplyproccode)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /supplyproccodes/ReplaceForCode`
 
 **Save the default materials of a procedure code.**
@@ -1583,96 +687,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /supplyproccodes/{SupplyProcCodeNum}`
-
-**Get one procedure code material.**
-
-Operation: `getSupplyProcCode` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyProcCodeNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SupplyProcCode](#supplyproccode)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /supplyproccodes/{SupplyProcCodeNum}`
-
-**Update a procedure code material: only the fields sent change.**
-
-**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateSupplyProcCode` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyProcCodeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [SupplyProcCodeUpdate](#supplyproccodeupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SupplyProcCode](#supplyproccode)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /supplyproccodes/{SupplyProcCodeNum}`
-
-**Delete a procedure code material.**
-
-**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteSupplyProcCode` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyProcCodeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /supplyprocpendings`
-
-**List procedures awaiting materials.**
-
-Operation: `listSupplyProcPendings` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. No index: use it beside another filter. |
-| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplyProcPendingList](#supplyprocpendinglist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
 ### `POST /supplyprocpendings/Confirm`
@@ -1775,200 +789,7 @@ Operation: `listSupplyProcPendingsShown` · since 1.0 · permission: any signed-
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /supplyprocpendings/{SupplyProcPendingNum}`
-
-**Get one procedure awaiting materials.**
-
-Operation: `getSupplyProcPending` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyProcPendingNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SupplyProcPending](#supplyprocpending)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /supplysettings`
-
-**List supply tracking settings.**
-
-Operation: `listSupplySettings` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
-| `IsLotTracked` | query | boolean | Only items whose IsLotTracked is this value. No index: use it beside another filter. |
-| `IsImplant` | query | boolean | Only items whose IsImplant is this value. No index: use it beside another filter. |
-| `SupplyNums` | query | array of integer (int64) | Only items whose SupplyNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SupplySettingList](#supplysettinglist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /supplysettings`
-
-**Create a supply tracking settings.**
-
-**Deprecated** and never served: `saveSupply` saves the settings with their supply. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupplySetting` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SupplySettingCreate](#supplysettingcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SupplySetting](#supplysetting)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /supplysettings/{SupplySettingNum}`
-
-**Get one supply tracking settings.**
-
-Operation: `getSupplySetting` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplySettingNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SupplySetting](#supplysetting)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /supplysettings/{SupplySettingNum}`
-
-**Update a supply tracking settings: only the fields sent change.**
-
-**Deprecated** and never served: `saveSupply` saves the settings with their supply. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateSupplySetting` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplySettingNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [SupplySettingUpdate](#supplysettingupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SupplySetting](#supplysetting)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /supplysettings/{SupplySettingNum}`
-
-**Delete a supply tracking settings.**
-
-**Deprecated** and never served: `saveSupply` saves the settings with their supply, and they go with it. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteSupplySetting` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplySettingNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ## Schemas
-
-### Supplier
-
-A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. No other read of a supplier has it: its user name is answered by `getSupplierSignIn` and `listSuppliersShown`, and the password by `showSupplierPassword` alone, when somebody asks to see it.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplierNum` | integer (int64) | read-only · Primary key |
-| `Name` | string, at most 255 characters |  |
-| `Phone` | string, at most 255 characters |  |
-| `CustomerId` | string, at most 255 characters | The practice's customer number with the supplier. |
-| `Website` | string, at most 65,535 bytes | The supplier's website address. |
-| `Note` | string, at most 65,535 bytes | Any note regarding supplier. Could hold address, CC info, etc |
-
-Never returned: `Password`, `UserName`.
-
-### SupplierChange
-
-All of: [SupplierUpdate](#supplierupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserName` | string, at most 255 characters | The user name for its website. |
-| `Password` | string, at most 255 characters | The password for its website. |
-
-### SupplierList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Supplier](#supplier) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.
-
-### SupplierNew
-
-All of: [SupplierCreate](#suppliercreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserName` | string, at most 255 characters | The user name for its website. |
-| `Password` | string, at most 255 characters | The password for its website. |
-
-### SupplierCreate
-
-Fields for a new Supplier.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Name` | string, at most 255 characters | **required** |
-| `Phone` | string, at most 255 characters |  |
-| `CustomerId` | string, at most 255 characters | The practice's customer number with the supplier. |
-| `Website` | string, at most 65,535 bytes | The supplier's website address. |
-| `Note` | string, at most 65,535 bytes | Any note regarding supplier. Could hold address, CC info, etc |
 
 ### SupplierPassword
 
@@ -1982,18 +803,6 @@ Fields for a new Supplier.
 |---|---|---|
 | `UserName` | string | **required** |
 | `HasPassword` | boolean | **required** |
-
-### SupplierUpdate
-
-The Supplier fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Name` | string, at most 255 characters |  |
-| `Phone` | string, at most 255 characters |  |
-| `CustomerId` | string, at most 255 characters | The practice's customer number with the supplier. |
-| `Website` | string, at most 65,535 bytes | The supplier's website address. |
-| `Note` | string, at most 65,535 bytes | Any note regarding supplier. Could hold address, CC info, etc |
 
 ### SuppliersShown
 
@@ -2010,6 +819,21 @@ All of: [Supplier](#supplier), the fields below.
 | `UserName` | string | **required** · The user name for its website; empty when none is kept. |
 | `HasPassword` | boolean | **required** · Whether a password for its website is kept. |
 | `ETag` | string | **required** · The `ETag` that `getSupplier` answers with, so a client can send `If-Match` without reading it again. It says nothing of the sign-in. |
+
+### Supplier
+
+A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. No other read of a supplier has it: its user name is answered by `getSupplierSignIn` and `listSuppliersShown`, and the password by `showSupplierPassword` alone, when somebody asks to see it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SupplierNum` | integer (int64) | read-only · Primary key |
+| `Name` | string, at most 255 characters |  |
+| `Phone` | string, at most 255 characters |  |
+| `CustomerId` | string, at most 255 characters | The practice's customer number with the supplier. |
+| `Website` | string, at most 65,535 bytes | The supplier's website address. |
+| `Note` | string, at most 65,535 bytes | Any note regarding supplier. Could hold address, CC info, etc |
+
+Never returned: `Password`, `UserName`.
 
 ### SuppliesMaintenanceCheckResult
 
@@ -2028,6 +852,10 @@ All of: [Supplier](#supplier), the fields below.
 | `Count` | integer | **required** · How many rows all pages have. |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `Suppliers` | array of [Supplier](#supplier) | With `Parts=Suppliers`: all suppliers, by name. |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
 
 ### Supply
 
@@ -2065,14 +893,6 @@ One stock count. At most one count is open or posting at a time; its lines are s
 | `DateTimeClosed` | string (date-time), or null | read-only · When the count was posted or discarded (while Posting: when the post began), server time. 0001-01-01 while it is open |
 | `Reason` | string, at most 255 characters | The reason the count was posted with, which its CountAdjust ledger rows also carry. Blank while it is open and for a discarded count |
 
-### SupplyCountCreate
-
-Fields for a new SupplyCount.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Reason` | string, at most 255 characters | The reason the count was posted with, which its CountAdjust ledger rows also carry. Blank while it is open and for a discarded count |
-
 ### SupplyCountLine
 
 One counted line of a stock count: a supply and lot, the quantity the program had when it was counted and the counted quantity. A supply and lot counted again replaces its line. The lot number and the expiry date of a lot the practice has are those of the lot.
@@ -2090,47 +910,6 @@ One counted line of a stock count: a supply and lot, the quantity the program ha
 | `QtyPosted` | number | read-only · The sum of the line's CountAdjust ledger rows (supplyledger.SupplyCountLineNum) that its snapshot QtyProgram already includes. 0 until a post that failed or did not finish adjusted the line; opening that count again adds the line's rows that are not in it yet to QtyProgram and sets this to their sum (InventoryTracking.ReopenAfterFailedPost), so the line shows no difference any more. A line counted again keeps it: its new snapshot, read from the ledger, includes those rows too. Never changed while the count is Open |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. The user who counted the line last |
 | `DateTimeEntry` | string (date-time), or null | read-only · When the line was last counted, server time (set by the statement that saves it) |
-
-### SupplyCountLineCreate
-
-Fields for a new SupplyCountLine.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyCountNum` | integer (int64), or null | **required** · set on create only · refers to `supplycount.SupplyCountNum` · FK to supplycount.SupplyCountNum |
-| `SupplyNum` | integer (int64), or null | **required** · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `SupplyLotNum` | integer (int64), or null | refers to `supplylot.SupplyLotNum` · FK to supplylot.SupplyLotNum. 0 for stock without a lot, or for a lot found in the count (LotNumber set), which the post creates |
-| `LotNumber` | string, at most 255 characters | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
-| `DateExpiry` | string (date), or null | The expiry date of a lot found in the count. MinValue for none; saved as MinValue for an existing lot and filled in from supplylot, like LotNumber |
-| `QtyCounted` | number | **required** · The counted quantity |
-
-### SupplyCountLineList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyCountLine](#supplycountline) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SupplyCountLineUpdate
-
-The SupplyCountLine fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyNum` | integer (int64), or null | refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `SupplyLotNum` | integer (int64), or null | refers to `supplylot.SupplyLotNum` · FK to supplylot.SupplyLotNum. 0 for stock without a lot, or for a lot found in the count (LotNumber set), which the post creates |
-| `LotNumber` | string, at most 255 characters | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
-| `DateExpiry` | string (date), or null | The expiry date of a lot found in the count. MinValue for none; saved as MinValue for an existing lot and filled in from supplylot, like LotNumber |
-| `QtyCounted` | number | The counted quantity |
-
-### SupplyCountList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyCount](#supplycount) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### SupplyCountOpen
 
@@ -2167,25 +946,17 @@ All of: [SupplyCount](#supplycount), the fields below.
 | `DateExpiry` | string (date), or null | **required** |
 | `QtyProgram` | number | **required** · What its movements come to now. A line that is counted keeps the quantity of when it was counted. |
 
-### SupplyCreate
-
-Fields for a new Supply.
+### SupplyLedgerList
 
 | Field | Type | Notes |
 |---|---|---|
-| `SupplierNum` | integer (int64), or null | **required** · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
-| `CatalogNumber` | string, at most 255 characters | The catalog item number that the supplier uses to identify the supply |
-| `Descript` | string, at most 255 characters | **required** · The description can be similar to the catalog, but not required. Typically includes qty per box/case, etc |
-| `Category` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. User can define their own categories for supplies |
-| `ItemOrder` | integer (int32) | Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write. |
-| `LevelDesired` | number | Aka Stock Level. The level that a fresh order should bring item back up to. Can include fractions. If this is 0, then it will be displayed as having this field blank rather than showing 0. This simply gives a cleaner look |
-| `IsHidden` | boolean | If hidden, then this supply item won't normally show in the main list |
-| `Price` | number, money | The price per unit that the supplier charges for this supply. If this is 0.00, then no price will be displayed |
-| `BarCodeOrID` | string, at most 255 characters | Scanned code from a reader. A barcode scan in receiving, stock counts and the Materials used panel is matched against it |
-| `DispDefaultQuant` | number | Only used for dental schools. This is the typical quantity dispensed at the window |
-| `DispUnitsCount` | integer (int32) | Only used in dental schools. For example, 20 capsules composite per container |
-| `DispUnitDesc` | string, at most 255 characters | Only used in dental schools. Description of the units when dispensing for use. For example: Capsule, cartridge, carpule, glove, or needle |
-| `OrderQty` | integer (int32) | The quantity to order on the next order, set by the client's ordering list. |
+| `Items` | array of [SupplyLedger](#supplyledger) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.
 
 ### SupplyLedger
 
@@ -2208,53 +979,6 @@ One movement of stock of one supply (and lot): a signed quantity, its type, the 
 | `Reason` | string, at most 255 characters | Why. Required for count adjustments and manual adjustments |
 | `SupplyCountLineNum` | integer (int64), or null | refers to `supplycountline.SupplyCountLineNum` · FK to supplycountline.SupplyCountLineNum. For a CountAdjust row, the saved stock count line it was posted from (InventoryTracking.PostCount), written in the row's own INSERT: a post that failed or did not finish is opened again knowing which lines it adjusted (InventoryTracking.ReopenAfterFailedPost). 0 for every other row, and for a count posted from lines that are not saved |
 
-### SupplyLedgerList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyLedger](#supplyledger) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SupplyList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Supply](#supply) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SupplyLot
-
-One lot of a supply tracked by lot: lot number, expiry date and quantity on hand (the sum of the lot's ledger rows). Created when a lot is received or counted, or when its number is entered with the materials of a procedure. Lots are used in the order of their expiry date, then those without one, then stock without a lot.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyLotNum` | integer (int64) | read-only · Primary key |
-| `SupplyNum` | integer (int64), or null | read-only · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `LotNumber` | string, at most 255 characters | The manufacturer's lot (batch) number, as printed on the package |
-| `DateExpiry` | string (date), or null | The expiry date printed on the package. 0001-01-01 when the lot has none |
-| `QtyOnHand` | number | read-only · Quantity on hand of this lot, kept equal to the sum of its ledger rows |
-| `SupplyOrderItemNum` | integer (int64), or null | read-only · refers to `supplyorderitem.SupplyOrderItemNum` · FK to supplyorderitem.SupplyOrderItemNum. The order item whose receipt created the lot, or 0 |
-| `DateTimeEntry` | string (date-time), or null | read-only · When the lot was created. Set by the database server on insert |
-
-### SupplyLotList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyLot](#supplylot) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SupplyLotUpdate
-
-The SupplyLot fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LotNumber` | string, at most 255 characters | The manufacturer's lot (batch) number, as printed on the package |
-| `DateExpiry` | string (date), or null | The expiry date printed on the package. 0001-01-01 when the lot has none |
-
 ### SupplyMaterials
 
 | Field | Type | Notes |
@@ -2271,6 +995,20 @@ Whose data the answer shows or depends on, as the member `Covers` of a GET whose
 | Field | Type | Notes |
 |---|---|---|
 | `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### SupplyLot
+
+One lot of a supply tracked by lot: lot number, expiry date and quantity on hand (the sum of the lot's ledger rows). Created when a lot is received or counted, or when its number is entered with the materials of a procedure. Lots are used in the order of their expiry date, then those without one, then stock without a lot.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SupplyLotNum` | integer (int64) | read-only · Primary key |
+| `SupplyNum` | integer (int64), or null | read-only · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
+| `LotNumber` | string, at most 255 characters | The manufacturer's lot (batch) number, as printed on the package |
+| `DateExpiry` | string (date), or null | The expiry date printed on the package. 0001-01-01 when the lot has none |
+| `QtyOnHand` | number | read-only · Quantity on hand of this lot, kept equal to the sum of its ledger rows |
+| `SupplyOrderItemNum` | integer (int64), or null | read-only · refers to `supplyorderitem.SupplyOrderItemNum` · FK to supplyorderitem.SupplyOrderItemNum. The order item whose receipt created the lot, or 0 |
+| `DateTimeEntry` | string (date-time), or null | read-only · When the lot was created. Set by the database server on insert |
 
 ### SupplyMaterialsConfirmed
 
@@ -2296,42 +1034,6 @@ All of: [SupplyLedgerList](#supplyledgerlist), the fields below.
 | `Held` | array of object | **required** · What it was given and did not give back, for each supply and lot, without what comes to nothing. |
 | `Defaults` | array of object | **required** · Empty for one that is not awaiting materials. |
 
-### SupplyNeeded
-
-A supply someone typed in as needed, in free text, for whoever places orders.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyNeededNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 65,535 bytes |  |
-| `DateAdded` | string (date), or null |  |
-
-### SupplyNeededCreate
-
-Fields for a new SupplyNeeded.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 65,535 bytes | **required** |
-| `DateAdded` | string (date), or null |  |
-
-### SupplyNeededList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyNeeded](#supplyneeded) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SupplyNeededUpdate
-
-The SupplyNeeded fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 65,535 bytes |  |
-| `DateAdded` | string (date), or null |  |
-
 ### SupplyNeededsShown
 
 | Field | Type | Notes |
@@ -2348,6 +1050,16 @@ All of: [SupplyNeeded](#supplyneeded), the fields below.
 |---|---|---|
 | `ETag` | string | **required** · The `ETag` that `getSupplyNeeded` answers with, so a client can send `If-Match` without reading it again. |
 
+### SupplyNeeded
+
+A supply someone typed in as needed, in free text, for whoever places orders.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SupplyNeededNum` | integer (int64) | read-only · Primary key |
+| `Description` | string, at most 65,535 bytes |  |
+| `DateAdded` | string (date), or null |  |
+
 ### SupplyOrder
 
 One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` is set to the sum of the items whenever one of them changes. `DatePlaced` `null` is an order that is not placed yet; the program keeps a date after the year 2200 for it, which is read so and written so.
@@ -2359,91 +1071,6 @@ One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` i
 | `DatePlaced` | string (date), or null | `null` while the order is not placed. |
 | `Note` | string, at most 65,535 bytes |  |
 | `AmountTotal` | number, money | read-only · The sum of the items, or a total typed over it (`updateSupplyOrder`) until an item changes. |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user. |
-| `ShippingCharge` | number, money | The order's shipping charge |
-| `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
-
-### SupplyOrderChange
-
-All of: [SupplyOrderUpdate](#supplyorderupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AmountTotal` | number, money | A total typed over the sum of the items; it stays until an item changes. |
-| `MarkItemsReceived` | boolean | With a `DateReceived`: the items that have none get it too. The client asks the user when it enters the date and some items have none. |
-
-### SupplyOrderCreate
-
-Fields for a new SupplyOrder.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplierNum` | integer (int64), or null | **required** · set on create only · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
-| `DatePlaced` | string (date), or null | `null` while the order is not placed. |
-| `Note` | string, at most 65,535 bytes |  |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user. |
-| `ShippingCharge` | number, money | The order's shipping charge |
-| `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
-
-### SupplyOrderItem
-
-One supply on one order, with the quantity and price. Changing items updates the order's total.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyOrderItemNum` | integer (int64) | read-only · Primary key |
-| `SupplyOrderNum` | integer (int64), or null | set on create only · refers to `supplyorder.supplyOrderNum` · FK to supplyorder.supplyOrderNum |
-| `SupplyNum` | integer (int64), or null | set on create only · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `Qty` | integer (int32) | How many were ordered |
-| `Price` | number, money | Price per unit on this order |
-| `DateReceived` | string (date), or null | Optional. The order itself already has this field. But if a partial order comes in, and if the user wants to track item dates separately, then they can do it here |
-
-### SupplyOrderItemCreate
-
-Fields for a new SupplyOrderItem.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyOrderNum` | integer (int64), or null | **required** · set on create only · refers to `supplyorder.supplyOrderNum` · FK to supplyorder.supplyOrderNum |
-| `SupplyNum` | integer (int64), or null | **required** · set on create only · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `Qty` | integer (int32) | **required** · How many were ordered |
-| `Price` | number, money | Price per unit on this order |
-| `DateReceived` | string (date), or null | Optional. The order itself already has this field. But if a partial order comes in, and if the user wants to track item dates separately, then they can do it here |
-
-### SupplyOrderItemList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyOrderItem](#supplyorderitem) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SupplyOrderItemUpdate
-
-The SupplyOrderItem fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Qty` | integer (int32) | How many were ordered |
-| `Price` | number, money | Price per unit on this order |
-| `DateReceived` | string (date), or null | Optional. The order itself already has this field. But if a partial order comes in, and if the user wants to track item dates separately, then they can do it here |
-
-### SupplyOrderList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyOrder](#supplyorder) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SupplyOrderUpdate
-
-The SupplyOrder fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DatePlaced` | string (date), or null | `null` while the order is not placed. |
-| `Note` | string, at most 65,535 bytes |  |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user. |
 | `ShippingCharge` | number, money | The order's shipping charge |
 | `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
@@ -2462,6 +1089,12 @@ The SupplyOrder fields to change; fields left out keep their value.
 |---|---|---|
 | `Items` | array of [SupplyOrder](#supplyorder) | **required** · The orders made. |
 
+### SupplyProcCodesSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SupplyProcCode](#supplyproccode) | **required** · The materials of the code, in order. |
+
 ### SupplyProcCode
 
 A default material of a procedure code: the supply and the quantity a procedure with the code usually uses, offered when such a procedure is completed.
@@ -2473,62 +1106,6 @@ A default material of a procedure code: the supply and the quantity a procedure 
 | `SupplyNum` | integer (int64), or null | refers to `supply.SupplyNum` · FK to supply.SupplyNum |
 | `Quantity` | number | The default quantity, in the supply's units |
 | `ItemOrder` | integer (int32) | Zero-based order of the material within the code |
-
-### SupplyProcCodeCreate
-
-Fields for a new SupplyProcCode.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CodeNum` | integer (int64), or null | **required** · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `SupplyNum` | integer (int64), or null | **required** · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `Quantity` | number | **required** · The default quantity, in the supply's units |
-| `ItemOrder` | integer (int32) | Zero-based order of the material within the code |
-
-### SupplyProcCodeList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyProcCode](#supplyproccode) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SupplyProcCodeUpdate
-
-The SupplyProcCode fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `SupplyNum` | integer (int64), or null | refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `Quantity` | number | The default quantity, in the supply's units |
-| `ItemOrder` | integer (int32) | Zero-based order of the material within the code |
-
-### SupplyProcCodesSaved
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyProcCode](#supplyproccode) | **required** · The materials of the code, in order. |
-
-### SupplyProcPending
-
-A procedure completed while inventory tracking was on, whose code has default materials not yet confirmed. Completing a procedure never deducts stock by itself; confirming its materials does.  **Who writes what, so that nothing is taken twice.** Every operation that completes procedures (`completeAppointment`, `createProcedures`, `changeProcedureStatuses` and the others, and the server's own jobs) puts them on this list and answers which it completed; the client then opens the materials of those that are on it. A procedure is put on the list only by the call that changed its status, or when it holds no materials: a completion that is sent again after the materials were confirmed never asks for them again. Only `confirmSupplyMaterials` takes from stock. A procedure that is reopened, invalidated or deleted gets back exactly what it still holds, with tracking off too, and leaves the list.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyProcPendingNum` | integer (int64) | read-only · Primary key |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Unique |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who completed the procedure, or 0 when it was completed without a user |
-| `DateTimeEntry` | string (date-time), or null | read-only · When the procedure was completed. Set by the database server on insert |
-
-### SupplyProcPendingList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyProcPending](#supplyprocpending) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### SupplyProcPendingsShown
 
@@ -2553,6 +1130,18 @@ All of: [SupplyProcPending](#supplyprocpending), the fields below.
 | `Descript` | string | **required** · The code's description. |
 | `LName` | string | **required** · Empty when the patient is gone. |
 | `FName` | string | **required** |
+
+### SupplyProcPending
+
+A procedure completed while inventory tracking was on, whose code has default materials not yet confirmed. Completing a procedure never deducts stock by itself; confirming its materials does.  **Who writes what, so that nothing is taken twice.** Every operation that completes procedures (`completeAppointment`, `createProcedures`, `changeProcedureStatuses` and the others, and the server's own jobs) puts them on this list and answers which it completed; the client then opens the materials of those that are on it. A procedure is put on the list only by the call that changed its status, or when it holds no materials: a completion that is sent again after the materials were confirmed never asks for them again. Only `confirmSupplyMaterials` takes from stock. A procedure that is reopened, invalidated or deleted gets back exactly what it still holds, with tracking off too, and leaves the list.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SupplyProcPendingNum` | integer (int64) | read-only · Primary key |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Unique |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who completed the procedure, or 0 when it was completed without a user |
+| `DateTimeEntry` | string (date-time), or null | read-only · When the procedure was completed. Set by the database server on insert |
 
 ### SupplySave
 
@@ -2590,35 +1179,6 @@ The inventory tracking settings of one supply: the reorder level that raises a l
 |---|---|---|
 | `SupplySettingNum` | integer (int64) | read-only · Primary key |
 | `SupplyNum` | integer (int64), or null | set on create only · refers to `supply.SupplyNum` · FK to supply.SupplyNum. Unique |
-| `ReorderLevel` | number | A low-stock alert is raised when the supply's on hand is at or below this level. 0 means no low-stock alert |
-| `IsLotTracked` | boolean | True when the supply's stock is kept per lot, with lot numbers and expiry dates |
-| `IsImplant` | boolean | True for implant-type items: the lot used is recorded with the patient's procedure for traceability. Implies IsLotTracked |
-
-### SupplySettingCreate
-
-Fields for a new SupplySetting.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyNum` | integer (int64), or null | **required** · set on create only · refers to `supply.SupplyNum` · FK to supply.SupplyNum. Unique |
-| `ReorderLevel` | number | A low-stock alert is raised when the supply's on hand is at or below this level. 0 means no low-stock alert |
-| `IsLotTracked` | boolean | True when the supply's stock is kept per lot, with lot numbers and expiry dates |
-| `IsImplant` | boolean | True for implant-type items: the lot used is recorded with the patient's procedure for traceability. Implies IsLotTracked |
-
-### SupplySettingList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplySetting](#supplysetting) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SupplySettingUpdate
-
-The SupplySetting fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
 | `ReorderLevel` | number | A low-stock alert is raised when the supply's on hand is at or below this level. 0 means no low-stock alert |
 | `IsLotTracked` | boolean | True when the supply's stock is kept per lot, with lot numbers and expiry dates |
 | `IsImplant` | boolean | True for implant-type items: the lot used is recorded with the patient's procedure for traceability. Implies IsLotTracked |

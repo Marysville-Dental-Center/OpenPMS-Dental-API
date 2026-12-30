@@ -4,7 +4,9 @@
 
 Saved sets of metrics with their layout, shared across the practice or kept by one user.
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Other operations:** [`listAnalyticsDashboards`](#get-analyticsdashboards) · [`createAnalyticsDashboard`](#post-analyticsdashboards) · [`getAnalyticsDashboard`](#get-analyticsdashboardsdashboardnum) · [`updateAnalyticsDashboard`](#put-analyticsdashboardsdashboardnum) · [`deleteAnalyticsDashboard`](#delete-analyticsdashboardsdashboardnum)
 
 ## Operations
 

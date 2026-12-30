@@ -496,6 +496,7 @@ def build(catalog, tables, enums):
     events = []
     seen_ops = set()
     trees = []
+    saved_by = {}  # {table class: {create|update|delete: [operationIds]}}: the save that writes the row as its window does
     table_of = {}  # of a resource's own schemas and paths: its table
     def opid(x):
         if x in seen_ops:
@@ -525,7 +526,9 @@ def build(catalog, tables, enums):
                 schemas[cls] = full
                 schemas[cls + "Create"] = create
                 schemas[cls + "Update"] = update
-                schemas[list_name(cls)] = {"type": "object", "required": ["Items", "Next", "ServerDateTime"], "properties": {
+                # Where the resource has a schema of that name for the rows its actions answer, a page of the list has a name of its own.
+                page = cls + "Page" if list_name(cls) in (res.get("schemas") or {}) else list_name(cls)
+                schemas[page] = {"type": "object", "required": ["Items", "Next", "ServerDateTime"], "properties": {
                     "Items": {"type": "array", "items": {"$ref": f"#/components/schemas/{cls}"}},
                     "Next": {"$ref": f"{COMMON}/schemas/NextLink"},
                     "ServerDateTime": {"$ref": f"{COMMON}/schemas/ServerDateTime"}}}
@@ -557,7 +560,7 @@ def build(catalog, tables, enums):
                 coll["get"] = {"operationId": opid("list" + plural), "summary": f"List {res.get('label', plural)}.",
                                "tags": [tag], "x-since": since, "x-permission": perms.get("read", []),
                                "parameters": params,
-                               "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{list_name(cls)}"}, "A page of items."), *STD_READ, ("400", "BadRequest"))}
+                               "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{page}"}, "A page of items."), *STD_READ, ("400", "BadRequest"))}
             if "create" in ops:
                 coll["post"] = {"operationId": opid("create" + noun), "summary": f"Create a {res.get('label_one', noun)}.",
                                 "tags": [tag], "x-since": since, "x-permission": perms.get("create", []),
@@ -591,6 +594,12 @@ def build(catalog, tables, enums):
                                       "responses": responses("204", {"description": "Deleted."}, *STD_READ, ("404", "NotFound"), ("409", "Conflict"), ("412", "PreconditionFailed"))}
                 if item:
                     item["parameters"] = [kp]
+            # x-simple: which of the five operations that are alike for every table it is (docs/simple-operations.md).
+            for verb, op in (("list", coll.get("get")), ("create", coll.get("post")), ("get", item.get("get")), ("update", item.get("put")), ("delete", item.get("delete"))):
+                if op:
+                    op["x-simple"] = verb
+            for verb, by in (res.get("saved_by") or {}).items():
+                saved_by.setdefault(cls, {}).setdefault(verb, []).extend(by)
             evname = res.get("event") or res["path"].strip("/").split("/")[0].rstrip("s")
             for verb, needs in (("created", "create"), ("updated", "update"), ("deleted", "delete")):
                 if not composite and (needs in ops or (verb == "updated" and (res.get("actions") or res.get("whole_list"))) or (verb != "deleted" and res.get("tree"))
@@ -615,7 +624,7 @@ def build(catalog, tables, enums):
             # list_changed_by: the plain list is a screen (`x-changed-by`) for a client that asks by patient, and says in `Covers` whose rows it has then.
             if res.get("list_changed_by"):
                 coll["get"]["x-changed-by"] = res["list_changed_by"]
-                schemas[list_name(cls)]["properties"]["Covers"] = {"$ref": f"{COMMON}/schemas/Covers", "description": "The patients asked for (`PatNum`, `PatNums`); left out without them."}
+                schemas[page]["properties"]["Covers"] = {"$ref": f"{COMMON}/schemas/Covers", "description": "The patients asked for (`PatNum`, `PatNums`); left out without them."}
             # store: [create|update|delete]: the operation reads or writes the file store, which may be away (an action says `store: true`).
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("store") or []):
@@ -662,6 +671,8 @@ def build(catalog, tables, enums):
                     "description": f"The {label} as they are to be, {whole['order']}." + (" A field beside `Items` left out does not change." if extra else ""),
                     "properties": {"Items": {"type": "array", "items": {"$ref": f"#/components/schemas/{item_name}"}}, **extra}}
                 w_since = str(whole.get("since", since))
+                for verb in ("create", "update", "delete"):
+                    saved_by.setdefault(cls, {}).setdefault(verb, []).append("replace" + plural)
                 paths[f"{p}/All"] = {"get": {"operationId": opid("getAll" + plural), "summary": f"All {label} at once, with one ETag.", "tags": [tag], "x-since": w_since,
                     "x-permission": perms.get("read", []),
                     "description": f"Every one of the {label}, hidden ones too, {whole['order']}, unpaged; its `ETag` is what `replace{plural}` takes.",
@@ -828,6 +839,14 @@ def build(catalog, tables, enums):
         one = res.get("label_one", noun)
         level(node, cls, key, f"A {one}")
         since = str(node.get("since", res.get("since", "1.0")))
+        for verb in ("update",) if node.get("no_new") else ("create", "update"):
+            saved_by.setdefault(cls, {}).setdefault(verb, []).append("save" + noun)
+        below = list(node.get("children", []))
+        while below:  # a row left out is deleted
+            child = below.pop()
+            below += child.get("children", [])
+            for verb in ("create", "update", "delete"):
+                saved_by.setdefault(child["table"], {}).setdefault(verb, []).append("save" + noun)
         paths[f"{p}/{{{key}}}/Whole"] = {"get": {"operationId": opid(f"get{noun}Whole"), "summary": f"Get one {one} with its rows.", "tags": [tag], "x-since": since,
             "x-permission": perms.get("whole", perms.get("read", [])), "description": f"The {one} and every row it is saved with; its `ETag` is what `save{noun}` takes.",
             "parameters": [{"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}}],
@@ -862,6 +881,8 @@ def build(catalog, tables, enums):
             continue
         schemas[e] = enum_schema(e, enums[e])
     limit_requests(paths, schemas, table_of)
+    for cls, by in saved_by.items():
+        schemas[cls]["x-saved-by"] = {verb: sorted(set(by[verb])) for verb in ("create", "update", "delete") if verb in by}
     for item in paths.values():
         for op in item.values():
             for p in op.get("parameters", []) if isinstance(op, dict) else []:

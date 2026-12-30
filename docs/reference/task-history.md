@@ -4,150 +4,20 @@
 
 Attachments to tasks and the saved copies of a task before each edit.
 
-[Reference index](README.md)
+[Reference index](README.md) · Tasks and notes
+
+**Other operations:** [`deleteTaskHistory`](#post-taskhistsdeletebefore)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-task-history.md](simple-task-history.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/taskattachments` | [list](simple-task-history.md#get-taskattachments) · [get](simple-task-history.md#get-taskattachmentstaskattachmentnum) · [create](simple-task-history.md#post-taskattachments) · [update](simple-task-history.md#put-taskattachmentstaskattachmentnum) · [delete](simple-task-history.md#delete-taskattachmentstaskattachmentnum) |  |
+| `/taskhists` | [list](simple-task-history.md#get-taskhists) · [get](simple-task-history.md#get-taskhiststaskhistnum) |  |
 
 ## Operations
-
-### `GET /taskattachments`
-
-**List task attachments.**
-
-Operation: `listTaskAttachments` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
-| `DocNum` | query | integer (int64) | Only items whose DocNum is this value. |
-| `TaskNums` | query | array of integer (int64) | Only items whose TaskNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [TaskAttachmentList](#taskattachmentlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /taskattachments`
-
-**Create a task attachment.**
-
-A text without a document, or a document of the task's patient (400). Tells the task's viewers; the task itself does not change. 409 `task_deleted` when the task is gone. 409 `attachments_view_only` when the practice has set up no image category for these attachments, or the task is about no patient: `detail` says which, and the attachments there are can only be looked at.
-
-Operation: `createTaskAttachment` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [TaskAttachmentCreate](#taskattachmentcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [TaskAttachment](#taskattachment)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /taskattachments/{TaskAttachmentNum}`
-
-**Get one task attachment.**
-
-Operation: `getTaskAttachment` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskAttachmentNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [TaskAttachment](#taskattachment)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /taskattachments/{TaskAttachmentNum}`
-
-**Update a task attachment: only the fields sent change.**
-
-As `createTaskAttachment`. Where the document was deleted meanwhile, the attachment is saved all the same.
-
-Operation: `updateTaskAttachment` · since 1.0 · permission: `TaskEdit` · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskAttachmentNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [TaskAttachmentUpdate](#taskattachmentupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [TaskAttachment](#taskattachment)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /taskattachments/{TaskAttachmentNum}`
-
-**Delete a task attachment.**
-
-The document stays. 409 `task_deleted` and `attachments_view_only` as in `createTaskAttachment`.
-
-Operation: `deleteTaskAttachment` · since 1.0 · permission: `TaskEdit` · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskAttachmentNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /taskhists`
-
-**List task history.**
-
-Operation: `listTaskHists` · since 1.0 · permission: `TaskEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
-| `UserNumHist` | query | integer (int64) | Only items whose UserNumHist is this value. No index: use it beside another filter. |
-| `IsNoteChange` | query | boolean | Only items whose IsNoteChange is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [TaskHistList](#taskhistlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
 
 ### `POST /taskhists/DeleteBefore`
 
@@ -174,117 +44,7 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /taskhists/{TaskHistNum}`
-
-**Get one task history entry.**
-
-Operation: `getTaskHist` · since 1.0 · permission: `TaskEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskHistNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [TaskHist](#taskhist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
 ## Schemas
-
-### TaskAttachment
-
-An attachment to a task, either a patient document (`DocNum`) or a piece of text, with a description, which the document gets too. Written only where the practice has an image category for task attachments (`TaskAttachmentCategory`) and the task is about a patient, and not on a read-only task (409, 403).
-
-| Field | Type | Notes |
-|---|---|---|
-| `TaskAttachmentNum` | integer (int64) | read-only · Primary key |
-| `TaskNum` | integer (int64), or null | set on create only · refers to `task.TaskNum` · FK to task.TaskNum |
-| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
-| `TextValue` | string, at most 65,535 bytes | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-| `Description` | string, at most 255 characters | A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-
-### TaskAttachmentCreate
-
-Fields for a new TaskAttachment.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TaskNum` | integer (int64), or null | **required** · set on create only · refers to `task.TaskNum` · FK to task.TaskNum |
-| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
-| `TextValue` | string, at most 65,535 bytes | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-| `Description` | string, at most 255 characters | **required** · A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-
-### TaskAttachmentList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TaskAttachment](#taskattachment) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.
-
-### TaskAttachmentUpdate
-
-The TaskAttachment fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
-| `TextValue` | string, at most 65,535 bytes | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-| `Description` | string, at most 255 characters | A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-
-### TaskHist
-
-A copy of a task as it was before one edit, with who made the edit (`UserNumHist`) and when, and whether only its notes changed. Written whenever a task changes.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TaskHistNum` | integer (int64) | read-only · Primary key |
-| `UserNumHist` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum Identifies the user that changed this task from this state, not the person who originally wrote it |
-| `DateTStamp` | string (date-time), or null | read-only · The date and time that this task was edited and added to the Hist table. This value will not be updated by MySQL whenever the row changes |
-| `IsNoteChange` | boolean | True if the note was changed when this historical copy was created |
-| `TaskNum` | integer (int64) | Copied from Task |
-| `TaskListNum` | integer (int64) | Copied from Task |
-| `DateTask` | string (date), or null | Copied from Task |
-| `KeyNum` | integer (int64) | Copied from Task |
-| `Descript` | string, at most 65,535 bytes | Copied from Task |
-| `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | Copied from Task |
-| `IsRepeating` | boolean | Copied from Task |
-| `DateType` | [TaskDateType](enums.md#taskdatetype) | Copied from Task |
-| `FromNum` | integer (int64) | Copied from Task |
-| `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | Copied from Task |
-| `DateTimeEntry` | string (date-time), or null | Copied from Task |
-| `UserNum` | integer (int64) | Copied from Task |
-| `DateTimeFinished` | string (date-time), or null | Copied from Task |
-| `PriorityDefNum` | integer (int64) | Copied from Task |
-| `ReminderGroupId` | string, at most 20 characters | Copied from Task |
-| `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Copied from Task |
-| `ReminderFrequency` | integer (int32) | Copied from Task |
-| `DateTimeOriginal` | string (date-time), or null | Copied from Task |
-| `SecDateTEdit` | string (date-time), or null | read-only · Not copied from Task. Automatically updated by MySQL every time a row is added or changed |
-| `DescriptOverride` | string, at most 255 characters | Copied from Task |
-| `IsReadOnly` | boolean | Copied from Task |
-| `Category` | integer (int64) | Copied from the task's category. |
-
-Never returned: `TriagePosition`.
-
-### TaskHistList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TaskHist](#taskhist) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### TaskHistoryDeleted
 

@@ -222,6 +222,48 @@ def check_screens(doc, op, m, w, names, gets, by_post, E):
         s = resolve(doc, s["$ref"]) if "$ref" in s else s
         if not s or s.get("type") != "object" and "allOf" not in s: E(f"{w}: x-screens needs an answer that is an object ({code})")
 
+def check_simple(doc, op, m, p, w, params, E):
+    """A simple operation keeps to what docs/simple-operations.md says once for all of them."""
+    verb, names = op["x-simple"], {(q.get("in"), q.get("name")) for q in params}
+    shapes = {"list": ("get", 0), "create": ("post", 0), "get": ("get", 1), "update": ("put", 1), "delete": ("delete", 1)}
+    if verb not in shapes: return E(f"{w}: x-simple {verb}, not one of {', '.join(shapes)}")
+    if (m, p.count("{")) != shapes[verb] or p.count("/") != 1 + shapes[verb][1] or not op["operationId"].startswith(verb): E(f"{w}: x-simple {verb} on another shape")
+    answer = op["responses"].get({"create": "201", "delete": "204"}.get(verb, "200"))
+    if answer is None: return E(f"{w}: x-simple {verb} without its answer")
+    if verb == "list":
+        if not {("query", "Offset"), ("query", "Limit")} <= names: E(f"{w}: a simple list takes Offset and Limit")
+        if not {"Items", "Next", "ServerDateTime"} <= members(doc, answer): E(f"{w}: a simple list answers Items, Next and ServerDateTime")
+    elif verb != "delete" and "ETag" not in answer.get("headers", {}): E(f"{w}: a simple {verb} answers an ETag")
+    if verb == "create" and "Location" not in answer.get("headers", {}): E(f"{w}: a simple create answers a Location")
+
+def members(doc, answer):
+    """The names of the members of an answer's object."""
+    parts, names = [answer.get("content", {}).get("application/json", {}).get("schema", {})], set()
+    while parts:
+        s = parts.pop()
+        s = resolve(doc, s["$ref"]) if "$ref" in s else s
+        names |= set(s.get("properties", {}))
+        parts += s.get("allOf", [])
+    return names
+
+def check_subjects(doc, tags, E):
+    """Each tag stands in exactly one subject (`x-tagGroups`), as the reference is ordered by them."""
+    placed = [t for g in doc.get("x-tagGroups", []) for t in g["tags"]]
+    for t in sorted(set(placed) - tags): E(f"openapi/openapi.yaml: x-tagGroups has {t}, which is no tag")
+    for t in sorted(tags):
+        if placed.count(t) != 1: E(f"openapi/openapi.yaml: tag {t} stands in {placed.count(t) or 'no'} subject{'s' if placed.count(t) > 1 else ''} of x-tagGroups, not in one")
+
+def check_saved_by(doc, E):
+    """The saves a table's rows are better written with (`x-saved-by`) are there, write, and are served."""
+    ops = {op["operationId"]: (m, op) for item in doc["paths"].values() for m, op in item.items() if m in METHODS and "operationId" in op}
+    for name, s in doc["components"]["schemas"].items():
+        for verb, saves in s.get("x-saved-by", {}).items():
+            if verb not in ("create", "update", "delete"): E(f"schema {name}: x-saved-by has {verb}")
+            for o in saves:
+                m, op = ops.get(o, (None, {}))
+                if m not in ("post", "put") or op.get("x-reads-only") or op.get("x-simple"): E(f"schema {name}: x-saved-by names {o}, which is no save")
+                elif op.get("deprecated"): E(f"schema {name}: x-saved-by names {o}, which is deprecated")
+
 def check_reads_only(op, m, w, names, E):
     """`x-reads-only`: a POST that only reads. It has nothing that belongs to a save, and says what it is by this mark alone."""
     if op["x-reads-only"] is not True or m != "post": E(f"{w}: x-reads-only is true, on a POST")
@@ -340,6 +382,8 @@ def main():
     for k in ("info", "paths", "components"):
         if k not in doc: E(f"missing {k}")
     tags = {t["name"] for t in doc.get("tags", [])}
+    if not args.assume_core: check_subjects(doc, tags, E)
+    check_saved_by(doc, E)
 
     # YAML 1.1 turns bare Yes/No/On/Off into booleans: a string enum must never contain one
     def chk_enum(node, where):
@@ -443,6 +487,7 @@ def main():
                 if bool(prm.get("x-personal")) != personal.is_personal(op.get("operationId"), prm):
                     E(f"{at}: {'without' if not prm.get('x-personal') else 'has'} x-personal, against tools/personal.txt")
                 elif prm.get("x-personal"): in_url.add(at)
+            if "x-simple" in op: check_simple(doc, op, m, p, w, params, E)
             if "x-changed-by" in op: check_changed_by(doc, op, m, w, params, E)
             if "x-screens" in op: check_screens(doc, op, m, w, names, gets, by_post, E)
             elif ("header", "Openpms-Screen") in names: E(f"{w}: takes Openpms-Screen without x-screens")

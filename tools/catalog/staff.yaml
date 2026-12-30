@@ -9,6 +9,7 @@ domains:
       /auth/sessions`, and `GET /auth/me` gives the caller's own permissions.
     resources:
       - path: userods
+        saved_by: {create: [saveUserod], update: [saveUserod]}
         table: Userod
         label: users
         label_one: user
@@ -457,6 +458,7 @@ domains:
               Refusals: {type: array, items: {type: string, enum: [school_group_admin, last_admin, central_user]}, description: 'With `IsDryRun` only: what the request would be refused with; empty when nothing would.'}
 
       - path: usergroupattaches
+        saved_by: {create: [saveUserod], update: [saveUserod], delete: [saveUserod]}
         table: UserGroupAttach
         label: user group memberships
         label_one: user group membership
@@ -474,6 +476,7 @@ domains:
           delete: [SecurityAdmin]
 
       - path: userclinics
+        saved_by: {create: [saveUserod], update: [saveUserod], delete: [saveUserod]}
         table: UserClinic
         label: user clinics
         label_one: user clinic
@@ -493,6 +496,7 @@ domains:
           delete: [SecurityAdmin]
 
       - path: userodprefs
+        saved_by: {create: [setUserOdPrefs], update: [setUserOdPrefs], delete: [setUserOdPrefs]}
         table: UserOdPref
         label: user settings
         label_one: user setting
@@ -700,6 +704,7 @@ domains:
                     Reason: {type: string, enum: [ClockEvents, TimeAdjusts, User], description: 'What uses the employee: the first of these.'}
 
       - path: clockevents
+        saved_by: {create: [punchClockEvent]}
         table: ClockEvent
         label: clock events
         label_one: clock event
@@ -1255,6 +1260,7 @@ domains:
             Who may change it may delete it. The entry in the security log has what it held. A pay period's note is 409 `pay_period_note` here.
 
       - path: payperiods
+        saved_by: {create: [createPayPeriods], delete: [deletePayPeriods]}
         table: PayPeriod
         label: pay periods
         label_one: pay period
@@ -1357,6 +1363,7 @@ domains:
               Items: {type: array, items: {$ref: '#/components/schemas/PayPeriod'}, description: 'Those added, in the order sent.'}
 
       - path: timecardrules
+        saved_by: {create: [createTimeCardRules], delete: [deleteTimeCardRules]}
         table: TimeCardRule
         label: time card rules
         label_one: time card rule

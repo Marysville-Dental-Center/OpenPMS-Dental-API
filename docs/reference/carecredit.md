@@ -4,7 +4,11 @@
 
 The program link CareCredit (patient financing), whose whole connection is the API's: hosted pages, results and the transaction and QuickScreen rows (`carecreditwebresponse`), of which the API is the one writer.
 
-[Reference index](README.md)
+[Reference index](README.md) · Money
+
+**Window's reads:** [`listCareCreditMerchants`](#get-carecreditmerchants) · [`listCareCreditResponses`](#get-carecreditresponses)
+
+**Other operations:** [`openCareCreditPage`](#post-carecreditpages) · [`getCareCreditResponse`](#get-carecreditresponsescarecreditwebresponsenum) · [`pullbackCareCreditResponse`](#post-carecreditresponsescarecreditwebresponsenumpullback) · [`clearCareCreditResponsePayment`](#post-carecreditresponsescarecreditwebresponsenumclearpayment) · [`acknowledgeCareCreditErrors`](#post-carecreditresponsesacknowledge) · [`reprocessCareCreditBatches`](#post-carecreditresponsesreprocess)
 
 ## Operations
 

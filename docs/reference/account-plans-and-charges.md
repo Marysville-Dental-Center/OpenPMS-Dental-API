@@ -4,396 +4,26 @@
 
 Account-side records that are not ledger entries themselves: installment plans, payment plan templates, repeating charges, the record of which items a statement listed, and the late-charge links. Posting repeating charges and late charges makes procedures and adjustments, which are billing writes.
 
-[Reference index](README.md)
+[Reference index](README.md) · Money
+
+**Saves:** [`saveRepeatCharge`](#post-repeatchargessave)
+
+**Other operations:** [`updateRepeatChargeAmounts`](#post-repeatchargeschangeamounts) · [`addRepeatChargeNow`](#post-repeatchargesrepeatchargenumaddnow) · [`clearStatementProdsLateCharge`](#post-statementprodsclearlatecharge) · [`setStatementProdsLateCharge`](#post-statementprodslatecharge) · [`listXChargeDifferences`](#get-xchargetransactionsdifferences) · [`importXChargeTransactions`](#post-xchargetransactionsimport)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-account-plans-and-charges.md](simple-account-plans-and-charges.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/installmentplans` | [list](simple-account-plans-and-charges.md#get-installmentplans) · [get](simple-account-plans-and-charges.md#get-installmentplansinstallmentplannum) · [create](simple-account-plans-and-charges.md#post-installmentplans) · [update](simple-account-plans-and-charges.md#put-installmentplansinstallmentplannum) · [delete](simple-account-plans-and-charges.md#delete-installmentplansinstallmentplannum) |  |
+| `/payplantemplates` | [list](simple-account-plans-and-charges.md#get-payplantemplates) · [get](simple-account-plans-and-charges.md#get-payplantemplatespayplantemplatenum) · [create](simple-account-plans-and-charges.md#post-payplantemplates) · [update](simple-account-plans-and-charges.md#put-payplantemplatespayplantemplatenum) · [delete](simple-account-plans-and-charges.md#delete-payplantemplatespayplantemplatenum) |  |
+| `/payterminals` | [list](simple-account-plans-and-charges.md#get-payterminals) · [get](simple-account-plans-and-charges.md#get-payterminalspayterminalnum) · [create](simple-account-plans-and-charges.md#post-payterminals) · [update](simple-account-plans-and-charges.md#put-payterminalspayterminalnum) · [delete](simple-account-plans-and-charges.md#delete-payterminalspayterminalnum) |  |
+| `/repeatcharges` | [list](simple-account-plans-and-charges.md#get-repeatcharges) · [get](simple-account-plans-and-charges.md#get-repeatchargesrepeatchargenum) · [create](simple-account-plans-and-charges.md#post-repeatcharges) · [update](simple-account-plans-and-charges.md#put-repeatchargesrepeatchargenum) · [delete](simple-account-plans-and-charges.md#delete-repeatchargesrepeatchargenum) | [`saveRepeatCharge`](account-plans-and-charges.md#post-repeatchargessave) |
+| `/statementprods` | [list](simple-account-plans-and-charges.md#get-statementprods) · [get](simple-account-plans-and-charges.md#get-statementprodsstatementprodnum) |  |
+| `/stmtlinks` | [list](simple-account-plans-and-charges.md#get-stmtlinks) · [get](simple-account-plans-and-charges.md#get-stmtlinksstmtlinknum) |  |
 
 ## Operations
-
-### `GET /installmentplans`
-
-**List installment plans.**
-
-Operation: `listInstallmentPlans` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [InstallmentPlanList](#installmentplanlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /installmentplans`
-
-**Create a installment plan.**
-
-`PatNum` must be a guarantor (422 `not_guarantor` otherwise); a family has at most one installment plan (409 otherwise, checked under the family's lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment` default to today, `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. **Written, in this order:** the plan, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). This is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop between the two leaves a plan without its entry; the same request sent again adds the entry and answers with the plan, and is not refused as a second one.
-
-Operation: `createInstallmentPlan` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [InstallmentPlanCreate](#installmentplancreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [InstallmentPlan](#installmentplan)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /installmentplans/{InstallmentPlanNum}`
-
-**Get one installment plan.**
-
-Operation: `getInstallmentPlan` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `InstallmentPlanNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [InstallmentPlan](#installmentplan)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /installmentplans/{InstallmentPlanNum}`
-
-**Update a installment plan: only the fields sent change.**
-
-The security log entry says what changed, from what to what, and of the note only that it was edited; nothing changed writes nothing. **Written, in this order:** the plan, then the entry. This is a ledger save: `Idempotency-Key` is required. A stop between the two leaves the change without its entry; the same request sent again adds it, with the values from before the change, and is not answered with 412.
-
-Operation: `updateInstallmentPlan` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `InstallmentPlanNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [InstallmentPlanUpdate](#installmentplanupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [InstallmentPlan](#installmentplan)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /installmentplans/{InstallmentPlanNum}`
-
-**Delete a installment plan.**
-
-The plan goes and the security log keeps its amount, dates and rate. The account's balance does not change. **Written, in this order:** the security log entry, then the plan goes. This is a ledger save, known by the plan and the `ETag` instead of a key. A stop between the two leaves the plan, with an entry that says it was deleted; the same request with the same `If-Match` finishes it and answers 204, also when the plan itself is gone already.
-
-Operation: `deleteInstallmentPlan` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `InstallmentPlanNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /payplantemplates`
-
-**List payment plan templates.**
-
-Operation: `listPayPlanTemplates` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PayPlanTemplateList](#payplantemplatelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /payplantemplates`
-
-**Create a payment plan template.**
-
-The program's Pay Plan Template window in Setup. 422 `pay_plan_refused`, with the field in `errors`, without a name, and with both a payment amount and a number of payments above 0. `InterestDelay` counts only with an interest rate and is stored as 0 without one. Without clinics the template has none. Nothing is entered in the security log, as in the program. One row, written in one statement: a stop leaves all of it or nothing.
-
-Operation: `createPayPlanTemplate` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [PayPlanTemplateCreate](#payplantemplatecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [PayPlanTemplate](#payplantemplate)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /payplantemplates/{PayPlanTemplateNum}`
-
-**Get one payment plan template.**
-
-Operation: `getPayPlanTemplate` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayPlanTemplateNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [PayPlanTemplate](#payplantemplate)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /payplantemplates/{PayPlanTemplateNum}`
-
-**Update a payment plan template: only the fields sent change.**
-
-As `createPayPlanTemplate`, checked with the template as it will be; so setting a number of payments goes with a `PayAmt` of 0. Plans already made from it do not change. The program does not delete a template: `IsHidden` takes it off the list.
-
-Operation: `updatePayPlanTemplate` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayPlanTemplateNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [PayPlanTemplateUpdate](#payplantemplateupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [PayPlanTemplate](#payplantemplate)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /payplantemplates/{PayPlanTemplateNum}`
-
-**Delete a payment plan template.**
-
-Operation: `deletePayPlanTemplate` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayPlanTemplateNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /payterminals`
-
-**List payment terminals.**
-
-What a payment window and the setup windows offer to choose from: the terminals of one clinic (`ClinicNum`, 0 for none) and of one processor (`CCIntegration`: `MeetInTheCloud` for Global Payments V2, `PayConnect` or empty for PayConnect). A terminal is shown by its `Name`, or by its `TerminalID` where it has none. The list is not limited to the user's clinics: a payment may be of any clinic, and its window offers that clinic's terminals. From the version that serves `getTreatPlanModule`, any one of these permissions is enough here and in `getPayTerminal`; before, both need `AccountModule`.
-
-Operation: `listPayTerminals` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `PaymentEdit` or `InsPayCreate` or `InsPayEdit` or `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PayTerminalList](#payterminallist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /payterminals`
-
-**Create a payment terminal.**
-
-As the program's window: 422 `terminal_id_required` without a `TerminalID`, which is stored without spaces around it; a change that takes it away is refused the same. Nothing is entered in the security log.
-
-Operation: `createPayTerminal` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [PayTerminalCreate](#payterminalcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [PayTerminal](#payterminal)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /payterminals/{PayTerminalNum}`
-
-**Get one payment terminal.**
-
-Operation: `getPayTerminal` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `PaymentEdit` or `InsPayCreate` or `InsPayEdit` or `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayTerminalNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [PayTerminal](#payterminal)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /payterminals/{PayTerminalNum}`
-
-**Update a payment terminal: only the fields sent change.**
-
-Operation: `updatePayTerminal` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayTerminalNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [PayTerminalUpdate](#payterminalupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [PayTerminal](#payterminal)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /payterminals/{PayTerminalNum}`
-
-**Delete a payment terminal.**
-
-Also while a card transaction on the terminal is open: that one goes on with the `TerminalID` it was started with, and nothing keeps the number of this row.
-
-Operation: `deletePayTerminal` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayTerminalNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /repeatcharges`
-
-**List repeating charges.**
-
-Operation: `listRepeatCharges` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `IsEnabled` | query | boolean | Only items whose IsEnabled is this value. No index: use it beside another filter. |
-| `ProcCode` | query | string | Only items whose ProcCode is this value. No index: use it beside another filter. |
-| `ActiveOn` | query | string (date) | Only charges active on this date (started, and not stopped before it). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [RepeatChargeList](#repeatchargelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /repeatcharges`
-
-**Create a repeating charge.**
-
-`ProcCode` must be an existing procedure code. Entered in the security log. The program's window saves with `saveRepeatCharge`.
-
-Operation: `createRepeatCharge` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [RepeatChargeCreate](#repeatchargecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [RepeatCharge](#repeatcharge)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /repeatcharges/ChangeAmounts`
 
@@ -467,75 +97,6 @@ Request body (`application/json`): [RepeatChargeSave](#repeatchargesave)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /repeatcharges/{RepeatChargeNum}`
-
-**Get one repeating charge.**
-
-Operation: `getRepeatCharge` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RepeatChargeNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [RepeatCharge](#repeatcharge)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /repeatcharges/{RepeatChargeNum}`
-
-**Update a repeating charge: only the fields sent change.**
-
-Operation: `updateRepeatCharge` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RepeatChargeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [RepeatChargeUpdate](#repeatchargeupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [RepeatCharge](#repeatcharge)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /repeatcharges/{RepeatChargeNum}`
-
-**Delete a repeating charge.**
-
-The Delete of the program's Repeating Charge window. The procedures it made stay. **Written, in this order:** the security log (`RepeatChargeDelete`, with the number, frequency, dates, amount and whether it was enabled, never the note's text), then the charge goes. This is a ledger save, known by the charge and the `ETag` instead of a key: a stop between the two leaves the charge; the same request with the same `If-Match` finishes it and answers 204, also when the charge itself is gone already.
-
-Operation: `deleteRepeatCharge` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RepeatChargeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /repeatcharges/{RepeatChargeNum}/AddNow`
 
 **Post a repeating charge to the account today, besides its schedule.**
@@ -565,28 +126,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /statementprods`
-
-**List statement production items.**
-
-Operation: `listStatementProds` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `StatementNum` | query | integer (int64) | Only items whose StatementNum is this value. |
-| `ProdType` | query | [ProductionType](enums.md#productiontype) | Only items whose ProdType is this value. |
-| `LateChargeAdjNum` | query | integer (int64) | Only items whose LateChargeAdjNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [StatementProdList](#statementprodlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
 ### `POST /statementprods/ClearLateCharge`
@@ -637,64 +176,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /statementprods/{StatementProdNum}`
-
-**Get one statement production item.**
-
-Operation: `getStatementProd` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `StatementProdNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [StatementProd](#statementprod)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /stmtlinks`
-
-**List statement item links.**
-
-Operation: `listStmtLinks` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `StatementNum` | query | integer (int64) | Only items whose StatementNum is this value. |
-| `StmtLinkType` | query | [StmtLinkTypes](enums.md#stmtlinktypes) | Only items whose StmtLinkType is this value. |
-| `FKey` | query | integer (int64) | Only items whose FKey is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [StmtLinkList](#stmtlinklist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /stmtlinks/{StmtLinkNum}`
-
-**Get one statement item link.**
-
-Operation: `getStmtLink` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `StmtLinkNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [StmtLink](#stmtlink)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /xchargetransactions/Differences`
@@ -756,165 +237,6 @@ Request body (`application/json`): object
 
 ## Schemas
 
-### InstallmentPlan
-
-A simple agreement for a family to pay a monthly amount, attached to the guarantor. It does not change the account balance; it sets the amount due on statements and can override finance charges.
-
-| Field | Type | Notes |
-|---|---|---|
-| `InstallmentPlanNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · The guarantor of the family. |
-| `DateAgreement` | string (date), or null | Date payment plan agreement was made |
-| `DateFirstPayment` | string (date), or null | Date of first payment |
-| `MonthlyPayment` | number, money | Amount of monthly payment |
-| `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
-| `Note` | string, at most 255 characters | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
-
-### InstallmentPlanCreate
-
-Fields for a new InstallmentPlan.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · The guarantor of the family. |
-| `DateAgreement` | string (date), or null | Date payment plan agreement was made |
-| `DateFirstPayment` | string (date), or null | Date of first payment |
-| `MonthlyPayment` | number, money | **required** · Amount of monthly payment |
-| `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
-| `Note` | string, at most 255 characters | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
-
-### InstallmentPlanList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [InstallmentPlan](#installmentplan) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### InstallmentPlanUpdate
-
-The InstallmentPlan fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DateAgreement` | string (date), or null | Date payment plan agreement was made |
-| `DateFirstPayment` | string (date), or null | Date of first payment |
-| `MonthlyPayment` | number, money | Amount of monthly payment |
-| `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
-| `Note` | string, at most 255 characters | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### PayPlanTemplate
-
-Terms that can be copied into a new dynamic payment plan: interest rate, payment amount or count, frequency, down payment and the sheet to print. Copying a template changes nothing already made from it.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PayPlanTemplateNum` | integer (int64) | read-only · Primary key |
-| `PayPlanTemplateName` | string, at most 255 characters | The name of the Pay Plan Template |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0 |
-| `APR` | number | Annual percentage rate. eg 18 |
-| `InterestDelay` | integer (int32) | The number of payments before interest is applied |
-| `PayAmt` | number, money | The total payment amount due for each period |
-| `NumberOfPayments` | integer (int32) | The total number of periods for the payment plan. If the Pay Plan is dynamic and NumberOfPayments is not 0 then this is only used to calculate the PayAmt. After the PayAmt is calculated, NumberOfPayments is set to 0 |
-| `ChargeFrequency` | [PayPlanFrequency](enums.md#payplanfrequency) | How often charges are created for the payment plan. Monthly, weekly, etc. Only for Dynamic Payment Plans |
-| `DownPayment` | number, money | The amount paid toward the payment plan when it was first opened |
-| `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan. None, AwaitComplete, or TreatAsComplete |
-| `Note` | string, at most 255 characters | A detailed note of the terms shows for future reference. Any changes made to the terms will be added to the note. Other notes can be added as needed |
-| `IsHidden` | boolean | Templates can not be deleted, but can be hidden if not needed any more |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · The default payment plan sheet for plans made from this template; null keeps the built-in printout. |
-
-### PayPlanTemplateCreate
-
-Fields for a new PayPlanTemplate.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PayPlanTemplateName` | string, at most 255 characters | **required** · The name of the Pay Plan Template |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0 |
-| `APR` | number | Annual percentage rate. eg 18 |
-| `InterestDelay` | integer (int32) | The number of payments before interest is applied |
-| `PayAmt` | number, money | The total payment amount due for each period |
-| `NumberOfPayments` | integer (int32) | The total number of periods for the payment plan. If the Pay Plan is dynamic and NumberOfPayments is not 0 then this is only used to calculate the PayAmt. After the PayAmt is calculated, NumberOfPayments is set to 0 |
-| `ChargeFrequency` | [PayPlanFrequency](enums.md#payplanfrequency) | How often charges are created for the payment plan. Monthly, weekly, etc. Only for Dynamic Payment Plans |
-| `DownPayment` | number, money | The amount paid toward the payment plan when it was first opened |
-| `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan. None, AwaitComplete, or TreatAsComplete |
-| `Note` | string, at most 255 characters | A detailed note of the terms shows for future reference. Any changes made to the terms will be added to the note. Other notes can be added as needed |
-| `IsHidden` | boolean | Templates can not be deleted, but can be hidden if not needed any more |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · The default payment plan sheet for plans made from this template; null keeps the built-in printout. |
-
-### PayPlanTemplateList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PayPlanTemplate](#payplantemplate) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### PayPlanTemplateUpdate
-
-The PayPlanTemplate fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PayPlanTemplateName` | string, at most 255 characters | The name of the Pay Plan Template |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0 |
-| `APR` | number | Annual percentage rate. eg 18 |
-| `InterestDelay` | integer (int32) | The number of payments before interest is applied |
-| `PayAmt` | number, money | The total payment amount due for each period |
-| `NumberOfPayments` | integer (int32) | The total number of periods for the payment plan. If the Pay Plan is dynamic and NumberOfPayments is not 0 then this is only used to calculate the PayAmt. After the PayAmt is calculated, NumberOfPayments is set to 0 |
-| `ChargeFrequency` | [PayPlanFrequency](enums.md#payplanfrequency) | How often charges are created for the payment plan. Monthly, weekly, etc. Only for Dynamic Payment Plans |
-| `DownPayment` | number, money | The amount paid toward the payment plan when it was first opened |
-| `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan. None, AwaitComplete, or TreatAsComplete |
-| `Note` | string, at most 255 characters | A detailed note of the terms shows for future reference. Any changes made to the terms will be added to the note. Other notes can be added as needed |
-| `IsHidden` | boolean | Templates can not be deleted, but can be hidden if not needed any more |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · The default payment plan sheet for plans made from this template; null keeps the built-in printout. |
-
-### PayTerminal
-
-The card terminals of the practice, by clinic and card processor, as the program's payment windows offer them.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PayTerminalNum` | integer (int64) | read-only · Primary key |
-| `Name` | string, at most 255 characters | User defined name for the payterminal. E.g. Front Desk |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `TerminalID` | string, at most 255 characters | Serial number of physical device, typically provided by the card processor |
-| `CCIntegration` | string, at most 50 characters | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
-
-### PayTerminalCreate
-
-Fields for a new PayTerminal.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Name` | string, at most 255 characters | User defined name for the payterminal. E.g. Front Desk |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `TerminalID` | string, at most 255 characters | **required** · Serial number of physical device, typically provided by the card processor |
-| `CCIntegration` | string, at most 50 characters | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
-
-### PayTerminalList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PayTerminal](#payterminal) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### PayTerminalUpdate
-
-The PayTerminal fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Name` | string, at most 255 characters | User defined name for the payterminal. E.g. Front Desk |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `TerminalID` | string, at most 255 characters | Serial number of physical device, typically provided by the card processor |
-| `CCIntegration` | string, at most 50 characters | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
-
 ### RepeatCharge
 
 A charge added to a patient's account on a schedule (monthly by default) between `DateStart` and `DateStop`, as a completed procedure with `ProcCode`. Editing the repeating charge posts nothing; the repeating charge run does, and that run's procedures are billing writes.
@@ -954,33 +276,6 @@ A charge added to a patient's account on a schedule (monthly by default) between
 | `Changed` | array of object | **required** |
 | `LedgerSaveNum` | integer (int64) | **required** |
 
-### RepeatChargeCreate
-
-Fields for a new RepeatCharge.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ProcCode` | string, at most 15 characters | **required** · FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure |
-| `ChargeAmt` | number, money | **required** · The amount that will be charged. The amount from the procedurecode will not be used. This way, a repeating charge cannot be accidentally altered |
-| `DateStart` | string (date), or null | **required** · The date of the first charge if UseBillingCycleDays is not enabled. Charges will always be added on the same day of the frequency start date. If UseBillingCycleDays is enabled, repeat charges will be applied on billing cycle day instead. If more than one frequency cycle goes by without applying repeating charges, then multiple procedures will be added |
-| `DateStop` | string (date), or null | The last date on which a charge is allowed. Can be blank (0001-01-01) to represent a perpetual repeating charge |
-| `Note` | string, at most 65,535 bytes | Any note for internal use |
-| `CopyNoteToProc` | boolean | Indicates that the note should be copied to the corresponding procedure billing note |
-| `CreatesClaim` | boolean | Set to true to have a claim automatically created for the patient with the procedure that is attached to this repeating charge |
-| `IsEnabled` | boolean | Set to false to disable the repeating charge. This allows patients to have repeating charges in their history that are not active. Used mainly for repeating charges with notes that should not be deleted |
-| `UsePrepay` | boolean | Set to true to use prepayments for repeating charges |
-| `UnearnedTypes` | string, at most 4,000 characters | Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on. |
-| `Frequency` | [EnumRepeatChargeFrequency](enums.md#enumrepeatchargefrequency) | 0-Monthly, 1-Quarterly, 2-Annually |
-
-### RepeatChargeList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [RepeatCharge](#repeatcharge) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### RepeatChargeSave
 
 A new charge needs `ProcCode`, `ChargeAmt` and `DateStart`.
@@ -1007,23 +302,17 @@ A new charge needs `ProcCode`, `ChargeAmt` and `DateStart`.
 | `ChargeAmtAlt` | number, money | Distributors only. |
 | `Answers` | object | The questions answered, by code. |
 
-### RepeatChargeUpdate
-
-The RepeatCharge fields to change; fields left out keep their value.
+### StatementProdList
 
 | Field | Type | Notes |
 |---|---|---|
-| `ProcCode` | string, at most 15 characters | FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure |
-| `ChargeAmt` | number, money | The amount that will be charged. The amount from the procedurecode will not be used. This way, a repeating charge cannot be accidentally altered |
-| `DateStart` | string (date), or null | The date of the first charge if UseBillingCycleDays is not enabled. Charges will always be added on the same day of the frequency start date. If UseBillingCycleDays is enabled, repeat charges will be applied on billing cycle day instead. If more than one frequency cycle goes by without applying repeating charges, then multiple procedures will be added |
-| `DateStop` | string (date), or null | The last date on which a charge is allowed. Can be blank (0001-01-01) to represent a perpetual repeating charge |
-| `Note` | string, at most 65,535 bytes | Any note for internal use |
-| `CopyNoteToProc` | boolean | Indicates that the note should be copied to the corresponding procedure billing note |
-| `CreatesClaim` | boolean | Set to true to have a claim automatically created for the patient with the procedure that is attached to this repeating charge |
-| `IsEnabled` | boolean | Set to false to disable the repeating charge. This allows patients to have repeating charges in their history that are not active. Used mainly for repeating charges with notes that should not be deleted |
-| `UsePrepay` | boolean | Set to true to use prepayments for repeating charges |
-| `UnearnedTypes` | string, at most 4,000 characters | Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on. |
-| `Frequency` | [EnumRepeatChargeFrequency](enums.md#enumrepeatchargefrequency) | 0-Monthly, 1-Quarterly, 2-Annually |
+| `Items` | array of [StatementProd](#statementprod) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
 
 ### ServerDateTime
 
@@ -1041,33 +330,6 @@ A production item (a procedure, adjustment or payment plan charge) that a statem
 | `FKey` | integer (int64) | Foreign key to linked production item |
 | `ProdType` | [ProductionType](enums.md#productiontype) | Type of production item |
 | `LateChargeAdjNum` | integer (int64), or null | refers to `adjustment.AdjNum` · FK to adjustment.AdjNum. The late charge adjustment made for this production item. 0 if no late charge has been made |
-
-### StatementProdList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [StatementProd](#statementprod) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### StmtLink
-
-One procedure, adjustment, payment or other item a statement was made from, so the statement can be shown again as it was. Written by the API with the statement (`createLimitedStatement`) and removed with it, as the statements area's one writer (decision 2026-12-12).
-
-| Field | Type | Notes |
-|---|---|---|
-| `StmtLinkNum` | integer (int64) | read-only · Primary key |
-| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · FK to statement.StatementNum |
-| `StmtLinkType` | [StmtLinkTypes](enums.md#stmtlinktypes) | Represents what object FKey corresponds to |
-| `FKey` | integer (int64), or null | FK to type of PK of another object depending on StmtLinkType value. E.g. procedurelog.ProcNum, paysplit.PaySplitNum, adjustment.AdjNum, etc |
-
-### StmtLinkList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [StmtLink](#stmtlink) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### XChargeDifferences
 

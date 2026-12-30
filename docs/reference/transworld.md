@@ -4,7 +4,11 @@
 
 The collection agency program link Transworld, whose messages the API sends: placements, reinstatements, suspensions and cancellations, and the account updates.
 
-[Reference index](README.md)
+[Reference index](README.md) · Money
+
+**Window's reads:** [`listTransworldHistory`](#get-transworldhistory)
+
+**Other operations:** [`sendTransworldPlacements`](#post-transworldplacements) · [`getTransworldMessage`](#get-transworldhistorytsitranslognummessage) · [`updateTransworldAccountStatus`](#post-transworldaccountsstatus)
 
 ## Operations
 

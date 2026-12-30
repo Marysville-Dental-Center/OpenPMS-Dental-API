@@ -4,7 +4,11 @@
 
 The tools of the program's Database Maintenance window that go over the text of many tables at once. The checks of one kind of record are with that record (`runPatientsMaintenanceCheck`, `runTasksMaintenanceCheck` and the like). What each run of a check or tool found is kept: `listMaintenanceRuns`.
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Saves:** [`replaceNullTexts`](#post-databasemaintenancesnulltexts)
+
+**Other operations:** [`listMaintenanceChecks`](#get-databasemaintenanceschecks) · [`recalculateDroppedPlanEstimates`](#post-databasemaintenancesdroppedplanestimates) · [`cleanInvalidCharacters`](#post-databasemaintenancesinvalidcharacters) · [`cleanNotesWhiteSpace`](#post-databasemaintenancesnoteswhitespace) · [`clearOldTransactionTexts`](#post-databasemaintenancesoldtransactiontexts) · [`listMaintenanceRuns`](#get-databasemaintenancesruns) · [`updateMaintenanceChecks`](#post-databasemaintenancesshowchecks)
 
 ## Operations
 

@@ -4,181 +4,29 @@
 
 Appointments and their life cycle: scheduled, unscheduled (on the unscheduled list), planned, ASAP, broken, completed and patient notes; confirmation, arrival, seating and dismissal; appointment types, custom appointment fields, the history kept of every change, and the record of ASAP outreach. Every write to an appointment adds a `histappointments` row under the caller's user and emits an `appointment.*` event, which replaces the workstation refresh signal. Open times and online booking are in the scheduling module (`/scheduling/...`).
 
-[Reference index](README.md)
+[Reference index](README.md) · Appointments and schedule
+
+**Window's reads:** [`listConfirmations`](#get-appointmentsconfirmations) · [`getNewAppointmentEdit`](#get-appointmentsnewedit) · [`getAppointmentPeriod`](#get-appointmentsperiod) · [`getWaitingRoom`](#get-appointmentswaitingroom) · [`listAppointmentWorklist`](#get-appointmentsworklist) · [`getAppointmentEdit`](#get-appointmentsaptnumedit) · [`getAllAppointmentTypes`](#get-appointmenttypesall) · [`getAllApptFieldDefs`](#get-apptfielddefsall)
+
+**Saves:** [`saveAppointmentEdit`](#post-appointmentssaveedit) · [`replaceAppointmentTypes`](#put-appointmenttypes) · [`replaceApptFieldDefs`](#put-apptfielddefs)
+
+**Other operations:** [`listAsapAppointments`](#get-appointmentsasap) · [`cancelUnsavedAppointment`](#post-appointmentscancelunsaved) · [`confirmAppointments`](#post-appointmentsconfirmmany) · [`importHl7Appointment`](#post-appointmentsimportmessage) · [`lockAllAppointmentTimes`](#post-appointmentslocktimes) · [`logScheduleCopyUse`](#post-appointmentslogschedulecopyuse) · [`runAppointmentsMaintenanceCheck`](#post-appointmentsmaintenancecheck) · [`createPlannedAppointment`](#post-appointmentsplanned) · [`setPlannedAppointmentsDone`](#post-appointmentsplanneddone) · [`reorderPlannedAppointments`](#post-appointmentsplannedreorder) · [`createRecallAppointment`](#post-appointmentsrecall) · [`createFamilyRecallAppointments`](#post-appointmentsrecallfamily) · [`refreshAppointmentDescriptions`](#post-appointmentsrefreshdescriptions) · [`deleteAppointments`](#post-appointmentsremove) · [`searchAppointmentOpenings`](#post-appointmentssearchopenings) · [`setAppointmentsPriority`](#post-appointmentssetpriority) · [`syncAppointmentInsPlans`](#post-appointmentssyncinsplans) · [`arriveAppointment`](#post-appointmentsaptnumarrive) · [`breakAppointment`](#post-appointmentsaptnumbreak) · [`cancelNewAppointment`](#post-appointmentsaptnumcancelnew) · [`changeAppointmentProvider`](#post-appointmentsaptnumchangeprovider) · [`completeAppointment`](#post-appointmentsaptnumcomplete) · [`confirmAppointment`](#post-appointmentsaptnumconfirm) · [`dismissAppointment`](#post-appointmentsaptnumdismiss) · [`moveAppointment`](#post-appointmentsaptnummove) · [`appendAppointmentNote`](#post-appointmentsaptnumnote) · [`resizeAppointment`](#post-appointmentsaptnumresize) · [`schedulePlannedAppointment`](#post-appointmentsaptnumscheduleplanned) · [`seatAppointment`](#post-appointmentsaptnumseat) · [`setAppointmentField`](#post-appointmentsaptnumsetfield) · [`setAppointmentType`](#post-appointmentsaptnumsettype) · [`unscheduleAppointment`](#post-appointmentsaptnumunschedule) · [`reorderApptFieldDefs`](#post-apptfielddefsreorder)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-appointments.md](simple-appointments.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/appointmentrules` | [list](simple-appointments.md#get-appointmentrules) · [get](simple-appointments.md#get-appointmentrulesappointmentrulenum) · [create](simple-appointments.md#post-appointmentrules) · [update](simple-appointments.md#put-appointmentrulesappointmentrulenum) · [delete](simple-appointments.md#delete-appointmentrulesappointmentrulenum) |  |
+| `/appointments` | [list](simple-appointments.md#get-appointments) · [get](simple-appointments.md#get-appointmentsaptnum) · [create](simple-appointments.md#post-appointments) · [update](simple-appointments.md#put-appointmentsaptnum) · [delete](simple-appointments.md#delete-appointmentsaptnum) | [`saveAppointmentEdit`](appointments.md#post-appointmentssaveedit) |
+| `/appointmenttypes` | [list](simple-appointments.md#get-appointmenttypes) · [get](simple-appointments.md#get-appointmenttypesappointmenttypenum) · [create](simple-appointments.md#post-appointmenttypes) · [update](simple-appointments.md#put-appointmenttypesappointmenttypenum) · [delete](simple-appointments.md#delete-appointmenttypesappointmenttypenum) | [`replaceAppointmentTypes`](appointments.md#put-appointmenttypes) |
+| `/apptfielddefs` | [list](simple-appointments.md#get-apptfielddefs) · [get](simple-appointments.md#get-apptfielddefsapptfielddefnum) · [create](simple-appointments.md#post-apptfielddefs) · [update](simple-appointments.md#put-apptfielddefsapptfielddefnum) · [delete](simple-appointments.md#delete-apptfielddefsapptfielddefnum) | [`replaceApptFieldDefs`](appointments.md#put-apptfielddefs) |
+| `/apptfields` | [list](simple-appointments.md#get-apptfields) · [get](simple-appointments.md#get-apptfieldsapptfieldnum) · [create](simple-appointments.md#post-apptfields) · [update](simple-appointments.md#put-apptfieldsapptfieldnum) · [delete](simple-appointments.md#delete-apptfieldsapptfieldnum) |  |
+| `/asapcomms` | [list](simple-appointments.md#get-asapcomms) · [get](simple-appointments.md#get-asapcommsasapcommnum) · [create](simple-appointments.md#post-asapcomms) · [update](simple-appointments.md#put-asapcommsasapcommnum) |  |
+| `/histappointments` | [list](simple-appointments.md#get-histappointments) · [get](simple-appointments.md#get-histappointmentshistapptnum) |  |
 
 ## Operations
-
-### `GET /appointmentrules`
-
-**List appointment rules.**
-
-Operation: `listAppointmentRules` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `IsEnabled` | query | boolean | Only items whose IsEnabled is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AppointmentRuleList](#appointmentrulelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /appointmentrules`
-
-**Create a appointment rule.**
-
-Operation: `createAppointmentRule` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AppointmentRuleCreate](#appointmentrulecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AppointmentRule](#appointmentrule)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /appointmentrules/{AppointmentRuleNum}`
-
-**Get one appointment rule.**
-
-Operation: `getAppointmentRule` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AppointmentRuleNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AppointmentRule](#appointmentrule)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /appointmentrules/{AppointmentRuleNum}`
-
-**Update a appointment rule: only the fields sent change.**
-
-Operation: `updateAppointmentRule` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AppointmentRuleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [AppointmentRuleUpdate](#appointmentruleupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AppointmentRule](#appointmentrule)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /appointmentrules/{AppointmentRuleNum}`
-
-**Delete a appointment rule.**
-
-Operation: `deleteAppointmentRule` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AppointmentRuleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /appointments`
-
-**List appointments.**
-
-Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `AptStatus` | query | [ApptStatus](enums.md#apptstatus) | Only items whose AptStatus is this value. |
-| `Op` | query | integer (int64) | Only items whose Op is this value. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `ProvHyg` | query | integer (int64) | Only items whose ProvHyg is this value. |
-| `AppointmentTypeNum` | query | integer (int64) | Only items whose AppointmentTypeNum is this value. |
-| `Confirmed` | query | integer (int64) | Only items whose Confirmed is this value. No index: use it beside another filter. |
-| `Priority` | query | [ApptPriority](enums.md#apptpriority) | Only items whose Priority is this value. |
-| `IsHygiene` | query | boolean | Only items whose IsHygiene is this value. No index: use it beside another filter. |
-| `IsNewPatient` | query | boolean | Only items whose IsNewPatient is this value. No index: use it beside another filter. |
-| `NextAptNum` | query | integer (int64) | Only items whose NextAptNum is this value. |
-| `SecUserNumEntry` | query | integer (int64) | Only items whose SecUserNumEntry is this value. |
-| `AptStatuses` | query | array of [ApptStatus](enums.md#apptstatus) | Only appointments with one of these statuses. |
-| `DateStart` | query | string (date) | Only appointments on or after this date (by `AptDateTime`). |
-| `DateEnd` | query | string (date) | Only appointments on or before this date (by `AptDateTime`). |
-| `Ops` | query | array of integer (int64) | Only appointments in one of these operatories. |
-| `PatNums` | query | array of integer (int64) | Only appointments of these patients (at most 1000). |
-| `AptNums` | query | array of integer (int64) | Only these appointments (at most 1000). |
-| `SecDateTEntryFrom` | query | string (date-time) | Only appointments created at or after this time. No index: use it beside another filter. |
-| `NoteContains` | query | string, at most 255 characters | Only appointments whose note contains this text (case ignored). No index: use it beside another filter. Personal: it stands in the URL. |
-| `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AppointmentList](#appointmentlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /appointments`
-
-**Create a appointment.**
-
-Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling (409 `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its pattern and color are used unless sent. `AptStatus` is `Scheduled`, `UnschedList`, `PtNote` or `PtNoteCompleted`. What is not sent is the program's own for a new appointment: the patient's providers and clinic, or those the operatory and the schedule give at that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived or deceased); with `422` `two_days`. Records a `Created` history row; emits `appointment.created`.
-
-Operation: `createAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` or `getPatientAppointments` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [AppointmentCreate](#appointmentcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Appointment](#appointment)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `GET /appointments/ASAP`
 
@@ -888,76 +736,6 @@ Operation: `listAppointmentWorklist` · since 1.0 · permission: `AppointmentsMo
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /appointments/{AptNum}`
-
-**Get one appointment.**
-
-Operation: `getAppointment` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AptNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Appointment](#appointment)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /appointments/{AptNum}`
-
-**Update a appointment: only the fields sent change.**
-
-Changes only the fields sent. `AptStatus` cannot be set to `Complete` or `Broken` here (use `Complete` and `Break`); setting `UnschedList` clears `Op`. Moving the appointment, or giving it to another patient, is checked as on create (409 `slot_taken`, `blockout`, `patient_restricted`). A completed appointment also needs `AppointmentCompleteEdit`. A new `Confirmed` also needs `ApptConfirmStatusEdit`, and stamps the arrival, seating or dismissal time the status is tied to, as `Confirm` does. Records a `Changed` history row; emits `appointment.updated`.
-
-Operation: `updateAppointment` · since 1.0 · permission: `AppointmentEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AptNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [AppointmentUpdate](#appointmentupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Appointment](#appointment)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /appointments/{AptNum}`
-
-**Delete a appointment.**
-
-Deletes the appointment, detaching its procedures (which stay treatment-planned) and deleting its custom fields; records a `Deleted` history row. A completed appointment also needs `AppointmentCompleteDelete`. Emits `appointment.deleted`.
-
-Operation: `deleteAppointment` · since 1.0 · permission: `AppointmentDelete` · can answer with `getAppointmentPeriod` or `getChartModule` or `getPatientAppointments` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AptNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /appointments/{AptNum}/Arrive`
 
 **Mark the patient arrived for today's appointment.**
@@ -1413,49 +1191,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /appointmenttypes`
-
-**List appointment types.**
-
-Operation: `listAppointmentTypes` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `AppointmentTypeName` | query | string | Only items whose AppointmentTypeName is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AppointmentTypeList](#appointmenttypelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /appointmenttypes`
-
-**Create a appointment type.**
-
-Operation: `createAppointmentType` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AppointmentTypeCreate](#appointmenttypecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AppointmentType](#appointmenttype)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `PUT /appointmenttypes`
 
 **Save the appointment types as a whole.**
@@ -1495,113 +1230,6 @@ Operation: `getAllAppointmentTypes` · since 1.0 · permission: any signed-in us
 | `200` | The whole list. (application/json: [AppointmentTypeWholeList](#appointmenttypewholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
-### `GET /appointmenttypes/{AppointmentTypeNum}`
-
-**Get one appointment type.**
-
-Operation: `getAppointmentType` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AppointmentTypeNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AppointmentType](#appointmenttype)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /appointmenttypes/{AppointmentTypeNum}`
-
-**Update a appointment type: only the fields sent change.**
-
-Operation: `updateAppointmentType` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AppointmentTypeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AppointmentTypeUpdate](#appointmenttypeupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AppointmentType](#appointmenttype)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /appointmenttypes/{AppointmentTypeNum}`
-
-**Delete a appointment type.**
-
-Refused with 409 `in_use` while an appointment has the type, or a definition for new patients booking online is linked to it; hide it instead.
-
-Operation: `deleteAppointmentType` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AppointmentTypeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /apptfielddefs`
-
-**List appointment field definitions.**
-
-Operation: `listApptFieldDefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ApptFieldDefList](#apptfielddeflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /apptfielddefs`
-
-**Create a appointment field definition.**
-
-Operation: `createApptFieldDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ApptFieldDefCreate](#apptfielddefcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ApptFieldDef](#apptfielddef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `PUT /apptfielddefs`
@@ -1668,323 +1296,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /apptfielddefs/{ApptFieldDefNum}`
-
-**Get one appointment field definition.**
-
-Operation: `getApptFieldDef` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ApptFieldDefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ApptFieldDef](#apptfielddef)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /apptfielddefs/{ApptFieldDefNum}`
-
-**Update a appointment field definition: only the fields sent change.**
-
-Operation: `updateApptFieldDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ApptFieldDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ApptFieldDefUpdate](#apptfielddefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ApptFieldDef](#apptfielddef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /apptfielddefs/{ApptFieldDefNum}`
-
-**Delete a appointment field definition.**
-
-Refused with 409 `in_use` while an appointment has a value of the field; the message names the first 6.
-
-Operation: `deleteApptFieldDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ApptFieldDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /apptfields`
-
-**List appointment field values.**
-
-Operation: `listApptFields` · since 1.0 · permission: `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
-| `FieldName` | query | string | Only items whose FieldName is this value. No index: use it beside another filter. |
-| `AptNums` | query | array of integer (int64) | Only items whose AptNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ApptFieldList](#apptfieldlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /apptfields`
-
-**Create a appointment field value.**
-
-Operation: `createApptField` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [ApptFieldCreate](#apptfieldcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ApptField](#apptfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /apptfields/{ApptFieldNum}`
-
-**Get one appointment field value.**
-
-Operation: `getApptField` · since 1.0 · permission: `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ApptFieldNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ApptField](#apptfield)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /apptfields/{ApptFieldNum}`
-
-**Update a appointment field value: only the fields sent change.**
-
-Operation: `updateApptField` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ApptFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [ApptFieldUpdate](#apptfieldupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ApptField](#apptfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /apptfields/{ApptFieldNum}`
-
-**Delete a appointment field value.**
-
-Operation: `deleteApptField` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ApptFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /asapcomms`
-
-**List ASAP outreach records.**
-
-Operation: `listAsapComms` · since 1.0 · permission: `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `FKeyType` | query | [AsapCommFKeyType](enums.md#asapcommfkeytype) | Only items whose FKeyType is this value. No index: use it beside another filter. |
-| `ScheduleNum` | query | integer (int64) | Only items whose ScheduleNum is this value. |
-| `ResponseStatus` | query | [AsapRSVPStatus](enums.md#asaprsvpstatus) | Only items whose ResponseStatus is this value. No index: use it beside another filter. |
-| `DateStart` | query | string (date) | Only records entered on or after this date. No index: use it beside another filter. |
-| `DateEnd` | query | string (date) | Only records entered on or before this date. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AsapCommList](#asapcommlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /asapcomms`
-
-**Create a ASAP outreach record.**
-
-Operation: `createAsapComm` · since 1.0 · permission: `AppointmentEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AsapCommCreate](#asapcommcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AsapComm](#asapcomm)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /asapcomms/{AsapCommNum}`
-
-**Get one ASAP outreach record.**
-
-Operation: `getAsapComm` · since 1.0 · permission: `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AsapCommNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AsapComm](#asapcomm)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /asapcomms/{AsapCommNum}`
-
-**Update a ASAP outreach record: only the fields sent change.**
-
-Operation: `updateAsapComm` · since 1.0 · permission: `AppointmentEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AsapCommNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [AsapCommUpdate](#asapcommupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AsapComm](#asapcomm)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /histappointments`
-
-**List appointment history.**
-
-Operation: `listHistAppointments` · since 1.0 · permission: `ViewAppointmentAuditTrail` or `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
-| `HistApptAction` | query | [HistAppointmentAction](enums.md#histappointmentaction) | Only items whose HistApptAction is this value. No index: use it beside another filter. |
-| `AptStatus` | query | [ApptStatus](enums.md#apptstatus) | Only items whose AptStatus is this value. No index: use it beside another filter. |
-| `HistUserNum` | query | integer (int64) | Only items whose HistUserNum is this value. |
-| `ApptSource` | query | [EServiceTypes](enums.md#eservicetypes) | Only items whose ApptSource is this value. No index: use it beside another filter. |
-| `AptNums` | query | array of integer (int64) | Only history of these appointments (at most 1000). |
-| `DateStart` | query | string (date) | Only entries made on or after this date. |
-| `DateEnd` | query | string (date) | Only entries made on or before this date. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [HistAppointmentList](#histappointmentlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /histappointments/{HistApptNum}`
-
-**Get one appointment history entry.**
-
-Operation: `getHistAppointment` · since 1.0 · permission: `ViewAppointmentAuditTrail` or `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `HistApptNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [HistAppointment](#histappointment)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
 ## Schemas
 
 ### Appointment
@@ -2040,39 +1351,6 @@ Never returned: `SecurityHash`.
 | `ProcNumsCompleted` | array of integer (int64) | **required** · Those this call completed. |
 | `GroupNoteProcNums` | array of integer (int64) | **required** · The group notes the default notes went into. |
 | `Warnings` | array of string | **required** · What was left undone and why, in words, no patient data. |
-
-### AppointmentCreate
-
-Fields for a new Appointment.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum. The patient that the appointment is for |
-| `AptStatus` | [ApptStatus](enums.md#apptstatus) | **required** |
-| `Pattern` | string, at most 255 characters | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. There's not a hard limit on this. When dragging, the max is 6.5 hours. Within the AptEdit window, it can be set to 9 hours |
-| `Confirmed` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This field can also be used to show patient arrived, in chair, etc. The Category column in the definition table is DefCat.ApptConfirmed |
-| `TimeLocked` | boolean | If true, then the program will not attempt to reset the user's time pattern and length when adding or removing procedures |
-| `Op` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
-| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ProvHyg` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Only used if a hygienist is assigned to this appt |
-| `AptDateTime` | string (date-time), or null | Appointment Date and time. If you need just the date or time for an SQL query, you can use DATE(AptDateTime) and TIME(AptDateTime) in your query |
-| `NextAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. A better description of this field would be PlannedAptNum. Only used to show that this apt is derived from specified planned apt. Otherwise, 0 |
-| `UnschedStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The definition.Category in the definition table is DefCat.RecallUnschedStatus. Only used if this is an Unsched or Planned appt |
-| `IsNewPatient` | boolean | This is the first appoinment this patient has had at this office. Somewhat automated |
-| `Assistant` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. You can assign an assistant to the appointment |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
-| `IsHygiene` | boolean | Set true if this is a hygiene appt. This flag is frequently not set even when it is a hygiene appointment because some offices want the dentist color on the appointments |
-| `DateTimeArrived` | string (date-time), or null | The date and time that the patient checked in. Date is largely ignored since it should be the same as the appt |
-| `DateTimeSeated` | string (date-time), or null | The date and time that the patient was seated in the chair in the operatory |
-| `DateTimeDismissed` | string (date-time), or null | The date and time that the patient got up out of the chair. Date is largely ignored since it should be the same as the appt |
-| `DateTimeAskedToArrive` | string (date-time), or null | Date and time patient asked to arrive, or minval if patient not asked to arrive at a different time than appt |
-| `ColorOverride` | integer (int32) | If set to anything but 0, then this will override the graphic color for the appointment. Typically set to the color of the corresponding appointment type (if one is set) or a color manually picked by the user |
-| `AppointmentTypeNum` | integer (int64), or null | refers to `appointmenttype.AppointmentTypeNum` · FK to appointmenttype.AppointmentTypeNum. Make sure to update ColorOverride to the corresponding color associated to this appointment type when changing the appointment type |
-| `Priority` | [ApptPriority](enums.md#apptpriority) | 0 for normal appointments, 1 for ASAP |
-| `ProvBarText` | string, at most 60 characters | Text that is superimposed on the provbar at the left of each appointment. One character per 10 or 15 minute increment, not per 5 min |
-| `PatternSecondary` | string, at most 255 characters | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
-| `IsMirrored` | boolean | Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment in the secondary provider's operatory. Column only until the mirroring feature is ported |
 
 ### AppointmentEditWindow
 
@@ -2380,47 +1658,15 @@ The facts of a patient that the schedule shows with their appointments.
 | `ProcNumsElsewhere` | array of integer (int64) | **required** · Procedures of a planned appointment left on the other appointment that has them. |
 | `Warnings` | array of string | **required** · What was left undone and why, in words, no patient data. |
 
-### AppointmentRule
+### AppointmentTypeWholeList
 
-A rule that blocks double booking: while it is enabled, a provider cannot have two appointments at the same time if either has a procedure in the code range `CodeStart` to `CodeEnd` (409 `double_booking`). Both codes must be valid procedure codes.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AppointmentRuleNum` | integer (int64) | read-only · Primary key |
-| `RuleDesc` | string, at most 255 characters | The description of the rule which will be displayed to the user |
-| `CodeStart` | string, at most 15 characters | The procedure code of the start of the range |
-| `CodeEnd` | string, at most 15 characters | The procedure code of the end of the range |
-| `IsEnabled` | boolean | Usually true. But this does allow you to turn off a rule temporarily without losing the settings |
-
-### AppointmentRuleCreate
-
-Fields for a new AppointmentRule.
+All appointment types, hidden ones too, by `ItemOrder`.
 
 | Field | Type | Notes |
 |---|---|---|
-| `RuleDesc` | string, at most 255 characters | **required** · The description of the rule which will be displayed to the user |
-| `CodeStart` | string, at most 15 characters | **required** · The procedure code of the start of the range |
-| `CodeEnd` | string, at most 15 characters | **required** · The procedure code of the end of the range |
-| `IsEnabled` | boolean | Usually true. But this does allow you to turn off a rule temporarily without losing the settings |
-
-### AppointmentRuleList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AppointmentRule](#appointmentrule) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AppointmentRuleUpdate
-
-The AppointmentRule fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `RuleDesc` | string, at most 255 characters | The description of the rule which will be displayed to the user |
-| `CodeStart` | string, at most 15 characters | The procedure code of the start of the range |
-| `CodeEnd` | string, at most 15 characters | The procedure code of the end of the range |
-| `IsEnabled` | boolean | Usually true. But this does allow you to turn off a rule temporarily without losing the settings |
+| `Items` | array of [AppointmentType](#appointmenttype) | **required** |
+| `AppointmentTypeShowPrompt` | boolean | **required** · Whether a new appointment asks for its type. |
+| `AppointmentTypeShowWarning` | boolean | **required** · Whether changing an appointment's type warns first. |
 
 ### AppointmentType
 
@@ -2438,56 +1684,6 @@ A kind of visit, with its color, default time pattern and procedures (`CodeStr`,
 | `CodeStrRequired` | string, at most 4,000 characters | Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
 | `RequiredProcCodesNeeded` | [EnumRequiredProcCodesNeeded](enums.md#enumrequiredproccodesneeded) | 0=None,1=AtLeastOne,2=All |
 | `BlockoutTypes` | string, at most 255 characters | Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
-
-### AppointmentTypeCreate
-
-Fields for a new AppointmentType.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AppointmentTypeName` | string, at most 255 characters | **required** |
-| `AppointmentTypeColor` | integer (int32) |  |
-| `ItemOrder` | integer (int32) | 0 based |
-| `IsHidden` | boolean |  |
-| `Pattern` | string, at most 255 characters | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to 10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via the procedures found in CodeStr |
-| `CodeStr` | string, at most 4,000 characters | Comma delimited list of procedure codes. E.g. T1234,T4321,N3214 |
-| `CodeStrRequired` | string, at most 4,000 characters | Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
-| `RequiredProcCodesNeeded` | [EnumRequiredProcCodesNeeded](enums.md#enumrequiredproccodesneeded) | 0=None,1=AtLeastOne,2=All |
-| `BlockoutTypes` | string, at most 255 characters | Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
-
-### AppointmentTypeList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AppointmentType](#appointmenttype) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AppointmentTypeUpdate
-
-The AppointmentType fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AppointmentTypeName` | string, at most 255 characters |  |
-| `AppointmentTypeColor` | integer (int32) |  |
-| `ItemOrder` | integer (int32) | 0 based |
-| `IsHidden` | boolean |  |
-| `Pattern` | string, at most 255 characters | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to 10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via the procedures found in CodeStr |
-| `CodeStr` | string, at most 4,000 characters | Comma delimited list of procedure codes. E.g. T1234,T4321,N3214 |
-| `CodeStrRequired` | string, at most 4,000 characters | Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
-| `RequiredProcCodesNeeded` | [EnumRequiredProcCodesNeeded](enums.md#enumrequiredproccodesneeded) | 0=None,1=AtLeastOne,2=All |
-| `BlockoutTypes` | string, at most 255 characters | Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
-
-### AppointmentTypeWholeList
-
-All appointment types, hidden ones too, by `ItemOrder`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AppointmentType](#appointmenttype) | **required** |
-| `AppointmentTypeShowPrompt` | boolean | **required** · Whether a new appointment asks for its type. |
-| `AppointmentTypeShowWarning` | boolean | **required** · Whether changing an appointment's type warns first. |
 
 ### AppointmentTypeWholeListUpdate
 
@@ -2515,39 +1711,6 @@ One of the appointment types in `replaceAppointmentTypes`: every field it writes
 | `RequiredProcCodesNeeded` | [EnumRequiredProcCodesNeeded](enums.md#enumrequiredproccodesneeded) | **required** · 0=None,1=AtLeastOne,2=All |
 | `BlockoutTypes` | string, at most 255 characters | **required** · Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
 | `UpdateFutureAppointmentColor` | boolean | Also gives every appointment of this type from today on its new color, as the program's Edit Appointment Type offers when the color changes. Written after the list is saved. |
-
-### AppointmentUpdate
-
-The Appointment fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient that the appointment is for |
-| `AptStatus` | [ApptStatus](enums.md#apptstatus) |  |
-| `Pattern` | string, at most 255 characters | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. There's not a hard limit on this. When dragging, the max is 6.5 hours. Within the AptEdit window, it can be set to 9 hours |
-| `Confirmed` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This field can also be used to show patient arrived, in chair, etc. The Category column in the definition table is DefCat.ApptConfirmed |
-| `TimeLocked` | boolean | If true, then the program will not attempt to reset the user's time pattern and length when adding or removing procedures |
-| `Op` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
-| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ProvHyg` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Only used if a hygienist is assigned to this appt |
-| `AptDateTime` | string (date-time), or null | Appointment Date and time. If you need just the date or time for an SQL query, you can use DATE(AptDateTime) and TIME(AptDateTime) in your query |
-| `NextAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. A better description of this field would be PlannedAptNum. Only used to show that this apt is derived from specified planned apt. Otherwise, 0 |
-| `UnschedStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The definition.Category in the definition table is DefCat.RecallUnschedStatus. Only used if this is an Unsched or Planned appt |
-| `IsNewPatient` | boolean | This is the first appoinment this patient has had at this office. Somewhat automated |
-| `Assistant` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. You can assign an assistant to the appointment |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
-| `IsHygiene` | boolean | Set true if this is a hygiene appt. This flag is frequently not set even when it is a hygiene appointment because some offices want the dentist color on the appointments |
-| `DateTimeArrived` | string (date-time), or null | The date and time that the patient checked in. Date is largely ignored since it should be the same as the appt |
-| `DateTimeSeated` | string (date-time), or null | The date and time that the patient was seated in the chair in the operatory |
-| `DateTimeDismissed` | string (date-time), or null | The date and time that the patient got up out of the chair. Date is largely ignored since it should be the same as the appt |
-| `DateTimeAskedToArrive` | string (date-time), or null | Date and time patient asked to arrive, or minval if patient not asked to arrive at a different time than appt |
-| `ColorOverride` | integer (int32) | If set to anything but 0, then this will override the graphic color for the appointment. Typically set to the color of the corresponding appointment type (if one is set) or a color manually picked by the user |
-| `AppointmentTypeNum` | integer (int64), or null | refers to `appointmenttype.AppointmentTypeNum` · FK to appointmenttype.AppointmentTypeNum. Make sure to update ColorOverride to the corresponding color associated to this appointment type when changing the appointment type |
-| `Priority` | [ApptPriority](enums.md#apptpriority) | 0 for normal appointments, 1 for ASAP |
-| `ProvBarText` | string, at most 60 characters | Text that is superimposed on the provbar at the left of each appointment. One character per 10 or 15 minute increment, not per 5 min |
-| `PatternSecondary` | string, at most 255 characters | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
-| `IsMirrored` | boolean | Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment in the secondary provider's operatory. Column only until the mirroring feature is ported |
 
 ### AppointmentWorklist
 
@@ -2616,26 +1779,13 @@ What a maintenance check found or fixed.
 | `Log` | string | **required** · The program's log text, with numbers only. |
 | `References` | array of [RecordReference](#recordreference) | Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with a name for who may see it. |
 
-### ApptField
+### ApptFieldDefWholeList
 
-The value of one custom appointment field on one appointment. `FieldName` names an `apptfielddefs` entry; for a picklist field the value must be one of its items. An appointment has at most one value per field.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ApptFieldNum` | integer (int64) | read-only · Primary key |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
-| `FieldName` | string, at most 255 characters | FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string, at most 65,535 bytes | Any text that the user types in. Will later allow some automation |
-
-### ApptFieldCreate
-
-Fields for a new ApptField.
+All appointment field definitions, hidden ones too, by `ItemOrder`.
 
 | Field | Type | Notes |
 |---|---|---|
-| `AptNum` | integer (int64), or null | **required** · refers to `appointment.AptNum` · FK to appointment.AptNum |
-| `FieldName` | string, at most 255 characters | **required** · FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string, at most 65,535 bytes | **required** · Any text that the user types in. Will later allow some automation |
+| `Items` | array of [ApptFieldDef](#apptfielddef) | **required** |
 
 ### ApptFieldDef
 
@@ -2648,44 +1798,6 @@ A custom appointment field the practice has defined. Names are unique; renaming 
 | `FieldType` | [ApptFieldType](enums.md#apptfieldtype) | Text=0,PickList=1 |
 | `PickList` | string, at most 65,535 bytes | The text that contains pick list values, each separated by \r\n. Length 4000 |
 | `ItemOrder` | integer (int32) | Zero based ordering for the items |
-
-### ApptFieldDefCreate
-
-Fields for a new ApptFieldDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldName` | string, at most 255 characters | **required** · The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
-| `FieldType` | [ApptFieldType](enums.md#apptfieldtype) | Text=0,PickList=1 |
-| `PickList` | string, at most 65,535 bytes | The text that contains pick list values, each separated by \r\n. Length 4000 |
-| `ItemOrder` | integer (int32) | Zero based ordering for the items |
-
-### ApptFieldDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ApptFieldDef](#apptfielddef) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ApptFieldDefUpdate
-
-The ApptFieldDef fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldName` | string, at most 255 characters | The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
-| `FieldType` | [ApptFieldType](enums.md#apptfieldtype) | Text=0,PickList=1 |
-| `PickList` | string, at most 65,535 bytes | The text that contains pick list values, each separated by \r\n. Length 4000 |
-| `ItemOrder` | integer (int32) | Zero based ordering for the items |
-
-### ApptFieldDefWholeList
-
-All appointment field definitions, hidden ones too, by `ItemOrder`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ApptFieldDef](#apptfielddef) | **required** |
 
 ### ApptFieldDefWholeListUpdate
 
@@ -2705,105 +1817,6 @@ One of the appointment field definitions in `replaceApptFieldDefs`: every field 
 | `FieldName` | string, at most 255 characters | **required** · The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
 | `FieldType` | [ApptFieldType](enums.md#apptfieldtype) | **required** · Text=0,PickList=1 |
 | `PickList` | string, at most 65,535 bytes | **required** · The text that contains pick list values, each separated by \r\n. Length 4000 |
-
-### ApptFieldList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ApptField](#apptfield) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ApptFieldUpdate
-
-The ApptField fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
-| `FieldName` | string, at most 255 characters | FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string, at most 65,535 bytes | Any text that the user types in. Will later allow some automation |
-
-### AsapComm
-
-One offer of an opening to a patient on the ASAP list: which appointment or recall it is for (`FKey`, `FKeyType`), the opening (`ScheduleNum`, `DateTimeOrig`), when it expires, the text and email sent, and how the patient answered. Creating one schedules the offer and, as Open Dental does, adds the ASAP blockout for the opening to the schedule; the message itself is sent by the communication part, after the patient's consent and opt-outs are checked, and the send times and statuses are filled in as it goes. A record can be updated with the patient's answer or a note.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AsapCommNum` | integer (int64) | read-only · Primary key |
-| `FKey` | integer (int64), or null | FK to the object for which this communication was made. Usually AptNum or RecallNum |
-| `FKeyType` | [AsapCommFKeyType](enums.md#asapcommfkeytype) | The type of object for which this communication was made |
-| `ScheduleNum` | integer (int64), or null | refers to `schedule.ScheduleNum` · FK to schedule.ScheduleNum. The block on the schedule for which this communication was made |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic that is sending this AsapComm |
-| `DateTimeEntry` | string (date-time), or null | read-only · When this communication item was entered into the database |
-| `DateTimeExpire` | string (date-time), or null | When this communication item will expire |
-| `DateTimeSmsScheduled` | string (date-time), or null | The date and time when a text message is scheduled to be sent |
-| `SmsSendStatus` | [AutoCommStatus](enums.md#autocommstatus) | read-only · The status of sending the text for this communication |
-| `EmailSendStatus` | [AutoCommStatus](enums.md#autocommstatus) | read-only · The status of sending the email for this communication |
-| `DateTimeSmsSent` | string (date-time), or null | read-only · The date and time a text message was sent |
-| `DateTimeEmailSent` | string (date-time), or null | read-only · The date and time an email was sent |
-| `EmailMessageNum` | integer (int64), or null | read-only · refers to `emailmessage.EmailMessageNum` · FK to emailmessage.EmailMessageNum. The email message that was sent to the patient |
-| `ResponseStatus` | [AsapRSVPStatus](enums.md#asaprsvpstatus) | How the patient has responded to this communication |
-| `DateTimeOrig` | string (date-time), or null | The date and time of the appointment when this communication was made or the date and time of the recall date due |
-| `TemplateText` | string, at most 65,535 bytes | The template that will be used when sending a text message |
-| `TemplateEmail` | string, at most 65,535 bytes | The template that will be used when creating the body of the email message |
-| `TemplateEmailSubj` | string, at most 100 characters | The template that will be used for the email subject line |
-| `Note` | string, at most 65,535 bytes | Any notes regarding this communication item |
-| `EmailTemplateType` | [EmailType](enums.md#emailtype) | Type of markup for the template |
-| `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Added in Open Dental 25.3: the user who sent this ASAP message, 0 if unknown. Kept for data compatibility; Web Sched ASAP is not part of this program |
-
-Never returned: `GuidMessageToMobile`, `ShortGUID`.
-
-### AsapCommCreate
-
-Fields for a new AsapComm.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FKey` | integer (int64), or null | **required** · FK to the object for which this communication was made. Usually AptNum or RecallNum |
-| `FKeyType` | [AsapCommFKeyType](enums.md#asapcommfkeytype) | **required** · The type of object for which this communication was made |
-| `ScheduleNum` | integer (int64), or null | refers to `schedule.ScheduleNum` · FK to schedule.ScheduleNum. The block on the schedule for which this communication was made |
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic that is sending this AsapComm |
-| `DateTimeExpire` | string (date-time), or null | **required** · When this communication item will expire |
-| `DateTimeSmsScheduled` | string (date-time), or null | The date and time when a text message is scheduled to be sent |
-| `ResponseStatus` | [AsapRSVPStatus](enums.md#asaprsvpstatus) | How the patient has responded to this communication |
-| `DateTimeOrig` | string (date-time), or null | **required** · The date and time of the appointment when this communication was made or the date and time of the recall date due |
-| `TemplateText` | string, at most 65,535 bytes | The template that will be used when sending a text message |
-| `TemplateEmail` | string, at most 65,535 bytes | The template that will be used when creating the body of the email message |
-| `TemplateEmailSubj` | string, at most 100 characters | The template that will be used for the email subject line |
-| `Note` | string, at most 65,535 bytes | Any notes regarding this communication item |
-| `EmailTemplateType` | [EmailType](enums.md#emailtype) | Type of markup for the template |
-
-### AsapCommList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AsapComm](#asapcomm) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AsapCommUpdate
-
-The AsapComm fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FKey` | integer (int64), or null | FK to the object for which this communication was made. Usually AptNum or RecallNum |
-| `FKeyType` | [AsapCommFKeyType](enums.md#asapcommfkeytype) | The type of object for which this communication was made |
-| `ScheduleNum` | integer (int64), or null | refers to `schedule.ScheduleNum` · FK to schedule.ScheduleNum. The block on the schedule for which this communication was made |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic that is sending this AsapComm |
-| `DateTimeExpire` | string (date-time), or null | When this communication item will expire |
-| `DateTimeSmsScheduled` | string (date-time), or null | The date and time when a text message is scheduled to be sent |
-| `ResponseStatus` | [AsapRSVPStatus](enums.md#asaprsvpstatus) | How the patient has responded to this communication |
-| `DateTimeOrig` | string (date-time), or null | The date and time of the appointment when this communication was made or the date and time of the recall date due |
-| `TemplateText` | string, at most 65,535 bytes | The template that will be used when sending a text message |
-| `TemplateEmail` | string, at most 65,535 bytes | The template that will be used when creating the body of the email message |
-| `TemplateEmailSubj` | string, at most 100 characters | The template that will be used for the email subject line |
-| `Note` | string, at most 65,535 bytes | Any notes regarding this communication item |
-| `EmailTemplateType` | [EmailType](enums.md#emailtype) | Type of markup for the template |
 
 ### ConfirmationList
 
@@ -2882,63 +1895,6 @@ Whose data the answer shows or depends on, as the member `Covers` of a GET whose
 |---|---|---|
 | `Items` | array of object | **required** · By member, in the family's order. |
 | `Skipped` | array of object | **required** |
-
-### HistAppointment
-
-A copy of an appointment as it was after a change: created, changed, missed, cancelled or deleted, with the user who made the change (`HistUserNum`), when (`HistDateTStamp`) and through what (`ApptSource`). The API writes one for every appointment write; they cannot be written or deleted through the API.
-
-| Field | Type | Notes |
-|---|---|---|
-| `HistApptNum` | integer (int64) | read-only · Primary key |
-| `HistUserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum Identifies the user that changed this appointment from previous state, not the person who originally wrote it |
-| `HistDateTStamp` | string (date-time), or null | read-only · The date and time that this appointment was edited and added to the Hist table |
-| `HistApptAction` | [HistAppointmentAction](enums.md#histappointmentaction) |  |
-| `ApptSource` | [EServiceTypes](enums.md#eservicetypes) |  |
-| `AptNum` | integer (int64) | Copied from Appointment |
-| `PatNum` | integer (int64) | Copied from Appointment |
-| `AptStatus` | [ApptStatus](enums.md#apptstatus) | Copied from Appointment |
-| `Pattern` | string, at most 255 characters | Copied from Appointment |
-| `Confirmed` | integer (int64) | Copied from Appointment |
-| `TimeLocked` | boolean | Copied from Appointment |
-| `Op` | integer (int64) | Copied from Appointment |
-| `Note` | string, at most 65,535 bytes | Copied from Appointment |
-| `ProvNum` | integer (int64) | Copied from Appointment |
-| `ProvHyg` | integer (int64) | Copied from Appointment |
-| `AptDateTime` | string (date-time), or null | Copied from Appointment |
-| `NextAptNum` | integer (int64) | Copied from Appointment |
-| `UnschedStatus` | integer (int64) | Copied from Appointment |
-| `IsNewPatient` | boolean | Copied from Appointment |
-| `ProcDescript` | string, at most 65,535 bytes | Copied from Appointment. Widened from varchar(255) to text in Open Dental 25.2 to match appointment.ProcDescript |
-| `Assistant` | integer (int64) | Copied from Appointment |
-| `ClinicNum` | integer (int64) | Copied from Appointment |
-| `IsHygiene` | boolean | Copied from Appointment |
-| `DateTStamp` | string (date-time), or null | read-only · Not copied from Appointment. Automatically updated by MySQL every time a row is added or changed |
-| `DateTimeArrived` | string (date-time), or null | Copied from Appointment |
-| `DateTimeSeated` | string (date-time), or null | Copied from Appointment |
-| `DateTimeDismissed` | string (date-time), or null | Copied from Appointment |
-| `InsPlan1` | integer (int64) | Copied from Appointment |
-| `InsPlan2` | integer (int64) | Copied from Appointment |
-| `DateTimeAskedToArrive` | string (date-time), or null | Copied from Appointment |
-| `ProcsColored` | string, at most 65,535 bytes | Copied from Appointment |
-| `ColorOverride` | integer (int32) | Copied from Appointment |
-| `AppointmentTypeNum` | integer (int64) | Copied from Appointment |
-| `SecUserNumEntry` | integer (int64) | read-only · set on create only · Copied from Appointment |
-| `SecDateTEntry` | string (date-time), or null | read-only · Copied from Appointment |
-| `Priority` | [ApptPriority](enums.md#apptpriority) | Copied from Appointment |
-| `ProvBarText` | string, at most 60 characters | Copied from Appointment |
-| `PatternSecondary` | string, at most 255 characters | Copied from Appointment |
-| `ItemOrderPlanned` | integer (int32) | Copied from Appointment |
-| `IsMirrored` | boolean | Copied from Appointment |
-
-Never returned: `SecurityHash`.
-
-### HistAppointmentList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [HistAppointment](#histappointment) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### NextLink
 

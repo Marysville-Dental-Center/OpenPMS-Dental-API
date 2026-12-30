@@ -14,6 +14,7 @@ domains:
       and repeating charges. The finance and late charge runs have features of their own on `/workflow/jobs`.
     resources:
       - path: payments
+        saved_by: {create: [savePayment], update: [savePayment]}
         screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         list_changed_by:
           Events:
@@ -1119,6 +1120,7 @@ domains:
               Patients: {type: array, items: {$ref: '#/components/schemas/PatientNames'}, description: 'Whose saves they are; from the version that serves `listOnlinePayments`.'}
 
       - path: payplans
+        saved_by: {create: [saveStaticPayPlan, saveDynamicPayPlan], update: [saveStaticPayPlan, saveDynamicPayPlan]}
         screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit], delete: [getAccountModule]}
         table: PayPlan
         key: PayPlanNum
@@ -1952,6 +1954,7 @@ domains:
           update: Only `AmountOverride` changes.
 
       - path: deposits
+        saved_by: {create: [saveDeposit], update: [saveDeposit]}
         table: Deposit
         key: DepositNum
         noun: Deposit
@@ -2915,6 +2918,7 @@ domains:
                     Reason: {type: string, description: 'Why it is still there: `file_in_use` (its document''s file is open in another program or read-only), `images_unavailable` (the images folder cannot be reached), `on_a_sheet` (a sheet shows its document) or, with `UnsentOnly`, that it was sent meanwhile. More may be added.'}
 
       - path: fees
+        saved_by: {create: [saveFees], update: [saveFees], delete: [saveFees]}
         table: Fee
         key: FeeNum
         noun: Fee

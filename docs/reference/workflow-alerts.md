@@ -4,7 +4,9 @@
 
 Failures and conditions that need a person, shown to staff in their own client and open until acknowledged or resolved: also the practice's own reminders (maintenance due, stock low, the database server's clock), some for one user or user group.
 
-[Reference index](README.md)
+[Reference index](README.md) · Tasks and notes
+
+**Other operations:** [`listWorkflowAlerts`](#get-workflowalerts) · [`getWorkflowAlert`](#get-workflowalertsalertnum) · [`acknowledgeWorkflowAlert`](#post-workflowalertsalertnumacknowledge) · [`resolveWorkflowAlert`](#post-workflowalertsalertnumresolve)
 
 ## Operations
 

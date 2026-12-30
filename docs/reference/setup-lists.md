@@ -4,28 +4,31 @@
 
 Smaller lists the client is set up with: chart views, the reports shown in the reports menu, the shared spelling dictionary, where patient and appointment fields are hidden, counties, the office's address book of businesses, the rules for importing forms, and the client's dashboard layouts.
 
-[Reference index](README.md)
+[Reference index](README.md) · Setup and lists
+
+**Window's reads:** [`getChartViewWhole`](#get-chartviewschartviewnumwhole) · [`getAllDisplayReports`](#get-displayreportsall) · [`getAllFieldDefLinks`](#get-fielddeflinksall)
+
+**Saves:** [`saveChartView`](#post-chartviewssave) · [`replaceFieldDefLinks`](#put-fielddeflinks)
+
+**Other operations:** [`setChartViewOrder`](#post-chartviewssetorder) · [`getDashboardGroup`](#get-dashboardlayoutsgroupsdashboardgroupname) · [`setDashboardGroup`](#put-dashboardlayoutsgroupsdashboardgroupname) · [`setDisplayReports`](#put-displayreports)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-setup-lists.md](simple-setup-lists.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/chartviews` | [list](simple-setup-lists.md#get-chartviews) · [get](simple-setup-lists.md#get-chartviewschartviewnum) · [delete](simple-setup-lists.md#delete-chartviewschartviewnum) | [`saveChartView`](setup-lists.md#post-chartviewssave) |
+| `/contacts` | [list](simple-setup-lists.md#get-contacts) · [get](simple-setup-lists.md#get-contactscontactnum) · [create](simple-setup-lists.md#post-contacts) · [update](simple-setup-lists.md#put-contactscontactnum) · [delete](simple-setup-lists.md#delete-contactscontactnum) |  |
+| `/counties` | [list](simple-setup-lists.md#get-counties) · [get](simple-setup-lists.md#get-countiescountynum) · [create](simple-setup-lists.md#post-counties) · [update](simple-setup-lists.md#put-countiescountynum) · [delete](simple-setup-lists.md#delete-countiescountynum) |  |
+| `/dashboardcells` | [list](simple-setup-lists.md#get-dashboardcells) · [get](simple-setup-lists.md#get-dashboardcellsdashboardcellnum) · [create](simple-setup-lists.md#post-dashboardcells) · [update](simple-setup-lists.md#put-dashboardcellsdashboardcellnum) · [delete](simple-setup-lists.md#delete-dashboardcellsdashboardcellnum) |  |
+| `/dashboardlayouts` | [list](simple-setup-lists.md#get-dashboardlayouts) · [get](simple-setup-lists.md#get-dashboardlayoutsdashboardlayoutnum) · [create](simple-setup-lists.md#post-dashboardlayouts) · [update](simple-setup-lists.md#put-dashboardlayoutsdashboardlayoutnum) · [delete](simple-setup-lists.md#delete-dashboardlayoutsdashboardlayoutnum) | [`setDashboardGroup`](setup-lists.md#put-dashboardlayoutsgroupsdashboardgroupname) |
+| `/dictcustoms` | [list](simple-setup-lists.md#get-dictcustoms) · [get](simple-setup-lists.md#get-dictcustomsdictcustomnum) · [create](simple-setup-lists.md#post-dictcustoms) · [update](simple-setup-lists.md#put-dictcustomsdictcustomnum) · [delete](simple-setup-lists.md#delete-dictcustomsdictcustomnum) |  |
+| `/displayreports` | [list](simple-setup-lists.md#get-displayreports) · [get](simple-setup-lists.md#get-displayreportsdisplayreportnum) · [update](simple-setup-lists.md#put-displayreportsdisplayreportnum) |  |
+| `/eformimportrules` | [list](simple-setup-lists.md#get-eformimportrules) · [get](simple-setup-lists.md#get-eformimportruleseformimportrulenum) |  |
+| `/fielddeflinks` | [list](simple-setup-lists.md#get-fielddeflinks) · [get](simple-setup-lists.md#get-fielddeflinksfielddeflinknum) · [create](simple-setup-lists.md#post-fielddeflinks) · [delete](simple-setup-lists.md#delete-fielddeflinksfielddeflinknum) | [`replaceFieldDefLinks`](setup-lists.md#put-fielddeflinks) |
 
 ## Operations
-
-### `GET /chartviews`
-
-**List chart views.**
-
-Operation: `listChartViews` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ChartViewList](#chartviewlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
 
 ### `POST /chartviews/Save`
 
@@ -79,47 +82,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /chartviews/{ChartViewNum}`
-
-**Get one chart view.**
-
-Operation: `getChartView` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ChartViewNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ChartView](#chartview)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /chartviews/{ChartViewNum}`
-
-**Delete a chart view.**
-
-Deletes the view with its columns. Entered in the security log. Its rows go with it. `If-Match` is the `ETag` of `getChartViewWhole` or of the chart view alone.
-
-Operation: `deleteChartView` · since 1.0 · permission: `ChartViewsEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ChartViewNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `GET /chartviews/{ChartViewNum}/Whole`
 
 **Get one chart view with its rows.**
@@ -138,374 +100,6 @@ Operation: `getChartViewWhole` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /contacts`
-
-**List business contacts.**
-
-Operation: `listContacts` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `Category` | query | integer (int64) | Only items whose Category is this value. No index: use it beside another filter. |
-| `LName` | query | string | Only items whose LName is this value. No index: use it beside another filter. Personal: it stands in the URL. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ContactList](#contactlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /contacts`
-
-**Create a business contact.**
-
-Operation: `createContact` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ContactCreate](#contactcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Contact](#contact)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /contacts/{ContactNum}`
-
-**Get one business contact.**
-
-Operation: `getContact` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ContactNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Contact](#contact)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /contacts/{ContactNum}`
-
-**Update a business contact: only the fields sent change.**
-
-Operation: `updateContact` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ContactNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ContactUpdate](#contactupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Contact](#contact)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /contacts/{ContactNum}`
-
-**Delete a business contact.**
-
-Operation: `deleteContact` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ContactNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /counties`
-
-**List counties.**
-
-Operation: `listCounties` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [CountyList](#countylist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /counties`
-
-**Create a county.**
-
-A blank name, or one another county has in any case, is refused (400).
-
-Operation: `createCounty` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [CountyCreate](#countycreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [County](#county)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /counties/{CountyNum}`
-
-**Get one county.**
-
-Operation: `getCounty` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `CountyNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [County](#county)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /counties/{CountyNum}`
-
-**Update a county: only the fields sent change.**
-
-Patients who live in the county get its new name; naming a county that had none moves nobody. The name is refused as in `createCounty`; the case of its own can be corrected.
-
-Operation: `updateCounty` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `CountyNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [CountyUpdate](#countyupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [County](#county)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /counties/{CountyNum}`
-
-**Delete a county.**
-
-Refused with 409 `in_use` while a patient lives in the county.
-
-Operation: `deleteCounty` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `CountyNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /dashboardcells`
-
-**List dashboard cells.**
-
-Operation: `listDashboardCells` · since 1.0 · permission: `GraphicalReports`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DashboardLayoutNum` | query | integer (int64) | Only items whose DashboardLayoutNum is this value. |
-| `CellType` | query | [DashboardCellType](enums.md#dashboardcelltype) | Only items whose CellType is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [DashboardCellList](#dashboardcelllist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /dashboardcells`
-
-**Create a dashboard cell.**
-
-Operation: `createDashboardCell` · since 1.0 · permission: `GraphicalReportSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [DashboardCellCreate](#dashboardcellcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [DashboardCell](#dashboardcell)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /dashboardcells/{DashboardCellNum}`
-
-**Get one dashboard cell.**
-
-Operation: `getDashboardCell` · since 1.0 · permission: `GraphicalReports`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DashboardCellNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [DashboardCell](#dashboardcell)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /dashboardcells/{DashboardCellNum}`
-
-**Update a dashboard cell: only the fields sent change.**
-
-Operation: `updateDashboardCell` · since 1.0 · permission: `GraphicalReportSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DashboardCellNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [DashboardCellUpdate](#dashboardcellupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [DashboardCell](#dashboardcell)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /dashboardcells/{DashboardCellNum}`
-
-**Delete a dashboard cell.**
-
-Operation: `deleteDashboardCell` · since 1.0 · permission: `GraphicalReportSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DashboardCellNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /dashboardlayouts`
-
-**List dashboard layouts.**
-
-Operation: `listDashboardLayouts` · since 1.0 · permission: `GraphicalReports`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `UserGroupNum` | query | integer (int64) | Only items whose UserGroupNum is this value. |
-| `DashboardGroupName` | query | string | Only items whose DashboardGroupName is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [DashboardLayoutList](#dashboardlayoutlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /dashboardlayouts`
-
-**Create a dashboard layout.**
-
-Operation: `createDashboardLayout` · since 1.0 · permission: `GraphicalReportSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [DashboardLayoutCreate](#dashboardlayoutcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [DashboardLayout](#dashboardlayout)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /dashboardlayouts/Groups/{DashboardGroupName}`
@@ -557,201 +151,6 @@ Request body (`application/json`): [DashboardGroupUpdate](#dashboardgroupupdate)
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
-### `GET /dashboardlayouts/{DashboardLayoutNum}`
-
-**Get one dashboard layout.**
-
-Operation: `getDashboardLayout` · since 1.0 · permission: `GraphicalReports`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DashboardLayoutNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [DashboardLayout](#dashboardlayout)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /dashboardlayouts/{DashboardLayoutNum}`
-
-**Update a dashboard layout: only the fields sent change.**
-
-Operation: `updateDashboardLayout` · since 1.0 · permission: `GraphicalReportSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DashboardLayoutNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [DashboardLayoutUpdate](#dashboardlayoutupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [DashboardLayout](#dashboardlayout)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /dashboardlayouts/{DashboardLayoutNum}`
-
-**Delete a dashboard layout.**
-
-Deletes the tab and its cells.
-
-Operation: `deleteDashboardLayout` · since 1.0 · permission: `GraphicalReportSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DashboardLayoutNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /dictcustoms`
-
-**List custom dictionary words.**
-
-Operation: `listDictCustoms` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `WordText` | query | string | Only items whose WordText is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [DictCustomList](#dictcustomlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /dictcustoms`
-
-**Create a custom dictionary word.**
-
-Adds a word, as any user does from the spelling check. White space, punctuation and symbols other than `'` and `-` are taken out; a word without a letter or digit, or already in the dictionary, is refused (400).
-
-Operation: `createDictCustom` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [DictCustomCreate](#dictcustomcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [DictCustom](#dictcustom)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /dictcustoms/{DictCustomNum}`
-
-**Get one custom dictionary word.**
-
-Operation: `getDictCustom` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DictCustomNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [DictCustom](#dictcustom)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /dictcustoms/{DictCustomNum}`
-
-**Update a custom dictionary word: only the fields sent change.**
-
-Operation: `updateDictCustom` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DictCustomNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [DictCustomUpdate](#dictcustomupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [DictCustom](#dictcustom)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /dictcustoms/{DictCustomNum}`
-
-**Delete a custom dictionary word.**
-
-Operation: `deleteDictCustom` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DictCustomNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /displayreports`
-
-**List report menu entries.**
-
-Operation: `listDisplayReports` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `Category` | query | [DisplayReportCategory](enums.md#displayreportcategory) | Only items whose Category is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `InternalName` | query | string | Only items whose InternalName is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [DisplayReportList](#displayreportlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
 ### `PUT /displayreports`
 
 **Save how the reports menu shows its entries.**
@@ -796,204 +195,6 @@ Operation: `getAllDisplayReports` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /displayreports/{DisplayReportNum}`
-
-**Get one report menu entry.**
-
-Operation: `getDisplayReport` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DisplayReportNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [DisplayReport](#displayreport)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /displayreports/{DisplayReportNum}`
-
-**Update a report menu entry: only the fields sent change.**
-
-Operation: `updateDisplayReport` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DisplayReportNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [DisplayReportUpdate](#displayreportupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [DisplayReport](#displayreport)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /eformimportrules`
-
-**List form import rules.**
-
-Operation: `listEFormImportRules` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `FieldName` | query | string | Only items whose FieldName is this value. |
-| `Situation` | query | [EnumEFormImportSituation](enums.md#enumeformimportsituation) | Only items whose Situation is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EFormImportRuleList](#eformimportrulelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /eformimportrules`
-
-**Create a form import rule.**
-
-**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEFormImportRule` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EFormImportRuleCreate](#eformimportrulecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EFormImportRule](#eformimportrule)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /eformimportrules/{EFormImportRuleNum}`
-
-**Get one form import rule.**
-
-Operation: `getEFormImportRule` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormImportRuleNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EFormImportRule](#eformimportrule)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /eformimportrules/{EFormImportRuleNum}`
-
-**Update a form import rule: only the fields sent change.**
-
-**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEFormImportRule` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormImportRuleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EFormImportRuleUpdate](#eformimportruleupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EFormImportRule](#eformimportrule)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /eformimportrules/{EFormImportRuleNum}`
-
-**Delete a form import rule.**
-
-**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEFormImportRule` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormImportRuleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /fielddeflinks`
-
-**List field hiding rules.**
-
-Operation: `listFieldDefLinks` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `FieldDefNum` | query | integer (int64) | Only items whose FieldDefNum is this value. |
-| `FieldDefType` | query | [FieldDefTypes](enums.md#fielddeftypes) | Only items whose FieldDefType is this value. |
-| `FieldLocation` | query | [FieldLocations](enums.md#fieldlocations) | Only items whose FieldLocation is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [FieldDefLinkList](#fielddeflinklist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /fielddeflinks`
-
-**Create a field hiding rule.**
-
-Operation: `createFieldDefLink` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [FieldDefLinkCreate](#fielddeflinkcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [FieldDefLink](#fielddeflink)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `PUT /fielddeflinks`
 
 **Save the field hiding rules as a whole.**
@@ -1035,73 +236,7 @@ Operation: `getAllFieldDefLinks` · since 1.0 · permission: any signed-in user
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
-### `GET /fielddeflinks/{FieldDefLinkNum}`
-
-**Get one field hiding rule.**
-
-Operation: `getFieldDefLink` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `FieldDefLinkNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [FieldDefLink](#fielddeflink)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /fielddeflinks/{FieldDefLinkNum}`
-
-**Delete a field hiding rule.**
-
-Operation: `deleteFieldDefLink` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `FieldDefLinkNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ## Schemas
-
-### ChartView
-
-A saved view of the chart module's procedure list: which procedure statuses and other items show, which dates, whether notes show, and whether only the selected teeth show. The client shows the views in `ItemOrder`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ChartViewNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters | Description of this view. Gets displayed at top of Progress Notes grid |
-| `ItemOrder` | integer (int32) | 0-based order to display in lists |
-| `ProcStatuses` | array of [ChartViewProcStat](enums.md#chartviewprocstat) | None=0,TP=1,Complete=2,Existing Cur Prov=4,Existing Other Prov=8,Referred=16,Deleted=32,Condition=64,All=127 |
-| `ObjectTypes` | array of [ChartViewObjs](enums.md#chartviewobjs) | None=0,Appointments=1,Comm Log=2,Comm Log Family=4,Tasks=8,Email=16,LabCases=32,Rx=64,Sheets=128,Comm Log Super Family=256,All=511 |
-| `ShowProcNotes` | boolean | Set true to show procedure notes |
-| `IsAudit` | boolean | Set true to enable audit mode |
-| `SelectedTeethOnly` | boolean | Set true to only show information regarding the selected teeth |
-| `DatesShowing` | [ChartViewDates](enums.md#chartviewdates) | All,Today,Yesterday,ThisYear,LastYear |
-| `IsTpCharting` | boolean | set true to show treatment plan controls in chart module |
-
-Never returned: `OrionStatusFlags`.
-
-### ChartViewList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ChartView](#chartview) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ChartViewSave
 
@@ -1130,139 +265,24 @@ All of: [ChartView](#chartview), the fields below.
 |---|---|---|
 | `DisplayFields` | array of [DisplayField](#displayfield) | The view's columns, in order. |
 
-### Contact
+### ChartView
 
-The office's address book of businesses and people it deals with (labs, pharmacies, specialists, suppliers), grouped by `Category`, a definition in ContactCategories. Not patients and not referral sources.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ContactNum` | integer (int64) | read-only · Primary key |
-| `LName` | string, at most 255 characters | Last name or, frequently, the entire name |
-| `FName` | string, at most 255 characters | First name is optional |
-| `WkPhone` | string, at most 255 characters | Work phone |
-| `Fax` | string, at most 255 characters | Fax number |
-| `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `Notes` | string, at most 65,535 bytes | Note for this contact |
-
-### ContactCreate
-
-Fields for a new Contact.
+A saved view of the chart module's procedure list: which procedure statuses and other items show, which dates, whether notes show, and whether only the selected teeth show. The client shows the views in `ItemOrder`.
 
 | Field | Type | Notes |
 |---|---|---|
-| `LName` | string, at most 255 characters | **required** · Last name or, frequently, the entire name |
-| `FName` | string, at most 255 characters | First name is optional |
-| `WkPhone` | string, at most 255 characters | Work phone |
-| `Fax` | string, at most 255 characters | Fax number |
-| `Category` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum |
-| `Notes` | string, at most 65,535 bytes | Note for this contact |
+| `ChartViewNum` | integer (int64) | read-only · Primary key |
+| `Description` | string, at most 255 characters | Description of this view. Gets displayed at top of Progress Notes grid |
+| `ItemOrder` | integer (int32) | 0-based order to display in lists |
+| `ProcStatuses` | array of [ChartViewProcStat](enums.md#chartviewprocstat) | None=0,TP=1,Complete=2,Existing Cur Prov=4,Existing Other Prov=8,Referred=16,Deleted=32,Condition=64,All=127 |
+| `ObjectTypes` | array of [ChartViewObjs](enums.md#chartviewobjs) | None=0,Appointments=1,Comm Log=2,Comm Log Family=4,Tasks=8,Email=16,LabCases=32,Rx=64,Sheets=128,Comm Log Super Family=256,All=511 |
+| `ShowProcNotes` | boolean | Set true to show procedure notes |
+| `IsAudit` | boolean | Set true to enable audit mode |
+| `SelectedTeethOnly` | boolean | Set true to only show information regarding the selected teeth |
+| `DatesShowing` | [ChartViewDates](enums.md#chartviewdates) | All,Today,Yesterday,ThisYear,LastYear |
+| `IsTpCharting` | boolean | set true to show treatment plan controls in chart module |
 
-### ContactList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Contact](#contact) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ContactUpdate
-
-The Contact fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LName` | string, at most 255 characters | Last name or, frequently, the entire name |
-| `FName` | string, at most 255 characters | First name is optional |
-| `WkPhone` | string, at most 255 characters | Work phone |
-| `Fax` | string, at most 255 characters | Fax number |
-| `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `Notes` | string, at most 65,535 bytes | Note for this contact |
-
-### County
-
-A county a patient can live in, for public health reporting. Patients store the county's name.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CountyNum` | integer (int64) | read-only · Primary Key |
-| `CountyName` | string, at most 255 characters | Frequently used as the primary key of this table. But it's allowed to change. Change is programmatically synchronized |
-| `CountyCode` | string, at most 255 characters | Optional. Usage varies |
-
-### CountyCreate
-
-Fields for a new County.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CountyName` | string, at most 255 characters | **required** · Frequently used as the primary key of this table. But it's allowed to change. Change is programmatically synchronized |
-| `CountyCode` | string, at most 255 characters | Optional. Usage varies |
-
-### CountyList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [County](#county) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### CountyUpdate
-
-The County fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CountyName` | string, at most 255 characters | Frequently used as the primary key of this table. But it's allowed to change. Change is programmatically synchronized |
-| `CountyCode` | string, at most 255 characters | Optional. Usage varies |
-
-### DashboardCell
-
-One chart or grid on a dashboard tab, at a row and column, with its settings and how often it refreshes. `LastQueryTime` and `LastQueryData` keep the last result so the tab opens quickly.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DashboardCellNum` | integer (int64) | read-only · PK |
-| `DashboardLayoutNum` | integer (int64), or null | refers to `dashboardlayout.DashboardLayoutNum` · FK to dashboardlayout.DashboardLayoutNum. This foreign key object will include the 0 based DashboardTabOrder, which is used to place this DashboardCell |
-| `CellRow` | integer (int32) | The row to which this DashboardCell belongs. 0 based |
-| `CellColumn` | integer (int32) | The column to which this DashboardCell belongs. 0 based |
-| `CellType` | [DashboardCellType](enums.md#dashboardcelltype) | Determines what type of control will be docked in this cell |
-| `CellSettings` | string, at most 65,535 bytes | Typically a serialized string that the control will accept in order to change view attributes |
-| `LastQueryTime` | string (date-time), or null | read-only · Not used yet. Timestamp at which the cached data behind this cell was last retrieved |
-| `LastQueryData` | string, at most 65,535 bytes | read-only · Not used yet. Cached data behind this cell |
-| `RefreshRateSeconds` | integer (int32) | Not used yet. Frequency at which the cached data behind this cell should be retrieved |
-
-### DashboardCellCreate
-
-Fields for a new DashboardCell.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DashboardLayoutNum` | integer (int64), or null | **required** · refers to `dashboardlayout.DashboardLayoutNum` · FK to dashboardlayout.DashboardLayoutNum. This foreign key object will include the 0 based DashboardTabOrder, which is used to place this DashboardCell |
-| `CellRow` | integer (int32) | The row to which this DashboardCell belongs. 0 based |
-| `CellColumn` | integer (int32) | The column to which this DashboardCell belongs. 0 based |
-| `CellType` | [DashboardCellType](enums.md#dashboardcelltype) | **required** · Determines what type of control will be docked in this cell |
-| `CellSettings` | string, at most 65,535 bytes | Typically a serialized string that the control will accept in order to change view attributes |
-| `RefreshRateSeconds` | integer (int32) | Not used yet. Frequency at which the cached data behind this cell should be retrieved |
-
-### DashboardCellList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DashboardCell](#dashboardcell) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DashboardCellUpdate
-
-The DashboardCell fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DashboardLayoutNum` | integer (int64), or null | refers to `dashboardlayout.DashboardLayoutNum` · FK to dashboardlayout.DashboardLayoutNum. This foreign key object will include the 0 based DashboardTabOrder, which is used to place this DashboardCell |
-| `CellRow` | integer (int32) | The row to which this DashboardCell belongs. 0 based |
-| `CellColumn` | integer (int32) | The column to which this DashboardCell belongs. 0 based |
-| `CellType` | [DashboardCellType](enums.md#dashboardcelltype) | Determines what type of control will be docked in this cell |
-| `CellSettings` | string, at most 65,535 bytes | Typically a serialized string that the control will accept in order to change view attributes |
-| `RefreshRateSeconds` | integer (int32) | Not used yet. Frequency at which the cached data behind this cell should be retrieved |
+Never returned: `OrionStatusFlags`.
 
 ### DashboardGroup
 
@@ -1295,75 +315,6 @@ One tab of the client's dashboard: its grid size, its order and the dashboard it
 | `DashboardColumns` | integer (int32) | Number of columns for this DashboardLayout. Min value of 1 |
 | `DashboardGroupName` | string, at most 255 characters | Groups multiple DashboardLayout(s) together |
 
-### DashboardLayoutCreate
-
-Fields for a new DashboardLayout.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
-| `DashboardTabName` | string, at most 255 characters | **required** · Text shown in the tab header |
-| `DashboardTabOrder` | integer (int32) | Orders the tabs in the tab control. 0 based |
-| `DashboardRows` | integer (int32) | Number of rows for this DashboardLayout. Min value of 1 |
-| `DashboardColumns` | integer (int32) | Number of columns for this DashboardLayout. Min value of 1 |
-| `DashboardGroupName` | string, at most 255 characters | **required** · Groups multiple DashboardLayout(s) together |
-
-### DashboardLayoutList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DashboardLayout](#dashboardlayout) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DashboardLayoutUpdate
-
-The DashboardLayout fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
-| `DashboardTabName` | string, at most 255 characters | Text shown in the tab header |
-| `DashboardTabOrder` | integer (int32) | Orders the tabs in the tab control. 0 based |
-| `DashboardRows` | integer (int32) | Number of rows for this DashboardLayout. Min value of 1 |
-| `DashboardColumns` | integer (int32) | Number of columns for this DashboardLayout. Min value of 1 |
-| `DashboardGroupName` | string, at most 255 characters | Groups multiple DashboardLayout(s) together |
-
-### DictCustom
-
-A word added to the office's shared spelling dictionary, so the spelling check accepts it everywhere.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DictCustomNum` | integer (int64) | read-only · Primary key |
-| `WordText` | string, at most 255 characters | No space or punctuation allowed |
-
-### DictCustomCreate
-
-Fields for a new DictCustom.
-
-| Field | Type | Notes |
-|---|---|---|
-| `WordText` | string, at most 255 characters | **required** · No space or punctuation allowed |
-
-### DictCustomList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DictCustom](#dictcustom) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DictCustomUpdate
-
-The DictCustom fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `WordText` | string, at most 255 characters | No space or punctuation allowed |
-
 ### DisplayField
 
 A column or field the practice chose to show in one of the client's grids and lists (`Category`), in `ItemOrder`, with an optional label and width. A category with no rows shows its default columns.
@@ -1393,6 +344,14 @@ One row of `DisplayFields` as it is to be. A field left out keeps its value; on 
 | `PickList` | string, at most 65,535 bytes | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
 | `DescriptionOverride` | string, at most 255 characters | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
 
+### DisplayReportWholeList
+
+The entries of the reports menu.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DisplayReport](#displayreport) | **required** |
+
 ### DisplayReport
 
 One of the program's standard reports as the reports menu shows it: its category, order, display name, and whether it is hidden or also on the submenu. The set of reports is fixed by the program (`InternalName`); only how they are shown changes.
@@ -1407,72 +366,13 @@ One of the program's standard reports as the reports menu shows it: its category
 | `IsHidden` | boolean |  |
 | `IsVisibleInSubMenu` | boolean | When true and IsHidden is false, will show this report in a pop out sub menu |
 
-### DisplayReportList
+### FieldDefLinkWholeList
+
+All field hiding rules, hidden ones too, by key.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [DisplayReport](#displayreport) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DisplayReportUpdate
-
-The DisplayReport fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ItemOrder` | integer (int32) |  |
-| `Description` | string, at most 255 characters |  |
-| `Category` | [DisplayReportCategory](enums.md#displayreportcategory) | 0 - ProdInc; 1 - Daily, 2 - Monthly, 3 - Lists, 4 - PublicHealth, 5 - ArizonaPrimaryCare |
-| `IsHidden` | boolean |  |
-| `IsVisibleInSubMenu` | boolean | When true and IsHidden is false, will show this report in a pop out sub menu |
-
-### DisplayReportWholeList
-
-The entries of the reports menu.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DisplayReport](#displayreport) | **required** |
-
-### EFormImportRule
-
-How one field (`FieldName`; empty: every field) is imported from a filled form into the patient's record in one situation (`Situation`, such as a new patient, or a changed or an empty value): import it, review it, or ignore it. A rule for a field wins over the rule for every field. No import reads these rules any more, so they are not written.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EFormImportRuleNum` | integer (int64) | read-only · Primary key |
-| `FieldName` | string, at most 255 characters | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
-| `Situation` | [EnumEFormImportSituation](enums.md#enumeformimportsituation) |  |
-| `Action` | [EnumEFormImportAction](enums.md#enumeformimportaction) |  |
-
-### EFormImportRuleCreate
-
-Fields for a new EFormImportRule.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldName` | string, at most 255 characters | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
-| `Situation` | [EnumEFormImportSituation](enums.md#enumeformimportsituation) | **required** |
-| `Action` | [EnumEFormImportAction](enums.md#enumeformimportaction) | **required** |
-
-### EFormImportRuleList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EFormImportRule](#eformimportrule) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EFormImportRuleUpdate
-
-The EFormImportRule fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldName` | string, at most 255 characters | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
-| `Situation` | [EnumEFormImportSituation](enums.md#enumeformimportsituation) |  |
-| `Action` | [EnumEFormImportAction](enums.md#enumeformimportaction) |  |
+| `Items` | array of [FieldDefLink](#fielddeflink) | **required** |
 
 ### FieldDefLink
 
@@ -1484,32 +384,6 @@ A place (`FieldLocation`) where one patient field or appointment field definitio
 | `FieldDefNum` | integer (int64), or null | A generic FieldDefNum FK to any particular field def item that will be defined by the FieldDefType column |
 | `FieldDefType` | [FieldDefTypes](enums.md#fielddeftypes) | Defines what FieldDefNum represents |
 | `FieldLocation` | [FieldLocations](enums.md#fieldlocations) | Defines where this particular field def needs to be hidden |
-
-### FieldDefLinkCreate
-
-Fields for a new FieldDefLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldDefNum` | integer (int64), or null | **required** · A generic FieldDefNum FK to any particular field def item that will be defined by the FieldDefType column |
-| `FieldDefType` | [FieldDefTypes](enums.md#fielddeftypes) | **required** · Defines what FieldDefNum represents |
-| `FieldLocation` | [FieldLocations](enums.md#fieldlocations) | **required** · Defines where this particular field def needs to be hidden |
-
-### FieldDefLinkList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [FieldDefLink](#fielddeflink) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### FieldDefLinkWholeList
-
-All field hiding rules, hidden ones too, by key.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [FieldDefLink](#fielddeflink) | **required** |
 
 ### FieldDefLinkWholeListUpdate
 
@@ -1529,11 +403,3 @@ One of the field hiding rules in `replaceFieldDefLinks`: every field it writes, 
 | `FieldDefNum` | integer (int64), or null | **required** · A generic FieldDefNum FK to any particular field def item that will be defined by the FieldDefType column |
 | `FieldDefType` | [FieldDefTypes](enums.md#fielddeftypes) | **required** · Defines what FieldDefNum represents |
 | `FieldLocation` | [FieldLocations](enums.md#fieldlocations) | **required** · Defines where this particular field def needs to be hidden |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.

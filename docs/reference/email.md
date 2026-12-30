@@ -4,56 +4,25 @@
 
 The practice's email: its sending and receiving addresses (without their credentials), every email sent, received or saved as a draft, with its attachments, and the templates and autographs used to write them. With the feature `EmailArea` listed on `/emailmessages`, the API is the one writer of the email area (`emailaddress`, `emailmessage`, `emailattach`, `emailmessageuid`, `emailtemplate`, `emailautograph`, the files of the email attachments folder it writes, and the email part of `ehrsummaryccd`; decision 2026-12-12): it keeps each address's password or sign-in and its Direct certificates in its key store, sends every email through the address's own mail account (`sendEmailMessage`), downloads every inbox at the practice's interval (workflow job type `EmailInbox`) and on request (`receiveEmailMessages`), sends Direct acknowledgements, and records what it sends and receives here. Clients read these records, and the attachment files in the practice's file store, directly; they write through these operations only. Email the communication part sends (`comm/emails`, the workflow's messages) goes the same way. Without the feature, the client sends and downloads email itself and records it here.
 
-[Reference index](README.md)
+[Reference index](README.md) · Messages and calls
+
+**Window's reads:** [`searchEmailMessages`](#post-emailmessagessearch)
+
+**Other operations:** [`checkEmailTrust`](#post-emailaddresseschecktrust) · [`listEmailOAuthClients`](#get-emailaddressesoauthclients) · [`setEmailOAuthClientSecret`](#post-emailaddressesoauthclients) · [`getEmailTrust`](#get-emailaddressestrust) · [`trustEmailCorrespondent`](#post-emailaddressestrust) · [`listEmailTrustAnchors`](#get-emailaddressestrustanchors) · [`importEmailTrustAnchor`](#post-emailaddressestrustanchors) · [`listEmailAddressCertificates`](#get-emailaddressesemailaddressnumcertificates) · [`importEmailAddressCertificate`](#post-emailaddressesemailaddressnumcertificates) · [`completeEmailAddressSignIn`](#post-emailaddressesemailaddressnumcompletesignin) · [`setEmailAddressPassword`](#post-emailaddressesemailaddressnumpassword) · [`getEmailAddressSignIn`](#get-emailaddressesemailaddressnumsignin) · [`startEmailAddressSignIn`](#post-emailaddressesemailaddressnumsignin) · [`signOutEmailAddress`](#post-emailaddressesemailaddressnumsignout) · [`allocateEmailAttach`](#post-emailattachesallocate) · [`uploadEmailAttach`](#post-emailattachesfiles) · [`getEmailAttachFile`](#get-emailattachesemailattachnumfile) · [`checkEmailRecipients`](#post-emailmessagescheckrecipients) · [`listEmailContacts`](#post-emailmessagescontacts) · [`deleteEmailMessagesBefore`](#post-emailmessagesdeletebefore) · [`runEmailMaintenance`](#post-emailmessagesmaintenance) · [`receiveEmailMessages`](#post-emailmessagesreceive) · [`sendEmailMessage`](#post-emailmessagessend) · [`setEmailMessageAttachments`](#post-emailmessagesemailmessagenumattachments) · [`decryptEmailMessage`](#post-emailmessagesemailmessagenumdecrypt) · [`setEmailMessagePatient`](#post-emailmessagesemailmessagenumpatient) · [`setEmailMessageRead`](#post-emailmessagesemailmessagenumread) · [`reprocessEmailMessage`](#post-emailmessagesemailmessagenumreprocess)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-email.md](simple-email.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/emailaddresses` | [list](simple-email.md#get-emailaddresses) · [get](simple-email.md#get-emailaddressesemailaddressnum) · [create](simple-email.md#post-emailaddresses) · [update](simple-email.md#put-emailaddressesemailaddressnum) · [delete](simple-email.md#delete-emailaddressesemailaddressnum) |  |
+| `/emailattaches` | [list](simple-email.md#get-emailattaches) · [get](simple-email.md#get-emailattachesemailattachnum) · [create](simple-email.md#post-emailattaches) · [delete](simple-email.md#delete-emailattachesemailattachnum) |  |
+| `/emailautographs` | [list](simple-email.md#get-emailautographs) · [get](simple-email.md#get-emailautographsemailautographnum) · [create](simple-email.md#post-emailautographs) · [update](simple-email.md#put-emailautographsemailautographnum) · [delete](simple-email.md#delete-emailautographsemailautographnum) |  |
+| `/emailmessages` | [list](simple-email.md#get-emailmessages) · [get](simple-email.md#get-emailmessagesemailmessagenum) · [create](simple-email.md#post-emailmessages) · [update](simple-email.md#put-emailmessagesemailmessagenum) · [delete](simple-email.md#delete-emailmessagesemailmessagenum) |  |
+| `/emailtemplates` | [list](simple-email.md#get-emailtemplates) · [get](simple-email.md#get-emailtemplatesemailtemplatenum) · [create](simple-email.md#post-emailtemplates) · [update](simple-email.md#put-emailtemplatesemailtemplatenum) · [delete](simple-email.md#delete-emailtemplatesemailtemplatenum) |  |
 
 ## Operations
-
-### `GET /emailaddresses`
-
-**List email addresses.**
-
-Operation: `listEmailAddresses` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `SenderAddress` | query | string | Only items whose SenderAddress is this value. Personal: it stands in the URL. |
-| `DownloadInbox` | query | boolean | Only items whose DownloadInbox is this value. |
-| `AuthenticationType` | query | [OAuthType](enums.md#oauthtype) | Only items whose AuthenticationType is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EmailAddressList](#emailaddresslist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /emailaddresses`
-
-**Create a email address.**
-
-A user may add their own address (`UserNum` set to their own user) without `Setup`. With `EmailArea`, no credential is sent here: set the password with `setEmailAddressPassword`, or sign in with `startEmailAddressSignIn`. Refused with 409 `address_exists` when another address has the same `EmailUsername` (ignoring case), as the program's Edit Email Address window refuses it.
-
-Operation: `createEmailAddress` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EmailAddressCreate](#emailaddresscreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EmailAddress](#emailaddress)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /emailaddresses/CheckTrust`
 
@@ -213,73 +182,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /emailaddresses/{EmailAddressNum}`
-
-**Get one email address.**
-
-Operation: `getEmailAddress` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailAddressNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EmailAddress](#emailaddress)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /emailaddresses/{EmailAddressNum}`
-
-**Update a email address: only the fields sent change.**
-
-Only the fields sent change; a user may change their own address without `Setup`. With `EmailArea`, changing `EmailUsername` or `AuthenticationType` forgets the stored password or sign-in (the address then has `CredentialState` `None`), and turning `DownloadInbox` on for an address whose sign-in did not grant read access is refused with 409 `read_access_not_granted` (sign in again with `Download`). Changes are entered in the security log (`Setup`) without any credential.
-
-Operation: `updateEmailAddress` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EmailAddressUpdate](#emailaddressupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EmailAddress](#emailaddress)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /emailaddresses/{EmailAddressNum}`
-
-**Delete a email address.**
-
-Refused with 409 while a clinic or the practice's default uses it. With `EmailArea`, the server forgets the address's password or sign-in; a Google sign-in is revoked at the mail service unless another address of the practice is signed in as the same mailbox. Its messages stay.
-
-Operation: `deleteEmailAddress` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /emailaddresses/{EmailAddressNum}/Certificates`
@@ -499,53 +401,6 @@ Operation: `signOutEmailAddress` · since 1.0 · permission: `Setup`
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /emailattaches`
-
-**List email attachments.**
-
-Operation: `listEmailAttaches` · since 1.0 · permission: `EmailSend` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EmailMessageNum` | query | integer (int64) | Only items whose EmailMessageNum is this value. |
-| `EmailTemplateNum` | query | integer (int64) | Only items whose EmailTemplateNum is this value. |
-| `EmailMessageNums` | query | array of integer (int64) | Only items whose EmailMessageNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EmailAttachList](#emailattachlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /emailattaches`
-
-**Create a email attachment.**
-
-Exactly one of `EmailMessageNum` and `EmailTemplateNum` is set (422 otherwise). With `EmailArea`, the file must be in the folder (422 `attachment_missing`; 503 `store_unavailable` when the store does not answer, and nothing is written), and a sent or received message's attachments do not change (422 `message_not_editable`).
-
-Operation: `createEmailAttach` · since 1.0 · permission: `EmailSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EmailAttachCreate](#emailattachcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EmailAttach](#emailattach)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
-
 ### `POST /emailattaches/Allocate`
 
 **Get the file name for a new outgoing attachment.**
@@ -598,45 +453,6 @@ Request body (`multipart/form-data`): object
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 
-### `GET /emailattaches/{EmailAttachNum}`
-
-**Get one email attachment.**
-
-Operation: `getEmailAttach` · since 1.0 · permission: `EmailSend` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailAttachNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EmailAttach](#emailattach)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /emailattaches/{EmailAttachNum}`
-
-**Delete a email attachment.**
-
-Operation: `deleteEmailAttach` · since 1.0 · permission: `EmailSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailAttachNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `GET /emailattaches/{EmailAttachNum}/File`
 
 **Get an attachment's file.**
@@ -660,166 +476,6 @@ Operation: `getEmailAttachFile` · since 1.0 · permission: `EmailSend` or `Char
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
-| `503` | A dependency is down (the database, the file store, an outside party). |
-
-### `GET /emailautographs`
-
-**List email autographs.**
-
-Operation: `listEmailAutographs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EmailAddress` | query | string | Only items whose EmailAddress is this value. Personal: it stands in the URL. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EmailAutographList](#emailautographlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /emailautographs`
-
-**Create a email autograph.**
-
-Operation: `createEmailAutograph` · since 1.0 · permission: `EmailSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EmailAutographCreate](#emailautographcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EmailAutograph](#emailautograph)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /emailautographs/{EmailAutographNum}`
-
-**Get one email autograph.**
-
-Operation: `getEmailAutograph` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailAutographNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EmailAutograph](#emailautograph)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /emailautographs/{EmailAutographNum}`
-
-**Update a email autograph: only the fields sent change.**
-
-Operation: `updateEmailAutograph` · since 1.0 · permission: `EmailSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailAutographNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EmailAutographUpdate](#emailautographupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EmailAutograph](#emailautograph)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /emailautographs/{EmailAutographNum}`
-
-**Delete a email autograph.**
-
-Operation: `deleteEmailAutograph` · since 1.0 · permission: `EmailSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailAutographNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /emailmessages`
-
-**List email messages.**
-
-Operation: `listEmailMessages` · since 1.0 · permission: `EmailSend` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `SentOrReceived` | query | [EmailSentOrReceived](enums.md#emailsentorreceived) | Only items whose SentOrReceived is this value. |
-| `RecipientAddress` | query | string | Only items whose RecipientAddress is this value. No index: use it beside another filter. Personal: it stands in the URL. |
-| `FromAddress` | query | string | Only items whose FromAddress is this value. No index: use it beside another filter. Personal: it stands in the URL. |
-| `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `MsgType` | query | [EmailMessageSource](enums.md#emailmessagesource) | Only items whose MsgType is this value. No index: use it beside another filter. |
-| `DateStart` | query | string (date) | Only messages on or after this date (by `MsgDateTime`). |
-| `DateEnd` | query | string (date) | Only messages on or before this date. |
-| `Search` | query | string, at most 255 characters | Only messages whose subject, body or addresses contain this text. A client uses `searchEmailMessages` instead: here the text stands in the URL, which is kept in logs. Personal: it stands in the URL. |
-| `PatNumSubj` | query | integer (int64) | Only items whose PatNumSubj is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EmailMessageList](#emailmessagelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /emailmessages`
-
-**Create a email message.**
-
-Records an email without sending it: a draft (`Neither`), or a record a client makes of a message that goes no other way (a web mail message to the patient portal, an EHR summary record). With `Attachments`, they are recorded with it (each file given with `uploadEmailAttach`, or allocated by `allocateEmailAttach` and written by the client, or a chart document copied by the server). To send, use `sendEmailMessage`; with `EmailArea`, `Sent`, `SentDirect`, received and acknowledgement values are refused here (422 `use_send`), since only the server sends and receives. Emits `emailmessage.created`.
-
-Operation: `createEmailMessage` · since 1.0 · permission: `EmailSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EmailMessageWithAttachments](#emailmessagewithattachments)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EmailMessage](#emailmessage)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /emailmessages/CheckRecipients`
@@ -1142,78 +798,6 @@ Request body (`application/json`): [EmailMessageSend](#emailmessagesend)
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
-### `GET /emailmessages/{EmailMessageNum}`
-
-**Get one email message.**
-
-Operation: `getEmailMessage` · since 1.0 · permission: `EmailSend` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `WithRaw` | query | boolean | false: `RawEmailIn`, the message as it came, is empty in the answer. It can be many megabytes and is needed only for the pictures inside a message and to show it as it came. The `ETag` is the same with and without it, so an answer kept from one is no answer to the other. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EmailMessage](#emailmessage)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /emailmessages/{EmailMessageNum}`
-
-**Update a email message: only the fields sent change.**
-
-Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject, body and `SentOrReceived` are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). One whose sending failed (`SendFailed`) is written on like a draft, so that it can be corrected and sent again; it stays `SendFailed` until it is sent, and `FailReason` stays as the server wrote it. While it is in doubt whether it went (`IsSendInDoubt`), another text, subject or address is 409 `email_send_in_doubt`; the same ones are no change, and `MsgDateTime` stays. Emits `emailmessage.updated`.
-
-Operation: `updateEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [EmailMessageUpdate](#emailmessageupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EmailMessage](#emailmessage)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /emailmessages/{EmailMessageNum}`
-
-**Delete a email message.**
-
-Deletes the message; its attachment records (`emailattach`) and the attached files stay, as in the program. With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, "Webmail deleted. Message #N, <date>, patient #P.": the patient it is about, else the one it is filed under; never an address or a word of it). That is so from the version that serves the reading screens; before it the line has the addresses, the subject and the start of the text. A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program does. Emits `emailmessage.deleted`.
-
-Operation: `deleteEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /emailmessages/{EmailMessageNum}/Attachments`
 
 **Set a draft's attachments.**
@@ -1347,110 +931,6 @@ Operation: `reprocessEmailMessage` · since 1.0 · permission: `EmailSend` · ca
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /emailtemplates`
-
-**List email templates.**
-
-Operation: `listEmailTemplates` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EmailTemplateList](#emailtemplatelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /emailtemplates`
-
-**Create a email template.**
-
-Operation: `createEmailTemplate` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EmailTemplateCreate](#emailtemplatecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EmailTemplate](#emailtemplate)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /emailtemplates/{EmailTemplateNum}`
-
-**Get one email template.**
-
-Operation: `getEmailTemplate` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailTemplateNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EmailTemplate](#emailtemplate)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /emailtemplates/{EmailTemplateNum}`
-
-**Update a email template: only the fields sent change.**
-
-Operation: `updateEmailTemplate` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailTemplateNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EmailTemplateUpdate](#emailtemplateupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EmailTemplate](#emailtemplate)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /emailtemplates/{EmailTemplateNum}`
-
-**Delete a email template.**
-
-Operation: `deleteEmailTemplate` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmailTemplateNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ## Schemas
 
 ### EmailAddress
@@ -1480,79 +960,12 @@ One of the practice's email addresses with its outgoing and incoming server sett
 
 Never returned: `AccessToken`, `EmailPassword`, `RefreshToken`.
 
-### EmailAddressCreate
-
-Fields for a new EmailAddress.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SMTPserver` | string, at most 255 characters | **required** · The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows). |
-| `EmailUsername` | string, at most 255 characters | **required** |
-| `ServerPort` | integer (int32) | Usually 587, sometimes 25 or 465 |
-| `UseSSL` | boolean |  |
-| `SenderAddress` | string, at most 255 characters | The email address of the sender as it should appear to the recipient |
-| `Pop3ServerIncoming` | string, at most 255 characters | The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none. |
-| `ServerPortIncoming` | integer (int32) | Usually 110, sometimes 995 |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Associates a user with this email address. A user may only have one email address associated with them. Can be 0 if no user is associated with this email address |
-| `DownloadInbox` | boolean | Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in). A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`). |
-| `QueryString` | string, at most 1,000 characters | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
-| `AuthenticationType` | [OAuthType](enums.md#oauthtype) | How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice's own OAuth client (`listEmailOAuthClients`), kept by the server (`startEmailAddressSignIn`). |
-
-### EmailAddressList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EmailAddress](#emailaddress) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EmailAddressUpdate
-
-The EmailAddress fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SMTPserver` | string, at most 255 characters | The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows). |
-| `EmailUsername` | string, at most 255 characters |  |
-| `ServerPort` | integer (int32) | Usually 587, sometimes 25 or 465 |
-| `UseSSL` | boolean |  |
-| `SenderAddress` | string, at most 255 characters | The email address of the sender as it should appear to the recipient |
-| `Pop3ServerIncoming` | string, at most 255 characters | The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none. |
-| `ServerPortIncoming` | integer (int32) | Usually 110, sometimes 995 |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Associates a user with this email address. A user may only have one email address associated with them. Can be 0 if no user is associated with this email address |
-| `DownloadInbox` | boolean | Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in). A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`). |
-| `QueryString` | string, at most 1,000 characters | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
-| `AuthenticationType` | [OAuthType](enums.md#oauthtype) | How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice's own OAuth client (`listEmailOAuthClients`), kept by the server (`startEmailAddressSignIn`). |
-
-### EmailAttach
-
-One file attached to an email message or an email template: its name in the practice's file store (`ActualFileName`, relative to the email attachments folder `EmailAttachments`) and the name shown (`DisplayedFileName`). As for documents, a client gives an outgoing file to the API (`uploadEmailAttach`), or, where the store is a folder that clients reach, writes it itself at the name the server gives (`allocateEmailAttach`); with `EmailArea` the server writes received files and copies chart documents.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmailAttachNum` | integer (int64) | read-only · Primary key |
-| `EmailMessageNum` | integer (int64), or null | refers to `emailmessage.EmailMessageNum` · FK to emailmessage.EmailMessageNum. 0 if EmailTemplateNum is set, otherwise must have a value |
-| `DisplayedFileName` | string, at most 255 characters | The name of the file that shows on the email. For example: tooth2.jpg |
-| `ActualFileName` | string, at most 255 characters | The actual file is stored in the A-Z folder in EmailAttachments. This field stores the sub directories and name of the file. The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
-| `EmailTemplateNum` | integer (int64), or null | refers to `emailtemplate.EmailTemplateNum` · FK to emailtemplate.EmailTemplateNum. 0 if EmailMessageNum is set, otherwise must have a value |
-
 ### EmailAttachAllocation
 
 | Field | Type | Notes |
 |---|---|---|
 | `ActualFileName` | string | **required** · Relative to the email attachments folder, for example `Out/20261212_1234_ab12_Statement.pdf`. |
 | `Path` | string | **required** · Relative to the file store's root, with `/` separators (`EmailAttachments/Out/...`). |
-
-### EmailAttachCreate
-
-Fields for a new EmailAttach.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmailMessageNum` | integer (int64), or null | refers to `emailmessage.EmailMessageNum` · FK to emailmessage.EmailMessageNum. 0 if EmailTemplateNum is set, otherwise must have a value |
-| `DisplayedFileName` | string, at most 255 characters | **required** · The name of the file that shows on the email. For example: tooth2.jpg |
-| `ActualFileName` | string, at most 255 characters | **required** · The actual file is stored in the A-Z folder in EmailAttachments. This field stores the sub directories and name of the file. The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
-| `EmailTemplateNum` | integer (int64), or null | refers to `emailtemplate.EmailTemplateNum` · FK to emailtemplate.EmailTemplateNum. 0 if EmailMessageNum is set, otherwise must have a value |
 
 ### EmailAttachFileStored
 
@@ -1565,53 +978,6 @@ All of: [EmailAttachAllocation](#emailattachallocation), the fields below.
 | `FileKey` | string (uuid) | **required** |
 | `Size` | integer (int64) | **required** |
 | `Sha256` | string | **required** |
-
-### EmailAttachList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EmailAttach](#emailattach) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EmailAutograph
-
-A signature block that can be put at the end of an outgoing email, offered for the address it names (`EmailAddress`). Plain text, or HTML in the program's markup. With `EmailArea` the API is its one writer.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmailAutographNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 65,535 bytes | Description of the autograph. This is what the user sees when picking an autograph |
-| `EmailAddress` | string, at most 255 characters | Email address(es) that this autograph is associated with. An autograph can be associated with multiple addresses |
-| `AutographText` | string, at most 65,535 bytes | The actual text of the autograph |
-
-### EmailAutographCreate
-
-Fields for a new EmailAutograph.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 65,535 bytes | **required** · Description of the autograph. This is what the user sees when picking an autograph |
-| `EmailAddress` | string, at most 255 characters | Email address(es) that this autograph is associated with. An autograph can be associated with multiple addresses |
-| `AutographText` | string, at most 65,535 bytes | **required** · The actual text of the autograph |
-
-### EmailAutographList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EmailAutograph](#emailautograph) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EmailAutographUpdate
-
-The EmailAutograph fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 65,535 bytes | Description of the autograph. This is what the user sees when picking an autograph |
-| `EmailAddress` | string, at most 255 characters | Email address(es) that this autograph is associated with. An autograph can be associated with multiple addresses |
-| `AutographText` | string, at most 65,535 bytes | The actual text of the autograph |
 
 ### EmailCertificateImport
 
@@ -1687,14 +1053,6 @@ One email sent, received or being written (`SentOrReceived`), with its addresses
 | `IsSendInDoubt` | boolean | read-only · The message stands as `SendFailed`, and may have gone: the mail service did not confirm it, the server is handing it over now or was stopped while it did, or some of its addresses got it and others did not. A person looks before it is sent again. Its text, subject, addresses and attachments do not change (409 `email_send_in_doubt`), and `sendEmailMessage` asks first (409 `confirm_required`). False for every other message, also for one that surely did not go and for one that the program sent itself. Added 2026-12-28 within `v1`. |
 
 Never returned: `ProvNumWebMail`.
-
-### EmailMessageList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EmailMessage](#emailmessage) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### EmailMessageSearch
 
@@ -1795,64 +1153,6 @@ One attachment to record: a file in the email attachments folder (`ActualFileNam
 | `ActualFileName` | string, at most 255 characters, or null |  |
 | `DocNum` | integer (int64), or null |  |
 
-### EmailMessageUpdate
-
-The EmailMessage fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient whom is sending this message. May be sent by a guarantor on behalf of a dependent |
-| `ToAddress` | string, at most 65,535 bytes | Either a single email address or a comma-delimited list of addresses. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `FromAddress` | string, at most 65,535 bytes | Valid email address. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `Subject` | string, at most 65,535 bytes | Subject line |
-| `BodyText` | string |  |
-| `MsgDateTime` | string (date-time), or null | Date and time the message was sent. Automated at the UI level |
-| `SentOrReceived` | [EmailSentOrReceived](enums.md#emailsentorreceived) | Neither, Received, Read, WebMailReceived, WebMailRecdRead, WebMailSent, WebMailSentRead, SentDirect, ReceivedEncrypted, ReceivedDirect, ReadDirect, AckDirectProcessed, AckDirectNotSent |
-| `RecipientAddress` | string, at most 255 characters | Copied from the EmailAddress.EmailUsername field when a message is received into the inbox. Similar to the ToAddress, except the ToAddress could contain multiple recipient addresses or group email address instead. The recipient address helps match the an email to a particular EmailAddress |
-| `PatNumSubj` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Represents the patient to whom this email message is addressed, or from whom it is being sent on behalf of. If guarantor is sending on behalf of self then this field will match PatNum field |
-| `CcAddress` | string, at most 65,535 bytes | Single address or comma-delimited list of addresses. User may enter multiple email addresses for visible carbon copies |
-| `BccAddress` | string, at most 65,535 bytes | Single email address or comma-delimited list of addresses. User may enter multiple email addresses for blind carbon copies |
-| `HideIn` | array of [HideInFlags](enums.md#hideinflags) | None=0,EmailInbox=1,ApptEdit=2,ContrChartProgNotes=4,ContrAccountGridProg. Indicates which places in the program that should not show this email message, bitwise. 0 means don't hide anywhere |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · The appointment the email is about (`AptNum`), for example a reminder or confirmation; 0 for none. |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Optional. 0 if unknown (ex recieved emails) |
-| `HtmlType` | [EmailType](enums.md#emailtype) |  |
-| `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
-| `FailReason` | string, at most 65,535 bytes | Why the message could not be sent; empty when it was sent. Where the mail service refused it, with what the mail server said, which can name an address: a client shows it with the message and writes it into no log. `IsSendInDoubt` says whether it may have gone all the same; no client reads that out of this text. |
-
-### EmailMessageWithAttachments
-
-A message to record, with its attachments.
-
-All of: [EmailMessageCreate](#emailmessagecreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Attachments` | array of [EmailAttachSource](#emailattachsource) |  |
-
-### EmailMessageCreate
-
-Fields for a new EmailMessage.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient whom is sending this message. May be sent by a guarantor on behalf of a dependent |
-| `ToAddress` | string, at most 65,535 bytes | Either a single email address or a comma-delimited list of addresses. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `FromAddress` | string, at most 65,535 bytes | Valid email address. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `Subject` | string, at most 65,535 bytes | Subject line |
-| `BodyText` | string |  |
-| `MsgDateTime` | string (date-time), or null | Date and time the message was sent. Automated at the UI level |
-| `SentOrReceived` | [EmailSentOrReceived](enums.md#emailsentorreceived) | **required** · Neither, Received, Read, WebMailReceived, WebMailRecdRead, WebMailSent, WebMailSentRead, SentDirect, ReceivedEncrypted, ReceivedDirect, ReadDirect, AckDirectProcessed, AckDirectNotSent |
-| `RecipientAddress` | string, at most 255 characters | Copied from the EmailAddress.EmailUsername field when a message is received into the inbox. Similar to the ToAddress, except the ToAddress could contain multiple recipient addresses or group email address instead. The recipient address helps match the an email to a particular EmailAddress |
-| `PatNumSubj` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Represents the patient to whom this email message is addressed, or from whom it is being sent on behalf of. If guarantor is sending on behalf of self then this field will match PatNum field |
-| `CcAddress` | string, at most 65,535 bytes | Single address or comma-delimited list of addresses. User may enter multiple email addresses for visible carbon copies |
-| `BccAddress` | string, at most 65,535 bytes | Single email address or comma-delimited list of addresses. User may enter multiple email addresses for blind carbon copies |
-| `HideIn` | array of [HideInFlags](enums.md#hideinflags) | None=0,EmailInbox=1,ApptEdit=2,ContrChartProgNotes=4,ContrAccountGridProg. Indicates which places in the program that should not show this email message, bitwise. 0 means don't hide anywhere |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · The appointment the email is about (`AptNum`), for example a reminder or confirmation; 0 for none. |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Optional. 0 if unknown (ex recieved emails) |
-| `HtmlType` | [EmailType](enums.md#emailtype) |  |
-| `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
-| `FailReason` | string, at most 65,535 bytes | Why the message could not be sent; empty when it was sent. Where the mail service refused it, with what the mail server said, which can name an address: a client shows it with the message and writes it into no log. `IsSendInDoubt` says whether it may have gone all the same; no client reads that out of this text. |
-
 ### EmailOAuthClientList
 
 | Field | Type | Notes |
@@ -1899,57 +1199,11 @@ Fields for a new EmailMessage.
 | `RedirectUri` | string, at most 200 characters, or null | For `Browser`: the loopback address the client listens on. |
 | `Download` | boolean | Ask for read access too, so the inbox can be downloaded. |
 
-### EmailTemplate
-
-A saved email (subject and body, plain or HTML) that a new email can start from. Its attachments are `emailattaches`. With `EmailArea` the API is its one writer.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmailTemplateNum` | integer (int64) | read-only · Primary key |
-| `Subject` | string, at most 65,535 bytes | Default subject line |
-| `BodyText` | string, at most 65,535 bytes | Body of the email |
-| `Description` | string, at most 65,535 bytes | Different than Subject. The description of the email template. This is what the user sees in the list |
-| `TemplateType` | [EmailType](enums.md#emailtype) |  |
-
-### EmailTemplateCreate
-
-Fields for a new EmailTemplate.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Subject` | string, at most 65,535 bytes | Default subject line |
-| `BodyText` | string, at most 65,535 bytes | Body of the email |
-| `Description` | string, at most 65,535 bytes | **required** · Different than Subject. The description of the email template. This is what the user sees in the list |
-| `TemplateType` | [EmailType](enums.md#emailtype) |  |
-
-### EmailTemplateList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EmailTemplate](#emailtemplate) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EmailTemplateUpdate
-
-The EmailTemplate fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Subject` | string, at most 65,535 bytes | Default subject line |
-| `BodyText` | string, at most 65,535 bytes | Body of the email |
-| `Description` | string, at most 65,535 bytes | Different than Subject. The description of the email template. This is what the user sees in the list |
-| `TemplateType` | [EmailType](enums.md#emailtype) |  |
-
 ### EmailTrustList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of object | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
 
 ### PatientNames
 

@@ -4,7 +4,9 @@
 
 Images and a narrative for a claim, with the attachment ID that goes in the 837's PWK segment.
 
-[Reference index](README.md)
+[Reference index](README.md) · Insurance and claims
+
+**Other operations:** [`listClearinghouseAttachments`](#get-clearinghouseattachments) · [`createClearinghouseAttachment`](#post-clearinghouseattachments) · [`getClearinghouseAttachment`](#get-clearinghouseattachmentsattachmentnum) · [`updateClearinghouseAttachment`](#put-clearinghouseattachmentsattachmentnum) · [`deleteClearinghouseAttachment`](#delete-clearinghouseattachmentsattachmentnum) · [`addClearinghouseAttachmentImage`](#post-clearinghouseattachmentsattachmentnumimages) · [`getClearinghouseAttachmentImage`](#get-clearinghouseattachmentsattachmentnumimagesimagenum) · [`deleteClearinghouseAttachmentImage`](#delete-clearinghouseattachmentsattachmentnumimagesimagenum) · [`submitClearinghouseAttachment`](#post-clearinghouseattachmentsattachmentnumsubmit) · [`getClearinghousePayerAttachmentRequirements`](#get-clearinghousepayerspayernumattachmentrequirements)
 
 ## Operations
 

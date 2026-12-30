@@ -4,53 +4,24 @@
 
 The practice's own bookkeeping (the accounting module, not patient accounts): the chart of accounts, and the accounts offered when a payment of a given type is deposited.
 
-[Reference index](README.md)
+[Reference index](README.md) · Money
+
+**Window's reads:** [`listAccountChoices`](#get-accountschoices) · [`getAccountRegister`](#get-accountsaccountnumregister)
+
+**Saves:** [`saveQuickBooksSetup`](#post-accountingautopayssavequickbookssetup) · [`saveAccountingSetup`](#post-accountingautopayssavesetup)
+
+**Other operations:** [`getAccountingSetup`](#get-accountingautopayssetup) · [`runAccountingMaintenanceCheck`](#post-accountsmaintenancecheck) · [`getQuickBooksOnline`](#get-quickbooksonline) · [`cancelQuickBooksOnlineSignIn`](#post-quickbooksonlinecancelsignin) · [`completeQuickBooksOnlineSignIn`](#post-quickbooksonlinecompletesignin) · [`disconnectQuickBooksOnline`](#post-quickbooksonlinedisconnect) · [`getQuickBooksOnlineLists`](#get-quickbooksonlinelists) · [`startQuickBooksOnlineSignIn`](#post-quickbooksonlinesignin)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-accounting-setup.md](simple-accounting-setup.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/accountingautopays` | [list](simple-accounting-setup.md#get-accountingautopays) · [get](simple-accounting-setup.md#get-accountingautopaysaccountingautopaynum) | [`saveAccountingSetup`](accounting-setup.md#post-accountingautopayssavesetup) |
+| `/accounts` | [list](simple-accounting-setup.md#get-accounts) · [get](simple-accounting-setup.md#get-accountsaccountnum) · [create](simple-accounting-setup.md#post-accounts) · [update](simple-accounting-setup.md#put-accountsaccountnum) · [delete](simple-accounting-setup.md#delete-accountsaccountnum) |  |
 
 ## Operations
-
-### `GET /accountingautopays`
-
-**List payment account pick lists.**
-
-Operation: `listAccountingAutoPays` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PayType` | query | integer (int64) | Only items whose PayType is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AccountingAutoPayList](#accountingautopaylist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /accountingautopays`
-
-**Create a payment account pick list.**
-
-**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createAccountingAutoPay` · since 1.0 · permission: `AccountingEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AccountingAutoPayCreate](#accountingautopaycreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AccountingAutoPay](#accountingautopay)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /accountingautopays/SaveQuickBooksSetup`
 
@@ -127,119 +98,6 @@ Operation: `getAccountingSetup` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /accountingautopays/{AccountingAutoPayNum}`
-
-**Get one payment account pick list.**
-
-Operation: `getAccountingAutoPay` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AccountingAutoPayNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AccountingAutoPay](#accountingautopay)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /accountingautopays/{AccountingAutoPayNum}`
-
-**Update a payment account pick list: only the fields sent change.**
-
-**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateAccountingAutoPay` · since 1.0 · permission: `AccountingEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AccountingAutoPayNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [AccountingAutoPayUpdate](#accountingautopayupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AccountingAutoPay](#accountingautopay)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /accountingautopays/{AccountingAutoPayNum}`
-
-**Delete a payment account pick list.**
-
-**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteAccountingAutoPay` · since 1.0 · permission: `AccountingEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AccountingAutoPayNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /accounts`
-
-**List accounting accounts.**
-
-Operation: `listAccounts` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `AcctType` | query | [AccountType](enums.md#accounttype) | Only items whose AcctType is this value. |
-| `Inactive` | query | boolean | Only items whose Inactive is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AccountList](#accountlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /accounts`
-
-**Create a accounting account.**
-
-A description is required (422 `description_required`). `IsRetainedEarnings` is refused (400).
-
-Operation: `createAccount` · since 1.0 · permission: `AccountingEdit` · can answer with `listAccountChoices` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [AccountCreate](#accountcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Account](#account)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /accounts/Choices`
 
 **List the chart of accounts with each account's balance.**
@@ -295,77 +153,6 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /accounts/{AccountNum}`
-
-**Get one accounting account.**
-
-Operation: `getAccount` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AccountNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Account](#account)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /accounts/{AccountNum}`
-
-**Update a accounting account: only the fields sent change.**
-
-A description must stay (422 `description_required`); the type and `Inactive` of the retained earnings account are refused (409 `retained_earnings`). A new description also renames the account in the `Splits` of the journal entries: in every transaction with an entry of the account that is dated after the accounting lock date, each entry's text is made anew, as `saveTransaction` makes it. The client tells the user before. **Written, in this order:** the account, then the texts. A stop leaves some of them with the old name; the same request finishes them. The event has other computers read the list again.
-
-Operation: `updateAccount` · since 1.0 · permission: `AccountingEdit` · can answer with `listAccountChoices` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AccountNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [AccountUpdate](#accountupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Account](#account)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /accounts/{AccountNum}`
-
-**Delete a accounting account.**
-
-Refused with 409, before anything is written: `account_has_entries` ("Not allowed to delete an account with existing journal entries."), `account_in_setup` while the accounting setup uses it ("Account is in use in the setup section."), and `retained_earnings`. Make it inactive instead.
-
-Operation: `deleteAccount` · since 1.0 · permission: `AccountingEdit` · can answer with `listAccountChoices` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AccountNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -559,20 +346,6 @@ Operation: `startQuickBooksOnlineSignIn` · since 1.0 · permission: `Accounting
 
 ## Schemas
 
-### Account
-
-One account in the practice's chart of accounts (asset, liability, equity, income or expense), used by journal entries and deposits. Not related to patient accounts. Inactive accounts are kept for history and not offered for new entries. One equity account is the retained earnings account: it can't be deleted or made inactive, its type is fixed, and there is no other. Any signed-in user reads the list, because deposits and payments offer accounts from it; changing it needs `AccountingEdit`, whose date limit and the accounting lock date do not count here.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AccountNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters |  |
-| `AcctType` | [AccountType](enums.md#accounttype) | Asset, Liability, Equity,Revenue, Expense |
-| `BankNumber` | string, at most 255 characters | For an asset account, the bank account number on deposit slips. |
-| `Inactive` | boolean | Set to true to not normally view this account in the list |
-| `AccountColor` | integer (int32) |  |
-| `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
-
 ### AccountChoices
 
 | Field | Type | Notes |
@@ -588,26 +361,19 @@ All of: [Account](#account), the fields below.
 | `ETag` | string | **required** · The `ETag` that `getAccount` answers with, so a client can send `If-Match` without reading it again. |
 | `Balance` | number, money, or null | **required** · As the operation says; `null` where it answers none. |
 
-### AccountCreate
+### Account
 
-Fields for a new Account.
+One account in the practice's chart of accounts (asset, liability, equity, income or expense), used by journal entries and deposits. Not related to patient accounts. Inactive accounts are kept for history and not offered for new entries. One equity account is the retained earnings account: it can't be deleted or made inactive, its type is fixed, and there is no other. Any signed-in user reads the list, because deposits and payments offer accounts from it; changing it needs `AccountingEdit`, whose date limit and the accounting lock date do not count here.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string, at most 255 characters | **required** |
-| `AcctType` | [AccountType](enums.md#accounttype) | **required** · Asset, Liability, Equity,Revenue, Expense |
+| `AccountNum` | integer (int64) | read-only · Primary key |
+| `Description` | string, at most 255 characters |  |
+| `AcctType` | [AccountType](enums.md#accounttype) | Asset, Liability, Equity,Revenue, Expense |
 | `BankNumber` | string, at most 255 characters | For an asset account, the bank account number on deposit slips. |
 | `Inactive` | boolean | Set to true to not normally view this account in the list |
 | `AccountColor` | integer (int32) |  |
 | `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
-
-### AccountList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Account](#account) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### AccountRegister
 
@@ -629,55 +395,6 @@ Fields for a new Account.
 | `CreditAmt` | number, money | **required** |
 | `Balance` | number, money | **required** · The account's balance after this row: debits less credits for an asset or an expense, credits less debits for the rest. |
 | `Entry` | [JournalEntry](#journalentry) or null | **required** · The stored entry, whole: its check number, memo, payee, splits, notes, reconciliation, who made and who changed it. `null` for the other kinds. |
-
-### AccountUpdate
-
-The Account fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters |  |
-| `AcctType` | [AccountType](enums.md#accounttype) | Asset, Liability, Equity,Revenue, Expense |
-| `BankNumber` | string, at most 255 characters | For an asset account, the bank account number on deposit slips. |
-| `Inactive` | boolean | Set to true to not normally view this account in the list |
-| `AccountColor` | integer (int32) |  |
-| `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
-
-### AccountingAutoPay
-
-For one payment type (`PayType`, a definition in PaymentTypes), the accounts (`PickList`, account numbers separated by commas) offered when a payment of that type is entered, so the matching journal entry is made at the same time. The lists are saved together with the rest of the accounting setup (`saveAccountingSetup`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `AccountingAutoPayNum` | integer (int64) | read-only · Primary key |
-| `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `PickList` | string, at most 255 characters | The `AccountNum`s offered for this payment type, separated by commas. |
-
-### AccountingAutoPayCreate
-
-Fields for a new AccountingAutoPay.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PayType` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum |
-| `PickList` | string, at most 255 characters | **required** · The `AccountNum`s offered for this payment type, separated by commas. |
-
-### AccountingAutoPayList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AccountingAutoPay](#accountingautopay) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AccountingAutoPayUpdate
-
-The AccountingAutoPay fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `PickList` | string, at most 255 characters | The `AccountNum`s offered for this payment type, separated by commas. |
 
 ### AccountingMaintenanceCheckResult
 
@@ -785,7 +502,3 @@ The URL of the next page, or null on the last page.
 | `IncomeAccounts` | array of string | **required** · Names of accounts in QuickBooks. |
 | `ClassRefsEnabled` | boolean | **required** |
 | `ClassRefs` | array of string | **required** · Names of classes in QuickBooks. |
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.

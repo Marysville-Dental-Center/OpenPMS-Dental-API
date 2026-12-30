@@ -162,6 +162,7 @@ domains:
               Log: {type: string, description: The program's log text.}
 
       - path: accountingautopays
+        saved_by: {create: [saveAccountingSetup], update: [saveAccountingSetup], delete: [saveAccountingSetup]}
         table: AccountingAutoPay
         label: payment account pick lists
         label_one: payment account pick list

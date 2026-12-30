@@ -4,166 +4,28 @@
 
 Simple letter templates and letter merge templates (with the fields each merge writes to its data file), the translations of the client's own text into another language, and the practice's translations of text shown to patients.
 
-[Reference index](README.md)
+[Reference index](README.md) · Images and documents
+
+**Window's reads:** [`getLetterMergeWhole`](#get-lettermergeslettermergenumwhole)
+
+**Saves:** [`saveLetterMerge`](#post-lettermergessave)
+
+**Other operations:** [`setLanguagePat`](#post-languagepatsset) · [`createLanguages`](#post-languagesadd) · [`deleteLanguages`](#post-languagesdelete) · [`getLetterMergeData`](#get-lettermergeslettermergenumdata)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-letters-and-translations.md](simple-letters-and-translations.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/languageforeigns` | [list](simple-letters-and-translations.md#get-languageforeigns) · [get](simple-letters-and-translations.md#get-languageforeignslanguageforeignnum) · [create](simple-letters-and-translations.md#post-languageforeigns) · [update](simple-letters-and-translations.md#put-languageforeignslanguageforeignnum) · [delete](simple-letters-and-translations.md#delete-languageforeignslanguageforeignnum) |  |
+| `/languagepats` | [list](simple-letters-and-translations.md#get-languagepats) · [get](simple-letters-and-translations.md#get-languagepatslanguagepatnum) · [create](simple-letters-and-translations.md#post-languagepats) · [update](simple-letters-and-translations.md#put-languagepatslanguagepatnum) · [delete](simple-letters-and-translations.md#delete-languagepatslanguagepatnum) | [`setLanguagePat`](letters-and-translations.md#post-languagepatsset) |
+| `/languages` | [list](simple-letters-and-translations.md#get-languages) · [get](simple-letters-and-translations.md#get-languageslanguagenum) · [create](simple-letters-and-translations.md#post-languages) |  |
+| `/lettermergefields` | [list](simple-letters-and-translations.md#get-lettermergefields) · [get](simple-letters-and-translations.md#get-lettermergefieldsfieldnum) | [`saveLetterMerge`](letters-and-translations.md#post-lettermergessave) |
+| `/lettermerges` | [list](simple-letters-and-translations.md#get-lettermerges) · [get](simple-letters-and-translations.md#get-lettermergeslettermergenum) · [delete](simple-letters-and-translations.md#delete-lettermergeslettermergenum) | [`saveLetterMerge`](letters-and-translations.md#post-lettermergessave) |
+| `/letters` | [list](simple-letters-and-translations.md#get-letters) · [get](simple-letters-and-translations.md#get-lettersletternum) · [create](simple-letters-and-translations.md#post-letters) · [update](simple-letters-and-translations.md#put-lettersletternum) · [delete](simple-letters-and-translations.md#delete-lettersletternum) |  |
 
 ## Operations
-
-### `GET /languageforeigns`
-
-**List translations.**
-
-Operation: `listLanguageForeigns` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `Culture` | query | string | Only items whose Culture is this value. |
-| `ClassType` | query | string | Only items whose ClassType is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [LanguageForeignList](#languageforeignlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /languageforeigns`
-
-**Create a translation.**
-
-One translation for a phrase and culture. `Translation` and `Comments` are not both empty.
-
-Operation: `createLanguageForeign` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [LanguageForeignCreate](#languageforeigncreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [LanguageForeign](#languageforeign)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /languageforeigns/{LanguageForeignNum}`
-
-**Get one translation.**
-
-Operation: `getLanguageForeign` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LanguageForeignNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [LanguageForeign](#languageforeign)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /languageforeigns/{LanguageForeignNum}`
-
-**Update a translation: only the fields sent change.**
-
-A translation left with neither text nor comment is refused; delete it instead.
-
-Operation: `updateLanguageForeign` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LanguageForeignNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [LanguageForeignUpdate](#languageforeignupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [LanguageForeign](#languageforeign)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /languageforeigns/{LanguageForeignNum}`
-
-**Delete a translation.**
-
-Operation: `deleteLanguageForeign` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LanguageForeignNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /languagepats`
-
-**List patient text translations.**
-
-Operation: `listLanguagePats` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PrefName` | query | string | Only items whose PrefName is this value. |
-| `Language` | query | string | Only items whose Language is this value. |
-| `EFormFieldDefNum` | query | integer (int64) | Only items whose EFormFieldDefNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [LanguagePatList](#languagepatlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /languagepats`
-
-**Create a patient text translation.**
-
-Set exactly one of `PrefName` and `EFormFieldDefNum`; one translation per text and language (409).
-
-Operation: `createLanguagePat` · since 1.0 · permission: `Setup` or `EFormEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [LanguagePatCreate](#languagepatcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [LanguagePat](#languagepat)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /languagepats/Set`
 
@@ -186,114 +48,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /languagepats/{LanguagePatNum}`
-
-**Get one patient text translation.**
-
-Operation: `getLanguagePat` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LanguagePatNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [LanguagePat](#languagepat)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /languagepats/{LanguagePatNum}`
-
-**Update a patient text translation: only the fields sent change.**
-
-Operation: `updateLanguagePat` · since 1.0 · permission: `Setup` or `EFormEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LanguagePatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [LanguagePatUpdate](#languagepatupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [LanguagePat](#languagepat)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /languagepats/{LanguagePatNum}`
-
-**Delete a patient text translation.**
-
-Operation: `deleteLanguagePat` · since 1.0 · permission: `Setup` or `EFormEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LanguagePatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /languages`
-
-**List translatable phrases.**
-
-Operation: `listLanguages` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClassType` | query | string | Only items whose ClassType is this value. |
-| `IsObsolete` | query | boolean | Only items whose IsObsolete is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [LanguageList](#languagelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /languages`
-
-**Create a translatable phrase.**
-
-Returns the existing phrase with 409 when the same class and English text are already there.
-
-Operation: `createLanguage` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [LanguageCreate](#languagecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Language](#language)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -348,83 +102,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /languages/{LanguageNum}`
-
-**Get one translatable phrase.**
-
-Operation: `getLanguage` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LanguageNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Language](#language)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /lettermergefields`
-
-**List letter merge fields.**
-
-Operation: `listLetterMergeFields` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `LetterMergeNum` | query | integer (int64) | Only items whose LetterMergeNum is this value. |
-| `FieldName` | query | string | Only items whose FieldName is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [LetterMergeFieldList](#lettermergefieldlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /lettermergefields/{FieldNum}`
-
-**Get one letter merge field.**
-
-Operation: `getLetterMergeField` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `FieldNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [LetterMergeField](#lettermergefield)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /lettermerges`
-
-**List letter merge templates.**
-
-Operation: `listLetterMerges` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `Category` | query | integer (int64) | Only items whose Category is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [LetterMergeList](#lettermergelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
 ### `POST /lettermerges/Save`
 
 **Save a letter merge template with its rows.**
@@ -450,47 +127,6 @@ Request body (`application/json`): [LetterMergeSave](#lettermergesave)
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /lettermerges/{LetterMergeNum}`
-
-**Get one letter merge template.**
-
-Operation: `getLetterMerge` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LetterMergeNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [LetterMerge](#lettermerge)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /lettermerges/{LetterMergeNum}`
-
-**Delete a letter merge template.**
-
-Deletes the letter merge with its fields. Its rows go with it. `If-Match` is the `ETag` of `getLetterMergeWhole` or of the letter merge template alone.
-
-Operation: `deleteLetterMerge` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LetterMergeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /lettermerges/{LetterMergeNum}/Data`
@@ -549,267 +185,7 @@ Operation: `getLetterMergeWhole` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /letters`
-
-**List letter templates.**
-
-Operation: `listLetters` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [LetterList](#letterlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /letters`
-
-**Create a letter template.**
-
-Operation: `createLetter` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [LetterCreate](#lettercreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Letter](#letter)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /letters/{LetterNum}`
-
-**Get one letter template.**
-
-Operation: `getLetter` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LetterNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Letter](#letter)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /letters/{LetterNum}`
-
-**Update a letter template: only the fields sent change.**
-
-Operation: `updateLetter` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LetterNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [LetterUpdate](#letterupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Letter](#letter)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /letters/{LetterNum}`
-
-**Delete a letter template.**
-
-Operation: `deleteLetter` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LetterNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ## Schemas
-
-### Language
-
-One phrase of the client's own text that can be translated, by the part of the program it is in (`ClassType`) and its English text. The client adds phrases as it first shows them.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LanguageNum` | integer (int64) | read-only · Primary key |
-| `ClassType` | string, at most 65,535 bytes | A string representing the class where the translation is used |
-| `English` | string, at most 65,535 bytes | The English version of the phrase, case sensitive |
-| `IsObsolete` | boolean | As this gets more sophisticated, we will use this field to mark some phrases obsolete instead of just deleting them outright. That way, translators will still have access to them. For now, this is not used at all |
-
-Never returned: `EnglishComments`.
-
-### LanguageCreate
-
-Fields for a new Language.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClassType` | string, at most 65,535 bytes | **required** · A string representing the class where the translation is used |
-| `English` | string, at most 65,535 bytes | **required** · The English version of the phrase, case sensitive |
-| `IsObsolete` | boolean | As this gets more sophisticated, we will use this field to mark some phrases obsolete instead of just deleting them outright. That way, translators will still have access to them. For now, this is not used at all |
-
-### LanguageForeign
-
-The translation of one phrase of the client's text into one culture (for example `es-MX`), with a translator's comment.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LanguageForeignNum` | integer (int64) | read-only · Primary key |
-| `ClassType` | string, at most 65,535 bytes | set on create only · A string representing the class where the translation is used |
-| `English` | string, at most 65,535 bytes | set on create only · The English version of the phrase. Case sensitive |
-| `Culture` | string, at most 255 characters | set on create only · The specific culture name. Almost always in 5 digit format like this: en-US |
-| `Translation` | string, at most 65,535 bytes | The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
-| `Comments` | string, at most 65,535 bytes | Comments for other translators for the foreign language |
-
-### LanguageForeignCreate
-
-Fields for a new LanguageForeign.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClassType` | string, at most 65,535 bytes | **required** · set on create only · A string representing the class where the translation is used |
-| `English` | string, at most 65,535 bytes | **required** · set on create only · The English version of the phrase. Case sensitive |
-| `Culture` | string, at most 255 characters | **required** · set on create only · The specific culture name. Almost always in 5 digit format like this: en-US |
-| `Translation` | string, at most 65,535 bytes | The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
-| `Comments` | string, at most 65,535 bytes | Comments for other translators for the foreign language |
-
-### LanguageForeignList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [LanguageForeign](#languageforeign) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### LanguageForeignUpdate
-
-The LanguageForeign fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Translation` | string, at most 65,535 bytes | The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
-| `Comments` | string, at most 65,535 bytes | Comments for other translators for the foreign language |
-
-### LanguageList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Language](#language) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### LanguagePat
-
-The practice's translation, into a patient's preferred language, of a text shown or sent to patients: a message template preference (`PrefName`) or an eForm field (`EFormFieldDefNum`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `LanguagePatNum` | integer (int64) | read-only · Primary key |
-| `PrefName` | string, at most 255 characters | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
-| `Language` | string, at most 255 characters | The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
-| `Translation` | string, at most 65,535 bytes | The translated text. Max 65,000 characters. Might store complex email templates |
-| `EFormFieldDefNum` | integer (int64), or null | refers to `eformfielddef.EFormFieldDefNum` · FK to eformfielddef.EFormFieldDefNum. This is how eForms get translated. Once a def is converted to an eForm, this is not needed. The eForm fields have all the translated text. Will be 0 if this is a pref translation |
-
-### LanguagePatCreate
-
-Fields for a new LanguagePat.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PrefName` | string, at most 255 characters | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
-| `Language` | string, at most 255 characters | **required** · The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
-| `Translation` | string, at most 65,535 bytes | **required** · The translated text. Max 65,000 characters. Might store complex email templates |
-| `EFormFieldDefNum` | integer (int64), or null | refers to `eformfielddef.EFormFieldDefNum` · FK to eformfielddef.EFormFieldDefNum. This is how eForms get translated. Once a def is converted to an eForm, this is not needed. The eForm fields have all the translated text. Will be 0 if this is a pref translation |
-
-### LanguagePatList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [LanguagePat](#languagepat) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### LanguagePatUpdate
-
-The LanguagePat fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PrefName` | string, at most 255 characters | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
-| `Language` | string, at most 255 characters | The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
-| `Translation` | string, at most 65,535 bytes | The translated text. Max 65,000 characters. Might store complex email templates |
-| `EFormFieldDefNum` | integer (int64), or null | refers to `eformfielddef.EFormFieldDefNum` · FK to eformfielddef.EFormFieldDefNum. This is how eForms get translated. Once a def is converted to an eForm, this is not needed. The eForm fields have all the translated text. Will be 0 if this is a pref translation |
-
-### Letter
-
-A simple letter template with its body text, used to write letters to patients.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LetterNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters | Description of the Letter |
-| `BodyText` | string, at most 65,535 bytes |  |
-
-### LetterCreate
-
-Fields for a new Letter.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | Description of the Letter |
-| `BodyText` | string, at most 65,535 bytes |  |
-
-### LetterList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Letter](#letter) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### LetterMerge
-
-A letter merge: the word processor template and the data file it merges from, in a category (a definition), and the image category the merged letter is saved to. Its fields are `lettermergefields`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LetterMergeNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters | Description of this letter |
-| `TemplateName` | string, at most 255 characters | The file name of the word processor template, in the letter merge folder. |
-| `DataFileName` | string, at most 255 characters | The name of the data file. eg MyTemplate.txt |
-| `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `ImageFolder` | integer (int64), or null | refers to `definition.DefNum` · The image category (a definition) the merged letter is saved to as a patient document; null for none. |
 
 ### LetterMergeData
 
@@ -818,32 +194,6 @@ A letter merge: the word processor template and the data file it merges from, in
 | `LetterMergeNum` | integer (int64) | **required** |
 | `PatNum` | integer (int64) | **required** |
 | `Values` | array of [LetterMergeValue](#lettermergevalue) | **required** · In the order of the layout's fields, by `FieldNum`. |
-
-### LetterMergeField
-
-One field a letter merge writes to its data file. Written with its letter merge (`saveLetterMerge`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldNum` | integer (int64) | read-only · Primary key |
-| `LetterMergeNum` | integer (int64), or null | refers to `lettermerge.LetterMergeNum` · FK to lettermerge.LetterMergeNum |
-| `FieldName` | string, at most 255 characters | One of the preset available field names |
-
-### LetterMergeFieldList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [LetterMergeField](#lettermergefield) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### LetterMergeList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [LetterMerge](#lettermerge) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### LetterMergeSave
 
@@ -885,19 +235,25 @@ All of: [LetterMerge](#lettermerge), the fields below.
 |---|---|---|
 | `Fields` | array of [LetterMergeField](#lettermergefield) | By `FieldNum`. |
 
-### LetterUpdate
+### LetterMerge
 
-The Letter fields to change; fields left out keep their value.
+A letter merge: the word processor template and the data file it merges from, in a category (a definition), and the image category the merged letter is saved to. Its fields are `lettermergefields`.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string, at most 255 characters | Description of the Letter |
-| `BodyText` | string, at most 65,535 bytes |  |
+| `LetterMergeNum` | integer (int64) | read-only · Primary key |
+| `Description` | string, at most 255 characters | Description of this letter |
+| `TemplateName` | string, at most 255 characters | The file name of the word processor template, in the letter merge folder. |
+| `DataFileName` | string, at most 255 characters | The name of the data file. eg MyTemplate.txt |
+| `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
+| `ImageFolder` | integer (int64), or null | refers to `definition.DefNum` · The image category (a definition) the merged letter is saved to as a patient document; null for none. |
 
-### NextLink
+### LetterMergeField
 
-The URL of the next page, or null on the last page.
+One field a letter merge writes to its data file. Written with its letter merge (`saveLetterMerge`).
 
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.
+| Field | Type | Notes |
+|---|---|---|
+| `FieldNum` | integer (int64) | read-only · Primary key |
+| `LetterMergeNum` | integer (int64), or null | refers to `lettermerge.LetterMergeNum` · FK to lettermerge.LetterMergeNum |
+| `FieldName` | string, at most 255 characters | One of the preset available field names |

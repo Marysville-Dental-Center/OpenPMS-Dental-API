@@ -4,7 +4,9 @@
 
 The payment program link PaySimple's periodic and setup calls, which the API makes: the ACH payments' status and the webhook review. The desk's one-time transactions stay the program's (decision 2026-12-12).
 
-[Reference index](README.md)
+[Reference index](README.md) · Money
+
+**Other operations:** [`checkPaySimpleAchPayments`](#post-paysimpleachpaymentscheck) · [`checkPaySimpleAchPayment`](#post-paysimpleachpaymentspaynumcheck) · [`listPaySimpleWebhooks`](#get-paysimplewebhooks) · [`deletePaySimpleWebhook`](#post-paysimplewebhooksdelete)
 
 ## Operations
 

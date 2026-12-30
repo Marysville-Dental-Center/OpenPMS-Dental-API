@@ -317,6 +317,7 @@ domains:
           create: The program's window saves a form with all its fields (`saveClaimForm`).
 
       - path: clearinghouses
+        saved_by: {create: [saveClearinghouse], update: [saveClearinghouse]}
         table: Clearinghouse
         label: clearinghouses
         label_one: clearinghouse
@@ -605,6 +606,7 @@ domains:
           delete: Refused with 409 (`in_use`) while a plan uses it.
 
       - path: insbluebookrules
+        saved_by: {create: [saveInsBlueBookRules], update: [saveInsBlueBookRules]}
         table: InsBlueBookRule
         label: out-of-network estimate rules
         label_one: out-of-network estimate rule
@@ -660,6 +662,7 @@ domains:
               PlanCount: {type: integer, description: 'How many plans got an out-of-network fee schedule.'}
 
       - path: feeschedgroups
+        saved_by: {create: [saveFeeSchedGroup], update: [saveFeeSchedGroup]}
         table: FeeSchedGroup
         label: fee schedule groups
         label_one: fee schedule group

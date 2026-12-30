@@ -8,6 +8,7 @@ domains:
       a guarantor.
     resources:
       - path: patients
+        saved_by: {create: [savePatientEdit], update: [savePatientEdit]}
         screens: {create: [getFamilyModule], update: [getFamilyModule, getChartModule, getAccountModule, getPatientAppointments], delete: [getFamilyModule]}
         table: Patient
         label: patients
@@ -3246,6 +3247,7 @@ domains:
           read: []
 
       - path: patientraces
+        saved_by: {create: [replacePatientRaces], update: [replacePatientRaces], delete: [replacePatientRaces]}
         table: PatientRace
         label: patient races and ethnicities
         label_one: patient race or ethnicity

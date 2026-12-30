@@ -4,7 +4,9 @@
 
 The practice's statement runs (making and sending statements, the billing engine's first part), a statement's PDF, and the print batches of mail statements that staff print and mail (decision 2026-12-12).
 
-[Reference index](README.md)
+[Reference index](README.md) · Money
+
+**Other operations:** [`createBillingStatements`](#post-workflowstatementscreate) · [`sendStatements`](#post-workflowstatementssend) · [`getStatementRun`](#get-workflowstatementrunsrunnum) · [`getStatementRunFile`](#get-workflowstatementrunsrunnumfilesfilenum) · [`getStatementPdf`](#get-workflowstatementsstatementnumpdf) · [`getStatementCsv`](#get-workflowstatementsstatementnumcsv) · [`listStatementMailings`](#get-workflowstatementmailings) · [`getStatementMailing`](#get-workflowstatementmailingsmailingnum) · [`getStatementMailingDocument`](#get-workflowstatementmailingsmailingnumdocument) · [`markStatementMailingPrinted`](#post-workflowstatementmailingsmailingnummarkprinted) · [`markStatementMailingMailed`](#post-workflowstatementmailingsmailingnummarkmailed) · [`cancelStatementMailing`](#post-workflowstatementmailingsmailingnumcancel)
 
 ## Operations
 

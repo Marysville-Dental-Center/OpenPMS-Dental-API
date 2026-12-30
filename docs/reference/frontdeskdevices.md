@@ -4,7 +4,9 @@
 
 Shared devices (a touch screen in the waiting room or at the chair, a time clock by the door). A device is enrolled once with a one-time code that an administrator issues: it presents the code over mutual TLS with its own certificate, and gets a **device token** bound to that certificate. The device token alone reaches only what a device needs before anyone has identified themselves: opening a session (staff PIN, patient check-in, employee PIN) and the time clock's name list. Everything else needs a session, whose own token (also bound to the certificate) is sent instead.  A device unused for `DeviceUnusedRevokeDays` (30 by default) is revoked automatically; revoking ends its sessions at once. Repeated failures on a device lock it (`423` with `Retry-After`): 5 failed PINs, or 5 failed check-ins, counted separately, within 60 minutes of the first lock the device for 15 minutes; a correct staff PIN forgives PIN failures, an arrival recorded by check-in forgives check-in failures, and an employee's correct PIN forgives that employee's own run of typos. Across the practice, wrong PINs are also capped (300 in 15 minutes), with a workflow alert well before that.
 
-[Reference index](README.md)
+[Reference index](README.md) · Forms and the front desk
+
+**Other operations:** [`listFrontdeskDevices`](#get-frontdeskdevices) · [`createFrontdeskEnrollCode`](#post-frontdeskdevicesenrollcodes) · [`enrollFrontdeskDevice`](#post-frontdeskdevicesenroll) · [`getFrontdeskDeviceMe`](#get-frontdeskdevicesme) · [`getFrontdeskDevice`](#get-frontdeskdevicesdevicenum) · [`updateFrontdeskDevice`](#put-frontdeskdevicesdevicenum) · [`revokeFrontdeskDevice`](#post-frontdeskdevicesdevicenumrevoke) · [`unlockFrontdeskDevice`](#post-frontdeskdevicesdevicenumunlock) · [`getFrontdeskSettings`](#get-frontdesksettings) · [`updateFrontdeskSettings`](#put-frontdesksettings)
 
 ## Operations
 

@@ -4,7 +4,9 @@
 
 Short sessions on a shared device, each with its own idle timeout and ceiling (defaults; see `/frontdesk/settings`):  \| Session \| Opened by \| Idle \| Ceiling \| \|---\|---\|---\|---\| \| Staff \| a staff member's PIN \| 20 min \| 10 h \| \| Patient, self check-in \| `POST /frontdesk/checkins` \| 5 min \| 60 min \| \| Patient, chairside \| staff handing the device over \| 15 min \| 60 min \| \| Employee \| an employee's PIN, for the time clock (deprecated, not offered) \| 3 min \| 6 min \|  Keepalives extend only the idle time, never the ceiling. A request marked as a background refresh (`Openpms-Background: true`) is served without counting as activity. A patient session is a patient token for one patient (the patient part, forms, the patient's bookings); a self check-in session has no staff present, which some operations refuse. An employee session reaches only the time clock. Staff PINs and employee PINs are kept by the API (as a slow hash, Argon2id; a PIN an earlier system stored with a fast hash is re-hashed the first time it is used, so nobody has to set a new one), separate from passwords. Staff PINs are assigned by the API, never chosen (`assignFrontdeskPinMe`, `assignFrontdeskPin`).
 
-[Reference index](README.md)
+[Reference index](README.md) · Forms and the front desk
+
+**Other operations:** [`listFrontdeskPins`](#get-frontdeskpins) · [`assignFrontdeskPin`](#post-frontdeskpins) · [`getFrontdeskPinMe`](#get-frontdeskpinsme) · [`assignFrontdeskPinMe`](#post-frontdeskpinsmenew) · [`disableFrontdeskPin`](#post-frontdeskpinspinnumdisable) · [`listFrontdeskSessions`](#get-frontdesksessions) · [`openFrontdeskStaffSession`](#post-frontdesksessionsstaff) · [`openFrontdeskEmployeeSession`](#post-frontdesksessionsemployee) · [`getFrontdeskSession`](#get-frontdesksessionssessionnum) · [`keepaliveFrontdeskSession`](#post-frontdesksessionssessionnumkeepalive) · [`endFrontdeskSession`](#post-frontdesksessionssessionnumend)
 
 ## Operations
 
