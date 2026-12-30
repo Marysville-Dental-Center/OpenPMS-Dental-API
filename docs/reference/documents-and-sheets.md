@@ -3322,7 +3322,7 @@ Operation: `deleteSheetField` · since 1.0 · permission: `SheetEdit`
 
 **List sheets.**
 
-Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`, or with the sheet in `getSheetWhole`.
+Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`, or with the sheet in `getSheetWhole`. The fields of all sheets of a page come with one more request, `listSheetFields` with `SheetNums`.
 
 Operation: `listSheets` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
@@ -3413,6 +3413,8 @@ For a window that shows a new sheet and may be left without a trace, and for lab
 
 **What is filled:** the fields that the layout's kind knows, the words in brackets in static texts (`[nameFL]`; a word that is not known stays as it is written), and of each `PatImage` the newest picture of its category, as its `DocNum` or `MountNum:` and the number. A label, a routing slip and a screening are in the practice's language, every other sheet in the patient's where the layout has it.
 Social Security numbers and birth dates are whole, as they are printed. Dates, times and amounts are written as the session's `LogFormat` has them (`createAuthSession`), else as in `en-US`; months and days have English names. A field for a Social Security number has its dashes (`123-45-6789`) only where the session's `LogCulture` is `en-US` or was not sent.
+
+**From an exam sheet:** in the static texts of a `PatientLetter`, a `ReferralSlip` and a `ReferralLetter`, `[ExamSheet:Name;Field]` is the field's answer on the patient's newest sheet with that description that is not deleted, by its date and time. `Field` is the name of a group of radio buttons, a `ReportableName` or a `FieldName`: of a group the button that is marked, of a combo box what is chosen, else the value. Without such a sheet, field or mark, and in every other kind of layout, it stays as it is written.
 
 **Without a patient** (a label of a carrier or a referral, a screening of somebody unknown, a text label) every known word is blank but `dateToday`, `dateTodayLong` and `practiceTitle`. Without `AptNum` the words of an appointment (`apptDateMonthSpelled`, `apptProcs`, `apptProvNameFormal`) are blank.
 
@@ -5777,6 +5779,7 @@ The Sheet fields to change; fields left out keep their value.
 | `Signatures` | array of [SheetSignatureState](#sheetsignaturestate) | **required** · One for each signature box. |
 | `Grids` | array of [SheetGrid](#sheetgrid) | The rows of its grids of chosen procedures, as these are now. Left out when it has none. |
 | `Pictures` | array of object | The pictures that its `PatImage` fields name and that are still there, each opened with its `SheetNum`, so that a client loads them all at the same time. Left out when it has none. Not part of the `ETag`. |
+| `LaboratoryEmail` | string | Only of a lab slip: the e-mail address of the laboratory of its lab case, as it is now; empty when it has none or the lab case is gone. Not part of the `ETag`. |
 
 ### SheetSignatureState
 
