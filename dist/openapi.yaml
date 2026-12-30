@@ -81232,6 +81232,9 @@ paths:
           - system.screens_changed
           By: PatNum
         - Types:
+          - procedurecode.*
+          By: All
+        - Types:
           - sheet.*
           By: All
           When:
@@ -264218,7 +264221,8 @@ components:
             and the clinic''s name, of which the table has the number. `AccountOrder` is none either: the account''s place
             by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month
             and day of the birth, from the first day of the period on. What is null, such as no clinic or no provider, is
-            first, also in `ClinicOrder` and `ProviderOrder`. In `ClinicOrder` the hidden clinics come after the others, both
+            first, also in `ClinicOrder` and `ProviderOrder`. In an answer without the column `ClinicNum` the rows aren''t
+            sorted by `ClinicName` or `ClinicOrder` either. In `ClinicOrder` the hidden clinics come after the others, both
             in the order of the practice''s list, and then those that are not in the database any more. In `ProviderOrder`
             who is hidden in reports has their place in the list, and who is deleted comes after it, by abbreviation. False
             comes before true. Rows are never sorted by a column that is masked for the user.'

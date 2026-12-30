@@ -1313,6 +1313,7 @@ domains:
             changed_by:
               Events:
                 - {Types: [patient.*, procedure.*, toothinitial.*, orthohardware.*, system.screens_changed], By: PatNum}
+                - {Types: [procedurecode.*], By: All}
                 - {Types: [sheet.*], By: All, When: [SheetNum]}
                 - {Types: [sheetdef.*, sheetfielddef.*], By: All, When: [SheetDefNum]}
               Also: [Date, Rights]

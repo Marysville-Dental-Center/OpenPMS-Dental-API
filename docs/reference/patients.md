@@ -1631,6 +1631,7 @@ Operation: `getLetterToothChart` · since 1.0 · permission: `AppointmentsModule
 | May have changed after | Which |
 |---|---|
 | `patient.*`, `procedure.*`, `toothinitial.*`, `orthohardware.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `procedurecode.*` | any |
 | `sheet.*` | any, only with `SheetNum` |
 | `sheetdef.*`, `sheetfielddef.*` | any, only with `SheetDefNum` |
 | without an event of its own | another day has begun |
