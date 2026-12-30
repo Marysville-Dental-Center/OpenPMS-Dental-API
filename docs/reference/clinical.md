@@ -155,7 +155,7 @@ Operation: `deleteAllergy` · since 1.0 · permission: `PatAllergyListEdit` · c
 
 **Give an allergy entered as Other its listed definition.**
 
-For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the definition sent, and its `Reaction` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has an active one of that definition already; that one stays. The row's other fields may be sent with it and are saved in the same step. The security log has one line, with the text typed before and the definition. 409 `not_other` when the row's definition is not Other; 422 when the definition sent is.
+For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the definition sent, and its `Reaction` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has an active one of that definition already; that one stays. The row's other fields may be sent with it and are saved in the same step. The security log has one line, with the text typed before and the definition. 409 `not_other` when the row's definition is not Other; 422 `other` when the definition sent is.
 
 Operation: `convertPatientAllergy` · since 1.0 · permission: `PatAllergyListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
 
@@ -672,7 +672,7 @@ Operation: `deleteDisease` · since 1.0 · permission: `PatProblemListEdit` · c
 
 **Give a problem entered as Other its listed definition.**
 
-For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the definition sent, and its `PatNote` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has an active one of that definition already; that one stays. It keeps its status and dates otherwise, unless they are sent with it: the row's other fields are saved in the same step. Refused with 409 `pregnancy_exams` as `updateDisease` is, with the dates it will have. The security log has one line, with the text typed before and the definition. 409 `not_other` when the row's definition is not Other; 422 when the definition sent is.
+For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the definition sent, and its `PatNote` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has an active one of that definition already; that one stays. It keeps its status and dates otherwise, unless they are sent with it: the row's other fields are saved in the same step. Refused with 409 `pregnancy_exams` as `updateDisease` is, with the dates it will have. The security log has one line, with the text typed before and the definition. 409 `not_other` when the row's definition is not Other; 422 `other` when the definition sent is.
 
 Operation: `convertPatientProblem` · since 1.0 · permission: `PatProblemListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
 

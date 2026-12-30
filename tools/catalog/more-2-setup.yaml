@@ -2035,9 +2035,9 @@ domains:
         read_only: [TaskNum]
         permissions: {read: [], create: [], update: [TaskEdit], delete: [TaskEdit]}
         descriptions:
-          create: 'A text without a document, or a document of the task''s patient (400). Tells the task''s viewers; the task itself does not change.'
+          create: 'A text without a document, or a document of the task''s patient (400). Tells the task''s viewers; the task itself does not change. 409 `task_deleted` when the task is gone. 409 `attachments_view_only` when the practice has set up no image category for these attachments, or the task is about no patient: `detail` says which, and the attachments there are can only be looked at.'
           update: 'As `createTaskAttachment`. Where the document was deleted meanwhile, the attachment is saved all the same.'
-          delete: The document stays.
+          delete: The document stays. 409 `task_deleted` and `attachments_view_only` as in `createTaskAttachment`.
 
       - path: taskhists
         table: TaskHist

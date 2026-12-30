@@ -170,6 +170,9 @@ domains:
               `patient_missing` when the procedure's patient does not exist any more. The procedure's
               labs (Canada) follow its status, and as it is completed its date, clinic, place, site and appointment; a lab
               saved by itself gives its procedure, and the other lab, its status.
+              A signed note can be refused as in `saveProcedureNote` (409 `prompts_left`, 409 `sign_again`). 409 `no_category`: the first lab fee of a practice needs a category for its procedure code, and the practice has none; Setup adds one.
+              409, each with the window's words: `code_missing` when the procedure's code is gone, and another one is picked; `treatment_area` when the new code has another treatment area than the old one; `setting_complete_off` when the practice doesn't let procedures be completed in their window or the chart (`AllowSettingProcsComplete`): the appointment is completed instead; `patient_paid` when a completed procedure with patient payments is to have another status: they are taken off first; `group_note` for a group note, which `updateProcedureGroupNote` saves.
+              409 `ortho_procedure`: the status of a completed procedure of an ortho case, its code and its fee do not change until it is detached.
             signer: 1
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
@@ -242,6 +245,7 @@ domains:
               stored (what a signature pad encrypted cannot be opened here: for it the 16 characters decide).
               An entry with a `DeviceSignature` has its `Note`, the whole text that was signed: without it 400 `required` at the entry's `Note`. The server adds nothing to that note: no default note of the
               code or the provider, no prompt filled in, nothing of another rule (the default notes of a completed procedure go to the visit's group note, as always).
+              409 `setting_complete_off` for a completed one and 409 `group_note` for the code `~GRP~` as in `saveProcedure`; `createProcedureGroupNote` makes a group note.
             signer: many
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule, ClaimView]
             billing_write: true
@@ -325,6 +329,8 @@ domains:
               from the chart, and `ProcComplCreate` within its date limit. A code of a hidden category is refused for `C` only
               (`409` `hidden_code`), and every status when the patient does not exist any more (`409` `patient_missing`).
               Labs (Canada) and their procedure change together, as in `saveProcedure`.
+              409 `code_missing`, `setting_complete_off`, `patient_paid` and `group_note` are as in `saveProcedure`; `same_status` is a procedure that has the status already: the client reads it again.
+              409 `deleted`: another user deleted the procedure. 409 `ortho_procedure`: one that is linked to an ortho case stays completed until it is detached.
             permission: [ChartModule, AppointmentsModule]
             billing_write: true
             event: procedure.updated
@@ -430,8 +436,7 @@ domains:
               As the module named in `Source` deletes the rows selected in it. The chart and the treatment plan skip a
               procedure they do not delete and go on (`Skipped`, with the reason); completed and locked procedures are
               not deleted there. From an appointment, completed procedures too are deleted
-              (`ProcCompleteStatusEdit`), and existing ones (`EC`, `EO`: `ProcExistingEdit`), each within its date limit. All are refused when they would leave an appointment without a procedure its
-              type or the practice requires. `409` `question` `empty_planned_appointments` (`Appointment` only) when
+              (`ProcCompleteStatusEdit`), and existing ones (`EC`, `EO`: `ProcExistingEdit`), each within its date limit. All are refused when they would leave an appointment without a procedure its type (409 `required_procedure`) or the practice requires (409 `last_on_appointment`; `other_appointment` when it is another appointment than the one shown): the user adds another procedure first, or deletes the appointment. `409` `question` `empty_planned_appointments` (`Appointment` only) when
               planned appointments would be left empty: Yes deletes them too, with `AppointmentDelete`.
             permission: [ProcDelete, ProcCompleteStatusEdit, ProcExistingEdit]
             billing_write: true
@@ -477,7 +482,7 @@ domains:
             summary: Invalidate a locked procedure.
             description: >-
               The locked procedure is kept with status `D`, hidden from the tooth chart, and entered in the security log.
-              Refused when it is on a claim, or as `deleteProcedure` is refused. A group note is invalidated with
+              One that is not locked is 409 `not_locked`: it is deleted instead. Refused when it is on a claim, or as `deleteProcedure` is refused. A group note is invalidated with
               `deleteProcedureGroupNote`.
             permission: [ProcCompleteStatusEdit, ProcExistingEdit]
             billing_write: true
@@ -656,6 +661,7 @@ domains:
               `not_attachable`). Two signatures (`Signature`, `Signature2`) are two people's (409 `same_signer`): `Openpms-Signer`
               makes the first, `Openpms-Signer2` the second, the signed-in user where the header is left out. Permissions are the group note's own: `ProcCompleteNote` within its date limit when a
               completed procedure (or none) is attached, else `ProcDelete`.
+              409 `prompts_left` as in `saveProcedureNote`. 409 `no_group_code` when the practice has no procedure code `~GRP~`.
             signer: 2
             permission: [ProcCompleteNote, ProcDelete]
             event: procedure.created
@@ -679,6 +685,7 @@ domains:
               `409` `question` `note_merge` when a newer note was written than `ProcNoteNumSeen`, and
               `signature_cleared` when someone else's signature goes. A locked group note is only added to
               (`saveProcedureNote` with `AppendNote`) or invalidated.
+              409 `prompts_left` and 409 `sign_again` as in `saveProcedureNote`.
             signer: 2
             permission: [ProcCompleteNote, ProcDelete, ProcCompleteEdit]
             request: ProcedureGroupNoteSave
@@ -687,11 +694,12 @@ domains:
             scope: item
             method: DELETE
             operationId: deleteProcedureGroupNote
+            refuses: [409]
             screens: [getChartModule]
             summary: Delete a group note, or invalidate a locked one.
             description: >-
               The group note's procedure is kept with status `D`, its links to procedures are removed, and the procedures
-              stay as they are. A locked group note is only invalidated (`Invalidate`), with `ProcDelete` within its date
+              stay as they are. One that is not locked is only deleted (409 `not_locked` with `Invalidate`). A locked group note is only invalidated (`Invalidate`), with `ProcDelete` within its date
               limit and `GroupNoteEditSigned`.
             permission: [ProcCompleteNote, ProcDelete]
             query:
@@ -717,6 +725,7 @@ domains:
               Besides a note permission (editing another user's signed note needs `ProcedureNoteFull`), a completed
               procedure's note needs `ProcCompleteNote` and existing work's `ProcExistingEdit`, each within its date
               limit; a group note's its own permissions (`createProcedureGroupNote`).
+              With a signature, 409 `prompts_left` when the text has auto note prompts that nobody answered and the practice doesn't let such a note be signed (`ProcNoteSigsBlockedAutoNoteIncomplete`): staff complete them, or save without the signature. 409 `sign_again` when the text to be stored is not the one that was signed, as after a merge: the client saves it without the signature and has it signed as it is then. 409 `not_locked` for `AppendNote` on a note that is not locked: its whole text is saved instead. Nothing is saved with any of them.
             signer: 1
             permission: [ProcedureNoteFull, ProcedureNoteUser]
             event: procnote.created
@@ -782,11 +791,13 @@ domains:
             scope: item
             method: GET
             operationId: getProcedureNoteSignatureKey
+            refuses: [409]
             summary: Get the text a device encrypts a note's signature with.
             description: >-
               For a signature device that encrypts by itself: the text the signature of the procedure's newest note is
               bound to, for the signed-in user or the `Openpms-Signer`. A signature drawn in a client needs no key (`signProcedureNotes`).
               `KeyText` is the MD5 of that text with every byte from 0x80 up as `?`: it says which text it is. The program's signature box encrypts under the MD5's own bytes.
+              409 `empty_note` when the note is empty: there is nothing to sign.
             signer: 1
             permission: [ProcedureNoteFull, ProcedureNoteUser]
             query:
@@ -806,6 +817,7 @@ domains:
               Before `saveProcedureNote` with `AppendNote` and `DeviceSignature`: the locked note with the text added as it
               will be stored, and the text its signature is bound to. Nothing is written. When the note changed since
               (`ProcNoteNum`), the save asks for a new signature (409 `signature_stale`).
+              409 `not_locked` when the note is not locked: its whole text is saved instead. 409 `prompts_left` as in `saveProcedureNote`.
             permission: [ProcedureNoteFull, ProcedureNoteUser]
             request:
               type: object
@@ -2781,8 +2793,7 @@ domains:
             caller's own provider, else the patient's secondary provider, else the primary one. The skipped teeth, unless
             `SkippedTeeth` is sent, are those of the patient's last exam; on a first exam, or when the practice skips missing
             teeth, also the permanent teeth charted missing or hidden, without the implants the practice shows. `Default` adds the
-            practice's default probing depths for the teeth not skipped (422 `no_default_exam` when none is set up); `Copy` adds the
-            measurements of an earlier exam, one row for each kind and tooth, without its note. `Measures` are readings to
+            practice's default probing depths for the teeth not skipped (422 `no_default_exam` when none is set up); `Copy` adds the measurements of an earlier exam (422 `no_exam` when the patient has none: the first one is made with another `Kind`), one row for each kind and tooth, without its note. `Measures` are readings to
             store with it, as when another user changed the exam being charted and its readings are saved as a new one.
             `PerioEdit` is asked with today's date and its date limit. The answer is the exam with its measurements.
           update: >-
@@ -3934,7 +3945,7 @@ domains:
               For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the
               definition sent, and its `Reaction` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has
               an active one of that definition already; that one stays. The row's other fields may be sent with it and are saved in the same step. The security log has one line, with the text typed before and the definition. 409
-              `not_other` when the row's definition is not Other; 422 when the definition sent is.
+              `not_other` when the row's definition is not Other; 422 `other` when the definition sent is.
             permission: [PatAllergyListEdit]
             event: allergy.updated
             request:
@@ -4066,7 +4077,7 @@ domains:
               For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the
               definition sent, and its `PatNote` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has
               an active one of that definition already; that one stays. It keeps its status and dates otherwise, unless they are sent with it: the row's other fields are saved in the same step. Refused with 409 `pregnancy_exams` as `updateDisease` is, with the dates it will have. The security log has one line, with the text typed before and the definition. 409
-              `not_other` when the row's definition is not Other; 422 when the definition sent is.
+              `not_other` when the row's definition is not Other; 422 `other` when the definition sent is.
             permission: [PatProblemListEdit]
             event: disease.updated
             request:

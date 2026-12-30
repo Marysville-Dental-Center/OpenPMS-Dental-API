@@ -33,7 +33,7 @@ Operation: `listInstallmentPlans` · since 1.0 · permission: `AccountModule`
 
 **Create a installment plan.**
 
-`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise, checked under the family's lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment` default to today, `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. **Written, in this order:** the plan, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). This is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop between the two leaves a plan without its entry; the same request sent again adds the entry and answers with the plan, and is not refused as a second one.
+`PatNum` must be a guarantor (422 `not_guarantor` otherwise); a family has at most one installment plan (409 otherwise, checked under the family's lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment` default to today, `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. **Written, in this order:** the plan, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). This is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop between the two leaves a plan without its entry; the same request sent again adds the entry and answers with the plan, and is not refused as a second one.
 
 Operation: `createInstallmentPlan` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`)
 
@@ -151,7 +151,7 @@ Operation: `listPayPlanTemplates` · since 1.0 · permission: `AccountModule`
 
 **Create a payment plan template.**
 
-The program's Pay Plan Template window in Setup. 422 without a name, and with both a payment amount and a number of payments above 0. `InterestDelay` counts only with an interest rate and is stored as 0 without one. Without clinics the template has none. Nothing is entered in the security log, as in the program. One row, written in one statement: a stop leaves all of it or nothing.
+The program's Pay Plan Template window in Setup. 422 `pay_plan_refused`, with the field in `errors`, without a name, and with both a payment amount and a number of payments above 0. `InterestDelay` counts only with an interest rate and is stored as 0 without one. Without clinics the template has none. Nothing is entered in the security log, as in the program. One row, written in one statement: a stop leaves all of it or nothing.
 
 Operation: `createPayPlanTemplate` · since 1.0 · permission: `Setup`
 
@@ -262,7 +262,7 @@ Operation: `listPayTerminals` · since 1.0 · permission: `AccountModule` or `Pa
 
 **Create a payment terminal.**
 
-As the program's window: 422 without a `TerminalID`, which is stored without spaces around it. Nothing is entered in the security log.
+As the program's window: 422 `terminal_id_required` without a `TerminalID`, which is stored without spaces around it; a change that takes it away is refused the same. Nothing is entered in the security log.
 
 Operation: `createPayTerminal` · since 1.0 · permission: `Setup`
 
@@ -732,6 +732,8 @@ A row that is there already with the same batch, item, patient, time, type and a
 stored with all but its last four masked; one that the report masked itself stays as it is. No row is written to the service's log.
 
 **Written, row by row:** the new row, then the old one it replaces goes. *A stop* leaves the rows after it out, or one row twice; the same rows sent again put that right, so no key is needed.
+
+409 `import_in_progress` while somebody else imports a report: nothing was written, and the client sends the same rows again in a moment.
 
 Operation: `importXChargeTransactions` · since 1.0 · permission: `Accounting`
 

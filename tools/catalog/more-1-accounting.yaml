@@ -24,9 +24,9 @@ domains:
         screens: {create: [listAccountChoices], update: [listAccountChoices], delete: [listAccountChoices]}
         permissions: {read: [], create: [AccountingEdit], update: [AccountingEdit], delete: [AccountingEdit]}
         descriptions:
-          create: A description is required (422). `IsRetainedEarnings` is refused (400).
+          create: A description is required (422 `description_required`). `IsRetainedEarnings` is refused (400).
           update: >-
-            A description must stay (422); the type and `Inactive` of the retained earnings account are refused (409 `retained_earnings`).
+            A description must stay (422 `description_required`); the type and `Inactive` of the retained earnings account are refused (409 `retained_earnings`).
             A new description also renames the account in the `Splits` of the journal entries: in every transaction with an entry of the account that is dated after the accounting lock date, each entry's text is made anew, as `saveTransaction` makes it. The client tells
             the user before. **Written, in this order:** the account, then the texts. A stop leaves some of them with the old name; the same request finishes them. The event has
             other computers read the list again.
@@ -197,7 +197,7 @@ domains:
               The Save of the program's Accounting Setup window: everything in it, as it is to be. Whatever is left out is refused (400), so a list is never emptied by accident; an empty one is sent as `[]`. `AccountingEdit`, without its date limit. Which transactions are made with these accounts, and when, is said at
               `saveDeposit` and `savePayment`.
 
-              **Checked, in this order,** all before the first write: every account exists; each payment type is one of the practice's and has at least one account (422). An account that comes twice in a list, and a second list for a payment type, are no error: the first of each is saved, the others are dropped, and the answer shows what is stored.
+              **Checked, in this order,** all before the first write: every account exists; each payment type is one of the practice's and has at least one account (422 `invalid_pay_types`, with the place in `errors`). An account that comes twice in a list, and a second list for a payment type, are no error: the first of each is saved, the others are dropped, and the answer shows what is stored.
 
               **Written, in this order:** the accounts for deposits; the income account; the payment types' lists, those that differ changed, then the new ones added, then the others deleted, so there is never a moment without the lists; the account for payments' income; the
               refresh signals. Nothing that is the same is written. A stop leaves a part of the new setup; the same request with the same `Idempotency-Key` finishes it.
@@ -212,7 +212,7 @@ domains:
             operationId: saveQuickBooksSetup
             summary: Save the setup of QuickBooks on a computer.
             description: >-
-              The Save of the program's QuickBooks Setup window: the five settings by which a computer makes deposits in the QuickBooks program. `AccountingEdit`, without its date limit. A name holds no comma (422), because the settings keep their lists with commas. Only what differs is written, then the refresh signal; a stop leaves a part, and the same
+              The Save of the program's QuickBooks Setup window: the five settings by which a computer makes deposits in the QuickBooks program. `AccountingEdit`, without its date limit. A name holds no comma (422 `name_has_comma`, with the place in `errors`), because the settings keep their lists with commas. Only what differs is written, then the refresh signal; a stop leaves a part, and the same
               request finishes it. QuickBooks itself is reached by the client alone, and `saveDeposit` takes the news that it has a deposit (`SentToQuickBooks`). QuickBooks Online is a program link (`saveProgramLink`).
             permission: [AccountingEdit]
             request: QuickBooksSetup

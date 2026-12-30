@@ -363,11 +363,11 @@ The Save of the program's Add Adjustment window.
 
 **Fields.** `ProvNum` defaults to the procedure's provider, without a procedure to the patient's primary one; `ClinicNum` to the procedure's clinic, else the patient's. Only a field that is left out takes its default: `null` or 0 is none (no provider, the clinic Unassigned) and stored so. The amount is stored as sent, also when its sign does not fit its type, and every rule about a negative adjustment goes by the amount, not the type. A date after today is refused with 422 unless the practice allows it (`FutureTransDatesAllowed`). The type must be one that is not hidden and that the user may use (`AdjustmentTypeDeny`). A discount plan's type (`dp`) is not chosen here: the server makes those adjustments when procedures are completed.
 
-**The procedure** must be the patient's and completed, not linked to an ortho case (409), and `ProcCompleteAddAdj` must reach its date. One is required where the practice enforces it (`RigorousAdjustments`, Enforce Fully); a provider or clinic other than the procedure's then needs `Setup`.
+**The procedure** must be the patient's and completed, not linked to an ortho case (409 `ortho_procedure`: the user picks another one, or none), and `ProcCompleteAddAdj` must reach its date. One is required where the practice enforces it (`RigorousAdjustments`, Enforce Fully); a provider or clinic other than the procedure's then needs `Setup`.
 
 **Permission.** `AdjustmentCreate` on `AdjDate`; for an amount of 0, `AdjustmentEditZero` is enough, whatever the date. The global lock on `AdjDate` holds for both.
 
-**Questions** are asked with 409 `question` and answered in `Answers`: `overpaid_procedure` (a negative adjustment takes more than is left of the procedure's patient portion; with the practice's setting on Block it is refused with 422 instead, and on Allow nothing is asked), `collections_excluded` and `collections_synched` (the family is with the collection agency, and the type is one that is not, or is, reported to it). Everything is checked before the first write.
+**Questions** are asked with 409 `question` and answered in `Answers`: `overpaid_procedure` (a negative adjustment takes more than is left of the procedure's patient portion; with the practice's setting on Block it is refused with 422 instead, and on Allow nothing is asked), `collections_excluded` and `collections_synched` (the family is with the collection agency, and the type is one that is not, or is, reported to it). Everything is checked before the first write. What a rule refuses is 422 `adjustment_refused`, with the field in `errors`: the window stays open for it.
 
 **Written, in this order:** the adjustment; for a family with the collection agency the record that keeps it from being reported (`IsFromCollections`, or an excluded type); the security log; then the family's aging is worked out. This is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop after the adjustment leaves it on the account without that record, its log entry or the new aging; the same request sent again adds what is missing and never a second adjustment.
 
@@ -394,7 +394,7 @@ Request body (`application/json`): [AdjustmentToCreate](#adjustmenttocreate)
 
 **Add several adjustments to one patient.**
 
-The Save of the program's Add Multiple Adjustments window: a list of new adjustments of one patient, checked whole and refused whole. An error names its item by place (`Items[3].AdjAmt`). Each item is checked as in `createAdjustment`: type, date, provider, clinic, procedure.
+The Save of the program's Add Multiple Adjustments window: a list of new adjustments of one patient, checked whole and refused whole. An error names its item by place (`Items[3].AdjAmt`). Each item is checked as in `createAdjustment`, with its codes (422 `adjustment_refused`, 409 `ortho_procedure`): type, date, provider, clinic, procedure.
 
 **Permission.** `AdjustmentCreate` on the date of every item. A list of nothing but amounts of 0 needs `AdjustmentCreate` or `AdjustmentEditZero`, whatever the dates; the global lock holds for the dates of a list of either kind.
 
@@ -455,7 +455,7 @@ Operation: `getNewAdjustmentEdit` · since 1.0 · permission: `AccountModule` or
 
 **Add the sales tax of procedures as adjustments.**
 
-The Account module's Add Sales Tax: for each procedure an adjustment of the practice's sales tax type, dated today, with the tax on the fee less the write-offs. The provider is the practice's one for sales tax, else the clinic's default, else the practice's. A code that is not marked taxable is taxed too: the user chose the procedures. **Once for each procedure:** one that has an adjustment of that type already gets no second one, and the practice's own sales tax procedure gets none; `Skipped` names both. Refused with 409, and nothing written, when any procedure is linked to an ortho case; with 422 when one is not completed or the practice has no sales tax type.
+The Account module's Add Sales Tax: for each procedure an adjustment of the practice's sales tax type, dated today, with the tax on the fee less the write-offs. The provider is the practice's one for sales tax, else the clinic's default, else the practice's. A code that is not marked taxable is taxed too: the user chose the procedures. **Once for each procedure:** one that has an adjustment of that type already gets no second one, and the practice's own sales tax procedure gets none; `Skipped` names both. Refused with 409, and nothing written, when any procedure is linked to an ortho case (`ortho_procedure`); with 422 when one is not completed (`not_completed`, with its place in `errors`) or the practice has no sales tax type (`no_sales_tax_type`: it is chosen in Setup).
 
 **Written, for each procedure in the order sent:** the adjustment, the record for the collection agency when the type is excluded, the security log; then the aging of each family. This is a ledger save: `Idempotency-Key` is required. A stop leaves the procedures that come after it without their tax; the same request sent again goes on there. Emits `adjustment.created` for each.
 
@@ -505,7 +505,7 @@ The Save of the program's Edit Adjustment window. What `createAdjustment` checks
 
 **Permission.** `AdjustmentEdit` on the stored date and on the new one, also for an amount of 0, and the use of the stored type as well as the new one. A type that has been hidden since is refused (422), whatever else changes, until another one is picked; a discount plan's type is exempt.
 
-**What can't change** (400 when another value is sent): `PatNum`, `StatementNum`, `TaxTransID`, and the type of a discount plan's adjustment. An adjustment in a dynamic payment plan can't be negative (422). While a payment split or a payment plan holds the adjustment it is neither attached to a procedure, nor detached, nor moved to another (409). Attached to another one, it takes that procedure's date.
+**What can't change** (400 when another value is sent): `PatNum`, `StatementNum`, `TaxTransID`, and the type of a discount plan's adjustment. An adjustment in a dynamic payment plan can't be negative (422). While a payment split or a payment plan holds the adjustment it is neither attached to a procedure, nor detached, nor moved to another (409 `adjustment_held`: the split or the plan is taken off it first). Attached to another one, it takes that procedure's date.
 
 **Another provider** needs `PaymentEdit` on the date of the payment of every split on the adjustment. With rigorous accounting enforced fully and a split of another provider than the new one, `split_provider_changed` is asked, once, and all splits on the adjustment get the new provider; otherwise they keep theirs. Only the splits' provider is written, on the splits that are on the adjustment at the save.
 
@@ -538,7 +538,7 @@ Request body (`application/json`): [AdjustmentToUpdate](#adjustmenttoupdate)
 
 **Delete a adjustment.**
 
-Refused with 409, always, while a payment split is on the adjustment, or while it is in a payment plan; both are read at the delete, not when a window was opened. Needs `AdjustmentEdit` on its date, or `AdjustmentEditZero` for an adjustment of 0 entered today, and the use of its type.
+Refused with 409, always, while a payment split is on the adjustment (`has_splits`), or while it is in a payment plan (`on_payment_plan`): the user takes it off there first; both are read at the delete, not when a window was opened. Needs `AdjustmentEdit` on its date, or `AdjustmentEditZero` for an adjustment of 0 entered today, and the use of its type.
 
 **Written, in this order:** the security log, the late charge that statements name as this adjustment (0), then the adjustment goes; then the family's aging. This is a ledger save, known by the adjustment and the `ETag` instead of a key. A stop leaves the adjustment on the account with a log entry that says it was deleted, or the old aging; the same request with the same `If-Match` finishes it and answers 204, also when the adjustment itself is gone already.
 
@@ -1791,10 +1791,10 @@ another provider. There is no payment before it is saved: a window that is close
 - Questions: `overpaid_procedure` (a split that is new or changed leaves its procedure with less than 0, on the account as it is at the moment of the save, with what others entered meanwhile; from the version that serves `getPaymentEdit` also an
   adjustment or a payment plan's charge, and `References` names what is overpaid), `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in
   `PlanOverpayment`).
-- An income transfer takes no more from a source than the practice's limit allows (`IncomeTransfersLimitToPatPayments`).
+- An income transfer takes no more from a source than the practice's limit allows (`IncomeTransfersLimitToPatPayments`; 422 `transfer_limit`, and `detail` says what takes too much).
 - The permission: `PaymentCreate` on the date of a new payment; `PaymentEdit` on the stored date and on the new one of a stored one. With `SplitCreatePastLockDate` alone,
   splits may be added to a stored payment and nothing else changes.
-- The splits add up to the amount. On a deposit the amount can't change.
+- The splits add up to the amount (422 `splits_total`). On a deposit the amount can't change.
 - The accounting transaction, where payments are linked to accounting: it is not made, changed or removed in the locked time, and its amount is not changed when it is
   reconciled or more than 48 hours old (409 `accounting_locked`). A new payment type gives its asset entry the account of that type, or takes the transaction away when the type has none;
   that, and the choice of another account, is also refused when an entry is on a locked reconciliation (409 `reconcile_locked`), but not for its age. It must have its two entries (409 `accounting_entries_differ`). A `DepositAccountNum` that is not one of the payment
@@ -2107,7 +2107,7 @@ Request body (`application/json`): [PayPlanChargeCreate](#payplanchargecreate)
 
 **Delete charges of a payment plan.**
 
-The program's Delete on a plan's charges, in its window and in the account. All are of one plan, open or closed. A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with no more than the plan's payment, so the plan lasts longer. Its period stays deleted, also on the day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge's date for that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
+The program's Delete on a plan's charges, in its window and in the account. All are of one plan (422 `pay_plan_refused` otherwise), open or closed. A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with no more than the plan's payment, so the plan lasts longer. Its period stays deleted, also on the day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge's date for that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
 
 **Written, in this order:** each charge's deletion, followed by its own security log entry with its date and amounts, under its own patient; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of them; the same request sent again deletes the rest, and nothing that got a payment meanwhile.
 
@@ -2156,7 +2156,7 @@ Operation: `listProjectedPayPlanCharges` · since 1.0 · permission: `AccountMod
 
 **Set all of a dynamic plan's charges of one date to 0.**
 
-The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods to come, each with no more than the plan's payment, and the plan lasts longer. The client asks before it calls. 409 when one of them has a payment or is the down payment's; nothing is written then. A closed plan's charges are set to 0 like an open one's.
+The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods to come, each with no more than the plan's payment, and the plan lasts longer. The client asks before it calls. 409 when one of them has a payment (`charge_has_payments`) or is the down payment's (`down_payment`); nothing is written then. A closed plan's charges are set to 0 like an open one's.
 
 **Written, in this order:** the charges; a security log entry for each; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of the charges as they were; the same request sent again sets the rest.
 
@@ -2204,7 +2204,7 @@ Operation: `getPayPlanCharge` · since 1.0 · permission: `AccountModule`
 
 **Update a payment plan charge: only the fields sent change.**
 
-The Save of the program's Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and on a plan with a rate `PayPlanChargeDateEdit` to change the date. **Refused:** a charge with a payment and a down payment's charge (409); the words "Down Payment" in the note; on a dynamic plan more principal than is left of the production, or a negative one for an adjustment's charge; on a patient or insurance plan another provider or clinic, and with a rate another principal (422). A closed plan's charges are changed like an open one's.
+The Save of the program's Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and on a plan with a rate `PayPlanChargeDateEdit` to change the date. **Refused:** a charge with a payment (409 `charge_has_payments`) and a down payment's charge (409 `down_payment`: only a new plan has another one); a credit (409 `credit`: `saveStaticPayPlan` changes it with the plan); the words "Down Payment" in the note; on a dynamic plan more principal than is left of the production, or a negative one for an adjustment's charge; on a patient or insurance plan another provider or clinic, and with a rate another principal (422 `pay_plan_refused`, with the fields in `errors`). A closed plan's charges are changed like an open one's.
 
 **Written, in this order:** the charge; the security log with the names of the fields that changed, never the note's text; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the charge changed without its log entry; the same request sent again adds it.
 
@@ -2226,6 +2226,7 @@ Request body (`application/json`): [PayPlanChargeUpdate](#payplanchargeupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -2570,10 +2571,10 @@ The Save of the program's Dynamic Payment Plan window, for a new plan and a stor
 - Either an amount for each payment or a number of payments, not both (422); without production an amount is enough. A number of payments is turned into an amount and not kept.
 - The date is not after today, unless the practice allows it. The down payment is not more than the production.
 - A rate (`APR`) needs the plan locked where the practice requires it (`PayPlanRequireLockForAPR`).
-- **A stored plan:** the down payment never changes; the date of the first payment not once there is a charge; the guarantor not while there is a charge or a payment (409 each).
+- **A stored plan:** the down payment never changes; the date of the first payment not once there is a charge; the guarantor not while there is a charge or a payment (409 each; `guarantor_held` for the guarantor, `terms_held` for the others, named in `Field`).
 - **Production** (`Links`, always the whole list): each a procedure or an adjustment of the family. One that this save adds is on no other plan (409 `on_other_plan`): neither linked to a dynamic plan nor a credit of a patient plan, closed ones too, whatever
   `AmountOverride` says; an insurance plan may hold it as well. Links that are stored already are not asked, so a plan that shares a procedure with another still opens, saves and closes. A link that has charges is not left out here
-  (409 `has_charges`): `removePayPlanProduction` does that. A locked plan's links don't change.
+  (409 `has_charges`): `removePayPlanProduction` does that. A locked plan's links don't change (409 `plan_locked`), unless this save unlocks it.
 - **Unlocking** a stored plan (`IsLocked` false) needs `PayPlanUnlock`.
 - A new plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account with `updateTransworldAccountStatus`.
 
@@ -2585,6 +2586,8 @@ amount of today on every link that has none, so the plan's production no longer 
 nothing is charged on it, as `listLedgerSaves` says, so a plan is never charged without its down payment. A change by someone else since the `ETag` is 412, and nothing is written.
 
 **`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
+
+What a rule refuses is 422 `pay_plan_refused`, with every field that is wrong in `errors`. A plan that is not dynamic is 409 `not_dynamic`: `saveStaticPayPlan` saves it.
 
 Operation: `saveDynamicPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
@@ -2618,7 +2621,7 @@ it is saved. The amortization schedule is the client's work: it sends every char
 **Checked, in this order,** all before the first write:
 - `PayPlanEdit`; the global lock on the plan's date, the stored one too, unless the practice leaves payment plans out of it. A save with `Close` is not held by the lock.
 - The date is not after today, unless the practice allows it (`FutureTransDatesAllowed`). A provider is given, who with the clinic is written on every charge.
-- An insurance plan has its `PlanNum` and `InsSubNum`; a stored plan does not change from one kind to the other. The guarantor doesn't change while a payment is on the plan, or while it keeps charges (409).
+- An insurance plan has its `PlanNum` and `InsSubNum`; a stored plan does not change from one kind to the other. A dynamic plan is 409 `dynamic_plan`: `saveDynamicPayPlan` saves it. The guarantor doesn't change while a payment is on the plan, or while it keeps charges (409 `guarantor_held`).
 - A new insurance plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account
   with `updateTransworldAccountStatus`.
 - A credit (`ChargeType` `Credit`) names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no dynamic plan (409 `on_other_plan`), closed ones too, whether that plan has charged it or not. Another plan that isn't dynamic may hold the same procedure; how much of it both take is not checked, and the client shows what is left.
@@ -2637,6 +2640,8 @@ someone else since the `ETag` is 412, and nothing is written.
 charge that is gone is taken off the splits (step `Splits`, before the charge is deleted), so none names a charge that isn't there.
 
 **`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
+
+What a rule refuses is 422 `pay_plan_refused`, with every field that is wrong in `errors`. 409 `plan_closed`: `Adjustments` came for a closed plan that this save does not open.
 
 Operation: `saveStaticPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
@@ -2711,7 +2716,7 @@ Request body (`application/json`): [PayPlanUpdate](#payplanupdate)
 
 The Delete of the program's payment plan windows. Needs `PayPlanEdit`; the global lock holds for the stored `PayPlanDate`, unless the practice leaves payment plans out of it (`PayPlansIncludeInGlobalLock` off).
 
-**Refused with 409,** before anything is written: a patient or dynamic plan while a patient payment other than a prepayment of the plan is on it; an insurance plan while a received claim payment is; a closed plan, until it is opened again.
+**Refused with 409,** before anything is written: a patient or dynamic plan while a patient payment other than a prepayment of the plan is on it, and an insurance plan while a received claim payment is (`has_payments`: they are taken off first); a closed plan, until it is opened again (`plan_closed`); with `Canceled`, while a payment split or a payment plan is on one of the adjustments made with it (`has_splits`, `on_payment_plan`).
 
 **Written, in this order:** the security log ("Payment Plan deleted."); with `Canceled` the adjustments made with it; the plan's prepayments, which stay as unearned money of the same type (logged with their number and total); an insurance plan's claim procedures that are not received, taken off it; its charges; its production links; its link to an ortho case; the recurring charge of every saved card that paid it, cleared and logged; the plan, last; then the aging. This is a ledger save (docs/style.md), known by the plan and the `ETag` instead of a key. A stop leaves a plan without some or all of its charges; the same request with the same `If-Match` finishes it and answers 204, also when the plan itself is gone already.
 
@@ -2870,7 +2875,7 @@ Request body (`application/json`): object
 
 **Take production off a dynamic payment plan, with its charges.**
 
-The program's Remove in the plan's production, on a plan that is not locked (409); a closed plan's is removed like an open one's. For each link: its charges on this plan and the link go, with one security log entry that has their number and total. An item with a payment, on itself or on one of its charges on this plan, stays, and is in `NotRemoved`; the others are removed all the same. The charges of other items, and of the same item on another plan, are never touched.
+The program's Remove in the plan's production, on a plan that is not locked (409 `plan_locked`: it is unlocked first, with `saveDynamicPayPlan`); a closed plan's is removed like an open one's. A link of another plan is 422 `pay_plan_refused`: the client reads the plan again. For each link: its charges on this plan and the link go, with one security log entry that has their number and total. An item with a payment, on itself or on one of its charges on this plan, stays, and is in `NotRemoved`; the others are removed all the same. The charges of other items, and of the same item on another plan, are never touched.
 
 **Written, for each item in the order sent:** the log entry, the charges, the link; then the plan's completed amount and the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves an item without some of its charges, or the items that come after it on the plan; the same request sent again goes on there.
 

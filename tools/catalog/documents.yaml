@@ -279,6 +279,7 @@ domains:
 
               It looks through a folder of the file store, which can take long, so a client sends it after `getImagesModule`, behind the open screen, and never waits for it. With
               `Openpms-Screen` the answer has a `Screen` only when something was found (`Items` is not empty, or `CountRecategorized` is above 0): else the screen is as it was.
+              409 `no_image_category` when the practice has no image category that is not hidden: no file is recorded until Setup has one.
             permission: [ImagingModule]
             screens: [getImagesModule]
             store: true
@@ -335,6 +336,7 @@ domains:
               columns sent are written, so the last of two savers of the same settings wins and nothing else is touched. Filters that are neutral, with no trim,
               are deleted. An item that changes nothing is not logged. Every other one is entered in the security log with the old and new settings, and its thumbnail
               goes. A client sends it when a slider is let go, not while it moves. Emits `document.updated` for each saved.
+              An item without any setting (the window, `Filters` or `Trim`) is 422 `nothing_to_save`, and nothing of the call is saved.
             permission: [ImageEdit]
             event: document.updated
             request:
@@ -425,6 +427,7 @@ domains:
               second it never fetches: the client does, gives the file (`uploadDocumentFile`) and names it in `FileName`. The document keeps its number and all its fields; it gets the file, and its note is emptied. 409
               `no_note_file` when the note holds neither, or somebody converted it already. Entered in the security log (`ImageCreate`). `runImagesMaintenanceCheck` converts all of the first kind.
               `ImagingModule` is enough, as a client converts such a document when somebody selects it.
+              422 `note_unreadable` when no file can be made of the note: `detail` says why, and the document stays as it is.
             permission: [ImageCreate, ImagingModule]
             screens: [getImagesModule]
             store: true
@@ -1862,7 +1865,7 @@ domains:
           description: >-
             The mount with its layout: its size, and its slots with their place, size, order, teeth, text and rotation. For a change of the slots; `updateMount` changes the mount's own
             fields alone. The slots of unmounted images (`ItemOrder` -1) are neither sent nor deleted. Slots for pictures are numbered from 1 in `ItemOrder`, without gaps.
-            A slot left out that has an image is refused (409 `slot_has_image`). A slot's text needs a font size, and `RotateOnAcquire` is 0, 90, 180 or 270 (422). Permissions, dates, the images' category and the security log are as in `updateMount`. One line for the whole save,
+            A slot left out that has an image is refused (409 `slot_has_image`). A slot's text needs a font size, and `RotateOnAcquire` is 0, 90, 180 or 270 (422 `invalid_slot`, with the slots in `errors`). Permissions, dates, the images' category and the security log are as in `updateMount`. One line for the whole save,
             also when only the layout changed, and none when nothing did. The findings of an analysis service move with the images whose slot was moved or resized (`getImageAnalysis`); those without a place are neither answered nor changed.
           children:
             - as: Items

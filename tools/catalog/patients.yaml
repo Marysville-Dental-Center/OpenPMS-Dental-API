@@ -543,8 +543,7 @@ domains:
             screens: [getFamilyModule]
             summary: Make a clone of the patient.
             description: >-
-              A second chart for the same person, so that another provider, clinic or specialty is accounted for on its own. For a clone,
-              its original is cloned. The clone gets the names in capitals and everything `syncPatientClones` copies; with the preference
+              A second chart for the same person, so that another provider, clinic or specialty is accounted for on its own. For a clone, its original is cloned; when that is gone it is 409 `original_not_found`, and no further clone can be made. The clone gets the names in capitals and everything `syncPatientClones` copies; with the preference
               `CloneCreateSuperFamily` it is a family of its own in the original's super family (made when there is none), else a
               member of the original's family. Its e-mail address stays empty. It gets the original's insurance coverage (`copyCoverageToClone`); when that cannot be finished the
               answer is an error with the clone in `PatNumClone`: it is there, and `syncPatientClones` copies the coverage. Entered in the security log;
@@ -2447,8 +2446,7 @@ domains:
         create_required: [FieldName, FieldType]
         descriptions:
           delete: >-
-            Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient has a value, and for the
-            last definition of a CareCredit type.
+            Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient has a value, and for the last definition of a CareCredit type (`last_of_type`).
         tree:
           description: >-
             A new name of the field, or of an item, is given to every patient's value too. A new definition goes last. `PickItems`, in their

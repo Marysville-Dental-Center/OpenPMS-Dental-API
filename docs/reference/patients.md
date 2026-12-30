@@ -497,7 +497,7 @@ Operation: `getPatFieldDef` · since 1.0 · permission: any signed-in user
 
 **Delete a patient field definition.**
 
-Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient has a value, and for the last definition of a CareCredit type. Its rows go with it. `If-Match` is the `ETag` of `getPatFieldDefWhole` or of the patient field definition alone.
+Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient has a value, and for the last definition of a CareCredit type (`last_of_type`). Its rows go with it. `If-Match` is the `ETag` of `getPatFieldDefWhole` or of the patient field definition alone.
 
 Operation: `deletePatFieldDef` · since 1.0 · permission: `Setup`
 
@@ -1824,7 +1824,7 @@ Operation: `cancelNewPatient` · since 1.0 · permission: `PatientEdit` · can a
 
 **Make a clone of the patient.**
 
-A second chart for the same person, so that another provider, clinic or specialty is accounted for on its own. For a clone, its original is cloned. The clone gets the names in capitals and everything `syncPatientClones` copies; with the preference `CloneCreateSuperFamily` it is a family of its own in the original's super family (made when there is none), else a member of the original's family. Its e-mail address stays empty. It gets the original's insurance coverage (`copyCoverageToClone`); when that cannot be finished the answer is an error with the clone in `PatNumClone`: it is there, and `syncPatientClones` copies the coverage. Entered in the security log; emits `patient.created`, `patientlink.updated` and `patient.family_changed`, and `patient.updated` for each patient put into a new super family.
+A second chart for the same person, so that another provider, clinic or specialty is accounted for on its own. For a clone, its original is cloned; when that is gone it is 409 `original_not_found`, and no further clone can be made. The clone gets the names in capitals and everything `syncPatientClones` copies; with the preference `CloneCreateSuperFamily` it is a family of its own in the original's super family (made when there is none), else a member of the original's family. Its e-mail address stays empty. It gets the original's insurance coverage (`copyCoverageToClone`); when that cannot be finished the answer is an error with the clone in `PatNumClone`: it is there, and `syncPatientClones` copies the coverage. Entered in the security log; emits `patient.created`, `patientlink.updated` and `patient.family_changed`, and `patient.updated` for each patient put into a new super family.
 
 Operation: `createPatientClone` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
 

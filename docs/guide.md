@@ -213,7 +213,7 @@ patient data.
 | 422 | Not allowed in this state, or an idempotency key reused | Don't retry unchanged |
 | 423 | Account or device locked | Wait `Retry-After` |
 | 429 | Rate limited | Wait `Retry-After` |
-| 503 | A dependency is down | Retry after `Retry-After` |
+| 503 | A dependency is down, or the server is stopping (`service_stopping`) or busy with reports (`reports_busy`) | Retry after `Retry-After` |
 
 ## 7. Events
 

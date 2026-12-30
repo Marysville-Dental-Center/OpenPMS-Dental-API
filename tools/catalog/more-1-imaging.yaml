@@ -28,11 +28,10 @@ domains:
         permissions: {read: [ImagingModule], create: [ImageEdit], update: [ImageEdit], delete: [ImageEdit]}
         descriptions:
           create: >-
-            One call for a gesture, when the pen or the mouse button is let go. Exactly one of `DocNum` and `MountNum` is set (422 otherwise). `ImageEdit` keeps its date limit against the image's date, or the mount's for a drawing on a mount; a signed image, and
-            a mount with one, needs `SignedImageEdit` as well. An image or a mount has one scale (`ScaleValue`): a second one replaces it. A text needs its place and
-            some text (422). Not entered in the security log. A signature is not touched by a drawing. The thumbnail goes.
+            One call for a gesture, when the pen or the mouse button is let go. Exactly one of `DocNum` and `MountNum` is set (422 `one_image_or_mount` otherwise). `ImageEdit` keeps its date limit against the image's date, or the mount's for a drawing on a mount; a signed image, and
+            a mount with one, needs `SignedImageEdit` as well. An image or a mount has one scale (`ScaleValue`): a second one replaces it. A text needs its place and some text (422 `text_required`), a scale its number and decimals (422 `scale_required`), and all else its points (422 `points_required`). Not entered in the security log. A signature is not touched by a drawing. The thumbnail goes.
           update: >-
-            As `create`, by the image or mount it is on, which does not change (422). A finding of an analysis service takes other colors, other points and another place of its text; its kind, the words and their size stay (409 `analysis_finding`).
+            As `create`, by the image or mount it is on, which does not change (422 `drawing_fixed`; also when a scale is to become something else, or something else a scale). A finding of an analysis service takes other colors, other points and another place of its text; its kind, the words and their size stay (409 `analysis_finding`).
           delete: >-
             As `create`. A finding of an analysis service is deleted with all of the image's (`deleteImageAnalysis`; 409 `analysis_finding`).
 
@@ -372,9 +371,8 @@ domains:
           delete: Deletes the definition with its messages, segments and fields.
         tree:
           description: >-
-            Enabling a definition while another is enabled is refused with `409`; the other is not disabled. It is also refused with `409` `hl7_not_exchanged` when the program saves through the API and the API does not exchange messages of that kind yet: they would be neither fetched nor sent. One that is enabled can still be changed and disabled. An enabled one must
-            say where its messages go. What the way of transmission does not use is emptied. A built-in one (`IsInternal`) is stored
-            by enabling it and deleted by disabling it (the answer then has the key 0); its `Messages` are checked, not stored. The
+            Enabling a definition while another is enabled is refused with `409` `other_enabled`; the other is not disabled, and `detail` has its number. It is also refused with `409` `hl7_not_exchanged` when the program saves through the API and the API does not exchange messages of that kind yet: they would be neither fetched nor sent. One that is enabled can still be changed and disabled. An enabled one must
+            say where its messages go. What the way of transmission does not use is emptied. A built-in one (`IsInternal`) is stored by enabling it (once: a second time is `409` `already_stored`, and `detail` has the number of the stored one, which is saved instead) and deleted by disabling it (the answer then has the key 0); its `Messages` are checked, not stored. The
             messages and segments of a copy of the laboratory definition are fixed; their fields are not.
           whole:
             SftpPasswordIsSet: {type: boolean, description: Whether a password for the SFTP server is stored.}

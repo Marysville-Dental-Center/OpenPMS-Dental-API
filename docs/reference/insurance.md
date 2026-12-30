@@ -4344,7 +4344,7 @@ Request body (`application/json`): object
 
 **Change the type of insurance plans.**
 
-Check Insurance Plan Fees' other change, on every plan of `PlanNums` that has another type. From a percentage type to `f` (flat copay) or `c` (capitation) the plan's percentages above 0 are deleted first, which those types do not use. The plan uses the Blue Book after only when it becomes category percentage and the Blue Book is on; else its blue book rows are deleted. Each change is in the plan's edit log. Refused with 409 when a plan is gone. Emits one `insplan.updated` without a number.
+Check Insurance Plan Fees' other change, on every plan of `PlanNums` that has another type. From a percentage type to `f` (flat copay) or `c` (capitation) the plan's percentages above 0 are deleted first, which those types do not use. The plan uses the Blue Book after only when it becomes category percentage and the Blue Book is on; else its blue book rows are deleted. Each change is in the plan's edit log. Refused with 409 `gone` when a plan is gone: the client reads the list again. Emits one `insplan.updated` without a number.
 
 Operation: `changeInsPlansPlanType` · since 1.0 · permission: `InsPlanEdit` · can answer with `listInsPlansShown` (`Openpms-Screen`)
 
@@ -4498,7 +4498,7 @@ The Save of the program's Edit Insurance Plan window as one operation: the cover
 
 **Questions** are asked with 409 `question` and answered `Yes` or `No` in `Answers`: `blue_book_deleted` (the plan stops being eligible for the Blue Book, whose rows of the plan are deleted), `carrier_received_claims` (the carrier's name changes and received claims are on the plan), `hidden_fee_sched` (a hidden fee schedule stays on the plan).
 
-The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last, after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on) from the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan's, and only when the name or the electronic ID is still that carrier's. With `IsBlankPlan` the plan's carrier was not shown: a new one takes nothing, unless a carrier was picked after Blank Plan (`Plan.CarrierNum`), and the log entries say that the plan had none.
+The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last, after every check and answer. In Canada no carrier is made here: for one that does not exist it is 409 `carrier_not_found`, and the client offers `createCarrier` first. A new carrier takes what the window does not show (tax ID, ERA settings and so on) from the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan's, and only when the name or the electronic ID is still that carrier's. With `IsBlankPlan` the plan's carrier was not shown: a new one takes nothing, unless a carrier was picked after Blank Plan (`Plan.CarrierNum`), and the log entries say that the plan had none.
 
 **Whether a limit counts toward the yearly maximum** (`YearlyMaximum` of a benefit; feature `BenefitYearlyMaximum` on `/insplans`): left out of a stored benefit it stays. A plan of its own gets it with its copies. A new benefit without the member takes it from the one benefit that the same save deletes and that says the same: code, code group or category, level and kind of period, while the amount may differ; with none or several it is `Undecided`. On a benefit that can't have one it is 422 `not_a_limit`, and a benefit that has `Counts` or `Separate` becomes such a one only with `Undecided` sent (422 `yearly_maximum_is_set`).
 
@@ -5116,7 +5116,7 @@ Operation: `listInsVerifies` · since 1.0 · permission: `InsuranceVerification`
 
 **Assign verifications, or set their status or note, together.**
 
-Each field sent is written to every record of `InsVerifyNums`, and `DateLastAssigned` becomes now. All must exist (409 otherwise, nothing written). Emits `insverify.updated` for each.
+Each field sent is written to every record of `InsVerifyNums`, and `DateLastAssigned` becomes now. All must exist (409 `gone` otherwise, nothing written: the client reads the list again). Emits `insverify.updated` for each.
 
 Operation: `assignInsVerifies` · since 1.0 · permission: `InsuranceVerification` · can answer with `listInsVerifyWorklist` (`Openpms-Screen`)
 
@@ -5440,7 +5440,7 @@ Request body (`application/json`): object
 
 **Make a clone's coverage the same as the patient's.**
 
-The insurance part of synchronizing a clone: coverage the patient does not have at a position is dropped, what is missing is added, and `Ordinal`, `IsPending`, `Relationship` and `PatID` of the rest become the patient's. A coverage of the clone's with a claim for its plan dated today is left as it is and answered in `Kept`. The clone's estimates and `HasIns` follow when anything changed. `createPatientClone` and `syncPatientClones` do this themselves; coverage already the same is left alone. `PatNumClone` must be a clone of `PatNum`, or the other way round (422).
+The insurance part of synchronizing a clone: coverage the patient does not have at a position is dropped, what is missing is added, and `Ordinal`, `IsPending`, `Relationship` and `PatID` of the rest become the patient's. A coverage of the clone's with a claim for its plan dated today is left as it is and answered in `Kept`. The clone's estimates and `HasIns` follow when anything changed. `createPatientClone` and `syncPatientClones` do this themselves; coverage already the same is left alone. `PatNumClone` must be a clone of `PatNum`, or the other way round (422 `not_a_clone`).
 
 Operation: `copyCoverageToClone` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
 

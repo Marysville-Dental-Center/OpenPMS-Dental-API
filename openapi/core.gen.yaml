@@ -3958,10 +3958,11 @@ paths:
       x-permission:
       - AccountingEdit
       description: 'The Save of the program''s QuickBooks Setup window: the five settings by which a computer makes deposits
-        in the QuickBooks program. `AccountingEdit`, without its date limit. A name holds no comma (422), because the settings
-        keep their lists with commas. Only what differs is written, then the refresh signal; a stop leaves a part, and the
-        same request finishes it. QuickBooks itself is reached by the client alone, and `saveDeposit` takes the news that
-        it has a deposit (`SentToQuickBooks`). QuickBooks Online is a program link (`saveProgramLink`).'
+        in the QuickBooks program. `AccountingEdit`, without its date limit. A name holds no comma (422 `name_has_comma`,
+        with the place in `errors`), because the settings keep their lists with commas. Only what differs is written, then
+        the refresh signal; a stop leaves a part, and the same request finishes it. QuickBooks itself is reached by the client
+        alone, and `saveDeposit` takes the news that it has a deposit (`SentToQuickBooks`). QuickBooks Online is a program
+        link (`saveProgramLink`).'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -4008,8 +4009,9 @@ paths:
 
 
         **Checked, in this order,** all before the first write: every account exists; each payment type is one of the practice''s
-        and has at least one account (422). An account that comes twice in a list, and a second list for a payment type, are
-        no error: the first of each is saved, the others are dropped, and the answer shows what is stored.
+        and has at least one account (422 `invalid_pay_types`, with the place in `errors`). An account that comes twice in
+        a list, and a second list for a payment type, are no error: the first of each is saved, the others are dropped, and
+        the answer shows what is stored.
 
 
         **Written, in this order:** the accounts for deposits; the income account; the payment types'' lists, those that differ
@@ -5159,7 +5161,7 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: A description is required (422). `IsRetainedEarnings` is refused (400).
+      description: A description is required (422 `description_required`). `IsRetainedEarnings` is refused (400).
       x-screens:
       - listAccountChoices
   /accounts/Choices:
@@ -5356,12 +5358,12 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: 'A description must stay (422); the type and `Inactive` of the retained earnings account are refused (409
-        `retained_earnings`). A new description also renames the account in the `Splits` of the journal entries: in every
-        transaction with an entry of the account that is dated after the accounting lock date, each entry''s text is made
-        anew, as `saveTransaction` makes it. The client tells the user before. **Written, in this order:** the account, then
-        the texts. A stop leaves some of them with the old name; the same request finishes them. The event has other computers
-        read the list again.'
+      description: 'A description must stay (422 `description_required`); the type and `Inactive` of the retained earnings
+        account are refused (409 `retained_earnings`). A new description also renames the account in the `Splits` of the journal
+        entries: in every transaction with an entry of the account that is dated after the accounting lock date, each entry''s
+        text is made anew, as `saveTransaction` makes it. The client tells the user before. **Written, in this order:** the
+        account, then the texts. A stop leaves some of them with the old name; the same request finishes them. The event has
+        other computers read the list again.'
       x-screens:
       - listAccountChoices
     delete:
@@ -5740,9 +5742,9 @@ paths:
         adjustments when procedures are completed.
 
 
-        **The procedure** must be the patient''s and completed, not linked to an ortho case (409), and `ProcCompleteAddAdj`
-        must reach its date. One is required where the practice enforces it (`RigorousAdjustments`, Enforce Fully); a provider
-        or clinic other than the procedure''s then needs `Setup`.
+        **The procedure** must be the patient''s and completed, not linked to an ortho case (409 `ortho_procedure`: the user
+        picks another one, or none), and `ProcCompleteAddAdj` must reach its date. One is required where the practice enforces
+        it (`RigorousAdjustments`, Enforce Fully); a provider or clinic other than the procedure''s then needs `Setup`.
 
 
         **Permission.** `AdjustmentCreate` on `AdjDate`; for an amount of 0, `AdjustmentEditZero` is enough, whatever the
@@ -5753,7 +5755,7 @@ paths:
         takes more than is left of the procedure''s patient portion; with the practice''s setting on Block it is refused with
         422 instead, and on Allow nothing is asked), `collections_excluded` and `collections_synched` (the family is with
         the collection agency, and the type is one that is not, or is, reported to it). Everything is checked before the first
-        write.
+        write. What a rule refuses is 422 `adjustment_refused`, with the field in `errors`: the window stays open for it.
 
 
         **Written, in this order:** the adjustment; for a family with the collection agency the record that keeps it from
@@ -5777,7 +5779,8 @@ paths:
       - AdjustmentEditZero
       description: 'The Save of the program''s Add Multiple Adjustments window: a list of new adjustments of one patient,
         checked whole and refused whole. An error names its item by place (`Items[3].AdjAmt`). Each item is checked as in
-        `createAdjustment`: type, date, provider, clinic, procedure.
+        `createAdjustment`, with its codes (422 `adjustment_refused`, 409 `ortho_procedure`): type, date, provider, clinic,
+        procedure.
 
 
         **Permission.** `AdjustmentCreate` on the date of every item. A list of nothing but amounts of 0 needs `AdjustmentCreate`
@@ -5940,7 +5943,8 @@ paths:
         the clinic''s default, else the practice''s. A code that is not marked taxable is taxed too: the user chose the procedures.
         **Once for each procedure:** one that has an adjustment of that type already gets no second one, and the practice''s
         own sales tax procedure gets none; `Skipped` names both. Refused with 409, and nothing written, when any procedure
-        is linked to an ortho case; with 422 when one is not completed or the practice has no sales tax type.
+        is linked to an ortho case (`ortho_procedure`); with 422 when one is not completed (`not_completed`, with its place
+        in `errors`) or the practice has no sales tax type (`no_sales_tax_type`: it is chosen in Setup).
 
 
         **Written, for each procedure in the order sent:** the adjustment, the record for the collection agency when the type
@@ -6072,8 +6076,9 @@ paths:
 
         **What can''t change** (400 when another value is sent): `PatNum`, `StatementNum`, `TaxTransID`, and the type of a
         discount plan''s adjustment. An adjustment in a dynamic payment plan can''t be negative (422). While a payment split
-        or a payment plan holds the adjustment it is neither attached to a procedure, nor detached, nor moved to another (409).
-        Attached to another one, it takes that procedure''s date.
+        or a payment plan holds the adjustment it is neither attached to a procedure, nor detached, nor moved to another (409
+        `adjustment_held`: the split or the plan is taken off it first). Attached to another one, it takes that procedure''s
+        date.
 
 
         **Another provider** needs `PaymentEdit` on the date of the payment of every split on the adjustment. With rigorous
@@ -6121,9 +6126,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: 'Refused with 409, always, while a payment split is on the adjustment, or while it is in a payment plan;
-        both are read at the delete, not when a window was opened. Needs `AdjustmentEdit` on its date, or `AdjustmentEditZero`
-        for an adjustment of 0 entered today, and the use of its type.
+      description: 'Refused with 409, always, while a payment split is on the adjustment (`has_splits`), or while it is in
+        a payment plan (`on_payment_plan`): the user takes it off there first; both are read at the delete, not when a window
+        was opened. Needs `AdjustmentEdit` on its date, or `AdjustmentEditZero` for an adjustment of 0 entered today, and
+        the use of its type.
 
 
         **Written, in this order:** the security log, the late charge that statements name as this adjustment (0), then the
@@ -6369,7 +6375,8 @@ paths:
       x-permission:
       - SecurityAdmin
       description: 'Makes a category of the practice''s own from this one, built-in or not: `(Copy)` is added to its description
-        and it has the same types. Nobody is subscribed to it. The answer is the copy. Entered in the security log.'
+        and it has the same types. Nobody is subscribed to it. The answer is the copy. Entered in the security log. 409 `description_too_long`
+        when `(Copy)` doesn''t fit any more: this category''s description is made shorter first.'
       parameters:
       - name: AlertCategoryNum
         in: path
@@ -7833,7 +7840,7 @@ paths:
         gets the definition sent, and its `Reaction` (the typed text) is cleared unless `KeepText`. With `Merge` the row is
         set inactive, for a patient who has an active one of that definition already; that one stays. The row''s other fields
         may be sent with it and are saved in the same step. The security log has one line, with the text typed before and
-        the definition. 409 `not_other` when the row''s definition is not Other; 422 when the definition sent is.'
+        the definition. 409 `not_other` when the row''s definition is not Other; 422 `other` when the definition sent is.'
       parameters:
       - name: AllergyNum
         in: path
@@ -14995,8 +15002,8 @@ paths:
         used together,** never one of a clinic with one of another. Without either it is the clinic''s own pair, or the practice''s
         where the clinic has no app ID of its own. `AppKey` without `AppId` is 422. `AppId` without `AppKey` is for a window
         that wasn''t told the stored key: it must be the app ID stored for the clinic or for the practice, whose own key is
-        taken with it; any other is 422, and nothing is sent to Global Payments. The same 409s as `listCardTerminals`. Feature
-        `CardWaitsByServer` on `/cardtransactions`.'
+        taken with it; any other is 422 `credentials`, and nothing is sent to Global Payments. The same 409s as `listCardTerminals`.
+        Feature `CardWaitsByServer` on `/cardtransactions`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -15411,8 +15418,8 @@ paths:
         payment that it completes is named as told above.
 
         **Beside an original,** with `CanRun`, the number must be the original''s own, spaces at its ends aside: another one
-        is 422 on `OriginalTransactionID`, and nothing is started. Where the server has no number of the original, or two
-        different ones, the one that is sent counts.
+        is 422 `original_differs` on `OriginalTransactionID`, and nothing is started. Where the server has no number of the
+        original, or two different ones, the one that is sent counts.
 
         Neither the server nor the program can tell whether that charge was voided before, and nobody is warned: staff look
         in the processor''s own list when in doubt. A client asks before it sends another transaction after one whose outcome
@@ -15486,6 +15493,14 @@ paths:
 
 
         `Idempotency-Key` is required. A transaction that is never sent ends as `NotSent` by itself.
+
+
+        `PayNote` is for a `Void` or a `Refund` without a `Payment`; else it is 422 `pay_note`, as the `Payment` has a `PayNote`
+        of its own.
+
+
+        What the processor needs and the request doesn''t have is 422 `not_runnable` for a transaction that the server sends,
+        with the fields in `errors`: nothing is started.
 
         '
       parameters:
@@ -15708,8 +15723,8 @@ paths:
 
         An error is no such answer; then it stays `Sent` and is asked for until its time is over. With `InBrowser` the page
         is open in a browser that the client can''t close, so it can still be paid, and the server goes on asking until its
-        time is over. For a `SaveCard` on PayConnect''s page `InBrowser` is 422: the card''s token reaches only the client''s
-        own window.
+        time is over. For a `SaveCard` on PayConnect''s page `InBrowser` is 422 `leave`, as is any `How` that doesn''t fit
+        the transaction: the card''s token reaches only the client''s own window.
 
         A new page for the same payment, for another amount or because staff changed "Save card", is a new transaction: the
         client leaves the old one first.
@@ -15821,36 +15836,36 @@ paths:
         \ `Declined` or `NotSent` after it doesn't take its place: 409, in the security log, and still `InDoubt`.\nWhat only\
         \ describes the charge (`MerchantFee`, `AuthCode`, `CardBrand`, `CardLast4`, `EntryMethod`, `PaymentStatus`) never\
         \ does this: it is cut or left out where it can't be kept as it came.\n\n**What is refused:** the `Reference` of another\
-        \ transaction (422), a result that is none of the four (400), a result that differs from the one on record, and any\
-        \ for a purchase on CareCredit's page, whose result the server reads itself (409 both).\nSo is any result for a transaction\
-        \ that the server sends (`RunBy`): 409 `by_server`, also for an approval, since no client sent it. The attempt is\
-        \ in the security log.\n\n**Storing it is not writing it.** The approval is stored before any payment is written,\
-        \ and `listOpenCardApprovals` has it until the payment is there. The payment is written at once only when the transaction\
-        \ had been `Sent` and the result comes from the client that\nstarted it, or from the server itself, which asked the\
-        \ processor. That client is known by what the server knows by itself: the user who started it, whose right to make\
-        \ the\npayment was checked then; or the session or client certificate it was started with, where that certificate\
-        \ is registered for one workstation. Any other approval makes the\ntransaction `Approved` with `AccountState` `NeedsPerson`\
-        \ and writes nothing to the ledger; the alert `card_transaction_late.<CardTransactionNum>` names who\nreported it,\
-        \ and a person with `PaymentCreate` has it written or links a payment (`settleCardTransaction`). A computer's name\
-        \ never counts, it is the client's own word, and neither does a\ncertificate that several workstations share: `ComputerName`\
-        \ is only for staff to read in the list. The payment is in the name of the user who started the\ntransaction; the\
-        \ security log names whoever reported or settled it when that is another.\n\n**What an approval writes, in this order:**\
-        \ the payment (amount approved, type, day, note, source, the processor's transaction\nnumber, receipt, merchant fee,\
-        \ the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; the adjustments sent with a refund; its accounting\
-        \ transaction; the\nrecurring charge's row and a payment plan's overpayment; the transfer of money paid ahead that\
-        \ a void or refund gives back (`savePayment` has the rule); X-Web's own row; the collection agency's record; the security\n\
-        log; then the aging. This is a ledger save (docs/style.md). The saved card comes after it, as a save of its own: its\
-        \ token is in the client's request only, so where the client is gone the payment is\nfinished without it and `IsCardSaved`\
-        \ stays false. The same result sent again with `SavedCard` then makes the card, once.\n- *A sale, force or debit sale*\
-        \ takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits\n  are cut from the\
-        \ last one, and `IsPartial` says so; for more, the last split takes the difference. A stored payment on a deposit\
-        \ keeps its amount (`DepositAmountKept`), and the alert `card_transaction_by_hand.<CardTransactionNum>` says so.\n\
-        - *A split whose procedure, adjustment, payment plan or plan charge is gone or deleted when the approval is written*\
-        \ is not refused, and is not put on what is gone. It becomes unallocated: of the practice's prepayment type, on none\
-        \ of them,\n  and with its provider only where the practice allows prepayments to providers. `UnallocatedSplits` names\
-        \ each. This is for the splits that were sent, not for an original's turned round, and not for a void. A split on\
-        \ what is still there stays where staff put it, also when\n  that is overpaid by now.\n- *A refund* is a payment of\
-        \ its own, negative, on no deposit: with the splits sent, else the original's turned round, in\n  their order until\
+        \ transaction (422 `reference`), a result that is none of the four (400), a result that differs from the one on record,\
+        \ and any for a purchase on CareCredit's page, whose result the server reads itself (409 both).\nSo is any result\
+        \ for a transaction that the server sends (`RunBy`): 409 `by_server`, also for an approval, since no client sent it.\
+        \ The attempt is in the security log.\n\n**Storing it is not writing it.** The approval is stored before any payment\
+        \ is written, and `listOpenCardApprovals` has it until the payment is there. The payment is written at once only when\
+        \ the transaction had been `Sent` and the result comes from the client that\nstarted it, or from the server itself,\
+        \ which asked the processor. That client is known by what the server knows by itself: the user who started it, whose\
+        \ right to make the\npayment was checked then; or the session or client certificate it was started with, where that\
+        \ certificate is registered for one workstation. Any other approval makes the\ntransaction `Approved` with `AccountState`\
+        \ `NeedsPerson` and writes nothing to the ledger; the alert `card_transaction_late.<CardTransactionNum>` names who\n\
+        reported it, and a person with `PaymentCreate` has it written or links a payment (`settleCardTransaction`). A computer's\
+        \ name never counts, it is the client's own word, and neither does a\ncertificate that several workstations share:\
+        \ `ComputerName` is only for staff to read in the list. The payment is in the name of the user who started the\ntransaction;\
+        \ the security log names whoever reported or settled it when that is another.\n\n**What an approval writes, in this\
+        \ order:** the payment (amount approved, type, day, note, source, the processor's transaction\nnumber, receipt, merchant\
+        \ fee, the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; the adjustments sent with a refund; its\
+        \ accounting transaction; the\nrecurring charge's row and a payment plan's overpayment; the transfer of money paid\
+        \ ahead that a void or refund gives back (`savePayment` has the rule); X-Web's own row; the collection agency's record;\
+        \ the security\nlog; then the aging. This is a ledger save (docs/style.md). The saved card comes after it, as a save\
+        \ of its own: its token is in the client's request only, so where the client is gone the payment is\nfinished without\
+        \ it and `IsCardSaved` stays false. The same result sent again with `SavedCard` then makes the card, once.\n- *A sale,\
+        \ force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits\n\
+        \  are cut from the last one, and `IsPartial` says so; for more, the last split takes the difference. A stored payment\
+        \ on a deposit keeps its amount (`DepositAmountKept`), and the alert `card_transaction_by_hand.<CardTransactionNum>`\
+        \ says so.\n- *A split whose procedure, adjustment, payment plan or plan charge is gone or deleted when the approval\
+        \ is written* is not refused, and is not put on what is gone. It becomes unallocated: of the practice's prepayment\
+        \ type, on none of them,\n  and with its provider only where the practice allows prepayments to providers. `UnallocatedSplits`\
+        \ names each. This is for the splits that were sent, not for an original's turned round, and not for a void. A split\
+        \ on what is still there stays where staff put it, also when\n  that is overpaid by now.\n- *A refund* is a payment\
+        \ of its own, negative, on no deposit: with the splits sent, else the original's turned round, in\n  their order until\
         \ the amount is reached.\n- *A void* is a payment of its own, dated today, on no deposit, with the original's splits\
         \ turned round. Its accounting transaction is the\n  opposite of the original's: the same two accounts, debit and\
         \ credit exchanged, the amount voided, the void's day. It goes by the\n  transaction the original has, also when the\
@@ -16034,8 +16049,9 @@ paths:
         for another that is open), and the request goes out after that is stored. Called again, with any `Idempotency-Key`
         and whatever the state is by then, it answers what is on record
 
-        and sends nothing. So a client that got no answer simply calls it again. A transaction that ended as `NotSent` is
-        run again by starting another.
+        and sends nothing. So a client that got no answer simply calls it again, and so does one that got 503 `service_stopping`:
+        the server was just stopping, and nothing was sent. A transaction that ended as `NotSent` is run again by starting
+        another.
 
 
         **At a terminal.** One transaction at a time: while another is `Sent` to the same terminal of the same processor,
@@ -16070,10 +16086,10 @@ paths:
         an address of the client''s own computer
 
         (`http` on `127.0.0.1` or `[::1]`), or exactly the one that is set up, or the built-in one that the program uses where
-        none is; any other is 422. The one that is set up is that of the clinic whose account is asked (`AccountClinicNum`:
-        for a saved card the card''s), else the practice''s. Left out, it is that one, else the built-in one. Nothing that
-        the return brings is read. PayConnect''s page has none, and one that is not on PayConnect''s own domain is not handed
-        out.
+        none is; any other is 422 `return_url`, and nothing was sent. The one that is set up is that of the clinic whose account
+        is asked (`AccountClinicNum`: for a saved card the card''s), else the practice''s. Left out, it is that one, else
+        the built-in one. Nothing that the return brings is read. PayConnect''s page has none, and one that is not on PayConnect''s
+        own domain is not handed out.
 
         **Approved for less than was asked,** on a page as at a terminal, it is `Approved` with `IsPartial`: `AmountApproved`
         is what the card was charged, and the splits are cut to it. An `Authorize` approved for less is that too: `AmountApproved`
@@ -16313,6 +16329,8 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
+        '503':
+          $ref: common.yaml#/components/responses/ServiceUnavailable
         default:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
@@ -16563,6 +16581,10 @@ paths:
         **The picture is passed on and forgotten.** It is stored nowhere, not with the transaction or the payment either,
         and is in no answer, log, trace, event or error. What is kept for the `Idempotency-Key` has neither the picture nor
         anything computed from it: the same key sent again is answered as before, whatever picture comes with it.
+
+
+        A picture that is no JPEG of at most 300 KB is 422 `signature`: nothing was sent, and the customer signs once more
+        or on paper.
 
         '
       parameters:
@@ -31980,13 +32002,13 @@ paths:
         who knows a card, so no other account is tried, and without an account it is 409 `processor_unclear`. Global Payments
         V1 is asked at its web service. The client may ask the program for its terminal on the user''s computer first, as
         before, and calls without `AtProcessor` where that has said yes. The server writes the processor''s answer to a removal
-        into `xwebresponse` itself, without the token, so `XWebResponseNum` is not sent (422). Only where the server stops
-        before their answer is stored can nobody tell whether the card was removed: it stays here then, until it is deleted
-        once more. Nobody is asked while another saved card has the same token of theirs, and where neither Global Payments
-        V1 nor X-Charge is in use. A card of X-Charge stays the client''s (409 `by_workstation`). PayConnect and Global Payments
-        V2 are never asked: the card is deleted here alone. **What stays at the processor:** a card of PayConnect or Global
-        Payments V2 always, and one of X-Web or Global Payments V1 where neither Global Payments V1 nor X-Charge is in use.
-        The client tells staff, who can have it removed at the processor.
+        into `xwebresponse` itself, without the token, so `XWebResponseNum` is not sent (422 `answer_by_server`). Only where
+        the server stops before their answer is stored can nobody tell whether the card was removed: it stays here then, until
+        it is deleted once more. Nobody is asked while another saved card has the same token of theirs, and where neither
+        Global Payments V1 nor X-Charge is in use. A card of X-Charge stays the client''s (409 `by_workstation`). PayConnect
+        and Global Payments V2 are never asked: the card is deleted here alone. **What stays at the processor:** a card of
+        PayConnect or Global Payments V2 always, and one of X-Web or Global Payments V1 where neither Global Payments V1 nor
+        X-Charge is in use. The client tells staff, who can have it removed at the processor.
 
 
         Nobody is asked, and the card is deleted here, while another saved card has the same PaySimple token; for a card that
@@ -36344,8 +36366,8 @@ paths:
         set inactive, for a patient who has an active one of that definition already; that one stays. It keeps its status
         and dates otherwise, unless they are sent with it: the row''s other fields are saved in the same step. Refused with
         409 `pregnancy_exams` as `updateDisease` is, with the dates it will have. The security log has one line, with the
-        text typed before and the definition. 409 `not_other` when the row''s definition is not Other; 422 when the definition
-        sent is.'
+        text typed before and the definition. 409 `not_other` when the row''s definition is not Other; 422 `other` when the
+        definition sent is.'
       parameters:
       - name: DiseaseNum
         in: path
@@ -38040,7 +38062,8 @@ paths:
         `SignedImageEdit` for a signed one. Only the columns sent are written, so the last of two savers of the same settings
         wins and nothing else is touched. Filters that are neutral, with no trim, are deleted. An item that changes nothing
         is not logged. Every other one is entered in the security log with the old and new settings, and its thumbnail goes.
-        A client sends it when a slider is let go, not while it moves. Emits `document.updated` for each saved.'
+        A client sends it when a slider is let go, not while it moves. Emits `document.updated` for each saved. An item without
+        any setting (the window, `Filters` or `Trim`) is 422 `nothing_to_save`, and nothing of the call is saved.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -38099,7 +38122,8 @@ paths:
 
         It looks through a folder of the file store, which can take long, so a client sends it after `getImagesModule`, behind
         the open screen, and never waits for it. With `Openpms-Screen` the answer has a `Screen` only when something was found
-        (`Items` is not empty, or `CountRecategorized` is above 0): else the screen is as it was.'
+        (`Items` is not empty, or `CountRecategorized` is above 0): else the screen is as it was. 409 `no_image_category`
+        when the practice has no image category that is not hidden: no file is recorded until Setup has one.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/Screen
@@ -39867,7 +39891,8 @@ paths:
         the client does, gives the file (`uploadDocumentFile`) and names it in `FileName`. The document keeps its number and
         all its fields; it gets the file, and its note is emptied. 409 `no_note_file` when the note holds neither, or somebody
         converted it already. Entered in the security log (`ImageCreate`). `runImagesMaintenanceCheck` converts all of the
-        first kind. `ImagingModule` is enough, as a client converts such a document when somebody selects it.'
+        first kind. `ImagingModule` is enough, as a client converts such a document when somebody selects it. 422 `note_unreadable`
+        when no file can be made of the note: `detail` says why, and the document stays as it is.'
       parameters:
       - name: DocNum
         in: path
@@ -58836,16 +58861,17 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      description: 'Enabling a definition while another is enabled is refused with `409`; the other is not disabled. It is
-        also refused with `409` `hl7_not_exchanged` when the program saves through the API and the API does not exchange messages
-        of that kind yet: they would be neither fetched nor sent. One that is enabled can still be changed and disabled. An
-        enabled one must say where its messages go. What the way of transmission does not use is emptied. A built-in one (`IsInternal`)
-        is stored by enabling it and deleted by disabling it (the answer then has the key 0); its `Messages` are checked,
-        not stored. The messages and segments of a copy of the laboratory definition are fixed; their fields are not. `HL7DefNum`
-        0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getHL7DefWhole`, or of the last save. Everything
-        is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served
-        is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed:
-        the same request is then refused with `412`.'
+      description: 'Enabling a definition while another is enabled is refused with `409` `other_enabled`; the other is not
+        disabled, and `detail` has its number. It is also refused with `409` `hl7_not_exchanged` when the program saves through
+        the API and the API does not exchange messages of that kind yet: they would be neither fetched nor sent. One that
+        is enabled can still be changed and disabled. An enabled one must say where its messages go. What the way of transmission
+        does not use is emptied. A built-in one (`IsInternal`) is stored by enabling it (once: a second time is `409` `already_stored`,
+        and `detail` has the number of the stored one, which is saved instead) and deleted by disabling it (the answer then
+        has the key 0); its `Messages` are checked, not stored. The messages and segments of a copy of the laboratory definition
+        are fixed; their fields are not. `HL7DefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of
+        `getHL7DefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by
+        place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as
+        stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - name: If-Match
@@ -59909,10 +59935,11 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'One call for a gesture, when the pen or the mouse button is let go. Exactly one of `DocNum` and `MountNum`
-        is set (422 otherwise). `ImageEdit` keeps its date limit against the image''s date, or the mount''s for a drawing
-        on a mount; a signed image, and a mount with one, needs `SignedImageEdit` as well. An image or a mount has one scale
-        (`ScaleValue`): a second one replaces it. A text needs its place and some text (422). Not entered in the security
-        log. A signature is not touched by a drawing. The thumbnail goes.'
+        is set (422 `one_image_or_mount` otherwise). `ImageEdit` keeps its date limit against the image''s date, or the mount''s
+        for a drawing on a mount; a signed image, and a mount with one, needs `SignedImageEdit` as well. An image or a mount
+        has one scale (`ScaleValue`): a second one replaces it. A text needs its place and some text (422 `text_required`),
+        a scale its number and decimals (422 `scale_required`), and all else its points (422 `points_required`). Not entered
+        in the security log. A signature is not touched by a drawing. The thumbnail goes.'
   /imagedraws/{ImageDrawNum}:
     get:
       operationId: getImageDraw
@@ -59979,8 +60006,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: As `create`, by the image or mount it is on, which does not change (422). A finding of an analysis service
-        takes other colors, other points and another place of its text; its kind, the words and their size stay (409 `analysis_finding`).
+      description: As `create`, by the image or mount it is on, which does not change (422 `drawing_fixed`; also when a scale
+        is to become something else, or something else a scale). A finding of an analysis service takes other colors, other
+        points and another place of its text; its kind, the words and their size stay (409 `analysis_finding`).
     delete:
       operationId: deleteImageDraw
       summary: Delete a image drawing.
@@ -61828,9 +61856,9 @@ paths:
         subscription to the plan or creates one with the entry's member ID, and covers the patient at `Ordinal`, moving other
         coverage down. Entries of family members for the same insurance (`AlsoInsPendingNums`) are covered on the same subscription.
         The entries are then deleted; one whose patient already has the subscription only goes, with a note. A discount plan
-        a covered patient had is dropped. Needs `InsPlanEdit`, plus `CarrierCreate` to create a carrier. 409 if the entry
-        was already converted; 422 if the entry is not usable (no carrier name for a new carrier, no member ID). Emits `inspending.deleted`
-        and the created and updated events of the records it makes.
+        a covered patient had is dropped. Needs `InsPlanEdit`, plus `CarrierCreate` to create a carrier. 409 `gone` if the
+        entry was already converted or deleted; 422 `not_usable` if the entry is not usable (no carrier name for a new carrier,
+        no member ID). Emits `inspending.deleted` and the created and updated events of the records it makes.
       parameters:
       - name: InsPendingNum
         in: path
@@ -62527,11 +62555,11 @@ paths:
       x-since: '1.0'
       x-permission:
       - InsPlanEdit
-      description: Check Insurance Plan Fees' other change, on every plan of `PlanNums` that has another type. From a percentage
-        type to `f` (flat copay) or `c` (capitation) the plan's percentages above 0 are deleted first, which those types do
-        not use. The plan uses the Blue Book after only when it becomes category percentage and the Blue Book is on; else
-        its blue book rows are deleted. Each change is in the plan's edit log. Refused with 409 when a plan is gone. Emits
-        one `insplan.updated` without a number.
+      description: 'Check Insurance Plan Fees'' other change, on every plan of `PlanNums` that has another type. From a percentage
+        type to `f` (flat copay) or `c` (capitation) the plan''s percentages above 0 are deleted first, which those types
+        do not use. The plan uses the Blue Book after only when it becomes category percentage and the Blue Book is on; else
+        its blue book rows are deleted. Each change is in the plan''s edit log. Refused with 409 `gone` when a plan is gone:
+        the client reads the list again. Emits one `insplan.updated` without a number.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/Screen
@@ -62935,11 +62963,12 @@ paths:
 
 
         The carrier, the employer and, with Legacy Blue Book, a new plan''s out-of-network schedule are found or made last,
-        after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on) from
-        the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan''s, and only when
-        the name or the electronic ID is still that carrier''s. With `IsBlankPlan` the plan''s carrier was not shown: a new
-        one takes nothing, unless a carrier was picked after Blank Plan (`Plan.CarrierNum`), and the log entries say that
-        the plan had none.
+        after every check and answer. In Canada no carrier is made here: for one that does not exist it is 409 `carrier_not_found`,
+        and the client offers `createCarrier` first. A new carrier takes what the window does not show (tax ID, ERA settings
+        and so on) from the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan''s,
+        and only when the name or the electronic ID is still that carrier''s. With `IsBlankPlan` the plan''s carrier was not
+        shown: a new one takes nothing, unless a carrier was picked after Blank Plan (`Plan.CarrierNum`), and the log entries
+        say that the plan had none.
 
 
         **Whether a limit counts toward the yearly maximum** (`YearlyMaximum` of a benefit; feature `BenefitYearlyMaximum`
@@ -64460,12 +64489,12 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: '`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise, checked under
-        the family''s lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment` default to today,
-        `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. **Written, in this order:**
-        the plan, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). This is a ledger
-        save (docs/style.md): `Idempotency-Key` is required. A stop between the two leaves a plan without its entry; the same
-        request sent again adds the entry and answers with the plan, and is not refused as a second one.'
+      description: '`PatNum` must be a guarantor (422 `not_guarantor` otherwise); a family has at most one installment plan
+        (409 otherwise, checked under the family''s lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment`
+        default to today, `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. **Written,
+        in this order:** the plan, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note).
+        This is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop between the two leaves a plan without
+        its entry; the same request sent again adds the entry and answers with the plan, and is not refused as a second one.'
       x-screens:
       - getAccountModule
   /installmentplans/{InstallmentPlanNum}:
@@ -64682,8 +64711,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - InsuranceVerification
-      description: Each field sent is written to every record of `InsVerifyNums`, and `DateLastAssigned` becomes now. All
-        must exist (409 otherwise, nothing written). Emits `insverify.updated` for each.
+      description: 'Each field sent is written to every record of `InsVerifyNums`, and `DateLastAssigned` becomes now. All
+        must exist (409 `gone` otherwise, nothing written: the client reads the list again). Emits `insverify.updated` for
+        each.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/Screen
@@ -73581,13 +73611,13 @@ paths:
         For a change of the slots; `updateMount` changes the mount''s own fields alone. The slots of unmounted images (`ItemOrder`
         -1) are neither sent nor deleted. Slots for pictures are numbered from 1 in `ItemOrder`, without gaps. A slot left
         out that has an image is refused (409 `slot_has_image`). A slot''s text needs a font size, and `RotateOnAcquire` is
-        0, 90, 180 or 270 (422). Permissions, dates, the images'' category and the security log are as in `updateMount`. One
-        line for the whole save, also when only the layout changed, and none when nothing did. The findings of an analysis
-        service move with the images whose slot was moved or resized (`getImageAnalysis`); those without a place are neither
-        answered nor changed. `MountNum` is required. `If-Match` is the `ETag` of `getMountWhole`, or of the last save. Everything
-        is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served
-        is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed:
-        the same request is then refused with `412`.'
+        0, 90, 180 or 270 (422 `invalid_slot`, with the slots in `errors`). Permissions, dates, the images'' category and
+        the security log are as in `updateMount`. One line for the whole save, also when only the layout changed, and none
+        when nothing did. The findings of an analysis service move with the images whose slot was moved or resized (`getImageAnalysis`);
+        those without a place are neither answered nor changed. `MountNum` is required. `If-Match` is the `ETag` of `getMountWhole`,
+        or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`).
+        A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop
+        part-way, the record has changed: the same request is then refused with `412`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - name: If-Match
@@ -75216,7 +75246,8 @@ paths:
         `fee_portions`, `schedule_total`; also `date_order`, `visit_amount`, `visit_count`, `transfer`, `incomplete`, with
         the window''s words). Once a visit is linked or the banding or debond is complete, the fees, the amounts, the banding
         and the transfer do not change (409 `treatment_started`). Of a case that is not active only the payment plan is taken.
-        No estimate is computed: a procedure linked or detached keeps its estimates until they are next computed.'
+        No estimate is computed: a procedure linked or detached keeps its estimates until they are next computed. 409 `banding_discount`:
+        a banding procedure with a discount is on no ortho case; the discount is taken off first.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -78353,8 +78384,8 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient
-        has a value, and for the last definition of a CareCredit type. Its rows go with it. `If-Match` is the `ETag` of `getPatFieldDefWhole`
-        or of the patient field definition alone.
+        has a value, and for the last definition of a CareCredit type (`last_of_type`). Its rows go with it. `If-Match` is
+        the `ETag` of `getPatFieldDefWhole` or of the patient field definition alone.
     parameters:
     - name: PatFieldDefNum
       in: path
@@ -81691,12 +81722,13 @@ paths:
       x-permission:
       - PatientEdit
       description: 'A second chart for the same person, so that another provider, clinic or specialty is accounted for on
-        its own. For a clone, its original is cloned. The clone gets the names in capitals and everything `syncPatientClones`
-        copies; with the preference `CloneCreateSuperFamily` it is a family of its own in the original''s super family (made
-        when there is none), else a member of the original''s family. Its e-mail address stays empty. It gets the original''s
-        insurance coverage (`copyCoverageToClone`); when that cannot be finished the answer is an error with the clone in
-        `PatNumClone`: it is there, and `syncPatientClones` copies the coverage. Entered in the security log; emits `patient.created`,
-        `patientlink.updated` and `patient.family_changed`, and `patient.updated` for each patient put into a new super family.'
+        its own. For a clone, its original is cloned; when that is gone it is 409 `original_not_found`, and no further clone
+        can be made. The clone gets the names in capitals and everything `syncPatientClones` copies; with the preference `CloneCreateSuperFamily`
+        it is a family of its own in the original''s super family (made when there is none), else a member of the original''s
+        family. Its e-mail address stays empty. It gets the original''s insurance coverage (`copyCoverageToClone`); when that
+        cannot be finished the answer is an error with the clone in `PatNumClone`: it is there, and `syncPatientClones` copies
+        the coverage. Entered in the security log; emits `patient.created`, `patientlink.updated` and `patient.family_changed`,
+        and `patient.updated` for each patient put into a new super family.'
       parameters:
       - name: PatNum
         in: path
@@ -83802,7 +83834,7 @@ paths:
         what is missing is added, and `Ordinal`, `IsPending`, `Relationship` and `PatID` of the rest become the patient''s.
         A coverage of the clone''s with a claim for its plan dated today is left as it is and answered in `Kept`. The clone''s
         estimates and `HasIns` follow when anything changed. `createPatientClone` and `syncPatientClones` do this themselves;
-        coverage already the same is left alone. `PatNumClone` must be a clone of `PatNum`, or the other way round (422).'
+        coverage already the same is left alone. `PatNumClone` must be a clone of `PatNum`, or the other way round (422 `not_a_clone`).'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/Screen
@@ -85410,51 +85442,51 @@ paths:
         \ on the account as it is at the moment of the save, with what others entered meanwhile; from the version that serves\
         \ `getPaymentEdit` also an\n  adjustment or a payment plan's charge, and `References` names what is overpaid), `negative_unearned`\
         \ (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in\n\
-        \  `PlanOverpayment`).\n- An income transfer takes no more from a source than the practice's limit allows (`IncomeTransfersLimitToPatPayments`).\n\
-        - The permission: `PaymentCreate` on the date of a new payment; `PaymentEdit` on the stored date and on the new one\
-        \ of a stored one. With `SplitCreatePastLockDate` alone,\n  splits may be added to a stored payment and nothing else\
-        \ changes.\n- The splits add up to the amount. On a deposit the amount can't change.\n- The accounting transaction,\
-        \ where payments are linked to accounting: it is not made, changed or removed in the locked time, and its amount is\
-        \ not changed when it is\n  reconciled or more than 48 hours old (409 `accounting_locked`). A new payment type gives\
-        \ its asset entry the account of that type, or takes the transaction away when the type has none;\n  that, and the\
-        \ choice of another account, is also refused when an entry is on a locked reconciliation (409 `reconcile_locked`),\
-        \ but not for its age. It must have its two entries (409 `accounting_entries_differ`). A `DepositAccountNum` that\
-        \ is not one of the payment\n  type's is 422 `account_not_offered`. A new date leaves the entries at theirs. An income\
-        \ transfer has none and changes none.\n\n**The first save after a card charge.** Sent with the `CardTransactionNum`,\
-        \ by the user who started it, within a day of the approval, and with the day the payment was recorded with, it is\n\
-        not refused for that day or for accounting: the money has moved. An accounting transaction that can't be made or changed\
-        \ is left out, with\n`AccountingTransactionSkipped` and the alert a card transaction has. With another day, or later,\
-        \ it is checked like any other. A `CardTransactionNum` that is not an approved\ntransaction of this payment is 422;\
-        \ an approved authorization that has no payment yet becomes this one's, and a payment that has a charge already is\
-        \ 409 `payment_charged`.\n\n**Every approved charge or refund is a payment of its own.** No save puts the amount or\
-        \ the answer of another one on a payment that has one.\n\n**A card number in `PayNote`** is masked, all but its last\
-        \ four digits, by the rule of `recordCardTransactionResult`, \"What is kept\". A processor's number in the note, by\
-        \ which a payment is voided, is not one,\nwhere it has 14 digits or more and is the whole number there: one that the\
-        \ payment's own records hold (`ExternalId`, its card transactions, the processor's answers), and one that stood behind\
-        \ the same label in the\nnote as it is stored (`Ref Number`, `Transaction ID` and the like, also in the user's language;\
-        \ `NAME=value` and the field names of a terminal's answer, but its account number). One newly typed behind\nsuch a\
-        \ label is masked like any other. Reading a payment hides nothing of its note.\n\n**What a card transaction owns**\
-        \ does not change here: source, processor's number, completed mark, receipt, processing state, and the merchant fee\
-        \ of a card payment. Sent as they are\nserved they are no change; another value is 400. `IsProcessed` is\ntaken only\
-        \ while the stored payment came from online and is not the office's own.\n\n**Written, in this order:** a new payment,\
-        \ then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting\
-        \ transaction, what\na plan's overpayment becomes (a transfer of its own), the transfer of money paid ahead that is\
-        \ given back (below), the collection agency's record, the security log (one entry for the payment, one for each split\
-        \ added, changed or\ndeleted); then the aging of every family with a split, before or after. This is a ledger save:\
-        \ `Idempotency-Key` is required.\n*A stop* leaves a new payment without all its splits, a stored one with new splits\
-        \ that don't add up to its old amount, or either without its accounting transaction, log entry or new\naging. The\
-        \ same request sent again finishes it; no split and no accounting transaction is ever there twice. A change by someone\
-        \ else since the `ETag` is 412, and nothing is written.\n\n**Money paid ahead that is given back.** When planned work\
-        \ is completed, an automatic transfer takes the money that was paid ahead for it out of its hidden unearned type and\
-        \ puts it on the procedure. Once that\nmoney is given back (a refund, a void, a payment that is deleted or made smaller),\
-        \ the work is owed again: `savePayment`, `refundPayment`, `deletePayment` and `recordCardTransactionResult` write\
-        \ one more payment of 0, dated the\nday of the refund, void, change or delete, whose splits take back those of the\
-        \ transfer, each naming its own in `FSplitNum`. At most what still stands on the procedure comes off it, the rest\
-        \ off unearned money. A\nrefund that is voided puts it on the work again. Money that no work has used is given back\
-        \ without one. It never refuses a void or a refund to a card, nor the first save after a card charge; a stored payment\
-        \ is not changed or\ndeleted (403 `date_locked`) when it would need such a transfer and the practice's lock date closes\
-        \ today. Its number is in `TransferPayNums` of this operation; the other answers don't have it, and the account shows\
-        \ it.\n"
+        \  `PlanOverpayment`).\n- An income transfer takes no more from a source than the practice's limit allows (`IncomeTransfersLimitToPatPayments`;\
+        \ 422 `transfer_limit`, and `detail` says what takes too much).\n- The permission: `PaymentCreate` on the date of\
+        \ a new payment; `PaymentEdit` on the stored date and on the new one of a stored one. With `SplitCreatePastLockDate`\
+        \ alone,\n  splits may be added to a stored payment and nothing else changes.\n- The splits add up to the amount (422\
+        \ `splits_total`). On a deposit the amount can't change.\n- The accounting transaction, where payments are linked\
+        \ to accounting: it is not made, changed or removed in the locked time, and its amount is not changed when it is\n\
+        \  reconciled or more than 48 hours old (409 `accounting_locked`). A new payment type gives its asset entry the account\
+        \ of that type, or takes the transaction away when the type has none;\n  that, and the choice of another account,\
+        \ is also refused when an entry is on a locked reconciliation (409 `reconcile_locked`), but not for its age. It must\
+        \ have its two entries (409 `accounting_entries_differ`). A `DepositAccountNum` that is not one of the payment\n \
+        \ type's is 422 `account_not_offered`. A new date leaves the entries at theirs. An income transfer has none and changes\
+        \ none.\n\n**The first save after a card charge.** Sent with the `CardTransactionNum`, by the user who started it,\
+        \ within a day of the approval, and with the day the payment was recorded with, it is\nnot refused for that day or\
+        \ for accounting: the money has moved. An accounting transaction that can't be made or changed is left out, with\n\
+        `AccountingTransactionSkipped` and the alert a card transaction has. With another day, or later, it is checked like\
+        \ any other. A `CardTransactionNum` that is not an approved\ntransaction of this payment is 422; an approved authorization\
+        \ that has no payment yet becomes this one's, and a payment that has a charge already is 409 `payment_charged`.\n\n\
+        **Every approved charge or refund is a payment of its own.** No save puts the amount or the answer of another one\
+        \ on a payment that has one.\n\n**A card number in `PayNote`** is masked, all but its last four digits, by the rule\
+        \ of `recordCardTransactionResult`, \"What is kept\". A processor's number in the note, by which a payment is voided,\
+        \ is not one,\nwhere it has 14 digits or more and is the whole number there: one that the payment's own records hold\
+        \ (`ExternalId`, its card transactions, the processor's answers), and one that stood behind the same label in the\n\
+        note as it is stored (`Ref Number`, `Transaction ID` and the like, also in the user's language; `NAME=value` and the\
+        \ field names of a terminal's answer, but its account number). One newly typed behind\nsuch a label is masked like\
+        \ any other. Reading a payment hides nothing of its note.\n\n**What a card transaction owns** does not change here:\
+        \ source, processor's number, completed mark, receipt, processing state, and the merchant fee of a card payment. Sent\
+        \ as they are\nserved they are no change; another value is 400. `IsProcessed` is\ntaken only while the stored payment\
+        \ came from online and is not the office's own.\n\n**Written, in this order:** a new payment, then its splits; for\
+        \ a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction,\
+        \ what\na plan's overpayment becomes (a transfer of its own), the transfer of money paid ahead that is given back\
+        \ (below), the collection agency's record, the security log (one entry for the payment, one for each split added,\
+        \ changed or\ndeleted); then the aging of every family with a split, before or after. This is a ledger save: `Idempotency-Key`\
+        \ is required.\n*A stop* leaves a new payment without all its splits, a stored one with new splits that don't add\
+        \ up to its old amount, or either without its accounting transaction, log entry or new\naging. The same request sent\
+        \ again finishes it; no split and no accounting transaction is ever there twice. A change by someone else since the\
+        \ `ETag` is 412, and nothing is written.\n\n**Money paid ahead that is given back.** When planned work is completed,\
+        \ an automatic transfer takes the money that was paid ahead for it out of its hidden unearned type and puts it on\
+        \ the procedure. Once that\nmoney is given back (a refund, a void, a payment that is deleted or made smaller), the\
+        \ work is owed again: `savePayment`, `refundPayment`, `deletePayment` and `recordCardTransactionResult` write one\
+        \ more payment of 0, dated the\nday of the refund, void, change or delete, whose splits take back those of the transfer,\
+        \ each naming its own in `FSplitNum`. At most what still stands on the procedure comes off it, the rest off unearned\
+        \ money. A\nrefund that is voided puts it on the work again. Money that no work has used is given back without one.\
+        \ It never refuses a void or a refund to a card, nor the first save after a card charge; a stored payment is not changed\
+        \ or\ndeleted (403 `date_locked`) when it would need such a transfer and the practice's lock date closes today. Its\
+        \ number is in `TransferPayNums` of this operation; the other answers don't have it, and the account shows it.\n"
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -86237,9 +86269,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: The three dates are required, the last day not before the first and the paychecks' day not before the last
-        (422). 409 `overlaps` when it has any day in common with another period, also when it lies wholly inside one or around
-        it.
+      description: The three dates are required (422 `date_required`), the last day not before the first and the paychecks'
+        day not before the last (422 `dates_reversed`); `errors` names the date. 409 `overlaps` when it has any day in common
+        with another period, also when it lies wholly inside one or around it.
   /payperiods/CreateMany:
     post:
       operationId: createPayPeriods
@@ -86735,12 +86767,13 @@ paths:
       x-since: '1.0'
       x-permission:
       - PayPlanEdit
-      description: 'The program''s Delete on a plan''s charges, in its window and in the account. All are of one plan, open
-        or closed. A charge with a payment, a down payment''s and a credit stay, and are in `NotDeleted` with the reason;
-        the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come
-        take it, each with no more than the plan''s payment, so the plan lasts longer. Its period stays deleted, also on the
-        day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge''s date for
-        that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
+      description: 'The program''s Delete on a plan''s charges, in its window and in the account. All are of one plan (422
+        `pay_plan_refused` otherwise), open or closed. A charge with a payment, a down payment''s and a credit stay, and are
+        in `NotDeleted` with the reason; the others are deleted all the same. **On a dynamic plan** the amount is not due
+        again at once: the periods to come take it, each with no more than the plan''s payment, so the plan lasts longer.
+        Its period stays deleted, also on the day it is due: no run and no opening of the plan charges it again. The server
+        keeps the deleted charge''s date for that (`payplanperiodskipped`), written before the charge goes. Add Charge may
+        still put one on that day.
 
 
         **Written, in this order:** each charge''s deletion, followed by its own security log entry with its date and amounts,
@@ -86848,8 +86881,8 @@ paths:
       description: 'The program''s Zero Out Charges: principal and interest of every charge of that date become 0, so nothing
         is due then. The charges stay, so the date is never charged again; the amount goes to the periods to come, each with
         no more than the plan''s payment, and the plan lasts longer. The client asks before it calls. 409 when one of them
-        has a payment or is the down payment''s; nothing is written then. A closed plan''s charges are set to 0 like an open
-        one''s.
+        has a payment (`charge_has_payments`) or is the down payment''s (`down_payment`); nothing is written then. A closed
+        plan''s charges are set to 0 like an open one''s.
 
 
         **Written, in this order:** the charges; a security log entry for each; then the aging. This is a ledger save: `Idempotency-Key`
@@ -86965,6 +86998,8 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
@@ -86972,10 +87007,12 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'The Save of the program''s Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and
-        on a plan with a rate `PayPlanChargeDateEdit` to change the date. **Refused:** a charge with a payment and a down
-        payment''s charge (409); the words "Down Payment" in the note; on a dynamic plan more principal than is left of the
-        production, or a negative one for an adjustment''s charge; on a patient or insurance plan another provider or clinic,
-        and with a rate another principal (422). A closed plan''s charges are changed like an open one''s.
+        on a plan with a rate `PayPlanChargeDateEdit` to change the date. **Refused:** a charge with a payment (409 `charge_has_payments`)
+        and a down payment''s charge (409 `down_payment`: only a new plan has another one); a credit (409 `credit`: `saveStaticPayPlan`
+        changes it with the plan); the words "Down Payment" in the note; on a dynamic plan more principal than is left of
+        the production, or a negative one for an adjustment''s charge; on a patient or insurance plan another provider or
+        clinic, and with a rate another principal (422 `pay_plan_refused`, with the fields in `errors`). A closed plan''s
+        charges are changed like an open one''s.
 
 
         **Written, in this order:** the charge; the security log with the names of the fields that changed, never the note''s
@@ -87791,12 +87828,13 @@ paths:
         \ unless the practice allows it. The down payment is not more than the production.\n- A rate (`APR`) needs the plan\
         \ locked where the practice requires it (`PayPlanRequireLockForAPR`).\n- **A stored plan:** the down payment never\
         \ changes; the date of the first payment not once there is a charge; the guarantor not while there is a charge or\
-        \ a payment (409 each).\n- **Production** (`Links`, always the whole list): each a procedure or an adjustment of the\
-        \ family. One that this save adds is on no other plan (409 `on_other_plan`): neither linked to a dynamic plan nor\
-        \ a credit of a patient plan, closed ones too, whatever\n  `AmountOverride` says; an insurance plan may hold it as\
-        \ well. Links that are stored already are not asked, so a plan that shares a procedure with another still opens, saves\
-        \ and closes. A link that has charges is not left out here\n  (409 `has_charges`): `removePayPlanProduction` does\
-        \ that. A locked plan's links don't change.\n- **Unlocking** a stored plan (`IsLocked` false) needs `PayPlanUnlock`.\n\
+        \ a payment (409 each; `guarantor_held` for the guarantor, `terms_held` for the others, named in `Field`).\n- **Production**\
+        \ (`Links`, always the whole list): each a procedure or an adjustment of the family. One that this save adds is on\
+        \ no other plan (409 `on_other_plan`): neither linked to a dynamic plan nor a credit of a patient plan, closed ones\
+        \ too, whatever\n  `AmountOverride` says; an insurance plan may hold it as well. Links that are stored already are\
+        \ not asked, so a plan that shares a procedure with another still opens, saves and closes. A link that has charges\
+        \ is not left out here\n  (409 `has_charges`): `removePayPlanProduction` does that. A locked plan's links don't change\
+        \ (409 `plan_locked`), unless this save unlocks it.\n- **Unlocking** a stored plan (`IsLocked` false) needs `PayPlanUnlock`.\n\
         - A new plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`);\
         \ the client then suspends the account with `updateTransworldAccountStatus`.\n\n**Written, in this order:** a new\
         \ plan, then its links, the charges of its down payment, and the charges due by today; for a stored plan the plan,\
@@ -87809,7 +87847,9 @@ paths:
         \ new terms and its old production. The same request sent again finishes it. While it is unfinished\nnothing is charged\
         \ on it, as `listLedgerSaves` says, so a plan is never charged without its down payment. A change by someone else\
         \ since the `ETag` is 412, and nothing is written.\n\n**`Close`** closes the plan in the same save, as `closePayPlan`\
-        \ says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.\n"
+        \ says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.\n\nWhat a rule refuses\
+        \ is 422 `pay_plan_refused`, with every field that is wrong in `errors`. A plan that is not dynamic is 409 `not_dynamic`:\
+        \ `saveStaticPayPlan` saves it.\n"
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -87872,30 +87912,32 @@ paths:
         \ the global lock on the plan's date, the stored one too, unless the practice leaves payment plans out of it. A save\
         \ with `Close` is not held by the lock.\n- The date is not after today, unless the practice allows it (`FutureTransDatesAllowed`).\
         \ A provider is given, who with the clinic is written on every charge.\n- An insurance plan has its `PlanNum` and\
-        \ `InsSubNum`; a stored plan does not change from one kind to the other. The guarantor doesn't change while a payment\
-        \ is on the plan, or while it keeps charges (409).\n- A new insurance plan for a family that is with the collection\
-        \ agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account\n\
-        \  with `updateTransworldAccountStatus`.\n- A credit (`ChargeType` `Credit`) names a procedure of the patient where\
-        \ the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no\
-        \ dynamic plan (409 `on_other_plan`), closed ones too, whether that plan has charged it or not. Another plan that\
-        \ isn't dynamic may hold the same procedure; how much of it both take is not checked, and the client shows what is\
-        \ left.\n  No credit is sent for an insurance plan: it has one, of `CompletedAmt`.\n- A charge that has a payment\
-        \ is not left out (409 `charge_has_payments`, naming them), except in a save with `Close` or `IsNewSchedule`; see\
-        \ below.\n- `Adjustments`, only the new ones: not on a closed plan; the practice's type for payment plans is set (`PayPlanAdjType`),\
-        \ its use allowed, and `AdjustmentCreate` reaches today.\n- Questions: `amounts_differ`, the charges' total is not\
-        \ that of the treatment credits, or for an insurance plan not `CompletedAmt`; not asked where the practice's plans\
-        \ count no credits.\n\n**Written, in this order:** a new plan; its charges, those added, changed, and last those deleted;\
-        \ the adjustments, each with its log entry; for a stored plan the plan's row; the security log, one entry for each\
-        \ thing that changed (created,\nreopened, guarantor, completed amount, down payment, insurance plan, note, sheet,\
-        \ signature invalidated by other terms, closed) and one for each charge; then the aging. The completed amount of a\
-        \ patient plan is worked out\nby the server from the credits due by today. This is a ledger save: `Idempotency-Key`\
-        \ is required.\n*A stop* leaves a new plan without all its charges, or a stored one with its old terms and a mix of\
-        \ old and new charges. The same request sent again finishes it; no charge and no adjustment is ever there twice. A\
-        \ change by\nsomeone else since the `ETag` is 412, and nothing is written.\n\n**Payments on a charge that goes.**\
-        \ A schedule that is made anew, recalculated or closed loses charges, also paid ones. Their payments stay on the plan\
-        \ and count as before; only the number of the\ncharge that is gone is taken off the splits (step `Splits`, before\
-        \ the charge is deleted), so none names a charge that isn't there.\n\n**`Close`** closes the plan in the same save,\
-        \ as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.\n"
+        \ `InsSubNum`; a stored plan does not change from one kind to the other. A dynamic plan is 409 `dynamic_plan`: `saveDynamicPayPlan`\
+        \ saves it. The guarantor doesn't change while a payment is on the plan, or while it keeps charges (409 `guarantor_held`).\n\
+        - A new insurance plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`);\
+        \ the client then suspends the account\n  with `updateTransworldAccountStatus`.\n- A credit (`ChargeType` `Credit`)\
+        \ names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's.\
+        \ One that this save adds is on no dynamic plan (409 `on_other_plan`), closed ones too, whether that plan has charged\
+        \ it or not. Another plan that isn't dynamic may hold the same procedure; how much of it both take is not checked,\
+        \ and the client shows what is left.\n  No credit is sent for an insurance plan: it has one, of `CompletedAmt`.\n\
+        - A charge that has a payment is not left out (409 `charge_has_payments`, naming them), except in a save with `Close`\
+        \ or `IsNewSchedule`; see below.\n- `Adjustments`, only the new ones: not on a closed plan; the practice's type for\
+        \ payment plans is set (`PayPlanAdjType`), its use allowed, and `AdjustmentCreate` reaches today.\n- Questions: `amounts_differ`,\
+        \ the charges' total is not that of the treatment credits, or for an insurance plan not `CompletedAmt`; not asked\
+        \ where the practice's plans count no credits.\n\n**Written, in this order:** a new plan; its charges, those added,\
+        \ changed, and last those deleted; the adjustments, each with its log entry; for a stored plan the plan's row; the\
+        \ security log, one entry for each thing that changed (created,\nreopened, guarantor, completed amount, down payment,\
+        \ insurance plan, note, sheet, signature invalidated by other terms, closed) and one for each charge; then the aging.\
+        \ The completed amount of a patient plan is worked out\nby the server from the credits due by today. This is a ledger\
+        \ save: `Idempotency-Key` is required.\n*A stop* leaves a new plan without all its charges, or a stored one with its\
+        \ old terms and a mix of old and new charges. The same request sent again finishes it; no charge and no adjustment\
+        \ is ever there twice. A change by\nsomeone else since the `ETag` is 412, and nothing is written.\n\n**Payments on\
+        \ a charge that goes.** A schedule that is made anew, recalculated or closed loses charges, also paid ones. Their\
+        \ payments stay on the plan and count as before; only the number of the\ncharge that is gone is taken off the splits\
+        \ (step `Splits`, before the charge is deleted), so none names a charge that isn't there.\n\n**`Close`** closes the\
+        \ plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed\
+        \ plan stays closed.\n\nWhat a rule refuses is 422 `pay_plan_refused`, with every field that is wrong in `errors`.\
+        \ 409 `plan_closed`: `Adjustments` came for a closed plan that this save does not open.\n"
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -88058,7 +88100,9 @@ paths:
 
 
         **Refused with 409,** before anything is written: a patient or dynamic plan while a patient payment other than a prepayment
-        of the plan is on it; an insurance plan while a received claim payment is; a closed plan, until it is opened again.
+        of the plan is on it, and an insurance plan while a received claim payment is (`has_payments`: they are taken off
+        first); a closed plan, until it is opened again (`plan_closed`); with `Canceled`, while a payment split or a payment
+        plan is on one of the adjustments made with it (`has_splits`, `on_payment_plan`).
 
 
         **Written, in this order:** the security log ("Payment Plan deleted."); with `Canceled` the adjustments made with
@@ -88390,11 +88434,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - PayPlanEdit
-      description: 'The program''s Remove in the plan''s production, on a plan that is not locked (409); a closed plan''s
-        is removed like an open one''s. For each link: its charges on this plan and the link go, with one security log entry
-        that has their number and total. An item with a payment, on itself or on one of its charges on this plan, stays, and
-        is in `NotRemoved`; the others are removed all the same. The charges of other items, and of the same item on another
-        plan, are never touched.
+      description: 'The program''s Remove in the plan''s production, on a plan that is not locked (409 `plan_locked`: it is
+        unlocked first, with `saveDynamicPayPlan`); a closed plan''s is removed like an open one''s. A link of another plan
+        is 422 `pay_plan_refused`: the client reads the plan again. For each link: its charges on this plan and the link go,
+        with one security log entry that has their number and total. An item with a payment, on itself or on one of its charges
+        on this plan, stays, and is in `NotRemoved`; the others are removed all the same. The charges of other items, and
+        of the same item on another plan, are never touched.
 
 
         **Written, for each item in the order sent:** the log entry, the charges, the link; then the plan''s completed amount
@@ -88691,10 +88736,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: 'The program''s Pay Plan Template window in Setup. 422 without a name, and with both a payment amount and
-        a number of payments above 0. `InterestDelay` counts only with an interest rate and is stored as 0 without one. Without
-        clinics the template has none. Nothing is entered in the security log, as in the program. One row, written in one
-        statement: a stop leaves all of it or nothing.'
+      description: 'The program''s Pay Plan Template window in Setup. 422 `pay_plan_refused`, with the field in `errors`,
+        without a name, and with both a payment amount and a number of payments above 0. `InterestDelay` counts only with
+        an interest rate and is stored as 0 without one. Without clinics the template has none. Nothing is entered in the
+        security log, as in the program. One row, written in one statement: a stop leaves all of it or nothing.'
   /payplantemplates/{PayPlanTemplateNum}:
     get:
       operationId: getPayPlanTemplate
@@ -89212,8 +89257,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: 'As the program''s window: 422 without a `TerminalID`, which is stored without spaces around it. Nothing
-        is entered in the security log.'
+      description: 'As the program''s window: 422 `terminal_id_required` without a `TerminalID`, which is stored without spaces
+        around it; a change that takes it away is refused the same. Nothing is entered in the security log.'
   /payterminals/{PayTerminalNum}:
     get:
       operationId: getPayTerminal
@@ -89413,14 +89458,15 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: As the program's Add, Default and Copy Previous, by `Kind`. `ExamDate` defaults to today, and `ProvNum`
-        to the caller's own provider, else the patient's secondary provider, else the primary one. The skipped teeth, unless
-        `SkippedTeeth` is sent, are those of the patient's last exam; on a first exam, or when the practice skips missing
+      description: 'As the program''s Add, Default and Copy Previous, by `Kind`. `ExamDate` defaults to today, and `ProvNum`
+        to the caller''s own provider, else the patient''s secondary provider, else the primary one. The skipped teeth, unless
+        `SkippedTeeth` is sent, are those of the patient''s last exam; on a first exam, or when the practice skips missing
         teeth, also the permanent teeth charted missing or hidden, without the implants the practice shows. `Default` adds
-        the practice's default probing depths for the teeth not skipped (422 `no_default_exam` when none is set up); `Copy`
-        adds the measurements of an earlier exam, one row for each kind and tooth, without its note. `Measures` are readings
-        to store with it, as when another user changed the exam being charted and its readings are saved as a new one. `PerioEdit`
-        is asked with today's date and its date limit. The answer is the exam with its measurements.
+        the practice''s default probing depths for the teeth not skipped (422 `no_default_exam` when none is set up); `Copy`
+        adds the measurements of an earlier exam (422 `no_exam` when the patient has none: the first one is made with another
+        `Kind`), one row for each kind and tooth, without its note. `Measures` are readings to store with it, as when another
+        user changed the exam being charted and its readings are saved as a new one. `PerioEdit` is asked with today''s date
+        and its date limit. The answer is the exam with its measurements.'
       x-screens:
       - getPerioChart
   /perioexams/{PerioExamNum}:
@@ -93996,7 +94042,8 @@ paths:
         pad encrypted cannot be opened here: for it the 16 characters decide). An entry with a `DeviceSignature` has its `Note`,
         the whole text that was signed: without it 400 `required` at the entry''s `Note`. The server adds nothing to that
         note: no default note of the code or the provider, no prompt filled in, nothing of another rule (the default notes
-        of a completed procedure go to the visit''s group note, as always).'
+        of a completed procedure go to the visit''s group note, as always). 409 `setting_complete_off` for a completed one
+        and 409 `group_note` for the code `~GRP~` as in `saveProcedure`; `createProcedureGroupNote` makes a group note.'
       x-billing-write: true
       x-signer: many
       parameters:
@@ -94144,7 +94191,10 @@ paths:
         that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting
         complete needs the practice''s setting to allow it from the chart, and `ProcComplCreate` within its date limit. A
         code of a hidden category is refused for `C` only (`409` `hidden_code`), and every status when the patient does not
-        exist any more (`409` `patient_missing`). Labs (Canada) and their procedure change together, as in `saveProcedure`.'
+        exist any more (`409` `patient_missing`). Labs (Canada) and their procedure change together, as in `saveProcedure`.
+        409 `code_missing`, `setting_complete_off`, `patient_paid` and `group_note` are as in `saveProcedure`; `same_status`
+        is a procedure that has the status already: the client reads it again. 409 `deleted`: another user deleted the procedure.
+        409 `ortho_procedure`: one that is linked to an ortho case stays completed until it is detached.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -94471,7 +94521,8 @@ paths:
         Attached procedures are the patient''s, not group notes, not locked and not deleted (`409` `not_attachable`). Two
         signatures (`Signature`, `Signature2`) are two people''s (409 `same_signer`): `Openpms-Signer` makes the first, `Openpms-Signer2`
         the second, the signed-in user where the header is left out. Permissions are the group note''s own: `ProcCompleteNote`
-        within its date limit when a completed procedure (or none) is attached, else `ProcDelete`.'
+        within its date limit when a completed procedure (or none) is attached, else `ProcDelete`. 409 `prompts_left` as in
+        `saveProcedureNote`. 409 `no_group_code` when the practice has no procedure code `~GRP~`.'
       x-signer: 2
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -95136,8 +95187,10 @@ paths:
         a procedure they do not delete and go on (`Skipped`, with the reason); completed and locked procedures are not deleted
         there. From an appointment, completed procedures too are deleted (`ProcCompleteStatusEdit`), and existing ones (`EC`,
         `EO`: `ProcExistingEdit`), each within its date limit. All are refused when they would leave an appointment without
-        a procedure its type or the practice requires. `409` `question` `empty_planned_appointments` (`Appointment` only)
-        when planned appointments would be left empty: Yes deletes them too, with `AppointmentDelete`.'
+        a procedure its type (409 `required_procedure`) or the practice requires (409 `last_on_appointment`; `other_appointment`
+        when it is another appointment than the one shown): the user adds another procedure first, or deletes the appointment.
+        `409` `question` `empty_planned_appointments` (`Appointment` only) when planned appointments would be left empty:
+        Yes deletes them too, with `AppointmentDelete`.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -95517,7 +95570,8 @@ paths:
       - ProcedureNoteUser
       description: 'Before `saveProcedureNote` with `AppendNote` and `DeviceSignature`: the locked note with the text added
         as it will be stored, and the text its signature is bound to. Nothing is written. When the note changed since (`ProcNoteNum`),
-        the save asks for a new signature (409 `signature_stale`).'
+        the save asks for a new signature (409 `signature_stale`). 409 `not_locked` when the note is not locked: its whole
+        text is saved instead. 409 `prompts_left` as in `saveProcedureNote`.'
       parameters:
       - name: ProcNum
         in: path
@@ -96145,7 +96199,8 @@ paths:
         be; a note another user signed `GroupNoteEditSigned`. `Openpms-Signer` makes the first signature and `Openpms-Signer2`
         the second, the signed-in user where the header is left out; two people's (409 `same_signer`). `409` `question` `note_merge`
         when a newer note was written than `ProcNoteNumSeen`, and `signature_cleared` when someone else's signature goes.
-        A locked group note is only added to (`saveProcedureNote` with `AppendNote`) or invalidated.
+        A locked group note is only added to (`saveProcedureNote` with `AppendNote`) or invalidated. 409 `prompts_left` and
+        409 `sign_again` as in `saveProcedureNote`.
       x-signer: 2
       parameters:
       - name: ProcNum
@@ -96199,8 +96254,8 @@ paths:
       - ProcCompleteNote
       - ProcDelete
       description: The group note's procedure is kept with status `D`, its links to procedures are removed, and the procedures
-        stay as they are. A locked group note is only invalidated (`Invalidate`), with `ProcDelete` within its date limit
-        and `GroupNoteEditSigned`.
+        stay as they are. One that is not locked is only deleted (409 `not_locked` with `Invalidate`). A locked group note
+        is only invalidated (`Invalidate`), with `ProcDelete` within its date limit and `GroupNoteEditSigned`.
       parameters:
       - name: ProcNum
         in: path
@@ -96230,6 +96285,8 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
@@ -96248,8 +96305,9 @@ paths:
       x-permission:
       - ProcCompleteStatusEdit
       - ProcExistingEdit
-      description: The locked procedure is kept with status `D`, hidden from the tooth chart, and entered in the security
-        log. Refused when it is on a claim, or as `deleteProcedure` is refused. A group note is invalidated with `deleteProcedureGroupNote`.
+      description: 'The locked procedure is kept with status `D`, hidden from the tooth chart, and entered in the security
+        log. One that is not locked is 409 `not_locked`: it is deleted instead. Refused when it is on a claim, or as `deleteProcedure`
+        is refused. A group note is invalidated with `deleteProcedureGroupNote`.'
       x-billing-write: true
       parameters:
       - name: ProcNum
@@ -96306,7 +96364,11 @@ paths:
         with its `AppendedAt` and `ProcNoteNumSeen`. The person signed in adds it: `Openpms-Signer` with `AppendNote` is 400.
         Besides a note permission (editing another user''s signed note needs `ProcedureNoteFull`), a completed procedure''s
         note needs `ProcCompleteNote` and existing work''s `ProcExistingEdit`, each within its date limit; a group note''s
-        its own permissions (`createProcedureGroupNote`).'
+        its own permissions (`createProcedureGroupNote`). With a signature, 409 `prompts_left` when the text has auto note
+        prompts that nobody answered and the practice doesn''t let such a note be signed (`ProcNoteSigsBlockedAutoNoteIncomplete`):
+        staff complete them, or save without the signature. 409 `sign_again` when the text to be stored is not the one that
+        was signed, as after a merge: the client saves it without the signature and has it signed as it is then. 409 `not_locked`
+        for `AppendNote` on a note that is not locked: its whole text is saved instead. Nothing is saved with any of them.'
       x-signer: 1
       parameters:
       - name: ProcNum
@@ -96418,7 +96480,15 @@ paths:
         enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock); with a signature
         a device encrypts by itself, the lock goes with `signProcedureNotes` instead. `409` `patient_missing` when the procedure''s
         patient does not exist any more. The procedure''s labs (Canada) follow its status, and as it is completed its date,
-        clinic, place, site and appointment; a lab saved by itself gives its procedure, and the other lab, its status.'
+        clinic, place, site and appointment; a lab saved by itself gives its procedure, and the other lab, its status. A signed
+        note can be refused as in `saveProcedureNote` (409 `prompts_left`, 409 `sign_again`). 409 `no_category`: the first
+        lab fee of a practice needs a category for its procedure code, and the practice has none; Setup adds one. 409, each
+        with the window''s words: `code_missing` when the procedure''s code is gone, and another one is picked; `treatment_area`
+        when the new code has another treatment area than the old one; `setting_complete_off` when the practice doesn''t let
+        procedures be completed in their window or the chart (`AllowSettingProcsComplete`): the appointment is completed instead;
+        `patient_paid` when a completed procedure with patient payments is to have another status: they are taken off first;
+        `group_note` for a group note, which `updateProcedureGroupNote` saves. 409 `ortho_procedure`: the status of a completed
+        procedure of an ortho case, its code and its fee do not change until it is detached.'
       x-billing-write: true
       x-signer: 1
       parameters:
@@ -96554,7 +96624,7 @@ paths:
       description: 'For a signature device that encrypts by itself: the text the signature of the procedure''s newest note
         is bound to, for the signed-in user or the `Openpms-Signer`. A signature drawn in a client needs no key (`signProcedureNotes`).
         `KeyText` is the MD5 of that text with every byte from 0x80 up as `?`: it says which text it is. The program''s signature
-        box encrypts under the MD5''s own bytes.'
+        box encrypts under the MD5''s own bytes. 409 `empty_note` when the note is empty: there is nothing to sign.'
       x-signer: 1
       parameters:
       - name: ProcNum
@@ -96600,6 +96670,8 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
   /procgroupitems:
     get:
       operationId: listProcGroupItems
@@ -103636,8 +103708,8 @@ paths:
         off: with `IsLocked` `false` in this save, or, when the user took it off, made changes and locked it again before
         saving, with `Unlock`.
 
-        - Each entry is of the account (422), and on no other reconciliation: one that somebody else has cleared meanwhile
-        is 409 `entry_taken`, with its number, and is never taken away.
+        - Each entry is of the account (422 `wrong_account`, with its place in `errors`), and on no other reconciliation:
+        one that somebody else has cleared meanwhile is 409 `entry_taken`, with its number, and is never taken away.
 
         - To be locked, the ending balance less the starting balance is the debits less the credits of the entries, to the
         cent (422 `not_matching`, "Target change must match sum of transactions."). It is asked again with the lock: refused
@@ -117671,7 +117743,7 @@ paths:
 
         - A supply tracked by lot has its lot number (422 `lot_required`).
 
-        - A quantity above 9999 is refused (422): it is a barcode that was read into the wrong box.
+        - A quantity above 9999 is refused (422 `quantity_too_large`): it is a barcode that was read into the wrong box.
 
         - More than was ordered, with what was received before, is asked (409 `question`, `more_than_ordered`).
 
@@ -117812,7 +117884,7 @@ paths:
 
         **Checked, in this order,** all before the first write:
 
-        - There is a description (422), and the supplier and the category exist.
+        - There is a description (422 `description_required`), and the supplier and the category exist.
 
         - `LevelOnHand` of a stored supply, when it is another than now, is refused while inventory tracking is on (409 `tracking_on`):
         stock then changes by counts and adjustments.
@@ -118060,8 +118132,8 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Changes the fields sent and nothing of the stock, for example `OrderQty` from the ordering list. A description
-        must stay (422), and a supply keeps its supplier (400 for another). A new category or place moves the others there.
-        The window that edits a supply saves with `saveSupply`.
+        must stay (422 `description_required`), and a supply keeps its supplier (400 for another). A new category or place
+        moves the others there. The window that edits a supply saves with `saveSupply`.
       x-screens:
       - listSuppliesShown
     delete:
@@ -118120,8 +118192,9 @@ paths:
       - InventoryAdjust
       description: 'Adds an adjustment ledger row of `Quantity` (signed) for the supply, or for one lot of it, at the supply''s
         price, with the reason, and updates the quantity on hand. Works with inventory tracking on or off. A supply tracked
-        by lot may be adjusted without `SupplyLotNum`: that is its stock without a lot. A lot of another supply is 422, and
-        a blank reason too. Entered in the security log with the reason (`InventoryAdjust`). Emits `supply.updated` and `supplyledger.created`.'
+        by lot may be adjusted without `SupplyLotNum`: that is its stock without a lot. A lot of another supply is 422 `lot_of_other_supply`,
+        and a blank reason too. Entered in the security log with the reason (`InventoryAdjust`). Emits `supply.updated` and
+        `supplyledger.created`.'
       parameters:
       - name: SupplyNum
         in: path
@@ -118432,19 +118505,23 @@ paths:
         line when there is none; one that is `Posting` is 409 `count_posting`.
 
 
-        **The lot:** `SupplyLotNum`, a lot of this supply (422 for another''s); or `LotNumber`, for a lot found while counting,
-        which becomes one when the count is posted, or is the supply''s lot when it has one of that number; neither means
-        the stock without a lot.
+        **The lot:** `SupplyLotNum`, a lot of this supply (422 `lot_of_other_supply` for another''s); or `LotNumber`, for
+        a lot found while counting, which becomes one when the count is posted, or is the supply''s lot when it has one of
+        that number; neither means the stock without a lot.
 
 
-        **The quantities:** `QtyCounted` is 0 or more and at most 9999 (422). With `IsAdded` it is above 0 and added to what
-        the line has, in the same statement, so that two scanners both count. `QtyProgram` is read from the ledger at that
+        **The quantities:** `QtyCounted` is 0 or more and at most 9999 (422; `quantity_too_large` above it, mostly a barcode
+        read into the wrong box). With `IsAdded` it is above 0 and added to what the line has, in the same statement, so that
+        two scanners both count. `QtyProgram` is read from the ledger at that
 
         moment. One line for each supply and lot; counting it again replaces it.
 
 
         The line is one statement: it is saved or it is not. The same request with the same `Idempotency-Key` never adds a
         scan twice.
+
+
+        409 `line_removed`: another user took the line away at the same moment. The supply is counted again.
 
         '
       parameters:
@@ -119432,9 +119509,9 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Corrects the lot number or the expiry date; the quantity changes only through stock movements. A lot number
-        is required (422), and one that another lot of the supply has is 409 `lot_exists` ("This supply already has a lot
-        with this number."), capitals and blanks around it aside. Entered in the security log (`InventoryAdjust`) with the
-        old and the new values.
+        is required (422 `lot_number_required`), and one that another lot of the supply has is 409 `lot_exists` ("This supply
+        already has a lot with this number."), capitals and blanks around it aside. Entered in the security log (`InventoryAdjust`)
+        with the old and the new values.
       x-screens:
       - getSupplyStock
     parameters:
@@ -120366,9 +120443,9 @@ paths:
       x-permission:
       - Setup
       description: 'The whole list of one code, in its order; an empty one takes them all away, so `Items` is always sent.
-        Each supply exists and comes once, with a quantity above 0 (422). The new rows are written before the old ones are
-        deleted: a stop leaves rows twice, never a code without its materials, and the same request with the same `Idempotency-Key`
-        finishes it.'
+        Each supply exists and comes once, with a quantity above 0 (422 `materials_invalid`, with the rows in `errors`). The
+        new rows are written before the old ones are deleted: a stop leaves rows twice, never a code without its materials,
+        and the same request with the same `Idempotency-Key` finishes it.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -120636,8 +120713,8 @@ paths:
         it is off. Each line''s procedure is in `ProcNums` (400). A procedure that is not complete, or gone, is passed over
         and named in `ProcNumsSkipped`.
 
-        - The permission. The supplies exist; a lot is one of its supply (422); no quantity is above 9999 (422): that is a
-        barcode read into the wrong box.
+        - The permission. The supplies exist; a lot is one of its supply (422 `lot_of_other_supply`); no quantity is above
+        9999 (422): that is a barcode read into the wrong box.
 
         - An implant that is taken now without a lot needs `ReasonImplantWithoutLot` (422 `implant_lot_required`, "The lot
         number of an implant is recorded with the procedure. Please enter the lot number from the package of <supply>.").
@@ -121287,8 +121364,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: A text without a document, or a document of the task's patient (400). Tells the task's viewers; the task
-        itself does not change.
+      description: 'A text without a document, or a document of the task''s patient (400). Tells the task''s viewers; the
+        task itself does not change. 409 `task_deleted` when the task is gone. 409 `attachments_view_only` when the practice
+        has set up no image category for these attachments, or the task is about no patient: `detail` says which, and the
+        attachments there are can only be looked at.'
       x-screens:
       - getTaskView
       - getTaskEdit
@@ -121398,7 +121477,7 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: The document stays.
+      description: The document stays. 409 `task_deleted` and `attachments_view_only` as in `createTaskAttachment`.
       x-screens:
       - getTaskView
       - getTaskEdit
@@ -121712,7 +121791,8 @@ paths:
 
 
         **Clinics:** for a user who is limited to clinics only the tasks of theirs and those without a clinic count, whatever
-        the filter. A task''s clinic is that of its appointment, or of its patient.'
+        the filter. A task''s clinic is that of its appointment, or of its patient. 422 `date_required` for the `Day`, `Week`
+        or `Month` trunk without its `Date`.'
       parameters:
       - name: Parent
         in: query
@@ -121799,6 +121879,8 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
   /tasklists/Tree:
     get:
       operationId: getTaskListTree
@@ -122213,7 +122295,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: By the signed-in user (`UserNum`, if sent, must be theirs), dated now whatever `DateTimeNote` says.
+      description: 'By the signed-in user (`UserNum`, if sent, must be theirs), dated now whatever `DateTimeNote` says. 409
+        `task_deleted` when the task is gone, also for a change of the note: the client says so and closes the task.'
       x-screens:
       - getTaskView
       - getTaskEdit
@@ -123034,7 +123117,7 @@ paths:
         **When it is out of date.** Events say so, and the clock: a reminder comes in at its time (`getMyTasks` has the caller''s),
         and with the day the dated tabs are another day''s. `Counts` are those of the answer: a change in a list that is not
         shown is no reason to ask again. It changes nothing: `refreshDatedTasks` makes the copies of repeating tasks, and
-        can answer with this.'
+        can answer with this. 422 `date_required` when `Tab` is `Day`, `Week` or `Month` and `Date` is left out.'
       parameters:
       - name: Tab
         in: query
@@ -123192,6 +123275,8 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
       x-changed-by:
         Events:
         - Types:
@@ -124336,8 +124421,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: At least one of the options is required (422), and the employee, if one is named, exists (422). Writes
-        the refresh signal `TimeCardRules`, as every write here.
+      description: 'At least one of the options is required (422 `no_option`), and the employee, if one is named, exists (422
+        `employee_not_found`: the client reads the employees again). Writes the refresh signal `TimeCardRules`, as every write
+        here.'
   /timecardrules/CreateMany:
     post:
       operationId: createTimeCardRules
@@ -131359,6 +131445,10 @@ paths:
 
         **Written, row by row:** the new row, then the old one it replaces goes. *A stop* leaves the rows after it out, or
         one row twice; the same rows sent again put that right, so no key is needed.
+
+
+        409 `import_in_progress` while somebody else imports a report: nothing was written, and the client sends the same
+        rows again in a moment.
 
         '
       parameters:

@@ -1279,7 +1279,7 @@ domains:
           delete: [Setup, TimecardsEditAll]
         descriptions:
           create: >-
-            The three dates are required, the last day not before the first and the paychecks' day not before the last (422). 409 `overlaps` when it has any day in common with
+            The three dates are required (422 `date_required`), the last day not before the first and the paychecks' day not before the last (422 `dates_reversed`); `errors` names the date. 409 `overlaps` when it has any day in common with
             another period, also when it lies wholly inside one or around it.
           update: Checked as in `createPayPeriod`.
           delete: Deletes the one period, also one with time cards in it, which then show in no period.
@@ -1381,7 +1381,7 @@ domains:
           update: [Setup, TimecardsEditAll]
           delete: [Setup, TimecardsEditAll]
         descriptions:
-          create: At least one of the options is required (422), and the employee, if one is named, exists (422). Writes the refresh signal `TimeCardRules`, as every write here.
+          create: 'At least one of the options is required (422 `no_option`), and the employee, if one is named, exists (422 `employee_not_found`: the client reads the employees again). Writes the refresh signal `TimeCardRules`, as every write here.'
           update: >-
             Checked as in `createTimeCardRule`. An `EmployeeNum` that is left out stays, also that of an employee who is hidden or gone; only `null` that is sent makes the rule everyone's.
         actions:

@@ -778,6 +778,8 @@ def build(catalog, tables, enums):
                     op["responses"]["206"] = {"description": "The part of the file asked for with `Range`.", "content": ok["content"]}
                 if a.get("store"):  # it reads or writes the file store, which may be away
                     op["responses"]["503"] = {"$ref": f"{COMMON}/responses/ServiceUnavailable"}
+                for status in a.get("refuses", []):  # a refusal that its method doesn't have by itself
+                    op["responses"][str(status)] = {"$ref": f"{COMMON}/responses/" + {409: "Conflict", 422: "UnprocessableEntity", 503: "ServiceUnavailable"}[status]}
                 if a.get("changed_by"):  # a screen: which events change it (docs/style.md, x-changed-by)
                     op["x-changed-by"] = a["changed_by"]
                 if a.get("screens"):
