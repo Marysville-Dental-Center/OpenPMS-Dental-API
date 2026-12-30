@@ -5362,7 +5362,7 @@ All of: [Etrans835](#etrans835), the fields below.
 
 ### EraSums
 
-What was estimated and what was entered on the matched claims. The differences are the client's to take.
+What was estimated and what was entered on the matched claims; in a list asked with `ClinicNums`, on those of these clinics. The differences are the client's to take.
 
 | Field | Type | Notes |
 |---|---|---|

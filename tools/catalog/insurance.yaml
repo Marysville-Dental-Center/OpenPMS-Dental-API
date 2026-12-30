@@ -4576,7 +4576,7 @@ domains:
               UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
           EraSums:
             type: object
-            description: What was estimated and what was entered on the matched claims. The differences are the client's to take.
+            description: What was estimated and what was entered on the matched claims; in a list asked with `ClinicNums`, on those of these clinics. The differences are the client's to take.
             required: [InsPayEst, InsPayAmt, WriteOffEst, WriteOff]
             properties:
               InsPayEst: {type: number, x-money: true}
@@ -4817,7 +4817,7 @@ domains:
                       Words: {type: string, description: 'The sentence for staff about the first of it, which names its place in the message and quotes nothing.'}
                   DateTimeTrans: {type: string, format: date-time, description: 'When it was received.'}
                   Note: {type: string}
-                  ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while none is matched.'}
+                  ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while none is matched. With the parameter `ClinicNums` only those of them.'}
           EraListData:
             type: object
             required: [Items, ItemsNext]

@@ -101,7 +101,7 @@ Operation: `getEraAutoProcessedReport` · since 1.0 · permission: `Reports`
 | `TransRefNum` | query | string, at most 60 characters | Only ERAs with this in the number of the check or transfer. |
 | `AmountFrom` | query | number, money | Only ERAs that paid this much or more. One whose amount can't be read is listed whatever is asked for. |
 | `AmountTo` | query | number, money | Only ERAs that paid this much or less, and those whose amount can't be read. |
-| `ClinicNums` | query | array of integer (int64) | Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for a clinic that the caller may not use. |
+| `ClinicNums` | query | array of integer (int64) | Only ERAs with a matched claim of these clinics; 0 is a claim without one. Of each only these claims count for its clinics, its sums and `AutomatableOnly`. 403 `clinic_not_allowed` for a clinic that the caller may not use. |
 | `AutomatableOnly` | query | boolean | true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer's exact name; without any, the preference `EraAutomationBehavior` decides. |
 | `AutoProcessed` | query | array of [X835AutoProcessed](enums.md#x835autoprocessed) | Only ERAs of these; left out, all that were posted automatically, whether wholly or in part. |
 | `Acknowledged` | query | boolean | true: also those that somebody marked as reviewed (`acknowledgeEras`). |
@@ -151,7 +151,7 @@ Operation: `getEraList` · since 1.0 · permission: `InsPayCreate`
 | `AmountFrom` | query | number, money | Only ERAs that paid this much or more. One whose amount can't be read is listed whatever is asked for. |
 | `AmountTo` | query | number, money | Only ERAs that paid this much or less, and those whose amount can't be read. |
 | `ControlId` | query | string, at most 60 characters | Only ERAs with this in their control number. |
-| `ClinicNums` | query | array of integer (int64) | Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for a clinic that the caller may not use. |
+| `ClinicNums` | query | array of integer (int64) | Only ERAs with a matched claim of these clinics; 0 is a claim without one. Of each only these claims count for its clinics, its sums and `AutomatableOnly`. 403 `clinic_not_allowed` for a clinic that the caller may not use. |
 | `AutomatableOnly` | query | boolean | true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer's exact name; without any, the preference `EraAutomationBehavior` decides. |
 | `ItemsBefore` | query | string (date) | The older ERAs: those received before this day. `ItemsNext` of the answer before. |
 | `Opened` | query | boolean | true: the window is opened with this read; it is entered in the security log. |
@@ -217,7 +217,7 @@ All of: [EraSummary](#erasummary), the fields below.
 | `Unreadable` | object, or null | **required** · What can't be read of an ERA that is not finalized; null for nothing, and until the server has read its message, which it does once, the newest first. |
 | `DateTimeTrans` | string (date-time) | **required** · When it was received. |
 | `Note` | string | **required** |
-| `ClinicNums` | array of integer (int64) | **required** · The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while none is matched. |
+| `ClinicNums` | array of integer (int64) | **required** · The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while none is matched. With the parameter `ClinicNums` only those of them. |
 
 ### EraSummary
 
