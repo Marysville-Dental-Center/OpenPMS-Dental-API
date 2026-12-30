@@ -2816,7 +2816,7 @@ Operation: `getClaimTracking` · since 1.0 · permission: `ClaimView`
 
 **Update a claim tracking entry: only the fields sent change.**
 
-Changes the note or the status, or assigns the entry to a user (`UserNum`); the entry's time is renewed. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), an update that carries `TrackingDefNum` also sets the claim's `CustomTracking` to it, as the program's tracking window saves an entry (`FormClaimCustomTrackingUpdate`: the claim's status set with the entry's, whichever entry it is and whether or not it changed), and emits `claim.updated`.
+Changes the note or the status, or assigns the entry to a user (`UserNum`); the entry's time is renewed. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), an update that carries `TrackingDefNum` also sets the claim's `CustomTracking` to it, as the program's tracking window saves an entry (`FormClaimCustomTrackingUpdate`: the claim's status set with the entry's, whichever entry it is and whether or not it changed), and emits `claim.updated`. An entry keeps its `TrackingType`: another one is 400 (`read_only`), the stored one may be sent from the version that serves `getTreatPlanModule`; one before it refuses the member. A client leaves it out.
 
 Operation: `updateClaimTracking` · since 1.0 · permission: `UpdateCustomTracking` · can answer with `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`)
 

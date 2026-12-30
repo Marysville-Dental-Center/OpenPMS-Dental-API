@@ -6243,7 +6243,9 @@ domains:
             the feature `ClaimsArea` on `/claims` (decision 2026-12-16), an update that carries `TrackingDefNum` also sets
             the claim's `CustomTracking` to it, as the program's tracking window saves an entry
             (`FormClaimCustomTrackingUpdate`: the claim's status set with the entry's, whichever entry it is and whether
-            or not it changed), and emits `claim.updated`.
+            or not it changed), and emits `claim.updated`. An entry keeps its `TrackingType`: another one is 400
+            (`read_only`), the stored one may be sent from the version that serves `getTreatPlanModule`; one before it
+            refuses the member. A client leaves it out.
         actions:
           - name: Assign
             scope: collection
