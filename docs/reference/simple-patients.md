@@ -337,6 +337,10 @@ Answer: [PatientList](#patientlist)
 
 Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `TPModule`
 
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ForPrint` | query | boolean | true: the patient is for a print, such as a heading with the birth date. The answer has the `SSN` and the `Birthdate` whole, for the paper alone: a client asks for it when it prints and for nothing else, and does not keep it. When it has something that the caller is otherwise answered masked or without, the print is entered in the Audit Trail first (`Printing`, "Patient information printed", with the patient); when that can't be done the answer is 503 `audit_unavailable` and has nothing of the patient. It is entered under a user, so a client that acts as none is 403 `user_required`. The answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn't take the parameter. From the version that serves `getTreatPlanModule`; one before it answers as without it and enters nothing. |
+
 Answer: [Patient](patients.md#patient)
 
 ### `POST /patients`

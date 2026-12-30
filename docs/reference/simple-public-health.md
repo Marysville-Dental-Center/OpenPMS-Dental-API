@@ -77,7 +77,7 @@ Answer: [Screen](public-health.md#screen)
 
 Operation: `createScreen` · since 1.0 · permission: any signed-in user
 
-Request body (`application/json`): [ScreenCreate](#screencreate)
+Request body (`application/json`): [ScreenNew](#screennew)
 
 Answer: [Screen](public-health.md#screen)
 
@@ -85,7 +85,7 @@ Answer: [Screen](public-health.md#screen)
 
 Operation: `updateScreen` · since 1.0 · permission: any signed-in user
 
-Request body (`application/json`): [ScreenUpdate](#screenupdate)
+Request body (`application/json`): [ScreenChange](#screenchange)
 
 Answer: [Screen](public-health.md#screen)
 
@@ -94,6 +94,42 @@ Answer: [Screen](public-health.md#screen)
 Operation: `deleteScreen` · since 1.0 · permission: any signed-in user
 
 ## Schemas
+
+### ScreenChange
+
+All of: [ScreenUpdate](#screenupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `BirthdateFromPatient` | boolean | `true`: the server fills in the birth date from the chart of the person, `ScreenPatNum`, sent or stored (400 without one). `Birthdate` is not sent then (400). `Age` that is left out or 0 is the full years the birth date gives today; one that is sent stays. A chart without a birth date fills in nothing. From the version that serves `getTreatPlanModule`. |
+
+### ScreenGroupList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ScreenGroup](public-health.md#screengroup) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
+
+### ScreenList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Screen](public-health.md#screen) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ScreenNew
+
+All of: [ScreenCreate](#screencreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `BirthdateFromPatient` | boolean | `true`: the server fills in the birth date from the chart of the person, `ScreenPatNum` (400 without one). `Birthdate` is not sent then (400). `Age` that is left out or 0 is the full years the birth date gives today; one that is sent stays. A chart without a birth date fills in nothing. From the version that serves `getTreatPlanModule`. |
 
 ### ScreenCreate
 
@@ -118,26 +154,6 @@ Fields for a new Screen.
 | `Comments` | string, at most 255 characters |  |
 | `ScreenPatNum` | integer (int64), or null | refers to `screenpat.ScreenPatNum` · FK to screenpat.ScreenPatNum |
 | `SheetNum` | integer (int64), or null | refers to `sheet.SheetNum` · FK to sheet.SheetNum |
-
-### ScreenGroupList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ScreenGroup](public-health.md#screengroup) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### ScreenList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Screen](public-health.md#screen) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ScreenPatList
 

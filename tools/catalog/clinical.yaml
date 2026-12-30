@@ -4823,6 +4823,9 @@ domains:
           - PregDiseaseNum
         create_required: [PatNum]
         read_only: [PatNum, BMIPercentile]
+        computed:
+          AgeYears: {type: [integer, 'null'], description: 'The patient''s age in full years on `DateTaken`, which the percentile goes by. `null` without a birth date, and for one before 1880 or after that day. In the answers of `listVitalsigns`, `getVitalsign`, `saveVitalsign` and `getMedicalHistory`, from the version that serves `getTreatPlanModule`, for every caller. It isn''t stored, and `If-Match` doesn''t compare it.'}
+          AgeMonths: {type: [integer, 'null'], description: 'The full months beyond `AgeYears`, 0 to 11. As `AgeYears` in everything else.'}
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
         descriptions:
           create: Height in inches, weight in pounds, blood pressure in mmHg, pulse in beats a minute; `DateTaken` defaults to today.
