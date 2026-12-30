@@ -198,7 +198,7 @@ A new operation comes only when none of these can do it, and its row in [decisio
   **`runReport` differs in three points:** its run outlives the request, so a client that gives up ends it with `cancelReportRun`, and the server does so when nobody has asked for two minutes; the
   result is kept in memory for its caller alone; and it is paged by `listReportRunRows`.
 - **A report** (2026-12-27) is an entry in the catalogue and no operation: one file, `openapi/reports/<Report>.yaml`, that nobody else's report touches. It has the members of
-  `ReportDefinition`, and `tools/bundle.py` fills in what is left out (`Default`, `When`, `Category`, `Values`, `Conditions`, `DefaultPreference`, `AllProviders`, `Only`, `GroupBy` null; `IsLogged`, `IsList`, `IsSum`, `MayBeEmpty` false; a total's `Kind` `Money`; lists empty).
+  `ReportDefinition`, and `tools/bundle.py` fills in what is left out (`Default`, `When`, `Category`, `Values`, `ValueKinds`, `Conditions`, `DefaultPreference`, `AllProviders`, `Only`, `GroupBy` null; `IsLogged`, `IsList`, `IsSum`, `MayBeEmpty`, a condition's `TakesDates` false; a total's `Kind` `Money`; lists empty).
   `tools/check.py` checks it.
   - `Report` is the `InternalName` of the menu's entry without `OD`. A report that isn't among the menu's stored entries is named after what it lists, and its `Entries` are empty. Where one entry opens several reports, an option `View` says which. Where several entries open one report, they all stand in `Entries`, and an entry that
     opens it with fixed choices says so in `Only`: a grant for it gives no other.

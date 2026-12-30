@@ -147156,6 +147156,7 @@ paths:
       - GraphicalReports
       - UserQuery
       - Accounting
+      - ChartModule
       x-as-of: none
       x-reports:
       - Report: ActivePatients
@@ -149444,6 +149445,197 @@ paths:
           - PayPlanNum
           - LinkType
           - FKey
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: EhrPatientList
+        Description: The patients who meet every one of the user's own conditions on their age, problems, medications, allergies,
+          lab results and other facts, with the date or the value by which they meet each. It is opened from the Chart.
+        Permissions:
+        - ChartModule
+        Entries: []
+        IsLogged: false
+        AllProviders: null
+        Fields: []
+        Options:
+        - Name: Where
+          Kind: Conditions
+          Values: null
+          Category: null
+          Conditions:
+          - Field: Birthdate
+            Kind: Number
+            Values: null
+            Category: null
+            TakesDates: false
+            ValueKinds: null
+            Description: Their age today, in years. A patient without a birth date is never in it. Its columns are `Birthdate`
+              and `Age`.
+          - Field: Gender
+            Kind: Choice
+            Values:
+            - Male
+            - Female
+            - Unknown
+            - Other
+            Category: null
+            TakesDates: false
+            ValueKinds: null
+            Description: With `Equals` and all of them it leaves nobody out, and only adds the column.
+          - Field: CommPref
+            Kind: Choice
+            Values:
+            - None
+            - DoNotCall
+            - HmPhone
+            - WkPhone
+            - WirelessPh
+            - Email
+            - SeeNotes
+            - Mail
+            - TextMessage
+            Category: null
+            TakesDates: false
+            ValueKinds: null
+            Description: How they want to be reached about what is confidential (the patient's `PreferContactConfidential`).
+          - Field: Problem
+            Kind: Text
+            Values: null
+            Category: null
+            TakesDates: true
+            ValueKinds: null
+            Description: The ICD-9 or the SNOMED CT code of a problem, whole. Only with `Equals`. The dates are those on which
+              the problem began.
+          - Field: Medication
+            Kind: Text
+            Values: null
+            Category: null
+            TakesDates: true
+            ValueKinds: null
+            Description: A part of the name of a medication in the practice's list, hidden ones too. Only with `Contains`.
+              The dates are those on which it was started.
+          - Field: Allergy
+            Kind: Text
+            Values: null
+            Category: null
+            TakesDates: true
+            ValueKinds: null
+            Description: The name of an allergy in the practice's list, whole. Only with `Equals`. The dates are those of
+              the adverse reaction.
+          - Field: LabResult
+            Kind: Text
+            Values: null
+            Category: null
+            TakesDates: true
+            ValueKinds:
+            - CE
+            - CWE
+            - DT
+            - FT
+            - NM
+            - SN
+            - ST
+            - TM
+            - TS
+            - TX
+            Description: The LOINC code of a lab result, whole and only one, which the result has as its identifier or as
+              the alternate one. `ValueKind` says which of the results with this code are meant, and `Compare` with `Value`
+              what their value must be. The dates are those of the observation.
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'Who is in it: 1 to 20 conditions, and all must hold; without one it is `400`. Each condition adds
+            its own columns to the table, in the order in which the conditions are sent. A field may stand in several conditions.'
+        Tables:
+        - Key: Patients
+          When: null
+          Description: 'A row for each patient, of every status, deleted ones too. When something of a patient meets a condition
+            several times, for example two dates of the same problem, there is a row for each, and with several such conditions
+            one for each combination. After `FName` come the columns of the conditions, in the order of the conditions. In
+            the answer the `Key` of such a column has the place of its condition behind it, from 0: `ProblemDate_2` is that
+            of the third condition. Rows with the same name and patient are sorted by these columns, from the first on.'
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: LName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their last name.
+          - Key: FName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their first name.
+          - Key: Birthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: For each condition on `Birthdate`.
+            Description: Their birth date, masked for who may not see it.
+          - Key: Age
+            Kind: Age
+            IsList: false
+            IsSum: false
+            When: For each condition on `Birthdate`, after it.
+            Description: Their age today, for every user.
+          - Key: Gender
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: For each condition on `Gender`.
+            Description: The patient's `Gender`.
+          - Key: CommPref
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: For each condition on `CommPref`.
+            Description: The patient's `PreferContactConfidential`.
+          - Key: ProblemDate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: For each condition on `Problem`.
+            Description: The day on which the problem began, or null for none.
+          - Key: MedicationDate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: For each condition on `Medication`.
+            Description: The day on which the medication was started, or null for none.
+          - Key: AllergyDate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: For each condition on `Allergy`.
+            Description: The day of the adverse reaction, or null for none.
+          - Key: LabValue
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: For each condition on `LabResult`.
+            Description: 'The value as a text, whatever its kind: the code, or the alternate one where there is none (`CE`,
+              `CWE`); the date or time as it is stored, `YYYY[MM[DD]]` or `YYYYMMDDHHMMSS` (`DT`, `TS`); `10:30:00` (`TM`);
+              the number (`NM`); the comparator, the first number, the separator and the second number, joined without blanks
+              (`SN`); the text (`FT`, `ST`, `TX`).'
+          - Key: LabDate
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: For each condition on `LabResult`, after it.
+            Description: The time of the observation as it is stored, `YYYYMMDD[HH[MM[SS]]]` with an offset behind it where
+              it has one, or null for none.
+          GroupBy: null
+          Order:
+          - LName
+          - FName
+          - PatNum
         Totals: []
         Notes: []
         Cut: None
@@ -152989,99 +153181,137 @@ paths:
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Address2
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Age
             Kind: Number
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: Their age today. A patient without a birth date is never in it.
           - Field: ApptModNote
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: BillingType
             Kind: Definition
             Values: null
             Category: BillingTypes
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: PatientBirthdate
             Kind: Date
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: Their birth date. A patient without one is never in it, except that `Equals` with `0001-01-01` finds
               exactly these. It needs `PatientDOBView`, otherwise `403`.
           - Field: Birthday
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: Month and day of their birth, `12-31`. `Contains` is `400` for it. A patient without a birth date
               is never in it. It needs `PatientDOBView`, otherwise `403`.
           - Field: BirthMonth
             Kind: Number
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The month of their birth, 1 to 12. A patient without a birth date is never in it. It needs `PatientDOBView`,
               otherwise `403`.
           - Field: City
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: ChartNumber
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: CreditType
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Email
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: EstBalance
             Kind: Number
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: AddrNote
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: FamFinUrgNote
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: FeeSched
             Kind: FeeSchedule
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: FirstCompleteProc
             Kind: Date
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: FirstVisit
             Kind: Date
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The first day of a procedure of theirs in any state but deleted, also a planned one.
           - Field: FName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Gender
             Kind: Choice
@@ -153091,41 +153321,57 @@ paths:
             - Unknown
             - Other
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: HmPhone
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: LastCompleteProc
             Kind: Date
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: LastVisit
             Kind: Date
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The last such day.
           - Field: LName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: MedUrgNote
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: MiddleI
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: PatNum
             Kind: Number
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The patient's number.
           - Field: PatStatus
             Kind: Choice
@@ -153138,6 +153384,8 @@ paths:
             - Deceased
             - Prospective
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Position
             Kind: Choice
@@ -153148,76 +153396,106 @@ paths:
             - Widowed
             - Divorced
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Preferred
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: PriProv
             Kind: Provider
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: RecallStatus
             Kind: Definition
             Values: null
             Category: RecallUnschedStatus
+            TakesDates: false
+            ValueKinds: null
             Description: Only patients with a recall are in it.
           - Field: ReferredByProvider
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The last name of a referral that is no patient. Only patients with one are in it.
           - Field: ReferredByPatient
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The last name of a referral that is a patient. Only patients with one are in it.
           - Field: Salutation
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: SecProv
             Kind: Provider
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: SchoolName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: SSN
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The Social Security number, only its digits. It needs `PatientSSNView`, otherwise `403`.
           - Field: State
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: StudentStatus
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: WirelessPhone
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: WkPhone
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Zip
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           Default: null
           DefaultPreference: null
@@ -157380,97 +157658,135 @@ paths:
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Address2
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: City
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Email
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: FName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: IsHidden
             Kind: YesNo
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: LName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: MName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Note
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: NotPerson
             Kind: YesNo
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Phone2
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: ReferralNum
             Kind: Number
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The referral's number.
           - Field: Specialty
             Kind: Definition
             Values: null
             Category: ProviderSpecialties
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: SSN
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The Social Security number or tax ID, only its digits. It needs `ReferralEdit` and `PatientSSNView`,
               otherwise `403`.
           - Field: ST
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Telephone
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Title
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: UsingTIN
             Kind: YesNo
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Zip
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           Default: null
           DefaultPreference: null
@@ -158932,9 +159248,10 @@ paths:
         **Who may run it.** The report''s definition says so, and nothing else does: the user needs all of its `Permissions`.
         `Reports` is asked only where the definition names it, and then
 
-        for one of the report''s `Entries`, or, for a report without entries, for any report. An entry that the administrator
-        has hidden counts the same: hiding takes it out of the Reports menu, and other windows still open it. An entry may
-        allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
+        for one of the report''s `Entries`, or, for a report without entries, for any report. `ChartModule` alone opens `EhrPatientList`
+        and no other report. An entry that the administrator has hidden counts the same: hiding takes it out of the Reports
+        menu, and other windows still open it. An entry may allow fewer choices than the report takes (its `Only`); a user
+        with that entry alone gets `403` for any other.
 
 
         **All providers, all clinics.** Without `ProvNums` and `ClinicNums` a report counts everything that the user may see:
@@ -159000,6 +159317,7 @@ paths:
       - GraphicalReports
       - UserQuery
       - Accounting
+      - ChartModule
       x-reads-only: true
       x-as-of: none
       requestBody:
@@ -263985,6 +264303,48 @@ components:
             - boolean
           description: What the field is compared with. Several are only for `Equals` (any of them) and `NotEquals` (none
             of them), and otherwise `400`. In a text for `Contains`, `%` stands for any text and `_` for any one character.
+        DateFrom:
+          type: string
+          format: date
+          description: 'For a field with `TakesDates`: the first day of what is found. Left out, no first day.'
+        DateTo:
+          type: string
+          format: date
+          description: The last day, which is in it whole; not before `DateFrom`. What has no date, or a text that is none,
+            is in no period, whichever end is sent, and is found without one.
+        ValueKind:
+          type: string
+          maxLength: 3
+          description: 'For a field with `ValueKinds`, where it is required: the kind of the stored value (HL7, table 0125).
+            It says which `Value` is sent and which `Compare` it takes; anything else is `400`.
+
+
+            | `ValueKind` | What is found | `Value` | `Compare` |
+
+            |---|---|---|---|
+
+            | `CE`, `CWE` | coded values, both kinds | the code, which is the value''s first or alternate one | `Equals` |
+
+            | `DT` | dates; of a year or a month alone its first day counts | a date, `2026-12-31` | all but `Contains` |
+
+            | `TS` | times | a text in the stored form, `YYYYMMDDHHMMSS`, compared as text | all but `Contains` |
+
+            | `TM` | times of day | `14:30` or `14:30:00` | all but `Contains` |
+
+            | `NM` | numbers | a number | all but `Contains` |
+
+            | `SN` | structured numbers, whatever they are | none | `Equals` |
+
+            | `FT`, `ST`, `TX` | texts, all three kinds, whatever they are | none | `Equals` |
+
+            '
+        Value:
+          type:
+          - string
+          - number
+          maxLength: 255
+          description: What the stored value is compared with (`ValueKind` says what it is). It is required where that kind
+            has one.
     ReportConditionField:
       type: object
       required:
@@ -263992,6 +264352,8 @@ components:
       - Kind
       - Values
       - Category
+      - TakesDates
+      - ValueKinds
       - Description
       properties:
         Field:
@@ -264041,6 +264403,18 @@ components:
           - string
           - 'null'
           description: The category of a `Definition`.
+        TakesDates:
+          type: boolean
+          description: Whether a condition on it may have `DateFrom` and `DateTo`; with another field they are `400`.
+        ValueKinds:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: 'For a field that is the code of something with a value: which `ValueKind` a condition on it may name.
+            It needs one, `Values` has the one code, and `Compare` is for `Value`. Null for every other field, where `ValueKind`
+            and `Value` are `400`.'
         Description:
           type:
           - string
