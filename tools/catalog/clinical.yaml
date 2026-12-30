@@ -4855,17 +4855,16 @@ domains:
         label: pharmacies
         label_one: pharmacy
         event: pharmacy
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, delete]
         filters:
           - StoreName
           - {name: Phone, description: 'Only pharmacies with this phone or fax number (digits compared, formatting ignored).', schema: {type: string}}
         create_required: [StoreName]
-        keyed_update: true
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           delete: Deletes the pharmacy with its links to clinics. Prescriptions that named it keep its number; it is then shown as unknown.
         tree:
-          description: The pharmacy's own create and update leave its clinics as they are.
+          description: '`createPharmacy` makes a pharmacy without clinics.'
           exclude: [PharmID]
           children:
             - as: Clinics
@@ -4945,7 +4944,7 @@ domains:
         label: lab cases
         label_one: lab case
         event: labcase
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, delete]
         filters:
           - LaboratoryNum
           - AptNum
@@ -4955,7 +4954,7 @@ domains:
           - {name: DueTo, description: 'Only cases due on or before this time.', schema: {type: string, format: date-time}}
           - {name: Open, description: 'true: only cases not yet checked in; false: only finished ones.', schema: {type: boolean}}
         create_required: [PatNum, LaboratoryNum, ProvNum]
-        screens: {create: [getAppointmentEdit, listLabCasesShown], update: [getAppointmentEdit, listLabCasesShown, getLabCaseEdit], delete: [getAppointmentEdit, getChartModule, listLabCasesShown], save: [getAppointmentEdit, getChartModule, listLabCasesShown, getLabCaseEdit]}
+        screens: {create: [getAppointmentEdit, listLabCasesShown], delete: [getAppointmentEdit, getChartModule, listLabCasesShown], save: [getAppointmentEdit, getChartModule, listLabCasesShown, getLabCaseEdit]}
         read_only: [PatNum]
         permissions: {read: [AppointmentsModule, ChartModule, TPModule], create: [AppointmentsModule, ChartModule, TPModule], update: [AppointmentsModule, ChartModule, TPModule], delete: [AppointmentsModule, ChartModule, TPModule]}
         descriptions:
@@ -4963,15 +4962,13 @@ domains:
             As the program's Lab Case window. `DateTimeCreated` is now when it is not sent. `AptNum` must be an appointment
             of the patient that is not planned, and `PlannedAptNum` a planned one. The dates record when it was sent,
             received and checked. `LabFee` is for information; nothing posts.
-          update: >-
-            `AptNum` or `PlannedAptNum` `null` detaches it. An appointment sent must be one of the patient's, as on create.
           delete: >-
             Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the laboratory
             electronically.
         tree:
           description: >-
-            As the program's Edit Lab Case window does; its checks are those of `createLabCase` and `updateLabCase`. A product is of
-            the case's patient.
+            As the program's Edit Lab Case window does; its checks are those of `createLabCase`. `AptNum` or `PlannedAptNum` `null` detaches
+            the case. A product is of the case's patient.
           save:
             PatNum: {type: integer, format: int64, minimum: 1, x-references: patient.PatNum, description: The patient; required for a new case and not changed on one that is stored.}
           children:
@@ -5185,10 +5182,9 @@ domains:
         label: laboratories
         label_one: laboratory
         event: laboratory
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, delete]
         filters: [IsHidden]
         create_required: [Description]
-        keyed_update: true
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           create: '`Slip` names the lab slip sheet definition (`null` for the built-in one).'
@@ -5205,7 +5201,8 @@ domains:
         label: lab turnaround times
         label_one: lab turnaround time
         event: labturnaround
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [LaboratoryNum]
         create_required: [LaboratoryNum, Description, DaysActual]
         read_only: [LaboratoryNum]

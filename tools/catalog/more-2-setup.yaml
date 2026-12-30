@@ -1915,8 +1915,9 @@ domains:
         label: pharmacy clinics
         label_one: pharmacy clinic
         event: pharmclinic
-        description: Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
-        ops: [list, get, create, delete]
+        description: Links a pharmacy to a clinic, so the clinic's prescriptions offer it. A link is taken away with `savePharmacy`.
+        ops: [list, get, create]
+        also_emits: [deleted]
         filters: [PharmacyNum]
         create_existing: The link was there already.
         create_required: [PharmacyNum, ClinicNum]
@@ -1981,14 +1982,13 @@ domains:
         description: >-
           An override of a setting for one insurance plan, for one item (`FKeyType`, `FKey`): today, whether
           procedures with a given procedure code are billed to that plan.
-        ops: [list, get, create, update, delete]
-        keyed_update: true
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [PlanNum, FKeyType, FKey, PlanNums]
         create_required: [PlanNum, FKeyType, FKey, ValueString]
         read_only: [PlanNum, FKeyType, FKey]
         field_descriptions:
           ValueString: The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`.
-        create_existing: The plan had an override for the item; its value is the one sent.
         permissions: {read: [], create: [ProcCodeEdit, InsPlanEdit], update: [ProcCodeEdit, InsPlanEdit], delete: [ProcCodeEdit, InsPlanEdit]}
         actions:
           - name: Set

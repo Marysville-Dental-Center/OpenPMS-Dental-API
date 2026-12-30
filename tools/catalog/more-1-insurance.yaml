@@ -307,13 +307,12 @@ domains:
         label_one: claim form field
         description: >-
           One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it
-          goes on the page; or a background image (`ImageFileName`).
-        ops: [list, get, create, update, delete]
+          goes on the page; or a background image (`ImageFileName`). Written with its form (`saveClaimForm`).
+        ops: [list, get]
+        also_emits: [created, updated, deleted]
         filters: [ClaimFormNum]
         create_required: [ClaimFormNum]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
-        descriptions:
-          create: The program's window saves a form with all its fields (`saveClaimForm`).
 
       - path: clearinghouses
         saved_by: {create: [saveClearinghouse], update: [saveClearinghouse]}

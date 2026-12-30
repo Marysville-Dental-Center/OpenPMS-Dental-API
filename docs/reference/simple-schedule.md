@@ -40,26 +40,6 @@ Operation: `getApptView` · since 1.0 · permission: any signed-in user
 
 Answer: [ApptView](schedule.md#apptview)
 
-### `POST /apptviews`
-
-An empty view, last in its clinic's list when `ItemOrder` is not sent, with one row for each increment and the schedule scrolled to 08:00.
-
-Operation: `createApptView` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [ApptViewCreate](#apptviewcreate)
-
-Answer: [ApptView](schedule.md#apptview)
-
-### `PUT /apptviews/{ApptViewNum}`
-
-A view moved to another clinic is no longer the one the user's and the workstation's Appointments module opens with.
-
-Operation: `updateApptView` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [ApptViewUpdate](#apptviewupdate)
-
-Answer: [ApptView](schedule.md#apptview)
-
 ### `DELETE /apptviews/{ApptViewNum}`
 
 Its items go with it. A user or workstation that opened with it opens with no view. Its rows go with it. `If-Match` is the `ETag` of `getApptViewWhole` or of the appointment view alone.
@@ -406,29 +386,6 @@ Operation: `deleteSchedule` · since 1.0 · permission: `Schedules` or `Blockout
 
 ## Schemas
 
-### ApptViewCreate
-
-Fields for a new ApptView.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | **required** · Description of this view. Gets displayed in Appt module |
-| `ItemOrder` | integer (int32) | 0-based order to display in lists. This is unique per clinic. So this does allow duplicate numbers if they are in different clinics |
-| `RowsPerIncr` | integer (int32) | Number of rows per time increment. Usually 1 or 2. Programming note: Value updated to ApptDrawing.RowsPerIncr to track current state |
-| `OnlyScheduledProvs` | boolean | If set to true, then the only operatories that will show will be for providers that have schedules for the day, ops with no provs assigned |
-| `OnlySchedBeforeTime` | string (duration-hms) | If OnlyScheduledProvs is set to true, and this time is not 0:00, then only provider schedules with start or stop time before this time will be included |
-| `OnlySchedAfterTime` | string (duration-hms) | If OnlyScheduledProvs is set to true, and this time is not 0:00, then only provider schedules with start or stop time after this time will be included |
-| `StackBehavUR` | [ApptViewStackBehavior](enums.md#apptviewstackbehavior) |  |
-| `StackBehavLR` | [ApptViewStackBehavior](enums.md#apptviewstackbehavior) |  |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0=All clinics. This appointment view will only be visible when the current clinic showing is set to this clinic. Within the appointment edit window, this setting is used to filter the list of available operatories. Also used in conjunction with 'OnlyScheduledProvs' (when enabled) in order to filter the visible operatories within the Appt module |
-| `ApptTimeScrollStart` | string (duration-hms) | Time the appointment module's view will scroll to on load |
-| `IsScrollStartDynamic` | boolean | If set to true, the appointment view scrolls to the first scheduled operatory start time or the first scheduled appointment |
-| `IsApptBubblesDisabled` | boolean | If set to true, the appointment view will not show appointment bubbles |
-| `WidthOpMinimum` | integer (int32) | Zero is default and old behavior. For any larger number, appointments won't shrink past that number but they may be wider. Instead of getting narrower, a horizontal scrollbar shows up |
-| `WaitingRmName` | [EnumWaitingRmName](enums.md#enumwaitingrmname) | - Shows how patient name is displayed in the waiting room. Defaults to Last, First |
-| `OnlyScheduledProvDays` | boolean | If set to true, then the only days that will show in Week view will be days that have providers scheduled or an appointment scheduled |
-| `ShowMirroredAppts` | boolean | Added in Open Dental 25.2 (schema): whether this view draws mirrored copies of appointments (see appointment.IsMirrored) |
-
 ### ApptViewItemList
 
 | Field | Type | Notes |
@@ -444,29 +401,6 @@ Fields for a new ApptView.
 | `Items` | array of [ApptView](schedule.md#apptview) | **required** |
 | `Next` | [NextLink](schedule.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](schedule.md#serverdatetime) | **required** |
-
-### ApptViewUpdate
-
-The ApptView fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | Description of this view. Gets displayed in Appt module |
-| `ItemOrder` | integer (int32) | 0-based order to display in lists. This is unique per clinic. So this does allow duplicate numbers if they are in different clinics |
-| `RowsPerIncr` | integer (int32) | Number of rows per time increment. Usually 1 or 2. Programming note: Value updated to ApptDrawing.RowsPerIncr to track current state |
-| `OnlyScheduledProvs` | boolean | If set to true, then the only operatories that will show will be for providers that have schedules for the day, ops with no provs assigned |
-| `OnlySchedBeforeTime` | string (duration-hms) | If OnlyScheduledProvs is set to true, and this time is not 0:00, then only provider schedules with start or stop time before this time will be included |
-| `OnlySchedAfterTime` | string (duration-hms) | If OnlyScheduledProvs is set to true, and this time is not 0:00, then only provider schedules with start or stop time after this time will be included |
-| `StackBehavUR` | [ApptViewStackBehavior](enums.md#apptviewstackbehavior) |  |
-| `StackBehavLR` | [ApptViewStackBehavior](enums.md#apptviewstackbehavior) |  |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0=All clinics. This appointment view will only be visible when the current clinic showing is set to this clinic. Within the appointment edit window, this setting is used to filter the list of available operatories. Also used in conjunction with 'OnlyScheduledProvs' (when enabled) in order to filter the visible operatories within the Appt module |
-| `ApptTimeScrollStart` | string (duration-hms) | Time the appointment module's view will scroll to on load |
-| `IsScrollStartDynamic` | boolean | If set to true, the appointment view scrolls to the first scheduled operatory start time or the first scheduled appointment |
-| `IsApptBubblesDisabled` | boolean | If set to true, the appointment view will not show appointment bubbles |
-| `WidthOpMinimum` | integer (int32) | Zero is default and old behavior. For any larger number, appointments won't shrink past that number but they may be wider. Instead of getting narrower, a horizontal scrollbar shows up |
-| `WaitingRmName` | [EnumWaitingRmName](enums.md#enumwaitingrmname) | - Shows how patient name is displayed in the waiting room. Defaults to Last, First |
-| `OnlyScheduledProvDays` | boolean | If set to true, then the only days that will show in Week view will be days that have providers scheduled or an appointment scheduled |
-| `ShowMirroredAppts` | boolean | Added in Open Dental 25.2 (schema): whether this view draws mirrored copies of appointments (see appointment.IsMirrored) |
 
 ### ClinicList
 

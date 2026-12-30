@@ -28,7 +28,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/covcats` | [list](simple-insurance.md#get-covcats) · [get](simple-insurance.md#get-covcatscovcatnum) · [create](simple-insurance.md#post-covcats) · [update](simple-insurance.md#put-covcatscovcatnum) |  |
 | `/covspans` | [list](simple-insurance.md#get-covspans) · [get](simple-insurance.md#get-covspanscovspannum) · [create](simple-insurance.md#post-covspans) · [update](simple-insurance.md#put-covspanscovspannum) · [delete](simple-insurance.md#delete-covspanscovspannum) |  |
 | `/discountplans` | [list](simple-insurance.md#get-discountplans) · [get](simple-insurance.md#get-discountplansdiscountplannum) · [create](simple-insurance.md#post-discountplans) · [update](simple-insurance.md#put-discountplansdiscountplannum) |  |
-| `/discountplansubs` | [list](simple-insurance.md#get-discountplansubs) · [get](simple-insurance.md#get-discountplansubsdiscountsubnum) · [create](simple-insurance.md#post-discountplansubs) · [update](simple-insurance.md#put-discountplansubsdiscountsubnum) · [delete](simple-insurance.md#delete-discountplansubsdiscountsubnum) | [`saveDiscountPlanSub`](insurance.md#post-discountplansubssave) |
+| `/discountplansubs` | [list](simple-insurance.md#get-discountplansubs) · [get](simple-insurance.md#get-discountplansubsdiscountsubnum) · [create](simple-insurance.md#post-discountplansubs) · [delete](simple-insurance.md#delete-discountplansubsdiscountsubnum) | [`saveDiscountPlanSub`](insurance.md#post-discountplansubssave) |
 | `/eobattaches` | [list](simple-insurance.md#get-eobattaches) · [get](simple-insurance.md#get-eobattacheseobattachnum) · [delete](simple-insurance.md#delete-eobattacheseobattachnum) | [`attachEob`](insurance.md#post-eobattachesfiles) (create) |
 | `/etransmessagetexts` | [get](simple-insurance.md#get-etransmessagetextsetransmessagetextnum) |  |
 | `/etranss` | [list](simple-insurance.md#get-etranss) · [get](simple-insurance.md#get-etranssetransnum) |  |
@@ -37,7 +37,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/insverifies` | [list](simple-insurance.md#get-insverifies) · [get](simple-insurance.md#get-insverifiesinsverifynum) · [update](simple-insurance.md#put-insverifiesinsverifynum) |  |
 | `/insverifyhists` | [list](simple-insurance.md#get-insverifyhists) · [get](simple-insurance.md#get-insverifyhistsinsverifyhistnum) |  |
 | `/patplans` | [list](simple-insurance.md#get-patplans) · [get](simple-insurance.md#get-patplanspatplannum) · [create](simple-insurance.md#post-patplans) · [update](simple-insurance.md#put-patplanspatplannum) · [delete](simple-insurance.md#delete-patplanspatplannum) |  |
-| `/substitutionlinks` | [list](simple-insurance.md#get-substitutionlinks) · [get](simple-insurance.md#get-substitutionlinkssubstitutionlinknum) · [create](simple-insurance.md#post-substitutionlinks) · [update](simple-insurance.md#put-substitutionlinkssubstitutionlinknum) · [delete](simple-insurance.md#delete-substitutionlinkssubstitutionlinknum) | [`replaceInsPlanSubstitutionLinks`](insurance.md#put-insplansplannumsubstitutionlinks), [`saveInsPlanEdit`](insurance.md#post-insplanssave) |
+| `/substitutionlinks` | [list](simple-insurance.md#get-substitutionlinks) · [get](simple-insurance.md#get-substitutionlinkssubstitutionlinknum) | [`replaceInsPlanSubstitutionLinks`](insurance.md#put-insplansplannumsubstitutionlinks), [`saveInsPlanEdit`](insurance.md#post-insplanssave) |
 
 ## Operations
 
@@ -4369,7 +4369,7 @@ Stores the information for printing different types of claim forms. Each claimfo
 
 ### ClaimFormItem
 
-One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it goes on the page; or a background image (`ImageFileName`).
+One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it goes on the page; or a background image (`ImageFileName`). Written with its form (`saveClaimForm`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -6324,7 +6324,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 ### SubstitutionLink
 
-Entries in this table will represent procedurecodes that the insurance plan wants to SKIP when considering substitution codes.
+For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive; stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to turn off the code's own substitution). Written with the plan (`saveInsPlanEdit`, `replaceInsPlanSubstitutionLinks`).
 
 | Field | Type | Notes |
 |---|---|---|
