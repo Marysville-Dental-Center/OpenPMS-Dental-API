@@ -31,9 +31,7 @@ domains:
           One accounting transaction. Its journal entries (`journalentries` with this `TransactionNum`) always
           balance to zero. A transaction made for a deposit or a payment carries its `DepositNum` or `PayNum`. It is made, changed and deleted with the deposit or payment, while that is allowed; when it is not any more, because the transaction is more than 48 hours old or reconciled, staff detach or delete it here.
         ops: [list, get, delete]
-        retired:
-          create: '`saveTransaction` saves a transaction with its entries, so there is never one without them.'
-          update: '`saveTransaction` saves a transaction with its entries.'
+        also_emits: [created]
         filters:
           - DepositNum
           - PayNum
@@ -131,26 +129,6 @@ domains:
               properties:
                 DateLock: {type: [string, 'null'], format: date}
             response: none
-          - name: Entries
-            operationId: replaceTransactionEntries
-            summary: Replace all journal entries of a transaction.
-            deprecated: true
-            description: >-
-              **Deprecated** and never served: `saveTransaction` saves the entries with their transaction. It stays in `v1` because `v1` changes only by addition.
-            permission: [AccountingEdit]
-            request:
-              type: object
-              required: [Entries]
-              properties:
-                Entries:
-                  type: array
-                  minItems: 2
-                  maxItems: 500
-                  items:
-                    allOf: [{$ref: '#/components/schemas/JournalEntryCreate'}]
-                    properties:
-                      JournalEntryNum: {type: [integer, 'null'], format: int64, minimum: 1, description: An existing entry of this transaction to update; null for a new one.}
-            response: {$ref: '#/components/schemas/JournalEntryList'}
         schemas:
           TransactionSave:
             type: object
@@ -249,10 +227,7 @@ domains:
           One debit or credit of one accounting transaction to one account. Debits and credits are never
           negative, and a transaction's entries sum to zero. So an entry is never saved alone: `saveTransaction` saves them all, and `saveReconcile` clears them.
         ops: [list, get]
-        retired:
-          create: 'one entry alone cannot balance; `saveTransaction` saves them together.'
-          update: 'one entry alone cannot balance; `saveTransaction` saves them together.'
-          delete: 'one entry alone cannot balance; `saveTransaction` saves them together.'
+        also_emits: [created, deleted]
         filters:
           - TransactionNum
           - AccountNum
@@ -306,9 +281,7 @@ domains:
           A document (an invoice or a receipt) attached to an accounting transaction, either stored in the row
           (`InvoiceData`, base64) or as a file in the practice's file store (`FilePath`). It is attached, replaced and detached with its transaction (`saveTransaction`).
         ops: [list, get]
-        retired:
-          create: '`saveTransaction` attaches the document with its transaction.'
-          delete: '`saveTransaction` detaches the document, and `deleteTransaction` deletes it with its transaction.'
+        also_emits: [created, deleted]
         create_required: [FileName]
         field_descriptions:
           InvoiceData: The document's bytes, base64-encoded, when it is stored in the database.
@@ -328,9 +301,7 @@ domains:
           journal entries cleared by it (those with this `ReconcileNum`). A locked reconciliation keeps its entries
           from changing.
         ops: [list, get, delete]
-        retired:
-          create: '`saveReconcile` saves a reconciliation with its entries.'
-          update: '`saveReconcile` saves a reconciliation with its entries.'
+        also_emits: [created]
         filters: [AccountNum, IsLocked]
         create_required: [AccountNum, DateReconcile]
         read_only: [AccountNum]
@@ -411,19 +382,6 @@ domains:
             event: reconcile.updated
             request: ReconcileSave
             response: ReconcileWhole
-          - name: Entries
-            operationId: setReconcileEntries
-            summary: Set which journal entries a reconciliation clears.
-            deprecated: true
-            description: >-
-              **Deprecated** and never served: `saveReconcile` saves the entries with their reconciliation. It stays in `v1` because `v1` changes only by addition.
-            permission: [AccountingEdit]
-            request:
-              type: object
-              required: [JournalEntryNums]
-              properties:
-                JournalEntryNums: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 10000}
-            response: self
         schemas:
           ReconcileSave:
             type: object
@@ -531,7 +489,7 @@ domains:
 
       - path: repeatcharges
         saved_by: {create: [saveRepeatCharge], update: [saveRepeatCharge]}
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {create: [getAccountModule], delete: [getAccountModule]}
         table: RepeatCharge
         key: RepeatChargeNum
         noun: RepeatCharge
@@ -542,7 +500,7 @@ domains:
           A charge added to a patient's account on a schedule (monthly by default) between `DateStart` and
           `DateStop`, as a completed procedure with `ProcCode`. Editing the repeating charge posts nothing; the
           repeating charge run does, and that run's procedures are billing writes.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, delete]
         filters:
           - IsEnabled
           - ProcCode

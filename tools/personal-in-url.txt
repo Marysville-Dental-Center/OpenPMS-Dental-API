@@ -28,9 +28,3 @@ listReferrals.Phone
 listTasks.DescriptContains
 listUserods.UserName
 matchCommPhoneNumber.Phone
-searchPatientsSimple.Birthdate
-searchPatientsSimple.Email
-searchPatientsSimple.FName
-searchPatientsSimple.LName
-searchPatientsSimple.Phone
-searchPatientsSimple.SubscriberID

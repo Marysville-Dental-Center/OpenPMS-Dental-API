@@ -407,7 +407,7 @@ patient's Insurance History for the plan, as the program's eligibility import ma
   patient's newest procedure, Existing Other (`EO`) or completed (`C`), whose code is one of the row's
   (`codegroup.ProcCodes`, ranges included, or its History Proc Code); of two on one day, the higher `ProcNum`.
   With none, or a completed one older than the date: a new `EO` procedure with the row's History Proc Code on
-  the date and an `InsHist` claim procedure for the subscriber, as `createProcedureInsuranceHistory` makes them
+  the date and an `InsHist` claim procedure for the subscriber, as `saveProcedureInsuranceHistory` makes them
   (when the History Proc Code is not in the procedure code list, nothing is written and the item says so). A
   completed one on or after the date, or an `EO` one on the date: nothing changes. An `EO` one on another day:
   its date becomes the payer's (an earlier one too: the payer's record wins), its claim procedures on the
@@ -525,7 +525,7 @@ plan's patient portion is then its whole fee (less a PPO write-off, by the progr
   lists for a code of `Codes` becomes a record of the patient's Insurance History, unless the patient already has a
   procedure, Existing Other (`EO`) or completed (`C`), on that date, on the same tooth, quadrant or arch (or none),
   whose code is the payer's code or shares a code group shown in frequencies or in history with it. A new record is
-  made as `createProcedureInsuranceHistory` makes one: an `EO` procedure with the payer's code on the date, its
+  made as `saveProcedureInsuranceHistory` makes one: an `EO` procedure with the payer's code on the date, its
   tooth (`ToothNum`) or its quadrant or arch (`Surf` `UR`, `UL`, `LR`, `LL`, `U` or `L`, as the program's quadrant
   rows of Insurance History write it), and an `InsHist` claim procedure for the subscriber, which the program's
   frequency check counts (`Procedures.HasMetFrequencyLimitation`). A service the payer lists with no tooth for a
@@ -758,7 +758,7 @@ practice's exchange picks up. Nothing is sent to an outside party; the folder is
   `deleteAppointment`, and the bookings that make, move or cancel one: `createSchedulingBooking`,
   `moveSchedulingBooking`, `cancelSchedulingBooking`, `bookSchedulingRequest`, `bookSchedulingRelease`,
   `bookSchedulingLink`); a chart made or a patient's information saved (`createPatient`, `updatePatient`,
-  `updatePatientMe`, `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,
+  `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,
   `createCommContactPatient`), one row for each patient. Confirming, arriving, seating, dismissing, notes,
   priorities, merges and the other writes queue nothing, as in the program, and neither do `updateAppointment`
   when nothing else changes, `updatePatient` with an empty `SameForFamily` or the source `Ins834`, and

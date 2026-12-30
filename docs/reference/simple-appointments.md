@@ -76,7 +76,7 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 | `NoteContains` | query | string, at most 255 characters | Only appointments whose note contains this text (case ignored). No index: use it beside another filter. Personal: it stands in the URL. |
 | `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
 
-Answer: [AppointmentList](appointments.md#appointmentlist)
+Answer: [AppointmentList](#appointmentlist)
 
 ### `GET /appointments/{AptNum}`
 
@@ -365,6 +365,14 @@ Fields for a new Appointment.
 | `PatternSecondary` | string, at most 255 characters | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
 | `IsMirrored` | boolean | Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment in the secondary provider's operatory. Column only until the mirroring feature is ported |
 
+### AppointmentList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Appointment](appointments.md#appointment) | **required** |
+| `Next` | [NextLink](appointments.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### AppointmentRule
 
 A rule that blocks double booking: while it is enabled, a provider cannot have two appointments at the same time if either has a procedure in the code range `CodeStart` to `CodeEnd` (409 `double_booking`). Both codes must be valid procedure codes.
@@ -394,7 +402,7 @@ Fields for a new AppointmentRule.
 |---|---|---|
 | `Items` | array of [AppointmentRule](#appointmentrule) | **required** |
 | `Next` | [NextLink](appointments.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](appointments.md#serverdatetime) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### AppointmentRuleUpdate
 
@@ -429,7 +437,7 @@ Fields for a new AppointmentType.
 |---|---|---|
 | `Items` | array of [AppointmentType](appointments.md#appointmenttype) | **required** |
 | `Next` | [NextLink](appointments.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](appointments.md#serverdatetime) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### AppointmentTypeUpdate
 
@@ -518,7 +526,7 @@ Fields for a new ApptFieldDef.
 |---|---|---|
 | `Items` | array of [ApptFieldDef](appointments.md#apptfielddef) | **required** |
 | `Next` | [NextLink](appointments.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](appointments.md#serverdatetime) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ApptFieldDefUpdate
 
@@ -537,7 +545,7 @@ The ApptFieldDef fields to change; fields left out keep their value.
 |---|---|---|
 | `Items` | array of [ApptField](#apptfield) | **required** |
 | `Next` | [NextLink](appointments.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](appointments.md#serverdatetime) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ApptFieldUpdate
 
@@ -607,7 +615,7 @@ Fields for a new AsapComm.
 |---|---|---|
 | `Items` | array of [AsapComm](#asapcomm) | **required** |
 | `Next` | [NextLink](appointments.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](appointments.md#serverdatetime) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### AsapCommUpdate
 
@@ -685,4 +693,8 @@ Never returned: `SecurityHash`.
 |---|---|---|
 | `Items` | array of [HistAppointment](#histappointment) | **required** |
 | `Next` | [NextLink](appointments.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](appointments.md#serverdatetime) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.

@@ -190,18 +190,6 @@ Request body (`application/json`): [RepeatChargeCreate](#repeatchargecreate)
 
 Answer: [RepeatCharge](account-plans-and-charges.md#repeatcharge)
 
-### `PUT /repeatcharges/{RepeatChargeNum}`
-
-Operation: `updateRepeatCharge` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [RepeatChargeUpdate](#repeatchargeupdate)
-
-Answer: [RepeatCharge](account-plans-and-charges.md#repeatcharge)
-
 ### `DELETE /repeatcharges/{RepeatChargeNum}`
 
 The Delete of the program's Repeating Charge window. The procedures it made stay. **Written, in this order:** the security log (`RepeatChargeDelete`, with the number, frequency, dates, amount and whether it was enabled, never the note's text), then the charge goes. This is a ledger save, known by the charge and the `ETag` instead of a key: a stop between the two leaves the charge; the same request with the same `If-Match` finishes it and answers 204, also when the charge itself is gone already.
@@ -440,24 +428,6 @@ Fields for a new RepeatCharge.
 | `Items` | array of [RepeatCharge](account-plans-and-charges.md#repeatcharge) | **required** |
 | `Next` | [NextLink](account-plans-and-charges.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](account-plans-and-charges.md#serverdatetime) | **required** |
-
-### RepeatChargeUpdate
-
-The RepeatCharge fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProcCode` | string, at most 15 characters | FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure |
-| `ChargeAmt` | number, money | The amount that will be charged. The amount from the procedurecode will not be used. This way, a repeating charge cannot be accidentally altered |
-| `DateStart` | string (date), or null | The date of the first charge if UseBillingCycleDays is not enabled. Charges will always be added on the same day of the frequency start date. If UseBillingCycleDays is enabled, repeat charges will be applied on billing cycle day instead. If more than one frequency cycle goes by without applying repeating charges, then multiple procedures will be added |
-| `DateStop` | string (date), or null | The last date on which a charge is allowed. Can be blank (0001-01-01) to represent a perpetual repeating charge |
-| `Note` | string, at most 65,535 bytes | Any note for internal use |
-| `CopyNoteToProc` | boolean | Indicates that the note should be copied to the corresponding procedure billing note |
-| `CreatesClaim` | boolean | Set to true to have a claim automatically created for the patient with the procedure that is attached to this repeating charge |
-| `IsEnabled` | boolean | Set to false to disable the repeating charge. This allows patients to have repeating charges in their history that are not active. Used mainly for repeating charges with notes that should not be deleted |
-| `UsePrepay` | boolean | Set to true to use prepayments for repeating charges |
-| `UnearnedTypes` | string, at most 4,000 characters | Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on. |
-| `Frequency` | [EnumRepeatChargeFrequency](enums.md#enumrepeatchargefrequency) | 0-Monthly, 1-Quarterly, 2-Annually |
 
 ### StmtLink
 

@@ -403,7 +403,7 @@ def main():
         el.append("")
     open(os.path.join(OUT, "enums.md"), "w").write("\n".join(el))
     # events
-    ev = [HEADER, "# Events", "", "Every event type the server emits, on `GET /events` and to webhook subscriptions. "
+    ev = [HEADER, "# Events", "", "Every event type the server emits, on `GET /events`. "
           "[Reference index](README.md)", "", "| Type | Resource | Meaning | Who may receive it |", "|---|---|---|---|"]
     for e in doc.get("x-events", []):
         ev.append(f"| `{e['Type']}` | `{e.get('Resource', '')}` | {cell(e.get('Description'))} | "

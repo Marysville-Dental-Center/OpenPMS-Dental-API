@@ -25,32 +25,6 @@ Operation: `getDocumentAdjust` · since 1.0 · permission: `ImagingModule`
 
 Answer: [DocumentAdjust](#documentadjust)
 
-### `POST /documentadjusts`
-
-**Deprecated** and never served: Filters are saved with the image's brightness and contrast, as one change (`saveImageAdjustments`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createDocumentAdjust` · since 1.0 · permission: `ImageEdit`
-
-Request body (`application/json`): [DocumentAdjustCreate](#documentadjustcreate)
-
-Answer: [DocumentAdjust](#documentadjust)
-
-### `PUT /documentadjusts/{DocumentAdjustNum}`
-
-**Deprecated** and never served: Filters are saved with the image's brightness and contrast, as one change (`saveImageAdjustments`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateDocumentAdjust` · since 1.0 · permission: `ImageEdit`
-
-Request body (`application/json`): [DocumentAdjustUpdate](#documentadjustupdate)
-
-Answer: [DocumentAdjust](#documentadjust)
-
-### `DELETE /documentadjusts/{DocumentAdjustNum}`
-
-**Deprecated** and never served: Neutral filters delete the row (`saveImageAdjustments`), and so does the image's delete. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteDocumentAdjust` · since 1.0 · permission: `ImageEdit`
-
 ## `/documentpairs`
 
 ### `GET /documentpairs`
@@ -220,21 +194,6 @@ The display filters saved for one image (gamma, sharpening, smoothing, automatic
 | `TrimStartMs` | integer (int32) | For a later video phase: the start of the trim in milliseconds. 0 means no trim |
 | `TrimEndMs` | integer (int32) | For a later video phase: the end of the trim in milliseconds. 0 means no trim |
 
-### DocumentAdjustCreate
-
-Fields for a new DocumentAdjust.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DocNum` | integer (int64), or null | **required** · refers to `document.DocNum` · FK to document.DocNum. Unique: one row per image |
-| `Gamma` | number | The gamma, 1 for none |
-| `Sharpen` | integer (int32) | The sharpen amount, 0 to 100, 0 for none |
-| `Smooth` | [ImageSmooth](enums.md#imagesmooth) | The smoothing strength |
-| `IsAutoContrast` | boolean | True to stretch the contrast automatically |
-| `IsInverted` | boolean | True to show the image inverted |
-| `TrimStartMs` | integer (int32) | For a later video phase: the start of the trim in milliseconds. 0 means no trim |
-| `TrimEndMs` | integer (int32) | For a later video phase: the end of the trim in milliseconds. 0 means no trim |
-
 ### DocumentAdjustList
 
 | Field | Type | Notes |
@@ -242,21 +201,6 @@ Fields for a new DocumentAdjust.
 | `Items` | array of [DocumentAdjust](#documentadjust) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DocumentAdjustUpdate
-
-The DocumentAdjust fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Unique: one row per image |
-| `Gamma` | number | The gamma, 1 for none |
-| `Sharpen` | integer (int32) | The sharpen amount, 0 to 100, 0 for none |
-| `Smooth` | [ImageSmooth](enums.md#imagesmooth) | The smoothing strength |
-| `IsAutoContrast` | boolean | True to stretch the contrast automatically |
-| `IsInverted` | boolean | True to show the image inverted |
-| `TrimStartMs` | integer (int32) | For a later video phase: the start of the trim in milliseconds. 0 means no trim |
-| `TrimEndMs` | integer (int32) | For a later video phase: the end of the trim in milliseconds. 0 means no trim |
 
 ### DocumentPair
 

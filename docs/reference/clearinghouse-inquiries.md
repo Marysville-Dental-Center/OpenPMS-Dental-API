@@ -2,11 +2,11 @@
 
 # Clearinghouse inquiries
 
-Eligibility and benefits (270 to 271) and claim status (276 to 277), at once or, for a slow payer, later.
+Eligibility and benefits (270 to 271), at once or, for a slow payer, later.
 
 [Reference index](README.md) · Insurance and claims
 
-**Other operations:** [`listClearinghouseEligibility`](#get-clearinghouseeligibility) · [`requestClearinghouseEligibility`](#post-clearinghouseeligibility) · [`getClearinghouseEligibility`](#get-clearinghouseeligibilityinquirynum) · [`getClearinghouseEligibilityX12`](#get-clearinghouseeligibilityinquirynumx12) · [`getClearinghouseEligibilitySummary`](#get-clearinghouseeligibilityinquirynumsummary) · [`listClearinghouseClaimStatus`](#get-clearinghouseclaimstatus) · [`requestClearinghouseClaimStatus`](#post-clearinghouseclaimstatus) · [`getClearinghouseClaimStatus`](#get-clearinghouseclaimstatusinquirynum) · [`getClearinghouseClaimStatusX12`](#get-clearinghouseclaimstatusinquirynumx12)
+**Other operations:** [`listClearinghouseEligibility`](#get-clearinghouseeligibility) · [`requestClearinghouseEligibility`](#post-clearinghouseeligibility) · [`getClearinghouseEligibility`](#get-clearinghouseeligibilityinquirynum) · [`getClearinghouseEligibilityX12`](#get-clearinghouseeligibilityinquirynumx12) · [`getClearinghouseEligibilitySummary`](#get-clearinghouseeligibilityinquirynumsummary)
 
 ## Operations
 
@@ -130,93 +130,6 @@ Operation: `getClearinghouseEligibilitySummary` · since 1.0 · permission: `Ins
 | Response | Meaning |
 |---|---|
 | `200` | The summary. (text/html: string) (application/pdf: string) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /clearinghouse/claimstatus`
-
-**List claim-status inquiries, newest first.**
-
-Operation: `listClearinghouseClaimStatus` · since 1.0 · permission: `ClaimView` or `ClaimSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `State` | query | [ClearinghouseInquiryState](enums.md#clearinghouseinquirystate) |  |
-| `ClaimIdentifier` | query | string, at most 20 characters |  |
-| `PayerNum` | query | integer (int64) |  |
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of inquiries. (application/json: [ClearinghouseInquiryList](#clearinghouseinquirylist)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
-### `POST /clearinghouse/claimstatus`
-
-**Send a 276 claim-status request and get the 277.**
-
-The body is one 276 in 5010 (`005010X212`). Answered like eligibility: `200` with the 277 when the payer answers within the wait, or `202` with `Location` for a slow payer, the 277 then also listed in `reports`. The 277 echoes each claim's `CLM01` in `TRN02`. A client need not send 276s at all: the implementation may follow sent claims on its own (a `ClaimStatusTracking` workflow job) and post status changes as unsolicited 277s in `reports`.
-
-Operation: `requestClearinghouseClaimStatus` · since 1.0 · permission: `ClaimView` or `ClaimSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Prefer` | header | string | RFC 7240. `respond-async` asks for `202` at once; `wait=<seconds>` (at most 120) sets how long to wait for the payer before answering `202`. |
-
-Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
-
-| Response | Meaning |
-|---|---|
-| `200` | The 277 (or a 999 or TA1 if the 276 could not be read). (application/edi-x12: [ClearinghouseX12](#clearinghousex12)) |
-| `202` | Accepted; fetch the 277 from the inquiry when it is ready. (application/json: [ClearinghouseInquiry](#clearinghouseinquiry)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `429` | Rate limited. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
-| `default` | An error. |
-
-### `GET /clearinghouse/claimstatus/{InquiryNum}`
-
-**Get a claim-status inquiry's state.**
-
-Operation: `getClearinghouseClaimStatus` · since 1.0 · permission: `ClaimView` or `ClaimSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `InquiryNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The inquiry. (application/json: [ClearinghouseInquiry](#clearinghouseinquiry)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /clearinghouse/claimstatus/{InquiryNum}/x12`
-
-**Fetch a claim-status inquiry's 277, or hear that it is not ready yet.**
-
-Operation: `getClearinghouseClaimStatusX12` · since 1.0 · permission: `ClaimView` or `ClaimSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `InquiryNum` | path | integer (int64) | **required** ·  |
-| `Request` | query | boolean | Return the 276 as sent instead. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The 277 (or the 276 with `Request=true`). (application/edi-x12: [ClearinghouseX12](#clearinghousex12)) |
-| `202` | Still pending. (application/json: [ClearinghouseInquiry](#clearinghouseinquiry)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |

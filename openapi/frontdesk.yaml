@@ -1,13 +1,13 @@
-# Front desk: shared devices and their short sessions, kiosks, check-in, the day's schedule, the time clock.
+# Front desk: shared devices and their short sessions, kiosks, check-in, the day's schedule.
 # See docs/style.md and proposal 4.4.
 x-tags:
   - name: FrontdeskDevices
     description: |
-      Shared devices (a touch screen in the waiting room or at the chair, a time clock by the door). A device is
+      Shared devices (a touch screen in the waiting room or at the chair). A device is
       enrolled once with a one-time code that an administrator issues: it presents the code over mutual TLS
       with its own certificate, and gets a **device token** bound to that certificate. The device token
       alone reaches only what a device needs before anyone has identified themselves: opening a session
-      (staff PIN, patient check-in, employee PIN) and the time clock's name list. Everything else needs a
+      (staff PIN, patient check-in). Everything else needs a
       session, whose own token (also bound to the certificate) is sent instead.
 
       A device unused for `DeviceUnusedRevokeDays` (30 by default) is revoked automatically; revoking ends
@@ -26,12 +26,11 @@ x-tags:
       | Staff | a staff member's PIN | 20 min | 10 h |
       | Patient, self check-in | `POST /frontdesk/checkins` | 5 min | 60 min |
       | Patient, chairside | staff handing the device over | 15 min | 60 min |
-      | Employee | an employee's PIN, for the time clock (deprecated, not offered) | 3 min | 6 min |
 
       Keepalives extend only the idle time, never the ceiling. A request marked as a background refresh
       (`Openpms-Background: true`) is served without counting as activity. A patient session is a patient
       token for one patient (the patient part, forms, the patient's bookings); a self check-in session has no
-      staff present, which some operations refuse. An employee session reaches only the time clock. Staff
+      staff present, which some operations refuse. Staff
       PINs and employee PINs are kept by the API (as a slow hash, Argon2id; a PIN an earlier system stored
       with a fast hash is re-hashed the first time it is used, so nobody has to set a new one), separate from passwords.
       Staff PINs are assigned by the API, never chosen (`assignFrontdeskPinMe`, `assignFrontdeskPin`).
@@ -46,11 +45,6 @@ x-tags:
       a patient at the chair.
   - name: FrontdeskSchedule
     description: The day's schedule with what each visit still needs, for staff at the front desk or the chair.
-  - name: FrontdeskTimeclock
-    description: >-
-      **Deprecated; not offered** (2026-11-29). Clocking in and out, lunch and breaks on a shared device, under the
-      time card rules. Staff clock in and out in the Open PMS client's own time clock instead, so servers do not
-      implement these operations, the employee session that opens them, or the `TimeClock` device role.
 x-events:
   - {Type: frontdesk.device.enrolled, Resource: /frontdesk/devices, Description: A shared device was enrolled., Permission: [SecurityAdmin]}
   - {Type: frontdesk.device.revoked, Resource: /frontdesk/devices, Description: A shared device was revoked (by an administrator or for being unused)., Permission: [SecurityAdmin]}
@@ -570,49 +564,6 @@ paths:
         "423": {$ref: 'common.yaml#/components/responses/Locked'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /frontdesk/sessions/Employee:
-    post:
-      operationId: openFrontdeskEmployeeSession
-      summary: Open an employee's time-clock session with their PIN.
-      description: >-
-        **Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
-
-        With the device token; the device needs the `TimeClock` role. Only the chosen employee's PIN is
-        compared. Failures count toward the device's lock as for staff PINs (an employee's correct PIN gives
-        back that employee's own run of failures). The session (kind `DeviceEmployee`) reaches only
-        `/frontdesk/timeclock`, ends after 3 minutes idle or 6 minutes in all, and ends after a recorded
-        punch. Not replayed from an `Idempotency-Key`.
-      deprecated: true
-      tags: [FrontdeskSessions]
-      x-since: "1.0"
-      x-permission: []
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [EmployeeNum, Pin]
-              properties:
-                EmployeeNum: {type: integer, format: int64}
-                Pin: {type: string, pattern: '^[0-9]{4,8}$', writeOnly: true, x-secret: true}
-      responses:
-        "201":
-          description: The session, with its token (shown once).
-          headers:
-            Location: {$ref: 'common.yaml#/components/headers/Location'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/FrontdeskSessionIssued'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "423": {$ref: 'common.yaml#/components/responses/Locked'}
-        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /frontdesk/sessions/{SessionNum}:
     parameters:
       - {$ref: '#/components/parameters/FrontdeskSessionNum'}
@@ -1014,128 +965,6 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /frontdesk/timeclock/employees:
-    get:
-      operationId: listFrontdeskTimeclockEmployees
-      summary: List the employees who can use the time clock.
-      description: >-
-        **Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
-
-        With the device token (`TimeClock` role) or a staff token. Visible employees by first and last name, and whether each has a PIN.
-      deprecated: true
-      tags: [FrontdeskTimeclock]
-      x-since: "1.0"
-      x-permission: []
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
-      responses:
-        "200":
-          description: The roster.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [Items]
-                properties:
-                  Items:
-                    type: array
-                    items:
-                      type: object
-                      required: [EmployeeNum, Name, HasPin]
-                      properties:
-                        EmployeeNum: {type: integer, format: int64}
-                        Name: {type: string}
-                        HasPin: {type: boolean}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /frontdesk/timeclock/status:
-    get:
-      operationId: getFrontdeskTimeclockStatus
-      summary: Get an employee's clock status today and the punches allowed now.
-      description: >-
-        **Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
-
-        With an employee session (that employee), or a staff token for the user's own employee (another
-        employee's needs `TimecardsEditAll`). The state follows the client's last clock event (a finished
-        break is skipped): an open break is `OnBreak`, an open work span `Working`, otherwise `Out`. Worked
-        time sums today's work spans (open ones up to now) less breaks.
-      deprecated: true
-      tags: [FrontdeskTimeclock]
-      x-since: "1.0"
-      x-permission: []
-      parameters:
-        - name: EmployeeNum
-          in: query
-          description: With a staff token; the caller's own employee when absent.
-          schema: {type: integer, format: int64, minimum: 1}
-      responses:
-        "200":
-          description: The status.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/FrontdeskClockStatus'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /frontdesk/timeclock/Punch:
-    post:
-      operationId: punchFrontdeskTimeclock
-      summary: Clock in or out, or start or end a break.
-      description: |
-        **Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
-
-        The punch must be one `allowed` now (409 `punch_not_allowed`; re-read the status). Written as the
-        client writes clock events, at the server's time (or the practice's local time when its preference
-        says local time overrides):
-        - `In` opens a work span with the last span's status (home when none); refused before the earliest
-          minimum clock-in time of the time card rules for the employee or for all (422 `too_early`), and
-          when already clocked in or a later clock-out exists.
-        - `StartBreak` opens a break span (when the practice allows breaks), the work span staying open;
-          `EndBreak` closes it.
-        - `OutForLunch` and `OutForHome` close the work span with status lunch or home.
-        The write is guarded so two punches cannot both apply (409 `punch_raced`). The employee's clock
-        status is updated, the security log records it, and an employee session ends after the punch.
-        Emits `frontdesk.timeclock.punched`.
-      deprecated: true
-      tags: [FrontdeskTimeclock]
-      x-since: "1.0"
-      x-permission: []
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [Punch]
-              properties:
-                Punch: {$ref: '#/components/schemas/FrontdeskPunch'}
-                EmployeeNum: {type: [integer, 'null'], format: int64, description: 'With a staff token and `TimecardsEditAll`, for another employee.'}
-                IsWorkingHome: {type: boolean, default: false}
-                Note: {type: [string, 'null'], maxLength: 255}
-      responses:
-        "200":
-          description: Recorded.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [Punch, DateTime, ClockEventNum, Status]
-                properties:
-                  Punch: {$ref: '#/components/schemas/FrontdeskPunch'}
-                  DateTime: {type: string, format: date-time}
-                  ClockEventNum: {type: integer, format: int64}
-                  Status: {$ref: '#/components/schemas/FrontdeskClockStatus'}
-                  SessionEnded: {type: boolean}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
 components:
   parameters:
     FrontdeskDeviceNum:
@@ -1336,28 +1165,3 @@ components:
             FormsDue: {type: [integer, 'null']}
             TreatmentPlan: {type: string, enum: [None, Unsigned, Signed, Unknown]}
             Insurance: {type: string, enum: [Verified, Pending, None, Unknown]}
-    FrontdeskPunch:
-      type: string
-      enum: [In, OutForLunch, OutForHome, StartBreak, EndBreak]
-    FrontdeskClockStatus:
-      type: object
-      required: [EmployeeNum, Name, State, Allowed, Today]
-      properties:
-        EmployeeNum: {type: integer, format: int64}
-        Name: {type: string}
-        State: {type: string, enum: [Out, Working, OnBreak]}
-        Since: {type: [string, 'null'], format: date-time}
-        WorkedToday: {type: string, format: duration-hms}
-        BreakToday: {type: string, format: duration-hms}
-        Allowed: {type: array, items: {$ref: '#/components/schemas/FrontdeskPunch'}}
-        Today:
-          type: array
-          items:
-            type: object
-            required: [Start, IsBreak]
-            properties:
-              ClockEventNum: {type: integer, format: int64}
-              Start: {type: string, format: date-time}
-              End: {type: [string, 'null'], format: date-time}
-              IsBreak: {type: boolean}
-              ClockStatus: {type: string, enum: [Home, Lunch, Break]}

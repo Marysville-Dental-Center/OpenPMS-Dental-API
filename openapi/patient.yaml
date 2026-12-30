@@ -1,5 +1,5 @@
 # Patient: a patient's own self-service views and actions under a patient token, and intake of new
-# patients and referrals. See docs/style.md and proposal 4.4.
+# patients. See docs/style.md and proposal 4.4.
 x-tags:
   - name: PatientMe
     description: |
@@ -24,9 +24,7 @@ x-tags:
     description: |
       People who are not patients yet. A **new patient without an account** gives their details and books a
       time (or asks for one): the API creates a **prospective chart** and the booking or request, and files
-      one task for staff to verify and activate the chart, because a person must. A **referral from another
-      office** creates a prospective chart, records the referring provider (reusing a matching referral
-      source) and the "referred from" link, and files a task for staff to contact the patient. Intake
+      one task for staff to verify and activate the chart, because a person must. Intake
       **never touches an existing chart**: possible matches are named in the task for staff to merge.
 
       Intake operations need an intake token (`POST /auth/token` with `Scopes: [intake]`).
@@ -81,127 +79,6 @@ paths:
                 PendingEmailChange: null
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    put:
-      operationId: updatePatientMe
-      summary: Change the patient's own contact details.
-      description: >-
-        Scope `write`. Address, phones (stored formatted, 10 digits), preferred name and the emergency
-        contact. On a prospective chart, also the legal name, middle initial, birth date, gender and
-        marital status; on an active chart those go through `IdentityChange`. Email goes through
-        `ChangeEmail`. Writes the security log under the patient-facing application's user with the
-        patient named, and emits `patient.me.updated`.
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: '#/components/parameters/PatientMePatNum'}
-        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/PatientMeUpdate'}
-      responses:
-        "200":
-          description: The updated patient.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PatientMe'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
-        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/me/ChangeEmail:
-    post:
-      operationId: changePatientMeEmail
-      summary: Change the patient's email, after the application has confirmed it.
-      description: |
-        Scope `write`. The patient-facing application confirms the change with the patient first (a link to
-        the current address, or to the new one when there is none) and then calls this with how it was
-        confirmed. The address must not be on another active or prospective chart (409 `email_in_use`).
-        With `Stage: Requested` nothing changes yet: the request is recorded (`PendingEmailChange`), so the
-        application can show it and withdraw it with `Stage: Cancelled`; `Stage: Confirmed` applies it.
-        The application should then end the patient's other sessions it holds.
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [Stage]
-              properties:
-                Stage: {type: string, enum: [Requested, Confirmed, Cancelled]}
-                Email: {type: [string, 'null'], format: email, maxLength: 100}
-                ConfirmedBy: {type: [string, 'null'], enum: [CurrentAddress, NewAddress, null], description: With `Confirmed`.}
-      responses:
-        "200":
-          description: The patient, with the change applied or pending.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PatientMe'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/me/IdentityChange:
-    post:
-      operationId: requestPatientMeIdentityChange
-      summary: Ask staff to change the legal name, birth date or gender on an active chart.
-      description: >-
-        Scope `write`. Nothing on the chart changes; a task lists the current and requested values for staff
-        to check against an ID, because a person must. At least one field (400). The SSN is never taken here.
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: '#/components/parameters/PatientMePatNum'}
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              minProperties: 1
-              properties:
-                FName: {type: string, maxLength: 100}
-                LName: {type: string, maxLength: 100}
-                MiddleI: {type: string, maxLength: 100}
-                Birthdate: {type: string, format: date}
-                Gender: {$ref: '#/components/schemas/PatientMeGender'}
-                Note: {type: string, maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
-      responses:
-        "201":
-          description: Filed.
-          headers:
-            Location: {$ref: 'common.yaml#/components/headers/Location'}
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [TaskNum]
-                properties:
-                  TaskNum: {type: integer, format: int64}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/me/family:
     get:
@@ -755,92 +632,6 @@ paths:
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/me/treatmentplan:
-    get:
-      operationId: getPatientMeTreatmentPlan
-      summary: Get the treatment plan with estimates and what needs consent.
-      deprecated: true
-      description: >-
-        **Deprecated** (2026-12-10): a patient sees and signs only the treatment plans the practice saved
-        (`listPatientMeTreatmentPlans`, `signPatientMeTreatmentPlan`). A server does not implement it or list it
-        in its capabilities; it stays in `v1` because `v1` changes only by addition.
-        Scope `read`. The patient's treatment-planned procedures (without procedures a booking added for its
-        own visit or cancellation fees), each with its fee (times units), insurance estimate, write-off,
-        discount and patient portion as the client computed them (portion = fee minus insurance, write-off
-        and discount, never below 0), the totals, whether insurance is verified, the practice's estimate
-        disclaimer, and the consents the procedures require. `Revision` changes whenever any amount does.
-        A minor's plan without staff present is refused (403 `guardian_required`).
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: '#/components/parameters/PatientMePatNum'}
-      responses:
-        "200":
-          description: The plan.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PatientMeTreatmentPlan'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/me/treatmentplan/Accept:
-    post:
-      operationId: acceptPatientMeTreatmentPlan
-      summary: Accept and sign the treatment plan (all or chosen procedures).
-      deprecated: true
-      description: |
-        **Deprecated** (2026-12-10): a patient sees and signs only the treatment plans the practice saved
-        (`listPatientMeTreatmentPlans`, `signPatientMeTreatmentPlan`). A server does not implement it or list it
-        in its capabilities; it stays in `v1` because `v1` changes only by addition.
-
-        Scope `forms`. Checks that every procedure is still treatment-planned for the patient and that the
-        patient portion the patient saw (`ExpectedPatPortion`) is within 0.005 of the current one, else 409
-        `plan_changed` (the client shows the plan again). A minor needs a guardian signing, as for forms
-        (`SignerRelationship`; the guarantor becomes the responsible party).
-
-        In one transaction it saves a treatment plan the way the client does: a saved plan dated today, with
-        the active plan's heading, the disclaimer as its note, the responsible party, the presenting staff
-        member when a staff member opened the session, the discount-plan type when the patient has one, and
-        a snapshot of each procedure with its amounts; the signature (pen strokes, scaled to the client's
-        treatment-plan signature box) and the signer's name are stored as Open PMS stores treatment-plan
-        signatures, bound to the plan's text and amounts. A one-page PDF is archived in the
-        treatment-plan image category (the forms settings' `ImageCategories.TreatmentPlan`). Emits `patient.treatmentplan.accepted`; the answer lists the consents
-        now due for the accepted procedures.
-
-        Signing is what a self-schedule release waits for (`/scheduling/releases`): in the same transaction every
-        release of the patient waiting only on the signature opens (`scheduling.release.opened`), and the rule
-        set's automatic release rules (`Releases.AutoRules`) run on the accepted procedures. The answer lists the
-        releases now open (`OpenReleaseNums`), so the application can go straight to booking them.
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: '#/components/parameters/PatientMePatNum'}
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/PatientMeTreatmentPlanAccept'}
-      responses:
-        "201":
-          description: Accepted and signed.
-          headers:
-            Location: {$ref: 'common.yaml#/components/headers/Location'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PatientMeTreatmentPlanAccepted'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/me/visits:
     get:
       operationId: listPatientMeVisits
@@ -1372,49 +1163,6 @@ paths:
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/intake/referrals:
-    post:
-      operationId: createPatientMeIntakeReferral
-      summary: Take in a referral from another office.
-      description: |
-        Scope `intake`. Validates the form (names, the patient's birth date and phone, the referring
-        provider's office, kind and phone, a reason, the urgency, the patient's consent; phones 10 digits;
-        a national provider ID 10 digits). Then:
-        1. **Repeat check:** `FormRef` (a reference the application derives from the submitted form) makes
-           a resend return the first answer and write nothing.
-        2. **Daily cap:** at most `PatientMeSettings.Intake.ReferralsPerDay` (20) referral intakes a day (429 `daily_cap`).
-        3. **Prospective chart:** always a new chart (text consent unknown; the email left off when another
-           chart has it). Patients with the same name and birth date are named in the task, never changed.
-        4. **Referral source:** a matching referral (by provider ID and name, else phone and name) is
-           reused; otherwise one is created as the client would (name, title, office, phone, email,
-           provider ID, specialty, a note with the kind and fax), and other workstations are signalled.
-        5. **Referred from:** a "referred from" link on the chart, dated today, with the urgency and reason.
-        6. **Task** for staff to contact the patient (high priority when urgent), because a person must.
-        Emits `patient.intake.created`.
-      tags: [PatientIntake]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/PatientMeIntakeReferral'}
-      responses:
-        "201":
-          description: Taken in.
-          headers:
-            Location: {$ref: 'common.yaml#/components/headers/Location'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PatientMeIntake'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/intake/{IntakeNum}:
     parameters:
       - {$ref: '#/components/parameters/PatientIntakeNum'}
@@ -1435,44 +1183,6 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/intake/{IntakeNum}/images:
-    parameters:
-      - {$ref: '#/components/parameters/PatientIntakeNum'}
-    post:
-      operationId: uploadPatientIntakeImage
-      summary: Add an insurance card or photo to a new patient's prospective chart.
-      description: Scope `intake`, within the intake result's lifetime. Stored as `POST /patient/me/images` does, on the intake's own chart only.
-      tags: [PatientIntake]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [Kind, File]
-              properties:
-                Kind: {$ref: '#/components/schemas/PatientMeImageKind'}
-                File: {type: string, contentMediaType: application/octet-stream}
-      responses:
-        "201":
-          description: Stored.
-          headers:
-            Location: {$ref: 'common.yaml#/components/headers/Location'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PatientMeImage'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
-        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
 components:
   parameters:
@@ -1532,27 +1242,6 @@ components:
         ClinicNum: {type: [integer, 'null'], format: int64}
         HeadshotDocNum: {type: [integer, 'null'], format: int64}
         PendingEmailChange: {type: [string, 'null'], description: A requested email not yet confirmed.}
-    PatientMeUpdate:
-      type: object
-      minProperties: 1
-      properties:
-        Preferred: {type: string, maxLength: 100}
-        WirelessPhone: {type: string, maxLength: 30}
-        HmPhone: {type: string, maxLength: 30}
-        WkPhone: {type: string, maxLength: 30}
-        Address: {type: string, maxLength: 100}
-        Address2: {type: string, maxLength: 100}
-        City: {type: string, maxLength: 100}
-        State: {type: string, maxLength: 100}
-        Zip: {type: string, maxLength: 100}
-        ICEName: {type: string, maxLength: 255}
-        ICEPhone: {type: string, maxLength: 30}
-        FName: {type: string, maxLength: 100, description: Prospective charts only.}
-        LName: {type: string, maxLength: 100, description: Prospective charts only.}
-        MiddleI: {type: string, maxLength: 100, description: Prospective charts only.}
-        Birthdate: {type: string, format: date, description: Prospective charts only.}
-        Gender: {$ref: '#/components/schemas/PatientMeGender'}
-        Position: {type: string, enum: [Single, Married, Child, Widowed, Divorced]}
     PatientMeFamilyMember:
       type: object
       required: [PatNum, FName, Relationship]
@@ -1796,23 +1485,6 @@ components:
         Discount: {type: number, x-money: true, description: Including a discount plan's amount.}
         PatPortion: {type: number, x-money: true}
         AptNum: {type: [integer, 'null'], format: int64, description: The appointment it is scheduled on.}
-    PatientMeTreatmentPlan:
-      type: object
-      required: [PatNum, Items, Totals, Revision]
-      properties:
-        PatNum: {type: integer, format: int64}
-        Heading: {type: [string, 'null']}
-        Items: {type: array, items: {$ref: '#/components/schemas/PatientMePlanItem'}}
-        Totals: {$ref: '#/components/schemas/PatientMePlanTotals'}
-        Insurance:
-          type: object
-          properties:
-            HasInsurance: {type: boolean}
-            IsVerified: {type: boolean, description: Has plans and none is pending.}
-        Disclaimer: {type: [string, 'null'], description: The practice's treatment-plan note.}
-        ConsentsRequired: {type: array, items: {$ref: '#/components/schemas/PatientMeConsentRequired'}}
-        Revision: {type: string, description: Changes whenever an amount or a procedure changes.}
-        LastSigned: {type: [string, 'null'], format: date-time}
     PatientMePlanTotals:
       type: object
       required: [Fee, InsEst, PatPortion]
@@ -1831,16 +1503,6 @@ components:
         Description: {type: string}
         ProcNums: {type: array, items: {type: integer, format: int64}}
         Teeth: {type: array, items: {type: string}}
-    PatientMeTreatmentPlanAccept:
-      type: object
-      required: [ProcNums, SignerName, Signature]
-      properties:
-        ProcNums: {type: array, minItems: 1, uniqueItems: true, items: {type: integer, format: int64}}
-        SignerName: {type: string, minLength: 2, maxLength: 120}
-        SignerRelationship: {type: [string, 'null'], maxLength: 60, description: Required for a minor.}
-        Signature: {$ref: 'common.yaml#/components/schemas/Signature'}
-        ExpectedPatPortion: {type: [number, 'null'], x-money: true, description: 'The patient portion shown, to detect a changed plan.'}
-        Revision: {type: [string, 'null'], description: The plan's `Revision` as shown.}
     PatientMeTreatmentPlanList:
       type: object
       required: [PatNum, Items]
@@ -2054,7 +1716,7 @@ components:
             PerCallerPerHour: {type: integer, minimum: 1, maximum: 1000, default: 20, description: 'New-patient intakes one caller (an intake session, else the application) may send in an hour.'}
             ChartsPerClientPerHour: {type: integer, minimum: 1, maximum: 1000, default: 30, description: 'New charts all of one application''s new-patient intakes may make in an hour (a retry reusing its chart counts none).'}
             ChartsPerClientPerDay: {type: integer, minimum: 1, maximum: 10000, default: 100, description: The same in the last 24 hours.}
-            ReferralsPerDay: {type: integer, minimum: 1, maximum: 1000, default: 20, description: Referral intakes in a day (`createPatientMeIntakeReferral`).}
+            ReferralsPerDay: {type: integer, minimum: 1, maximum: 1000, default: 20, description: Referral intakes in a day; taken by no operation of this version.}
             LifetimeDays: {type: integer, minimum: 1, maximum: 90, default: 7, description: 'How long an application may read an intake back at least (`getPatientIntake`), and how long a retry reuses its chart.'}
         HealthHistory:
           type: object
@@ -2144,46 +1806,6 @@ components:
             Reason: {type: string, maxLength: 100}
             PreferredTimes: {type: array, maxItems: 10, items: {type: string, format: date-time}}
             Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
-    PatientMeIntakeReferral:
-      type: object
-      required: [FormRef, ReferringProvider, Patient, Referral]
-      properties:
-        FormRef: {type: string, minLength: 8, maxLength: 64, description: 'A stable reference for this submission; a resend with the same one returns the first answer.'}
-        ReferringProvider:
-          type: object
-          required: [FName, LName, Office, Kind, Telephone]
-          properties:
-            FName: {type: string, maxLength: 100}
-            LName: {type: string, maxLength: 100}
-            Title: {type: [string, 'null'], maxLength: 50}
-            Office: {type: string, maxLength: 255}
-            Kind: {type: string, enum: [General, Specialist, Medical, Other]}
-            Specialty: {type: [string, 'null'], enum: [Endodontics, Periodontics, OralSurgery, Pediatric, Orthodontics, Prosthodontics, Other, null], description: Required for a specialist.}
-            Telephone: {type: string, pattern: '^1?[0-9]{10}$'}
-            Fax: {type: [string, 'null'], pattern: '^1?[0-9]{10}$'}
-            Email: {type: [string, 'null'], format: email}
-            NationalProvID: {type: [string, 'null'], pattern: '^[0-9]{10}$'}
-        Patient:
-          type: object
-          required: [FName, LName, Birthdate, Phone]
-          properties:
-            FName: {type: string, maxLength: 100}
-            LName: {type: string, maxLength: 100}
-            Birthdate: {type: string, format: date}
-            Phone: {type: string, pattern: '^1?[0-9]{10}$'}
-            Email: {type: [string, 'null'], format: email}
-            Guardian: {type: [string, 'null'], maxLength: 100}
-            Language: {type: [string, 'null'], maxLength: 50}
-        Referral:
-          type: object
-          required: [Reason, Urgency, PatientConsent]
-          properties:
-            Reason: {type: string, maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
-            Urgency: {type: string, enum: [Routine, Soon, Urgent]}
-            Teeth: {type: [string, 'null'], maxLength: 100}
-            Notes: {type: [string, 'null'], maxLength: 600, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
-            Insurance: {type: [string, 'null'], maxLength: 200}
-            PatientConsent: {type: boolean, const: true, description: The patient agreed to be contacted.}
     PatientMeIntake:
       type: object
       required: [IntakeNum, Kind, Outcome]

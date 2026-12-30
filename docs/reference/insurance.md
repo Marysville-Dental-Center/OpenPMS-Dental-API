@@ -23,7 +23,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/claimforms` | [list](simple-insurance.md#get-claimforms) · [get](simple-insurance.md#get-claimformsclaimformnum) · [delete](simple-insurance.md#delete-claimformsclaimformnum) | [`saveClaimForm`](insurance.md#post-claimformssave) |
 | `/claimpayments` | [list](simple-insurance.md#get-claimpayments) · [get](simple-insurance.md#get-claimpaymentsclaimpaymentnum) · [create](simple-insurance.md#post-claimpayments) · [update](simple-insurance.md#put-claimpaymentsclaimpaymentnum) · [delete](simple-insurance.md#delete-claimpaymentsclaimpaymentnum) |  |
 | `/claimprocs` | [list](simple-insurance.md#get-claimprocs) · [get](simple-insurance.md#get-claimprocsclaimprocnum) · [update](simple-insurance.md#put-claimprocsclaimprocnum) · [delete](simple-insurance.md#delete-claimprocsclaimprocnum) | [`saveClaimProc`](insurance.md#post-claimprocsclaimprocnumsave) |
-| `/claims` | [list](simple-insurance.md#get-claims) · [get](simple-insurance.md#get-claimsclaimnum) · [create](simple-insurance.md#post-claims) · [update](simple-insurance.md#put-claimsclaimnum) · [delete](simple-insurance.md#delete-claimsclaimnum) | [`saveClaimEdit`](insurance.md#post-claimsclaimnumsave) |
+| `/claims` | [list](simple-insurance.md#get-claims) · [get](simple-insurance.md#get-claimsclaimnum) · [create](simple-insurance.md#post-claims) | [`saveClaimEdit`](insurance.md#post-claimsclaimnumsave) |
 | `/claimtrackings` | [list](simple-insurance.md#get-claimtrackings) · [get](simple-insurance.md#get-claimtrackingsclaimtrackingnum) · [create](simple-insurance.md#post-claimtrackings) · [update](simple-insurance.md#put-claimtrackingsclaimtrackingnum) · [delete](simple-insurance.md#delete-claimtrackingsclaimtrackingnum) | [`assignClaimTrackings`](insurance.md#post-claimtrackingsassign) |
 | `/covcats` | [list](simple-insurance.md#get-covcats) · [get](simple-insurance.md#get-covcatscovcatnum) · [create](simple-insurance.md#post-covcats) · [update](simple-insurance.md#put-covcatscovcatnum) |  |
 | `/covspans` | [list](simple-insurance.md#get-covspans) · [get](simple-insurance.md#get-covspanscovspannum) · [create](simple-insurance.md#post-covspans) · [update](simple-insurance.md#put-covspanscovspannum) · [delete](simple-insurance.md#delete-covspanscovspannum) |  |
@@ -4118,7 +4118,7 @@ What the window for a claim shows.
 
 ### ClaimAttach
 
-One image file attached to a claim: its name in the practice's file store (`ActualFileName`) and the name shown (`DisplayedFileName`). Attachments sent electronically go through `clearinghouse/attachments`, which gives the ID put in the claim.
+One image file attached to a claim: its name in the practice's file store (`ActualFileName`) and the name shown (`DisplayedFileName`).
 
 | Field | Type | Notes |
 |---|---|---|

@@ -25,32 +25,6 @@ Operation: `getClinicPref` · since 1.0 · permission: any signed-in user
 
 Answer: [ClinicPref](#clinicpref)
 
-### `POST /clinicprefs`
-
-**Deprecated** and never served: A clinic's own values are saved with `setClinicPrefs`, which knows the permission and the values of each. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createClinicPref` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [ClinicPrefCreate](#clinicprefcreate)
-
-Answer: [ClinicPref](#clinicpref)
-
-### `PUT /clinicprefs/{ClinicPrefNum}`
-
-**Deprecated** and never served: A clinic's own values are saved with `setClinicPrefs`, which knows the permission and the values of each. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateClinicPref` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [ClinicPrefUpdate](#clinicprefupdate)
-
-Answer: [ClinicPref](#clinicpref)
-
-### `DELETE /clinicprefs/{ClinicPrefNum}`
-
-**Deprecated** and never served: A clinic goes back to the practice's value with `setClinicPrefs`. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteClinicPref` · since 1.0 · permission: `Setup`
-
 ## `/computerprefs`
 
 ### `GET /computerprefs`
@@ -269,16 +243,6 @@ Operation: `getPreference` · since 1.0 · permission: any signed-in user
 
 Answer: [Pref](#pref)
 
-### `PUT /preferences/{PrefNum}`
-
-**Deprecated** and never served: Settings are saved with `savePreferences`, which knows the permission and the values of each. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updatePreference` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [PrefUpdate](#prefupdate)
-
-Answer: [Pref](#pref)
-
 ## `/replicationservers`
 
 ### `GET /replicationservers`
@@ -436,16 +400,6 @@ A preference's value for one clinic, overriding the practice-wide value for that
 | `PrefName` | string | The preference's name as stored: one of `PrefName`, or in a row of an older or newer program version another one. |
 | `ValueString` | string, at most 65,535 bytes | The stored value |
 
-### ClinicPrefCreate
-
-Fields for a new ClinicPref.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicNum` | integer (int64), or null | **required** · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `PrefName` | [PrefName](enums.md#prefname) | **required** · Enum: |
-| `ValueString` | string, at most 65,535 bytes | **required** · The stored value |
-
 ### ClinicPrefList
 
 | Field | Type | Notes |
@@ -453,16 +407,6 @@ Fields for a new ClinicPref.
 | `Items` | array of [ClinicPref](#clinicpref) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ClinicPrefUpdate
-
-The ClinicPref fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `PrefName` | [PrefName](enums.md#prefname) | Enum: |
-| `ValueString` | string, at most 65,535 bytes | The stored value |
 
 ### ComputerList
 
@@ -665,14 +609,6 @@ One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`
 | `Items` | array of [Pref](#pref) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### PrefUpdate
-
-The Pref fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ValueString` | string, at most 65,535 bytes | The stored value |
 
 ### ReplicationServer
 

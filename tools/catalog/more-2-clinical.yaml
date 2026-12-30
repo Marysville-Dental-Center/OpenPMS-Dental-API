@@ -341,12 +341,11 @@ domains:
           Links one planned appointment (`AptNum`, an appointment with status Planned) to its patient, in the
           order the patient's planned appointments are to be scheduled (`ItemOrder`). Created and deleted with the
           planned appointment.
-        ops: [list, get, update]
+        ops: [list, get]
+        also_emits: [updated]
         filters: [AptNum]
         read_only: [PatNum, AptNum]
         permissions: {read: [ChartModule, AppointmentsModule], update: [AppointmentEdit]}
-        descriptions:
-          update: Changes `ItemOrder`, which the client renumbers so a patient's planned appointments stay in sequence.
 
       - path: questions
         table: Question
@@ -441,9 +440,6 @@ domains:
         event: screengroup
         description: One screening session (a date, the provider, the place of service, county and school), and the exam sheet used.
         ops: [list, get, delete]
-        retired:
-          create: "The record is written with its rows (`saveScreenGroup`)."
-          update: "The record is written with its rows (`saveScreenGroup`)."
         filters:
           - ProvNum
           - {name: DateFrom, description: 'Only groups screened on or after this date.', schema: {type: string, format: date}}
@@ -527,10 +523,7 @@ domains:
           A patient expected at a screening group, entered before the screening, with the permission given
           (`PatScreenPerm`) and the exam sheet filled for them. Written with the group (`saveScreenGroup`).
         ops: [list, get]
-        retired:
-          create: "The rows are written with the record they belong to (`saveScreenGroup`)."
-          update: "The rows are written with the record they belong to (`saveScreenGroup`)."
-          delete: "The rows are written with the record they belong to (`saveScreenGroup`)."
+        also_emits: [created, updated, deleted]
         filters: [ScreenGroupNum]
         create_required: [PatNum]
         permissions: {read: [], create: [PatientEdit], update: [PatientEdit], delete: [PatientEdit]}

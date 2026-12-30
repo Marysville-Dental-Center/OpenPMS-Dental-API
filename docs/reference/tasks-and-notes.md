@@ -8,7 +8,7 @@ The chart's communication log, patient popups, tasks with their notes, lists, su
 
 **Window's reads:** [`listFamilyPopups`](#get-popupsbyfamily) · [`getAllQuickPasteNotes`](#get-quickpastecatsall) · [`listProceduresReferred`](#get-refattachesproctrack) · [`getReferralWhole`](#get-referralsreferralnumwhole) · [`getTaskListTree`](#get-taskliststree) · [`getMyTasks`](#get-tasksmine) · [`getTaskView`](#get-tasksview) · [`getTaskEdit`](#get-taskstasknumedit)
 
-**Other operations:** [`importAutoNotes`](#post-autonotesimport) · [`createCommlogs`](#post-commlogsbatch) · [`getRecallUndoCount`](#get-commlogsrecallundocount) · [`undoRecallCommlogs`](#post-commlogsundorecall) · [`setQuickPasteNotes`](#put-quickpastecats) · [`moveRefAttach`](#post-refattachesrefattachnummove) · [`mergeReferrals`](#post-referralsmerge) · [`listTaskListCounts`](#get-tasklistscounts) · [`archiveTaskList`](#post-taskliststasklistnumarchive) · [`moveTaskList`](#post-taskliststasklistnummove) · [`unarchiveTaskList`](#post-taskliststasklistnumunarchive) · [`runTasksMaintenanceCheck`](#post-tasksmaintenancecheck) · [`refreshDatedTasks`](#post-tasksrefreshdated) · [`listDueTaskReminders`](#get-tasksreminders) · [`searchTasks`](#post-taskssearch) · [`listUnreadTasks`](#get-tasksunread) · [`copyTask`](#post-taskstasknumcopy) · [`finishTask`](#post-taskstasknumdone) · [`logTaskAction`](#post-taskstasknumlog) · [`markTaskRead`](#post-taskstasknummarkread) · [`markTaskUnread`](#post-taskstasknummarkunread) · [`reopenTask`](#post-taskstasknumreopen)
+**Other operations:** [`importAutoNotes`](#post-autonotesimport) · [`createCommlogs`](#post-commlogsbatch) · [`getRecallUndoCount`](#get-commlogsrecallundocount) · [`undoRecallCommlogs`](#post-commlogsundorecall) · [`setQuickPasteNotes`](#put-quickpastecats) · [`moveRefAttach`](#post-refattachesrefattachnummove) · [`mergeReferrals`](#post-referralsmerge) · [`listTaskListCounts`](#get-tasklistscounts) · [`archiveTaskList`](#post-taskliststasklistnumarchive) · [`moveTaskList`](#post-taskliststasklistnummove) · [`unarchiveTaskList`](#post-taskliststasklistnumunarchive) · [`runTasksMaintenanceCheck`](#post-tasksmaintenancecheck) · [`refreshDatedTasks`](#post-tasksrefreshdated) · [`searchTasks`](#post-taskssearch) · [`copyTask`](#post-taskstasknumcopy) · [`finishTask`](#post-taskstasknumdone) · [`logTaskAction`](#post-taskstasknumlog) · [`markTaskRead`](#post-taskstasknummarkread) · [`markTaskUnread`](#post-taskstasknummarkunread) · [`reopenTask`](#post-taskstasknumreopen)
 
 ## Simple operations
 
@@ -538,27 +538,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /tasks/Reminders`
-
-**List the reminder tasks due for the caller.**
-
-Reminder tasks that are not done, due at or before `DueBefore` (now when left out), in lists the caller is subscribed to or created by the caller: what the client pops up.
-
-Operation: `listDueTaskReminders` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DueBefore` | query | string (date-time) | Due at or before this time. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The due reminders. (application/json: [TaskPage](#taskpage)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
 ### `POST /tasks/Search`
 
 **Search tasks by their text, notes, attachments, list, user, patient, priority or days, for the task search window.**
@@ -584,28 +563,6 @@ Request body (`application/json`): [TaskSearch](#tasksearch)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /tasks/Unread`
-
-**List the tasks unread by the caller (or a user).**
-
-The tasks with an unread mark for the user, newest first; another user's need `TaskEdit`.
-
-Operation: `listUnreadTasks` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserNum` | query | integer (int64) | The user; the caller when left out. |
-| `TaskListNum` | query | integer (int64) | Only in this list and the lists below it. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The unread tasks. (application/json: [TaskPage](#taskpage)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /tasks/View`
@@ -1328,14 +1285,6 @@ A note on a task. Adding, changing or deleting one tells the task's readers (unr
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
 | `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-
-### TaskPage
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Task](#task) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### TaskReader
 

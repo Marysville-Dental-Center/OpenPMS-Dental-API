@@ -10,7 +10,7 @@ Patients and their families: demographics, the head of household (guarantor) and
 
 **Saves:** [`savePatFieldDef`](#post-patfielddefssave) · [`replacePatientRaces`](#post-patientracesreplace) · [`savePatientEdit`](#post-patientspatnumsave)
 
-**Other operations:** [`combineEmployers`](#post-employerscombine) · [`findOrCreateEmployer`](#post-employersfindorcreate) · [`getFamilyModuleInsurance`](#get-familymodulespatnuminsurance) · [`reorderPatFieldDefs`](#post-patfielddefsreorder) · [`mergePatFieldPickItems`](#post-patfielddefspatfielddefnummergepickitems) · [`setPatientNoteFamilyFinancial`](#post-patientnotespatnumfamilyfinancial) · [`getOrthoChartLock`](#get-patientnotespatnumortholock) · [`setOrthoChartLock`](#post-patientnotespatnumsetortholock) · [`addFamily`](#post-patientsaddfamily) · [`countPatientsBy`](#get-patientscounts) · [`listPatientsForDemandForce`](#get-patientsfordemandforce) · [`listPatientsForExport`](#post-patientsforexport) · [`listPatientsForLabels`](#post-patientsforlabels) · [`listPatientsForMailing`](#get-patientsformailing) · [`listPatientsForStatus`](#get-patientsforstatus) · [`importHl7Patient`](#post-patientsimportmessage) · [`runPatientsMaintenanceCheck`](#post-patientsmaintenancecheck) · [`getPatientsToMerge`](#get-patientsmerge) · [`mergePatients`](#post-patientsmerge) · [`movePatientsToClinic`](#post-patientsmovetoclinic) · [`movePatientsToProvider`](#post-patientsmovetoprovider) · [`getNextChartNumber`](#get-patientsnextchartnumber) · [`reassignPrimaryProviders`](#post-patientsreassignprimaryproviders) · [`rebuildPatientPhoneIndex`](#post-patientsrebuildphoneindex) · [`listRecordUses`](#get-patientsrecorduses) · [`reformatPhoneNumbers`](#post-patientsreformatphonenumbers) · [`restrictFamilySchedules`](#post-patientsrestrictfamilyschedules) · [`searchPatients`](#post-patientssearch) · [`setPatientStatuses`](#post-patientssetstatuses) · [`searchPatientsSimple`](#get-patientssimple) · [`startPatient`](#post-patientsstart) · [`listTrophyFoldersInUse`](#post-patientstrophyfoldersinuse) · [`addToSuperFamily`](#post-patientspatnumaddtosuperfamily) · [`breakPatientClones`](#post-patientspatnumbreakclones) · [`cancelNewPatient`](#post-patientspatnumcancelnew) · [`createPatientClone`](#post-patientspatnumclone) · [`getPatientCommOptOuts`](#get-patientspatnumcommoptouts) · [`updatePatientCommOptOuts`](#put-patientspatnumcommoptouts) · [`disbandSuperFamily`](#post-patientspatnumdisbandsuperfamily) · [`getPatientFamily`](#get-patientspatnumfamily) · [`getPatientForProgramLink`](#post-patientspatnumforprogramlink) · [`ensurePatientImageFolder`](#post-patientspatnumimagefolder) · [`importPatientForm`](#post-patientspatnumimportform) · [`logPatientFieldView`](#post-patientspatnumlogfieldview) · [`getPatientMergedInto`](#get-patientspatnummergedinto) · [`movePatient`](#post-patientspatnummove) · [`removeFromSuperFamily`](#post-patientspatnumremovefromsuperfamily) · [`setFamilyBillingType`](#post-patientspatnumsetfamilybillingtype) · [`setPatientGuarantor`](#post-patientspatnumsetguarantor) · [`setPatientStatus`](#post-patientspatnumsetstatus) · [`showPatientField`](#post-patientspatnumshowfield) · [`syncPatientClones`](#post-patientspatnumsyncclones) · [`setPatientTrophyFolder`](#post-patientspatnumtrophyfolder)
+**Other operations:** [`combineEmployers`](#post-employerscombine) · [`findOrCreateEmployer`](#post-employersfindorcreate) · [`reorderPatFieldDefs`](#post-patfielddefsreorder) · [`mergePatFieldPickItems`](#post-patfielddefspatfielddefnummergepickitems) · [`setPatientNoteFamilyFinancial`](#post-patientnotespatnumfamilyfinancial) · [`getOrthoChartLock`](#get-patientnotespatnumortholock) · [`setOrthoChartLock`](#post-patientnotespatnumsetortholock) · [`addFamily`](#post-patientsaddfamily) · [`countPatientsBy`](#get-patientscounts) · [`listPatientsForDemandForce`](#get-patientsfordemandforce) · [`listPatientsForExport`](#post-patientsforexport) · [`listPatientsForLabels`](#post-patientsforlabels) · [`listPatientsForMailing`](#get-patientsformailing) · [`listPatientsForStatus`](#get-patientsforstatus) · [`importHl7Patient`](#post-patientsimportmessage) · [`runPatientsMaintenanceCheck`](#post-patientsmaintenancecheck) · [`getPatientsToMerge`](#get-patientsmerge) · [`mergePatients`](#post-patientsmerge) · [`movePatientsToClinic`](#post-patientsmovetoclinic) · [`movePatientsToProvider`](#post-patientsmovetoprovider) · [`getNextChartNumber`](#get-patientsnextchartnumber) · [`reassignPrimaryProviders`](#post-patientsreassignprimaryproviders) · [`rebuildPatientPhoneIndex`](#post-patientsrebuildphoneindex) · [`listRecordUses`](#get-patientsrecorduses) · [`reformatPhoneNumbers`](#post-patientsreformatphonenumbers) · [`restrictFamilySchedules`](#post-patientsrestrictfamilyschedules) · [`searchPatients`](#post-patientssearch) · [`setPatientStatuses`](#post-patientssetstatuses) · [`startPatient`](#post-patientsstart) · [`listTrophyFoldersInUse`](#post-patientstrophyfoldersinuse) · [`addToSuperFamily`](#post-patientspatnumaddtosuperfamily) · [`breakPatientClones`](#post-patientspatnumbreakclones) · [`cancelNewPatient`](#post-patientspatnumcancelnew) · [`createPatientClone`](#post-patientspatnumclone) · [`getPatientCommOptOuts`](#get-patientspatnumcommoptouts) · [`updatePatientCommOptOuts`](#put-patientspatnumcommoptouts) · [`disbandSuperFamily`](#post-patientspatnumdisbandsuperfamily) · [`getPatientFamily`](#get-patientspatnumfamily) · [`getPatientForProgramLink`](#post-patientspatnumforprogramlink) · [`ensurePatientImageFolder`](#post-patientspatnumimagefolder) · [`importPatientForm`](#post-patientspatnumimportform) · [`logPatientFieldView`](#post-patientspatnumlogfieldview) · [`getPatientMergedInto`](#get-patientspatnummergedinto) · [`movePatient`](#post-patientspatnummove) · [`removeFromSuperFamily`](#post-patientspatnumremovefromsuperfamily) · [`setFamilyBillingType`](#post-patientspatnumsetfamilybillingtype) · [`setPatientGuarantor`](#post-patientspatnumsetguarantor) · [`setPatientStatus`](#post-patientspatnumsetstatus) · [`showPatientField`](#post-patientspatnumshowfield) · [`syncPatientClones`](#post-patientspatnumsyncclones) · [`setPatientTrophyFolder`](#post-patientspatnumtrophyfolder)
 
 ## Simple operations
 
@@ -116,27 +116,6 @@ Operation: `getFamilyModule` · since 1.0 · permission: `FamilyModule`
 | Response | Meaning |
 |---|---|
 | `200` | The family screen's data. (application/json: [FamilyModule](#familymodule)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /familymodules/{PatNum}/Insurance`
-
-**Get the patient's insurance coverage, as the family screen shows it.**
-
-One row per plan the patient is on, in ordinal order: the patient plan, the subscription and its subscriber, the plan, its carrier and employer. Each part is changed through its own resource (`patplans`, `inssubs`, `insplans`, `carriers`); remaining benefits are in `patplans/Summary`.
-
-Operation: `getFamilyModuleInsurance` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `TPModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The patient's coverage. (application/json: [FamilyModuleInsurance](#familymoduleinsurance)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -982,40 +961,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /patients/Simple`
-
-**Search patients quickly by name, phone, birth date or chart number, for a patient picker.**
-
-A client uses `searchPatients` instead: here what is searched for stands in the URL, which is kept in logs, and it finds by less.
-
-The patient select window's search, as short rows. Names match from the start of the name and ignore case; `Phone` matches any of the three phone numbers on its digits. Deleted patients are never returned; inactive, archived and non-patients only when asked. Results are ordered by last name, first name.
-
-Operation: `searchPatientsSimple` · since 1.0 · permission: `PatientEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LName` | query | string, at most 100 characters | Last name, or its beginning. Personal: it stands in the URL. |
-| `FName` | query | string, at most 100 characters | First or preferred name, or its beginning. Personal: it stands in the URL. |
-| `Phone` | query | string, at most 30 characters | Any phone number of the patient (digits are compared, punctuation ignored). Personal: it stands in the URL. |
-| `Birthdate` | query | string (date) | Exact birth date. Personal: it stands in the URL. |
-| `ChartNumber` | query | string, at most 100 characters | Chart number, or its beginning. |
-| `Email` | query | string, at most 100 characters | A part of the email address. Personal: it stands in the URL. |
-| `SubscriberID` | query | string, at most 255 characters | An insurance subscriber ID of a plan the patient is on, or its beginning. Personal: it stands in the URL. |
-| `ClinicNum` | query | integer (int64) | Only patients of this clinic (0 for none). |
-| `IncludeInactive` | query | boolean | Also return inactive patients and non-patients. |
-| `IncludeArchived` | query | boolean | Also return archived and deceased patients. |
-| `GuarantorsOnly` | query | boolean | Return only heads of household. |
-| `Limit` | query | integer | Maximum number of rows. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The matching patients, best match first. (application/json: [PatientSimpleList](#patientsimplelist)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /patients/Start`
@@ -3346,14 +3291,6 @@ A patient as a picker shows them, from the patient table.
 | `PriProv` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `TxtMsgOk` | [YN](enums.md#yn) |  |
-
-### PatientSimpleList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PatientSimple](#patientsimple) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### PatientStatusesResult
 

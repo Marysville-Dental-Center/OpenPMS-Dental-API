@@ -16,16 +16,15 @@ integrations. It has these parts:
 | PMS core | `/patients`, `/appointments`, `/claims`, ... | The practice management data, in Open Dental's shape |
 | Scheduling | `/scheduling/...` | Booking rules, open times, bookings, requests, the waitlist |
 | Forms | `/forms/...` | Which forms are due, filling and signing them |
-| Patient | `/patient/...` | A patient's own self-service, and intake of new patients and referrals |
-| Front desk | `/frontdesk/...` | Shared devices, check-in, the time clock |
+| Patient | `/patient/...` | A patient's own self-service, and intake of new patients |
+| Front desk | `/frontdesk/...` | Shared devices, check-in, the day's schedule |
 | Communication | `/comm/...` | Calls, voicemail, texts, email, fax, contacts, the follow-up inbox |
-| Clearinghouse | `/clearinghouse/...` | Eligibility, claims, claim status, remittance, attachments, paper and fax claims |
+| Clearinghouse | `/clearinghouse/...` | Eligibility, claims, remittance, paper and fax claims |
 | Workflow | `/workflow/...` | Reminders, follow-ups and other scheduled work; alerts when something fails |
 | Speech | `/speech/...` | Dictation jobs, the transcription queue, live phrases, structured drafts, consent to record |
-| Identity and audit | `/auth/...`, `/audit/...` | Sign-in, tokens, permissions; who viewed or changed what |
-| Payments | `/payments/...` | Processor-neutral payments with hosted card fields |
+| Identity and audit | `/auth/...`, `/audit/...` | Sign-in, tokens, permissions; the practice's security log |
 | Analytics | `/analytics/...` | Business metrics as defined measures |
-| System | `/health`, `/capabilities`, `/events`, `/subscriptions` | What the server implements, and change events |
+| System | `/health`, `/capabilities`, `/events` | What the server implements, and change events |
 
 An implementation may implement only some parts; `GET /capabilities` says which (section 8).
 
@@ -282,10 +281,6 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   is missing up to there. When the user's permissions or clinics change, read again what depends on them: events from before the change are not sent afterwards.
 - Every type is listed in the [events reference](reference/events.md) and at `GET /events/types`.
 
-**Webhooks** are for integrations that cannot hold a stream open: `POST /subscriptions` with an endpoint on
-the practice network. Deliveries are signed (`Openpms-Signature: t=<time>,v1=<HMAC-SHA256>`), at least once
-(deduplicate on `EventNum`) and retried for 3 days; a subscription that keeps failing raises a workflow alert.
-
 ## 8. Capabilities and versions
 
 `GET /capabilities` returns the implementation, the specification version it implements, the practice's time
@@ -306,12 +301,11 @@ to `/comm/calls`.
 
 **A patient-facing application.** Exchanges its token per patient (`/auth/token`), shows `/patient/me` and
 its checklist, books through `/scheduling/slots` and `/scheduling/bookings`, fills forms through `/forms`, and
-creates new patients and referrals through `/patient/intake`. It never needs a patient's number in a URL: the
+creates new patients through `/patient/intake`. It never needs a patient's number in a URL: the
 token decides whose data.
 
 **A shared device.** Enrolls once (`/frontdesk/devices`), opens short sessions (`/frontdesk/sessions`), checks
-patients in (`/frontdesk/checkins`), shows the day (`/frontdesk/schedule`), and runs the time clock
-(`/frontdesk/timeclock`).
+patients in (`/frontdesk/checkins`), and shows the day (`/frontdesk/schedule`).
 
 **An imaging program.** Reads the patient it is capturing for, writes the image file to the practice's file
 store, and records it with `POST /documents/Import`, which checks the patient match and quarantines anything
@@ -340,3 +334,19 @@ The specification is published so anyone can implement it for Open PMS - Dental.
 
 The files are in `openapi/`; `dist/openapi.yaml` is the single bundled file for code generators. How they are
 written: [style.md](style.md).
+
+### Planned, not described here
+
+These were described once, before anybody built them, and were taken out on 2026-12-29 so that the reference shows only what a server can answer. The design behind each is in
+[proposal.md](proposal.md). Whoever builds one describes it anew, from what is known then; its old names are in `tools/taken-out.tsv`.
+
+- **Payments of our own:** card and bank payments through a processor of the practice's choice, whose hosted fields take the card (never the API), waiting to be posted to the ledger; refunds and voids, saved
+  payment methods with the patient's consent, and recurring charges. (The program links for cards and the recurring charges of today are described and stay.)
+- **Attachments for claims through the clearinghouse:** images and a narrative sent to a payer, with the number that goes in the claim. What each payer requires is described already
+  (`getClearinghousePayerAttachmentRequirements`), and so are the attachments kept with a procedure.
+- **The status of a claim on request** (276 to 277), beside the statuses that payers send by themselves.
+- **Webhooks:** events sent, signed and with retries, to a program that can't hold the stream open.
+- **The record of requests:** reading what the server keeps of who asked for what, checking that nothing in it was altered, and exporting it for a patient who asks. The practice's security log is described
+  (`getAuditTrail`, `getRecordAuditTrail`).
+- **What patients change themselves,** outside the registration: contact details, the e-mail address with its confirmation, and a request to correct a name or a birth date.
+- **Intake by others:** a referral sent by another office, and pictures of a photo ID or an insurance card that come with a new patient's details.

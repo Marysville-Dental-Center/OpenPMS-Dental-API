@@ -315,43 +315,6 @@ domains:
                 Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
             response: self
             response_description: The new negative payment.
-          - name: Reallocate
-            scope: item
-            method: POST
-            operationId: reallocatePayment
-            screens: [getAccountModule]
-            summary: Replace a payment's splits with new ones.
-            description: >-
-              Deletes the payment's splits and creates the ones given. Each procedure must have an outstanding
-              charge and belong to the family (a treatment-planned procedure only when the practice allows
-              prepayments on planned treatment); each payment plan charge must be on a dynamic plan of the family.
-              The amounts must add up to the payment's amount exactly, or the request is refused with 422.
-            permission: [PaymentEdit]
-            billing_write: true
-            request:
-              type: object
-              properties:
-                Procedures:
-                  type: array
-                  items:
-                    type: object
-                    required: [ProcNum, Amount]
-                    properties:
-                      ProcNum: {type: integer, format: int64}
-                      Amount: {type: number, x-money: true}
-                PayPlanCharges:
-                  type: array
-                  items:
-                    type: object
-                    required: [PayPlanChargeNum, Amount]
-                    properties:
-                      PayPlanChargeNum: {type: integer, format: int64}
-                      Amount: {type: number, x-money: true}
-              anyOf:
-                - required: [Procedures]
-                - required: [PayPlanCharges]
-            response: {$ref: '#/components/schemas/PaySplitList'}
-            response_description: The payment's new splits.
           - name: MaintenanceCheck
             scope: collection
             method: POST
@@ -693,14 +656,14 @@ domains:
                   IsPatientPreferred: {type: boolean, default: false, description: 'Pay this patient''s charges before the rest of the family''s.'}
 
       - path: paysplits
-        screens: {update: [getAccountModule]}
         table: PaySplit
         key: SplitNum
         noun: PaySplit
         label: payment splits
         label_one: payment split
         event: paysplit
-        ops: [list, get, update]
+        ops: [list, get]
+        also_emits: [updated]
         filters:
           - PayNum
           - ProcNum
@@ -720,15 +683,11 @@ domains:
           - ProcNums
         read_only: [PayNum, SplitAmt, PatNum, DatePay, DateEntry]
         permissions: {read: [AccountModule], update: [PaymentEdit]}
-        billing_write: [update]
         descriptions:
           list: >-
             Which patient, provider, procedure, payment plan charge or adjustment each part of a payment went to.
             `PatNum` gives everything credited to a patient, whoever paid. Splits are created with their payment
             and replaced with `payments/{PayNum}/Reallocate`.
-          update: >-
-            Changes the provider or clinic only. The provider of a split with an unearned type changes only where
-            the practice allows prepayments to have providers.
 
       - path: adjustments
         screens: {create: [getAccountModule, getProcedureEditData], update: [getAccountModule, getProcedureEditData], delete: [getAccountModule, getProcedureEditData]}
@@ -1063,7 +1022,7 @@ domains:
               For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name of the user who began the
               save; it is refused with 409 `record_changed` when what the save wrote has been changed or
               deleted since, so another person's change is never undone, and with 409 `needs_request` when a step needs a note or a schedule that only the request had. That is so while charges of a static payment plan are
-              missing; `saveDynamicPayPlan`, `closePayPlan` and the deletes can always be finished. `Close` writes nothing to the ledger: a person has looked at the
+              missing; `saveDynamicPayPlan`, a save that closes a plan and the deletes can always be finished. `Close` writes nothing to the ledger: a person has looked at the
               account and put it right by hand. Of a save with `EnteredSince`, `Close` says that it was the same one entered again, so one is there, and `Finish`
               that both are meant: this one is written too. The first `Finish` of a save that has not been asked about yet is 409 `entered_since`, and
               the next one is the answer. Where only the request has its note, `Finish` keeps the answer and is 409 `needs_request`; the request sent again
@@ -1121,14 +1080,14 @@ domains:
 
       - path: payplans
         saved_by: {create: [saveStaticPayPlan, saveDynamicPayPlan], update: [saveStaticPayPlan, saveDynamicPayPlan]}
-        screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit], delete: [getAccountModule]}
+        screens: {create: [getAccountModule, getPayPlanEdit], delete: [getAccountModule]}
         table: PayPlan
         key: PayPlanNum
         noun: PayPlan
         label: payment plans
         label_one: payment plan
         event: payplan
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, delete]
         filters:
           - Guarantor
           - PlanNum
@@ -1149,7 +1108,7 @@ domains:
         op_query:
           delete:
             - {name: Canceled, description: 'The user who made the plan cancels it, for example after a print, within a day, or since they signed in when that is longer ago: the adjustments its saves made go with it, each logged as deleted with a canceled plan.', schema: {type: boolean, default: false}}
-        billing_write: [create, update, delete]
+        billing_write: [create, delete]
         descriptions:
           list: >-
             A patient's payment plans (`PatNum`) or the plans a guarantor pays (`Guarantor`): dynamic plans
@@ -1164,11 +1123,6 @@ domains:
             `PayPlanCharges` workflow job at the practice's payment plan run time, and for one plan by
             `issueDynamicPayPlanCharges` (decision 2026-12-12). Older patient plans and insurance payment plans are
             made in the client.
-          update: >-
-            For a dynamic plan: the guarantor cannot change once there are charges or payments, the start date
-            cannot change once there are charges, `PayAmt` and a number of payments cannot both be given, and a
-            rate needs the plan locked where the practice requires it. The schedule of future charges is
-            recomputed.
           delete: >-
             The Delete of the program's payment plan windows. Needs `PayPlanEdit`; the global lock holds for the stored `PayPlanDate`, unless the practice leaves payment
             plans out of it (`PayPlansIncludeInGlobalLock` off).
@@ -1188,7 +1142,7 @@ domains:
             operationId: getPayPlanWhole
             summary: Get one payment plan with its charges and production.
             description: >-
-              The plan, its charges and links, and what is paid on it; its `ETag` covers them all and is what the plan's saves, `closePayPlan`, `deletePayPlan` and the operations on its charges
+              The plan, its charges and links, and what is paid on it; its `ETag` covers them all and is what the plan's saves, `deletePayPlan` and the operations on its charges
               take. A procedure completed or a charge issued since then changes it.
             permission: [AccountModule]
             etag: true
@@ -1287,7 +1241,12 @@ domains:
               **Payments on a charge that goes.** A schedule that is made anew, recalculated or closed loses charges, also paid ones. Their payments stay on the plan and count as before; only the number of the
               charge that is gone is taken off the splits (step `Splits`, before the charge is deleted), so none names a charge that isn't there.
 
-              **`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
+              **`Close`** closes the plan in the same save, by the program's Close Plan. Closing is always of today, so the global lock does not hold it. The client asks before it sends it.
+
+              - **A patient plan:** the charges after today and the credits of procedures that are not completed go; one charge "Close Out Charge", due today and without interest, takes the principal that is left, less those credits.
+              - **An insurance plan:** its completed amount becomes what insurance has paid on it.
+
+              Written first is the recurring charge of every saved card that paid the plan, cleared and logged, so that a stop never leaves a card that is charged the whole rest; the plan's own row, closed, comes after its charges. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
 
               What a rule refuses is 422 `pay_plan_refused`, with every field that is wrong in `errors`. 409 `plan_closed`: `Adjustments` came for a closed plan that this save does not open.
             permission: [PayPlanEdit]
@@ -1324,7 +1283,12 @@ domains:
               *A stop* leaves a new plan without all its production or its first charges, or a stored one with its new terms and its old production. The same request sent again finishes it. While it is unfinished
               nothing is charged on it, as `listLedgerSaves` says, so a plan is never charged without its down payment. A change by someone else since the `ETag` is 412, and nothing is written.
 
-              **`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
+              **`Close`** closes the plan in the same save, by the program's Close Plan. Closing is always of today, so the global lock does not hold it. The client asks before it sends it.
+
+              - Production that was never charged comes off the plan and back to the account; the rest of the other production becomes charges due today without interest, and charges after today become due today.
+              - The plan's prepayments are moved onto those charges by an income transfer, whose splits name them; what is left over becomes ordinary unearned money by a second one, also when no charge is left to pay.
+
+              Written first is the recurring charge of every saved card that paid the plan, cleared and logged, so that a stop never leaves a card that is charged the whole rest; the plan's own row, closed, comes after its charges. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
 
               What a rule refuses is 422 `pay_plan_refused`, with every field that is wrong in `errors`. A plan that is not dynamic is 409 `not_dynamic`: `saveStaticPayPlan` saves it.
             permission: [PayPlanEdit]
@@ -1384,32 +1348,6 @@ domains:
                 ProvNum: {type: integer, format: int64, minimum: 1}
                 ClinicNum: {type: integer, format: int64, minimum: 0}
             response: PayPlanWhole
-          - name: Close
-            scope: item
-            method: POST
-            operationId: closePayPlan
-            screens: [getAccountModule, getPayPlanEdit]
-            summary: Close a payment plan.
-            description: |
-              The program's Close Plan, for a plan as it is stored; a window with changes sends them in its save with `Close`, which does all of this in one call. Needs `PayPlanEdit`. The global lock does not hold it: closing is always of today.
-
-              - **A patient plan:** the charges after today and the credits of procedures that are not completed go; one charge "Close Out Charge", due today and without interest, takes the principal that is left, less those credits.
-              - **An insurance plan:** its completed amount becomes what insurance has paid on it.
-              - **A dynamic plan:** production that was never charged comes off the plan and back to the account; the rest of the other production becomes charges due today without interest, and charges after today become due today. The plan's
-                prepayments are moved onto those charges by an income transfer, whose splits name them; what is left over becomes ordinary unearned money by a second one, also when no charge is left to pay.
-
-              The client asks before it calls. **Written, in this order:** the recurring charge of every saved card that paid the plan, cleared and logged, first, so that a stop never leaves a card that is charged the whole rest;
-              the closing charges; the charges that go or get today's date; for a dynamic plan the transfers (payments of 0 with their splits) and the links; the plan, closed; the security log; then the aging. This is a ledger save: `Idempotency-Key` is required.
-              *A stop* leaves an open plan with closing charges, and perhaps with prepayments moved already. The same request sent again finishes it from there; no closing charge and no transfer is made twice. Until then
-              nothing is charged on a dynamic plan, as `listLedgerSaves` says. A plan that is closed already is answered as it stands.
-              `409` `patient_missing`, and nothing is written: the patient of a plan that is not dynamic does not exist any more, as an old database may have it.
-            permission: [PayPlanEdit]
-            billing_write: true
-            if_match: optional
-            etag: true
-            event: payplan.closed
-            event_description: A payment plan was closed.
-            response: PayPlanSaved
           - name: IssueCharges
             scope: item
             method: POST
@@ -1443,21 +1381,22 @@ domains:
               The program's Close Payment Plans in Setup. It looks at every open plan whose charges to the patient, principal and interest, are all due by today and are covered by what was paid on the plan, patient payments and insurance payments together, compared to the cent.
               A plan without such a charge is never closed.
 
-              - **A dynamic plan** is closed when its whole schedule, with the charges still to come, is covered too; not while it waits for treatment to be completed (`DynamicPayPlanTPOption` `AwaitComplete`) and has a planned procedure on it. It is closed as `closePayPlan` closes it.
-              - **An insurance plan** (one with an `InsSubNum`) only with `InsurancePlans`. It is closed as `closePayPlan` closes it: its completed amount becomes what insurance paid on it.
-              - **An older patient plan** only with `OlderPlans`: it is closed. It has nothing left to charge, so no closing charge is made. The recurring charge of every saved card that paid it is cleared and logged first, as in `closePayPlan`.
+              - **A dynamic plan** is closed when its whole schedule, with the charges still to come, is covered too; not while it waits for treatment to be completed (`DynamicPayPlanTPOption` `AwaitComplete`) and has a planned procedure on it. It is closed as `saveDynamicPayPlan` with `Close` closes it.
+              - **An insurance plan** (one with an `InsSubNum`) only with `InsurancePlans`. It is closed as `saveStaticPayPlan` with `Close` closes it: its completed amount becomes what insurance paid on it.
+              - **An older patient plan** only with `OlderPlans`: it is closed. It has nothing left to charge, so no closing charge is made. The recurring charge of every saved card that paid it is cleared and logged first.
 
-              Each has its own line in the security log (`PayPlanEdit`): "Payment Plan closed using Close Payment Plan tool.", with "Patient" or "Insurance" before it for a plan that is not dynamic; and one for a changed completed amount. The global lock does not hold it, as `closePayPlan`.
+              Each has its own line in the security log (`PayPlanEdit`): "Payment Plan closed using Close Payment Plan tool.", with "Patient" or "Insurance" before it for a plan that is not dynamic; and one for a changed completed amount. The global lock does not hold it.
 
 
               **One call looks at 50 plans at most** that are paid by their stored charges, the lowest numbers first, so that it ends well within a proxy's time limit. `NextAfterPayPlanNum` in the answer says that there may be more: the client calls again with it as `AfterPayPlanNum` and a new key, until it is null, and adds up what was closed.
 
 
-              **Written one plan after the other,** each as `closePayPlan` writes it, under its family's lock, and looked at once more there. Each plan is a ledger save of its own, named `closePaidPayPlans`: `Idempotency-Key` is required. *A stop* leaves the plans after it open, and at most one closed in part; that one is in
+              **Written one plan after the other,** each as a save with `Close` writes it, under its family's lock, and looked at once more there. Each plan is a ledger save of its own, named `closePaidPayPlans`: `Idempotency-Key` is required. *A stop* leaves the plans after it open, and at most one closed in part; that one is in
               `listLedgerSaves`, and the same request sent again finishes it and closes the rest. The answer names what this call closed. A plan that another save or the nightly run is writing at the moment (`Busy`, the call does not wait for it), or that has an unfinished save, is in `Skipped` and is closed the next time the tool is used.
             permission: [Setup]
             billing_write: true
             event: payplan.closed
+            event_description: A payment plan was closed.
             request:
               type: object
               properties:
@@ -1737,7 +1676,7 @@ domains:
               PeriodsSkipped: {type: array, items: {type: string, format: date}, description: 'The dates of a dynamic plan''s periods that get no charge, because the period''s charge was deleted or moved to another day, by date. `Projected` leaves them out already; a client that works out terms that are not saved yet leaves them out too, except for a down payment. Empty for the others.'}
               CreditedProcedures:
                 type: array
-                description: 'The procedures that the credits of a plan that isn''t dynamic name, by number. `closePayPlan` takes off the credits of those that are not completed, so a client can say so before it closes the plan.'
+                description: 'The procedures that the credits of a plan that isn''t dynamic name, by number. Closing the plan takes off the credits of those that are not completed, so a client can say so before it closes the plan.'
                 items:
                   type: object
                   required: [ProcNum, ProcStatus]
@@ -1811,14 +1750,15 @@ domains:
 
       - path: payplancharges
         update_conflict: true
-        screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit], delete: [getAccountModule, getPayPlanEdit]}
+        screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit]}
         table: PayPlanCharge
         key: PayPlanChargeNum
         noun: PayPlanCharge
         label: payment plan charges
         label_one: payment plan charge
         event: payplancharge
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, update]
+        also_emits: [deleted]
         filters:
           - PayPlanNum
           - Guarantor
@@ -1834,7 +1774,7 @@ domains:
         read_only: [PayPlanNum, Guarantor, PatNum, ChargeType]
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit, PayPlanChargeDateEdit], delete: [PayPlanEdit]}
         keyed_update: true
-        billing_write: [create, update, delete]
+        billing_write: [create, update]
         descriptions:
           list: 'The charges and credits of payment plans, by `ChargeDate`.'
           create: >-
@@ -1848,7 +1788,6 @@ domains:
 
             **Written, in this order:** the charge; the security log with the names of the fields that changed, never the note's text; then the aging. This is a ledger save: `Idempotency-Key` is required. A
             stop leaves the charge changed without its log entry; the same request sent again adds it.
-          delete: Refused with 409 while a payment split is attached.
         actions:
           - name: Delete
             scope: collection
@@ -1933,25 +1872,18 @@ domains:
                     Reason: {type: string, enum: [HasPayments, DownPayment, Credit]}
 
       - path: payplanlinks
-        screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit], delete: [getAccountModule, getPayPlanEdit]}
         table: PayPlanLink
         key: PayPlanLinkNum
         noun: PayPlanLink
         label: payment plan production links
         label_one: payment plan production link
         event: payplanlink
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, updated, deleted]
         filters: [PayPlanNum, LinkType, FKey, FKeys, PayPlanNums]
         create_required: [PayPlanNum, LinkType, FKey]
         read_only: [PayPlanNum, LinkType, FKey]
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
-        billing_write: [create, update, delete]
-        descriptions:
-          create: >-
-            Adds a procedure or adjustment (`LinkType`, `FKey`) to a dynamic plan that is neither locked nor
-            closed. `AmountOverride` puts only part of it on the plan; it cannot exceed what is left of the
-            production (`null` for all of it).
-          update: Only `AmountOverride` changes.
 
       - path: deposits
         saved_by: {create: [saveDeposit], update: [saveDeposit]}
@@ -3376,13 +3308,6 @@ domains:
               Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxPercentage, SalesTaxAdjustmentType, EasyNoClinics]
             response: AccountCharges
             response_description: The charges with what is left on them.
-          - name: PatientBalances
-            scope: item
-            method: GET
-            operationId: getAccountPatientBalances
-            summary: Get each family member's balance.
-            permission: [AccountModule]
-            response: AccountModulePatientBalances
           - name: Receivables
             scope: collection
             method: GET
@@ -3434,22 +3359,6 @@ domains:
               - {name: Offset, description: 'Number of entries to skip.', schema: {type: integer, minimum: 0, default: 0}}
               - {name: Limit, description: 'Maximum number of entries to return.', schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
             response: AccountModuleLedger
-          - name: ServiceDateView
-            scope: item
-            method: GET
-            operationId: getAccountServiceDateView
-            summary: Get the account grouped by date of service.
-            description: >-
-              Each procedure with what was attached to it (adjustments, patient payments, insurance payments and
-              write-offs, payment plan charges), then the unattached entries, with a total for each day and for
-              the account, and the insurance and account balance after each row. The oldest day first; within a day the procedures by
-              patient, each with its attached entries after it, then what is attached to nothing. The part `ServiceDateView` of `getAccountModule` is the same.
-            permission: [AccountModule]
-            query:
-              - {name: IsFamily, description: 'true: the whole family.', schema: {type: boolean, default: false}}
-              - {name: DateFrom, description: 'Only days of service on or after this one; what lies before is one row `BalanceForward`.', schema: {type: string, format: date}}
-              - {name: DateTo, description: 'Only days of service on or before this one.', schema: {type: string, format: date}}
-            response: AccountModuleServiceDateView
           - name: Aging
             scope: item
             operationId: updateAccountAging
@@ -4221,23 +4130,6 @@ domains:
               PatEstBal: {type: number, x-money: true, description: 'This patient''s balance after expected insurance and write-offs.'}
               Unearned: {type: number, x-money: true, description: 'Prepayments and other unearned income held for the family.'}
               PayPlanDue: {type: number, x-money: true, description: 'Payment plan amounts due now.'}
-          AccountModulePatientBalances:
-            type: object
-            required: [Guarantor, Items, FamilyBalance]
-            properties:
-              Guarantor: {type: integer, format: int64}
-              FamilyBalance: {type: number, x-money: true}
-              FamilyEstBalance: {type: number, x-money: true}
-              Items:
-                type: array
-                items:
-                  type: object
-                  required: [PatNum, Name, Balance]
-                  properties:
-                    PatNum: {type: integer, format: int64}
-                    Name: {type: string}
-                    Balance: {type: number, x-money: true}
-                    EstBalance: {type: number, x-money: true, description: 'After expected insurance.'}
           AccountModuleLedgerEntry:
             type: object
             required: [Type, PrimaryKey, PatNum, Date, Description, Charge, Credit, Balance]
@@ -4330,44 +4222,4 @@ domains:
         composite: true
         noun: Report
         permissions: {read: [Reports]}
-        actions:
-          - name: Aging
-            scope: collection
-            method: GET
-            operationId: getAgingReport
-            summary: List every guarantor's aging, a page at a time.
-            description: >-
-              Computes aging for all families as of a day without changing the stored aging, ordered by guarantor
-              name. Only guarantors with a balance, unless `IncludeZero`. For business metrics over time use the
-              analytics part.
-            permission: [Reports]
-            query:
-              - {name: DateAsOf, description: 'Today if left out.', schema: {type: string, format: date}}
-              - ClinicNum
-              - {name: IncludeZero, schema: {type: boolean, default: false}, description: 'Include guarantors whose balance is zero.'}
-              - {name: Offset, description: 'Number of guarantors to skip.', schema: {type: integer, minimum: 0, default: 0}}
-              - {name: Limit, description: 'Maximum number to return.', schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
-            response: ReportAging
         schemas:
-          ReportAging:
-            type: object
-            required: [Items, Next, ServerDateTime]
-            properties:
-              Items:
-                type: array
-                items:
-                  type: object
-                  required: [Guarantor, Bal0To30, Bal31To60, Bal61To90, BalOver90, BalTotal, InsPayEst, InsWriteOffEst, PatientPortion]
-                  properties:
-                    Guarantor: {type: integer, format: int64}
-                    GuarantorName: {type: string}
-                    Bal0To30: {type: number, x-money: true}
-                    Bal31To60: {type: number, x-money: true}
-                    Bal61To90: {type: number, x-money: true}
-                    BalOver90: {type: number, x-money: true}
-                    BalTotal: {type: number, x-money: true}
-                    InsPayEst: {type: number, x-money: true}
-                    InsWriteOffEst: {type: number, x-money: true}
-                    PatientPortion: {type: number, x-money: true, description: 'BalTotal less expected insurance and write-offs.'}
-              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
-              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}

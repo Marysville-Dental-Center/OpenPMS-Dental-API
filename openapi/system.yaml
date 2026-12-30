@@ -1,4 +1,4 @@
-# System: health, capabilities, the event stream and webhook subscriptions. See docs/style.md.
+# System: health, capabilities, and the event stream. See docs/style.md.
 x-tags:
   - name: Settings
     description: The practice's behaviour values in one catalog, each a setting staff change, a value read from the practice's setup, or a constant.
@@ -24,7 +24,7 @@ x-events:
   - {Type: system.changes_unknown, Resource: /events, Description: 'Something may have changed that no other event tells. `Types` names the families it may concern; without it, everything. The client reads again what it shows of them. With `Types` it comes after a save that changed more records than its events name (a fix of Database Maintenance, a merge of patients) or that ended with an error after it had changed some; without `Types` when nobody can know what changed: after the service was cut off, an event was lost, or a command changed the database beside it. An ordinary stop and start is none of these, and after a restored database the stream says `reset`. Only on a stream opened with `Position`, and there whatever its `Types` are.', Permission: []}
   - {Type: system.screens_changed, Resource: /events, Description: 'Something changed that a screen shows which the caller may read, and its own event needs a permission that the caller does not have. It says no more than that: `PatNum` is the patient''s only where every such screen compares the hidden event by `PatNum` (`By` in its `x-changed-by`). If one of them compares it by `Day`, `ClinicNum` or `All`, or the event is of no patient, `PatNum` is null, and it concerns every screen that names this type. At most one for each patient of a save, with the number of the last event that it stands for. Only on a stream opened with `Position`, and there whatever its `Types` are; never for a patient''s token.', Permission: []}
   - {Type: settings.updated, Resource: /settings/values, Description: 'Settings of a part changed (the part and the keys changed, never the values).', Permission: []}
-  - {Type: subscription.failing, Resource: /subscriptions, Description: A webhook subscription stopped receiving deliveries after 3 days of retries., Permission: [ApiSubscription]}
+  - {Type: subscription.failing, Resource: /subscriptions, Description: Never emitted; no operation of this version keeps subscriptions., Permission: [ApiSubscription]}
   - {Type: programlink.updated, Resource: /programlinks, Description: 'A program link''s credentials were set or cleared, or a test was recorded (never a value).', Permission: [Setup]}
   - {Type: carecredit.response.updated, Resource: /carecredit/responses, Description: 'A CareCredit transaction or QuickScreen row was made or changed. The event names the row and its patient.', Permission: [AccountModule]}
 paths:
@@ -540,123 +540,6 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/SystemEventType'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /subscriptions:
-    get:
-      operationId: listSubscriptions
-      summary: List webhook subscriptions.
-      tags: [System]
-      x-since: "1.0"
-      x-permission: [ApiSubscription]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/Offset'}
-        - {$ref: 'common.yaml#/components/parameters/Limit'}
-      responses:
-        "200":
-          description: A page of subscriptions.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemSubscriptionList'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    post:
-      operationId: createSubscription
-      summary: Subscribe an endpoint on the practice network to events.
-      description: >-
-        The server delivers each matching event to `EndpointUrl` by `POST`, signed (see the
-        `systemEventDelivered` webhook). Delivery is retried with backoff for 3 days; after that the
-        subscription is marked failing and a workflow alert is raised. The endpoint must be on the practice
-        network.
-      tags: [System]
-      x-since: "1.0"
-      x-permission: [ApiSubscription]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/SystemSubscriptionCreate'}
-      responses:
-        "201":
-          description: Created. The signing secret is returned once, here, and never again.
-          headers:
-            Location: {$ref: 'common.yaml#/components/headers/Location'}
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemSubscriptionCreated'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /subscriptions/{SubscriptionNum}:
-    parameters:
-      - name: SubscriptionNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-    get:
-      operationId: getSubscription
-      summary: Get one webhook subscription, with its delivery state.
-      tags: [System]
-      x-since: "1.0"
-      x-permission: [ApiSubscription]
-      responses:
-        "200":
-          description: The subscription.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemSubscription'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    put:
-      operationId: updateSubscription
-      summary: Change a subscription's types, endpoint or state (pause, resume).
-      tags: [System]
-      x-since: "1.0"
-      x-permission: [ApiSubscription]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/SystemSubscriptionUpdate'}
-      responses:
-        "200":
-          description: The updated subscription.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemSubscription'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    delete:
-      operationId: deleteSubscription
-      summary: Delete a subscription.
-      tags: [System]
-      x-since: "1.0"
-      x-permission: [ApiSubscription]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
-      responses:
-        "204": {description: Deleted.}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /programlinks:
     get:
@@ -1559,47 +1442,6 @@ paths:
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-webhooks:
-  systemEventDelivered:
-    post:
-      operationId: deliverEvent
-      summary: An event delivered to a subscribed endpoint.
-      description: |
-        Sent by the server to the subscription's `EndpointUrl`. Verify it before trusting it:
-        `Openpms-Signature` is `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>" with the
-        subscription's secret>`; refuse a timestamp more than 5 minutes old. Delivery is at least once:
-        deduplicate on `EventNum`. Answer 2xx within 10 seconds; anything else is retried with backoff for
-        3 days.
-      tags: [System]
-      x-since: "1.0"
-      x-permission: []
-      x-no-idempotency: true
-      security: []
-      parameters:
-        - name: Openpms-Signature
-          in: header
-          required: true
-          schema: {type: string}
-        - name: Openpms-Subscription
-          in: header
-          required: true
-          description: The `SubscriptionNum` this delivery is for.
-          schema: {type: integer, format: int64}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [Items]
-              properties:
-                Items:
-                  type: array
-                  description: One or more events, oldest first.
-                  items: {$ref: '#/components/schemas/SystemEvent'}
-      responses:
-        "200": {description: Received.}
-        default: {description: Not received; the delivery is retried.}
 components:
   schemas:
     SystemHealth:
@@ -1761,50 +1603,6 @@ components:
         Description: {type: string}
         Resource: {type: string, description: The resource family it reports on.}
         Permission: {type: array, items: {type: string}, description: Who may receive it.}
-    SystemSubscription:
-      type: object
-      required: [SubscriptionNum, EndpointUrl, Types, State]
-      properties:
-        SubscriptionNum: {type: integer, format: int64, readOnly: true}
-        EndpointUrl: {type: string, format: uri}
-        Types: {type: array, items: {type: string}}
-        ClinicNum: {type: [integer, 'null'], format: int64}
-        Note: {type: string}
-        State: {type: string, enum: [Active, Paused, Failing]}
-        LastDeliveredAt: {type: [string, 'null'], format: date-time, readOnly: true}
-        LastFailure: {type: [string, 'null'], readOnly: true, description: 'Why the last delivery failed, without the response body.'}
-        DateTimeCreated: {type: string, format: date-time, readOnly: true}
-    SystemSubscriptionCreate:
-      type: object
-      required: [EndpointUrl, Types]
-      properties:
-        EndpointUrl: {type: string, format: uri}
-        Types: {type: array, minItems: 1, items: {type: string}}
-        ClinicNum: {type: [integer, 'null'], format: int64}
-        Note: {type: string}
-    SystemSubscriptionUpdate:
-      type: object
-      minProperties: 1
-      properties:
-        EndpointUrl: {type: string, format: uri}
-        Types: {type: array, minItems: 1, items: {type: string}}
-        ClinicNum: {type: [integer, 'null'], format: int64}
-        Note: {type: string}
-        State: {type: string, enum: [Active, Paused]}
-    SystemSubscriptionCreated:
-      allOf:
-        - {$ref: '#/components/schemas/SystemSubscription'}
-        - type: object
-          required: [SigningSecret]
-          properties:
-            SigningSecret: {type: string, x-secret: true, description: The HMAC key for verifying deliveries. Shown once.}
-    SystemSubscriptionList:
-      type: object
-      required: [Items, Next, ServerDateTime]
-      properties:
-        Items: {type: array, items: {$ref: '#/components/schemas/SystemSubscription'}}
-        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
-        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     SystemProgramLinkCredentialScope:
       type: string
       description: '`Practice`: one value for the practice (`ClinicNum` 0). `Clinic`: a default (`ClinicNum` 0) and, for a clinic, its own.'

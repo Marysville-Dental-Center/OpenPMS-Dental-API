@@ -1,11 +1,5 @@
 # Operations whose x-permission names only permissions no window of the program can grant. Each is corrected when its
 # area moves, from what the program's windows check. This list only gets shorter.
-# ApiSubscription
-createSubscription
-deleteSubscription
-getSubscription
-listSubscriptions
-updateSubscription
 # ClaimEdit
 createClaim
 createClaimCondCodeLog
@@ -14,12 +8,6 @@ deleteClaimAttach
 deleteClaimValCodeLog
 updateClaimCondCodeLog
 updateClaimValCodeLog
-# CreditCardEdit
-createPaymentsMethod
-deletePaymentsMethod
-updatePaymentsMethod
-# CreditCardTerminal
-listPaymentsTerminals
 # PatientFieldEdit
 # PayPlanChargeEdit
 # ProcEdit

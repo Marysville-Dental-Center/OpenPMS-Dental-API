@@ -64,16 +64,6 @@ Operation: `getPlannedAppt` · since 1.0 · permission: `ChartModule` or `Appoin
 
 Answer: [PlannedAppt](#plannedappt)
 
-### `PUT /plannedappts/{PlannedApptNum}`
-
-Changes `ItemOrder`, which the client renumbers so a patient's planned appointments stay in sequence.
-
-Operation: `updatePlannedAppt` · since 1.0 · permission: `AppointmentEdit`
-
-Request body (`application/json`): [PlannedApptUpdate](#plannedapptupdate)
-
-Answer: [PlannedAppt](#plannedappt)
-
 ## `/procgroupitems`
 
 ### `GET /procgroupitems`
@@ -233,14 +223,6 @@ Links one planned appointment (`AptNum`, an appointment with status Planned) to 
 | `Items` | array of [PlannedAppt](#plannedappt) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### PlannedApptUpdate
-
-The PlannedAppt fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ItemOrder` | integer (int32) | One-indexed order of item in group of planned appts |
 
 ### ProcGroupItem
 

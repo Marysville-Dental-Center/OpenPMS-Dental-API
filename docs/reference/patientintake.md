@@ -2,11 +2,11 @@
 
 # PatientIntake
 
-People who are not patients yet. A **new patient without an account** gives their details and books a time (or asks for one): the API creates a **prospective chart** and the booking or request, and files one task for staff to verify and activate the chart, because a person must. A **referral from another office** creates a prospective chart, records the referring provider (reusing a matching referral source) and the "referred from" link, and files a task for staff to contact the patient. Intake **never touches an existing chart**: possible matches are named in the task for staff to merge.  Intake operations need an intake token (`POST /auth/token` with `Scopes: [intake]`).
+People who are not patients yet. A **new patient without an account** gives their details and books a time (or asks for one): the API creates a **prospective chart** and the booking or request, and files one task for staff to verify and activate the chart, because a person must. Intake **never touches an existing chart**: possible matches are named in the task for staff to merge.  Intake operations need an intake token (`POST /auth/token` with `Scopes: [intake]`).
 
 [Reference index](README.md) · Forms and the front desk
 
-**Other operations:** [`createPatientMeIntakeNewPatient`](#post-patientintakenewpatients) · [`createPatientMeIntakeReferral`](#post-patientintakereferrals) · [`getPatientIntake`](#get-patientintakeintakenum) · [`uploadPatientIntakeImage`](#post-patientintakeintakenumimages)
+**Other operations:** [`createPatientMeIntakeNewPatient`](#post-patientintakenewpatients) · [`getPatientIntake`](#get-patientintakeintakenum)
 
 ## Operations
 
@@ -83,42 +83,6 @@ Request body (`application/json`): [PatientMeIntakeNewPatient](#patientmeintaken
 | `429` | Rate limited. |
 | `default` | An error. |
 
-### `POST /patient/intake/referrals`
-
-**Take in a referral from another office.**
-
-Scope `intake`. Validates the form (names, the patient's birth date and phone, the referring
-provider's office, kind and phone, a reason, the urgency, the patient's consent; phones 10 digits;
-a national provider ID 10 digits). Then:
-1. **Repeat check:** `FormRef` (a reference the application derives from the submitted form) makes
-   a resend return the first answer and write nothing.
-2. **Daily cap:** at most `PatientMeSettings.Intake.ReferralsPerDay` (20) referral intakes a day (429 `daily_cap`).
-3. **Prospective chart:** always a new chart (text consent unknown; the email left off when another
-   chart has it). Patients with the same name and birth date are named in the task, never changed.
-4. **Referral source:** a matching referral (by provider ID and name, else phone and name) is
-   reused; otherwise one is created as the client would (name, title, office, phone, email,
-   provider ID, specialty, a note with the kind and fax), and other workstations are signalled.
-5. **Referred from:** a "referred from" link on the chart, dated today, with the urgency and reason.
-6. **Task** for staff to contact the patient (high priority when urgent), because a person must.
-Emits `patient.intake.created`.
-
-Operation: `createPatientMeIntakeReferral` · since 1.0 · permission: any signed-in user · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [PatientMeIntakeReferral](#patientmeintakereferral)
-
-| Response | Meaning |
-|---|---|
-| `201` | Taken in. (application/json: [PatientMeIntake](#patientmeintake)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `429` | Rate limited. |
-| `default` | An error. |
-
 ### `GET /patient/intake/{IntakeNum}`
 
 **Get an intake's result (for a confirmation page).**
@@ -139,42 +103,7 @@ Operation: `getPatientIntake` · since 1.0 · permission: any signed-in user · 
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `POST /patient/intake/{IntakeNum}/images`
-
-**Add an insurance card or photo to a new patient's prospective chart.**
-
-Scope `intake`, within the intake result's lifetime. Stored as `POST /patient/me/images` does, on the intake's own chart only.
-
-Operation: `uploadPatientIntakeImage` · since 1.0 · permission: any signed-in user · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `IntakeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`multipart/form-data`): object
-
-| Response | Meaning |
-|---|---|
-| `201` | Stored. (application/json: [PatientMeImage](#patientmeimage)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `429` | Rate limited. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
-| `default` | An error. |
-
 ## Schemas
-
-### PatientMeImage
-
-| Field | Type | Notes |
-|---|---|---|
-| `DocNum` | integer (int64) | **required** |
-| `Kind` | [PatientMeImageKind](enums.md#patientmeimagekind) | **required** |
-| `DateCreated` | string (date-time) | **required** |
-| `Bytes` | integer, or null |  |
 
 ### PatientMeIntake
 
@@ -239,12 +168,3 @@ Request body (`multipart/form-data`): object
 | `Zip` | string, at most 100 characters, or null |  |
 | `Language` | string, at most 50 characters, or null |  |
 | `TxtMsgOk` | one of `Unknown`, `Yes`, `No` |  |
-
-### PatientMeIntakeReferral
-
-| Field | Type | Notes |
-|---|---|---|
-| `FormRef` | string, at most 64 characters | **required** · A stable reference for this submission; a resend with the same one returns the first answer. |
-| `ReferringProvider` | object | **required** |
-| `Patient` | object | **required** |
-| `Referral` | object | **required** |

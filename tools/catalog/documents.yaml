@@ -1841,8 +1841,6 @@ domains:
         label_one: mount
         event: mount
         ops: [list, get, update, delete]
-        retired:
-          create: "A mount is made from a layout (`createMountFromDef`), of images there are (`groupImagesIntoMount`), or as a copy (`copyImages`)."
         filters: [DocCategory, ProvNum]
         create_required: [PatNum, DocCategory]
         update_request: MountChange
@@ -2185,10 +2183,7 @@ domains:
         label_one: mount position
         event: mountitem
         ops: [list, get]
-        retired:
-          create: "Slots are written with their mount (`saveMount`), and unmounted items with the image that goes into them (`placeMountImage`)."
-          update: "Slots are written with their mount (`saveMount`)."
-          delete: "Slots are written with their mount (`saveMount`)."
+        also_emits: [created, deleted]
         filters: [MountNum]
         create_required: [MountNum]
         read_only: [MountNum]
@@ -2262,7 +2257,7 @@ domains:
       # ------------------------------------------------------------------ sheets
       - path: sheets
         saved_by: {create: [createSheets, saveSheet], update: [saveSheet]}
-        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule, getPatientForms]}
+        screens: {delete: [getChartModule, getPatientForms]}
         table: Sheet
         key: SheetNum
         noun: Sheet
@@ -2270,9 +2265,6 @@ domains:
         label_one: sheet
         event: sheet
         ops: [list, get, delete]
-        retired:
-          create: "A sheet is written with its fields (`saveSheet`, `createSheets`)."
-          update: "A sheet is written with its fields (`saveSheet`), which keeps or clears its signatures."
         filters:
           - SheetType
           - SheetDefNum
@@ -2692,10 +2684,7 @@ domains:
         label_one: sheet field
         event: sheetfield
         ops: [list, get]
-        retired:
-          create: "A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values."
-          update: "A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values."
-          delete: "A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values."
+        also_emits: [created, updated, deleted]
         filters: [SheetNum, FieldType, FieldName, ReportableName, SheetFieldDefNum, SheetNums]
         create_required: [SheetNum, FieldType]
         read_only: [SheetNum, FieldType]
@@ -2713,9 +2702,7 @@ domains:
         label_one: sheet definition
         event: sheetdef
         ops: [list, get, delete]
-        retired:
-          create: "A layout is written with its fields (`saveSheetDef`)."
-          update: "A layout is written with its fields (`saveSheetDef`), which decides its revision."
+        also_emits: [created]
         filters: [SheetType, HasMobileLayout]
         create_required: [Description, SheetType]
         read_only: [DateTCreated, RevID]
@@ -2803,10 +2790,7 @@ domains:
         label_one: sheet field definition
         event: sheetfielddef
         ops: [list, get]
-        retired:
-          create: "A field is written with its layout (`saveSheetDef`), whose revision depends on it."
-          update: "A field is written with its layout (`saveSheetDef`), whose revision depends on it."
-          delete: "A field is written with its layout (`saveSheetDef`), whose revision depends on it."
+        also_emits: [created, updated, deleted]
         filters: [SheetDefNum, FieldType, Language]
         create_required: [SheetDefNum, FieldType]
         read_only: [SheetDefNum]
@@ -2817,7 +2801,7 @@ domains:
       # ------------------------------------------------------------------ eForms, as data
       - path: eforms
         saved_by: {create: [saveEForm], update: [saveEForm]}
-        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule, getPatientForms]}
+        screens: {delete: [getChartModule, getPatientForms]}
         table: EForm
         key: EFormNum
         noun: EForm
@@ -2825,9 +2809,7 @@ domains:
         label_one: eForm
         event: eform
         ops: [list, get, delete]
-        retired:
-          create: "An eForm is written with its fields (`saveEForm`); the forms part starts one for a patient (`forms/...`)."
-          update: "An eForm is written with its fields (`saveEForm`), which keeps or clears its signatures."
+        also_emits: [created]
         filters:
           - FormType
           - Status
@@ -2971,10 +2953,7 @@ domains:
         label_one: eForm field
         event: eformfield
         ops: [list, get]
-        retired:
-          create: "A field is written with its form (`saveEForm`): by itself it would leave a signature over other answers."
-          update: "An answer is written with its form (`saveEForm`): by itself it would leave a signature over other answers."
-          delete: "A field is written with its form (`saveEForm`): by itself it would leave a signature over other answers."
+        also_emits: [created, updated, deleted]
         filters: [EFormNum, FieldType, DbLink, ReportableName]
         create_required: [EFormNum, FieldType]
         read_only: [EFormNum]
@@ -2991,9 +2970,7 @@ domains:
         label_one: eForm definition
         event: eformdef
         ops: [list, get, delete]
-        retired:
-          create: "A layout is written with its fields (`saveEFormDef`, `createEFormDefs`)."
-          update: "A layout is written with its fields (`saveEFormDef`)."
+        also_emits: [created]
         filters: [FormType, IsInternalHidden]
         create_required: [FormType, Description]
         read_only: [DateTCreated, RevID]
@@ -3121,10 +3098,7 @@ domains:
         label_one: eForm field definition
         event: eformfielddef
         ops: [list, get]
-        retired:
-          create: "A field is written with its definition (`saveEFormDef`)."
-          update: "A field is written with its definition (`saveEFormDef`)."
-          delete: "A field is written with its definition (`saveEFormDef`), its translations with it."
+        also_emits: [created, updated, deleted]
         filters: [EFormDefNum, FieldType, DbLink]
         create_required: [EFormDefNum, FieldType]
         read_only: [EFormDefNum]

@@ -20,22 +20,6 @@ Operation: `getAlertCategory` · since 1.0 · permission: any signed-in user
 
 Answer: [AlertCategory](alerts.md#alertcategory)
 
-### `POST /alertcategories`
-
-Operation: `createAlertCategory` · since 1.0 · permission: `SecurityAdmin`
-
-Request body (`application/json`): [AlertCategoryCreate](#alertcategorycreate)
-
-Answer: [AlertCategory](alerts.md#alertcategory)
-
-### `PUT /alertcategories/{AlertCategoryNum}`
-
-Operation: `updateAlertCategory` · since 1.0 · permission: `SecurityAdmin`
-
-Request body (`application/json`): [AlertCategoryUpdate](#alertcategoryupdate)
-
-Answer: [AlertCategory](alerts.md#alertcategory)
-
 ### `DELETE /alertcategories/{AlertCategoryNum}`
 
 Deletes the category with its links and every user's subscription to it. 409 `built_in` for one that ships with the program. Entered in the security log.
@@ -105,29 +89,6 @@ Operation: `createAlertItem` · since 1.0 · permission: any signed-in user
 Request body (`application/json`): [AlertItemCreate](#alertitemcreate)
 
 Answer: [AlertItem](alerts.md#alertitem)
-
-### `PUT /alertitems/{AlertItemNum}`
-
-Operation: `updateAlertItem` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [AlertItemUpdate](#alertitemupdate)
-
-Answer: [AlertItem](alerts.md#alertitem)
-
-### `DELETE /alertitems/{AlertItemNum}`
-
-Dismisses the alert for everyone, with its read marks. Emits `alertitem.deleted`.
-
-Operation: `deleteAlertItem` · since 1.0 · permission: any signed-in user · can answer with `getMyAlertItems` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
 
 ## `/alertreads`
 
@@ -207,15 +168,6 @@ Operation: `deleteAlertSub` · since 1.0 · permission: `SecurityAdmin`
 
 ## Schemas
 
-### AlertCategoryCreate
-
-Fields for a new AlertCategory.
-
-| Field | Type | Notes |
-|---|---|---|
-| `InternalName` | string, at most 255 characters | The built-in category's internal name, kept on a copy so new alert types of that kind are added to it. |
-| `Description` | string, at most 255 characters | **required** · Name displayed to user when subscribing to alerts categories |
-
 ### AlertCategoryLink
 
 One alert type that belongs to an alert category. A category's types are changed by adding and deleting links.
@@ -251,15 +203,6 @@ Fields for a new AlertCategoryLink.
 | `Next` | [NextLink](alerts.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](alerts.md#serverdatetime) | **required** |
 
-### AlertCategoryUpdate
-
-The AlertCategory fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `InternalName` | string, at most 255 characters | The built-in category's internal name, kept on a copy so new alert types of that kind are added to it. |
-| `Description` | string, at most 255 characters | Name displayed to user when subscribing to alerts categories |
-
 ### AlertItemCreate
 
 Fields for a new AlertItem.
@@ -283,22 +226,6 @@ Fields for a new AlertItem.
 | `Items` | array of [AlertItem](alerts.md#alertitem) | **required** |
 | `Next` | [NextLink](alerts.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](alerts.md#serverdatetime) | **required** |
-
-### AlertItemUpdate
-
-The AlertItem fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
-| `Description` | string, at most 2,000 characters | What is displayed in the menu item |
-| `Type` | [AlertType](enums.md#alerttype) | Identifies what type of alert this row is |
-| `Severity` | [SeverityType](enums.md#severitytype) | The severity will help determine what color this alert should be in the main menu |
-| `Actions` | array of [ActionType](enums.md#actiontype) | Bitwise flag that represents what actions are available for this alert |
-| `FormToOpen` | [FormType](enums.md#formtype) | The form to open when the user clicks "Open Form" |
-| `FKey` | integer (int64), or null | A FK to a table associated with the AlertType. 0 indicates not in use |
-| `ItemValue` | string, at most 4,000 characters | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
-| `UserNum` | integer (int64), or null | refers to `Userod.UserNum` · FK to Userod.UserNum. Will only be shown to that specific user. 0 is all users |
 
 ### AlertRead
 

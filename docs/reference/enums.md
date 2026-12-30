@@ -349,23 +349,6 @@ Vertical or Horizontal
 | `Failed` | 10 |
 | `DeclinedStopComm` | 11 |
 
-## AuditAction
-
-What the caller did. `View`: read a record or a list. `Create`, `Update`, `Delete`: changed a record. `Action`: an action sub-path (`Confirm`, `Sign`, `Book`). `Download`: fetched a file or document. `Export`: an audit export or an analytics drill-down. `SignIn`, `SignInFailed`, `SignOut`: sessions. `Denied` is not an action: refused calls carry their action with `Outcome: Denied`.
-
-| Value | Stored as |
-|---|---|
-| `View` |  |
-| `Create` |  |
-| `Update` |  |
-| `Delete` |  |
-| `Action` |  |
-| `Download` |  |
-| `Export` |  |
-| `SignIn` |  |
-| `SignInFailed` |  |
-| `SignOut` |  |
-
 ## AuthClientKind
 
 
@@ -695,22 +678,6 @@ A part of `getChartModule`:  - `ProgressNotes`: `ProgressNotes` and `NotesNext`.
 | `Images` |  |
 | `Buttons` |  |
 
-## ChartModuleProgNoteType
-
-
-
-| Value | Stored as |
-|---|---|
-| `Procedure` |  |
-| `Appointment` |  |
-| `Commlog` |  |
-| `Task` |  |
-| `Email` |  |
-| `LabCase` |  |
-| `Rx` |  |
-| `Sheet` |  |
-| `EForm` |  |
-
 ## ChartModuleRowType
 
 
@@ -900,17 +867,6 @@ A database maintenance check of the program whose fix writes the claim tables, b
 | `Accepted` |  |
 | `Rejected` |  |
 
-## ClearinghouseAttachmentState
-
-`Open` (being assembled), `Submitted`, `Delivered` (sent with or for its claim), `Refused` (the payer refused it).
-
-| Value | Stored as |
-|---|---|
-| `Open` |  |
-| `Submitted` |  |
-| `Delivered` |  |
-| `Refused` |  |
-
 ## ClearinghouseBatchState
 
 `Rejected`: not delivered at all. `Delivering`: claims on their way. `Delivered`: every part of every claim sent. `PartlyFailed`: some delivery failed.
@@ -1048,23 +1004,6 @@ What kind of failure an electronic part had on a payer's site, decided from the 
 | `Remittance835` |  |
 | `Eligibility271` |  |
 | `TextReport` |  |
-
-## ClearinghouseReportTypeCode
-
-The X12 attachment report type (`PWK01`): `B4` referral form, `DA` dental models, `DG` diagnostic report, `EB` explanation of benefits, `OZ` other, `P6` periodontal charts, `RB` radiographs, `RR` radiology reports, `XP` photographs, `03` narrative.
-
-| Value | Stored as |
-|---|---|
-| `B4` |  |
-| `DA` |  |
-| `DG` |  |
-| `EB` |  |
-| `OZ` |  |
-| `P6` |  |
-| `RB` |  |
-| `RR` |  |
-| `XP` |  |
-| `03` |  |
 
 ## ClearinghouseTransactionKind
 
@@ -2995,18 +2934,6 @@ Frequency with which an action will be run. When adding a new value to this Enum
 |---|---|
 | `Daily` | 0 |
 
-## FrontdeskPunch
-
-
-
-| Value | Stored as |
-|---|---|
-| `In` |  |
-| `OutForLunch` |  |
-| `OutForHome` |  |
-| `StartBreak` |  |
-| `EndBreak` |  |
-
 ## FrontdeskRole
 
 
@@ -4274,44 +4201,6 @@ Payment plan debit charge types. Used to keep track of payment splits made towar
 | `PaySimpleAchPosted` | 1 |
 | `PaySimpleAchSettled` | 2 |
 | `PaySimpleAchFailed` | 3 |
-
-## PaymentsIntentState
-
-
-
-| Value | Stored as |
-|---|---|
-| `Created` |  |
-| `WaitingForCustomer` |  |
-| `Confirmed` |  |
-| `Cancelled` |  |
-| `Expired` |  |
-
-## PaymentsPurpose
-
-
-
-| Value | Stored as |
-|---|---|
-| `Balance` |  |
-| `Statement` |  |
-| `PayPlan` |  |
-| `DiscountPlan` |  |
-| `Deposit` |  |
-| `Other` |  |
-
-## PaymentsTransactionState
-
-
-
-| Value | Stored as |
-|---|---|
-| `Approved` |  |
-| `Declined` |  |
-| `Failed` |  |
-| `Voided` |  |
-| `Refunded` |  |
-| `PartiallyRefunded` |  |
 
 ## PerioReadingKind
 
@@ -7328,7 +7217,7 @@ What happens when another chart holds the `Email` sent. `Refuse` saves nothing (
 
 ## WorkflowAlertKind
 
-`JobFailed`: a run failed, or work that follows a write did (a signed form's PDF, code `form_pdf_failed.<FormNum>`). `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail. `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages or replies changed). `NeedsPerson`: an outside party needs a person to act (a sign-in step, an expired account). `ReplyValidationFailed`: a reply the implementation built (a 271, 277 or 835) failed validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any channel; for a job's texts, one whose window closed before it went (code `text_not_sent.<JobNum>`, each counted on the open alert) or one the provider took over an hour ago whose outcome is still not known (code `texts_unresolved.<JobNum>`, resolved on its own once none is left). `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable. `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs across the practice's shared devices (code `practice_pin_failures`; another window that reaches the threshold while it is open counts as another occurrence). A security alert (`UnusualActivity`) never resolves itself: it waits for a person to acknowledge and resolve it, and files its staff task after the settings' delay like any other open alert. `PredeterminationNotSent`: a client could not make or send the predetermination a provider decided (`reportWorkflowPredeterminationNotSent`, code `predetermination_not_sent.<PatNum>.<PlanNum>`, one per patient and plan); resolved on its own once none of its procedures is still waiting. `NeedsPerson` is also raised for the practice's own setup: a payer's typed claims address or tax ID dropped because the payer gained carriers and the values differed from the carriers' (code `payer_values_from_carrier.<PayerNum>`, `Resource` the payer, `Detail` the dropped values; staff copy what is right into the carrier), and an enabled insurance check with no time set in the program's scheduled processes (code `insurance_check_no_time`, resolved on its own when one is set), and likewise an enabled recall sync (code `recall_sync_no_time`), claim snapshots at a set time whose run time is not a time (code `claim_snapshot_no_time`), and an HIE export folder the API cannot reach (code `hie_export_folder.<HieClinicNum>`, decision 2026-12-12), and an email address the `EmailInbox` job could not download on three runs in a row because its password or sign-in was refused (code `email_sign_in.<EmailAddressNum>`; `ProviderDown` `email_server.<EmailAddressNum>` when its mail service could not be reached), resolved on its own at its next success; by the statements area (decision 2026-12-12): `NeedsPerson` alerts `statements_to_print.<MailingNum>` (severity `Info`: a scheduled statement run's print batch waits to be printed; resolved when it is printed or cancelled), `statement_service_not_set_up` (electronic statements chosen without the service's credentials; resolved when they are set) and `aging_time_invalid` (the automated aging time is not a time), and `ProviderDown` `statement_service_down` (the electronic statement service could not be reached; resolved when a batch goes); by the billing charges (decision 2026-12-12; "The billing charges"): `NeedsPerson` `repeating_charges_avatax` (repeating charges with AvaTax on), `recurring_charges_no_payment_type` (one per practice: no payment type is defined, so a card charge the processor approved cannot be posted; raised by a `RecurringCharges` run and by `resolveRecurringChargeInDoubt`; resolved on its own when a `RecurringCharges` run finds a payment type, at the start of its charging, and not by a settlement that succeeds), `recurring_charges_processor.<ProgramNum>` (cards due at a processor the API cannot use yet) and `recurring_charge_in_doubt.<RecurringChargeNum>` (a card charge whose outcome is not known; resolved by `resolveRecurringChargeInDoubt`), and `ProviderDown` `card_processor_down.<ProgramNum>`; by EdgeExpress's reconciliation, `NeedsPerson` `edgeexpress_late_result.<XWebResponseNum>`; by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`; by the clearinghouse (decision 2026-12-16): `ItemsFailing` `report_import_failed.<ReportNum>` (a report `ReportImport` cannot read), `NeedsPerson` `clearinghouse_unset` (no OpenPMS API clearinghouse is set up in the program, so `ReportImport` and `EraPosting` wait; resolved on its own when one is), `NeedsPerson` `report_waiting.<adapter>.<reason>` (a reply the implementation builds from a payer's site, a remittance or a claim status, waits for a value only the practice's setup gives, such as the payer's tax ID or claims address; one per site and missing value, saying where to set it, resolved on its own once it is set; the reply is kept back and built at the next pass, never dropped), `NeedsPerson` `clearinghouse_worker_down` (the implementation's component that works payers' sites does not answer; resolved on its own when it does), `ProviderDown` `site_down.<adapter>` (a payer's site down for over an hour; resolved on its own when it is up), the `NeedsPerson` alerts of a plan's COB rule from a payer's site (decision 2026-12-19): `cob_rule_set.<PlanNum>` (severity `Info`: the plan's COB rule was set to the one the payer's site shows, noted on the plan; a person resolves it), `cob_rule_unknown.<PlanNum>` (the site's rule is a term the implementation does not map, nothing changed; resolved on its own once a later answer gives a known one) and `cob_rule_differs.<PlanNum>` (the rules differ and the setting `Workflow.CobRule.SetFromPayer` is off; resolved on its own once they agree), the `NeedsPerson` alerts of a plan's deductibles and maximums from a payer's site (decision 2026-12-20; `Action` `OpenPatient` on the patient read): `benefit_set.<PlanNum>` (severity `Info`: the plan's rows were set to the payer's amounts, noted on the plan; a person resolves it), `plan_split.<PlanNum>` (severity `Info`, the copy's number: a subscription of a shared plan was given its own copy with the payer's amounts or COB rule; a person resolves it), `benefit_differs.<PlanNum>` (the amounts differ and nothing was written: the setting off, or a shared plan that only alerts; resolved on its own once they agree) and `benefit_unclear.<PlanNum>` (the payer states several amounts for a level, or a maximum of 0; resolved on its own once a later answer is clear or the plan holds one of them) and `AdapterBroken` alerts for a fault in how a site is worked (`WorkflowFault`, with the step, the component's version and the statuses seen) or twice in a row in the component's own machine (`worker_fault`), for the developer (`ClearinghouseFailureClass`); the work list's `NeedsPerson` alerts (`clearinghouse_delivery.<DeliveryNum>`, `claim_on_hold.<ClaimNum>`, `clearinghouse_mailing.<MailingNum>`, `era_not_posted.<EtransNum>`, `unpaid_claim.<ClaimNum>`, `attachments_needed.<ProcNum>`; `listWorkflowAlerts`, "The work list"); by `importMedLabMessage`, `NeedsPerson` `lab_identity.<message>` (added 2026-12-24: a medical lab's results went into a chart by the patient's number, and the name or the birth date in the message is not the chart's; one per message, `RecipientPermission` `ChartModule`, `Action` `OpenMedLab` on the message's first order; a person resolves it); and by the alert checks for the practice's servers: the database server's clock off (`clock_off`) or its check failing for a day (`clock_check_failed`), and too many database connections open (`db_connections`). `Reminder`: work of the practice that is due: a maintenance item due soon or overdue (`maint_due.*`, `maint_overdue.*`), scheduled radiology procedures without an order (`radiology_orders.*`). `Stock`: a supply at or below its reorder level (`stock_low.*`) or a lot expiring or expired (`stock_expiring.*`). `Reminder` and `Stock` alerts resolve only on their own, when the work is done (decision 2026-12-12; `listWorkflowJobTypes`, "The practice's alert checks").
+`JobFailed`: a run failed, or work that follows a write did (a signed form's PDF, code `form_pdf_failed.<FormNum>`). `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail. `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages or replies changed). `NeedsPerson`: an outside party needs a person to act (a sign-in step, an expired account). `ReplyValidationFailed`: a reply the implementation built (a 271, 277 or 835) failed validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any channel; for a job's texts, one whose window closed before it went (code `text_not_sent.<JobNum>`, each counted on the open alert) or one the provider took over an hour ago whose outcome is still not known (code `texts_unresolved.<JobNum>`, resolved on its own once none is left). `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable. `SubscriptionFailing`: never raised in this version. `SendingStopped`: the global send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs across the practice's shared devices (code `practice_pin_failures`; another window that reaches the threshold while it is open counts as another occurrence). A security alert (`UnusualActivity`) never resolves itself: it waits for a person to acknowledge and resolve it, and files its staff task after the settings' delay like any other open alert. `PredeterminationNotSent`: a client could not make or send the predetermination a provider decided (`reportWorkflowPredeterminationNotSent`, code `predetermination_not_sent.<PatNum>.<PlanNum>`, one per patient and plan); resolved on its own once none of its procedures is still waiting. `NeedsPerson` is also raised for the practice's own setup: a payer's typed claims address or tax ID dropped because the payer gained carriers and the values differed from the carriers' (code `payer_values_from_carrier.<PayerNum>`, `Resource` the payer, `Detail` the dropped values; staff copy what is right into the carrier), and an enabled insurance check with no time set in the program's scheduled processes (code `insurance_check_no_time`, resolved on its own when one is set), and likewise an enabled recall sync (code `recall_sync_no_time`), claim snapshots at a set time whose run time is not a time (code `claim_snapshot_no_time`), and an HIE export folder the API cannot reach (code `hie_export_folder.<HieClinicNum>`, decision 2026-12-12), and an email address the `EmailInbox` job could not download on three runs in a row because its password or sign-in was refused (code `email_sign_in.<EmailAddressNum>`; `ProviderDown` `email_server.<EmailAddressNum>` when its mail service could not be reached), resolved on its own at its next success; by the statements area (decision 2026-12-12): `NeedsPerson` alerts `statements_to_print.<MailingNum>` (severity `Info`: a scheduled statement run's print batch waits to be printed; resolved when it is printed or cancelled), `statement_service_not_set_up` (electronic statements chosen without the service's credentials; resolved when they are set) and `aging_time_invalid` (the automated aging time is not a time), and `ProviderDown` `statement_service_down` (the electronic statement service could not be reached; resolved when a batch goes); by the billing charges (decision 2026-12-12; "The billing charges"): `NeedsPerson` `repeating_charges_avatax` (repeating charges with AvaTax on), `recurring_charges_no_payment_type` (one per practice: no payment type is defined, so a card charge the processor approved cannot be posted; raised by a `RecurringCharges` run and by `resolveRecurringChargeInDoubt`; resolved on its own when a `RecurringCharges` run finds a payment type, at the start of its charging, and not by a settlement that succeeds), `recurring_charges_processor.<ProgramNum>` (cards due at a processor the API cannot use yet) and `recurring_charge_in_doubt.<RecurringChargeNum>` (a card charge whose outcome is not known; resolved by `resolveRecurringChargeInDoubt`), and `ProviderDown` `card_processor_down.<ProgramNum>`; by EdgeExpress's reconciliation, `NeedsPerson` `edgeexpress_late_result.<XWebResponseNum>`; by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`; by the clearinghouse (decision 2026-12-16): `ItemsFailing` `report_import_failed.<ReportNum>` (a report `ReportImport` cannot read), `NeedsPerson` `clearinghouse_unset` (no OpenPMS API clearinghouse is set up in the program, so `ReportImport` and `EraPosting` wait; resolved on its own when one is), `NeedsPerson` `report_waiting.<adapter>.<reason>` (a reply the implementation builds from a payer's site, a remittance or a claim status, waits for a value only the practice's setup gives, such as the payer's tax ID or claims address; one per site and missing value, saying where to set it, resolved on its own once it is set; the reply is kept back and built at the next pass, never dropped), `NeedsPerson` `clearinghouse_worker_down` (the implementation's component that works payers' sites does not answer; resolved on its own when it does), `ProviderDown` `site_down.<adapter>` (a payer's site down for over an hour; resolved on its own when it is up), the `NeedsPerson` alerts of a plan's COB rule from a payer's site (decision 2026-12-19): `cob_rule_set.<PlanNum>` (severity `Info`: the plan's COB rule was set to the one the payer's site shows, noted on the plan; a person resolves it), `cob_rule_unknown.<PlanNum>` (the site's rule is a term the implementation does not map, nothing changed; resolved on its own once a later answer gives a known one) and `cob_rule_differs.<PlanNum>` (the rules differ and the setting `Workflow.CobRule.SetFromPayer` is off; resolved on its own once they agree), the `NeedsPerson` alerts of a plan's deductibles and maximums from a payer's site (decision 2026-12-20; `Action` `OpenPatient` on the patient read): `benefit_set.<PlanNum>` (severity `Info`: the plan's rows were set to the payer's amounts, noted on the plan; a person resolves it), `plan_split.<PlanNum>` (severity `Info`, the copy's number: a subscription of a shared plan was given its own copy with the payer's amounts or COB rule; a person resolves it), `benefit_differs.<PlanNum>` (the amounts differ and nothing was written: the setting off, or a shared plan that only alerts; resolved on its own once they agree) and `benefit_unclear.<PlanNum>` (the payer states several amounts for a level, or a maximum of 0; resolved on its own once a later answer is clear or the plan holds one of them) and `AdapterBroken` alerts for a fault in how a site is worked (`WorkflowFault`, with the step, the component's version and the statuses seen) or twice in a row in the component's own machine (`worker_fault`), for the developer (`ClearinghouseFailureClass`); the work list's `NeedsPerson` alerts (`clearinghouse_delivery.<DeliveryNum>`, `claim_on_hold.<ClaimNum>`, `clearinghouse_mailing.<MailingNum>`, `era_not_posted.<EtransNum>`, `unpaid_claim.<ClaimNum>`, `attachments_needed.<ProcNum>`; `listWorkflowAlerts`, "The work list"); by `importMedLabMessage`, `NeedsPerson` `lab_identity.<message>` (added 2026-12-24: a medical lab's results went into a chart by the patient's number, and the name or the birth date in the message is not the chart's; one per message, `RecipientPermission` `ChartModule`, `Action` `OpenMedLab` on the message's first order; a person resolves it); and by the alert checks for the practice's servers: the database server's clock off (`clock_off`) or its check failing for a day (`clock_check_failed`), and too many database connections open (`db_connections`). `Reminder`: work of the practice that is due: a maintenance item due soon or overdue (`maint_due.*`, `maint_overdue.*`), scheduled radiology procedures without an order (`radiology_orders.*`). `Stock`: a supply at or below its reorder level (`stock_low.*`) or a lot expiring or expired (`stock_expiring.*`). `Reminder` and `Stock` alerts resolve only on their own, when the work is done (decision 2026-12-12; `listWorkflowJobTypes`, "The practice's alert checks").
 
 | Value | Stored as |
 |---|---|
