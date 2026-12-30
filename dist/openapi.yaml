@@ -84458,6 +84458,118 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /patients/{PatNum}/FormImport:
+    get:
+      operationId: getPatientFormImport
+      summary: Get what the import of a filled form compares it with.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - FamilyModule
+      - AccountModule
+      - TPModule
+      - ChartModule
+      - ImagingModule
+      - ManageModule
+      description: 'For the window that imports a sheet or an eForm: beside the form itself (`getSheetWhole`, `getEFormWhole`),
+        everything of the patient that its fields can stand for, in one answer. What is then taken over goes to `importPatientForm`,
+        insurance to its own operations.
+
+
+        Exactly one of `SheetNum` and `EFormNum` (400), and the form must be the patient''s and not deleted (404).
+
+
+        **Masks**, as in `getPatientEdit`: `SSN` is masked for a caller without `PatientSSNView`, and for everybody while
+        the preference `PatientSSNMasked` is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody
+        while `PatientDOBMasked` is on. `showPatientField` answers the one that somebody asks to see (`Place` = `FormImport`).
+        A client sends neither back that it was not shown and nobody typed. What the form says is part of the form and is
+        not masked.
+
+
+        **The lists of the medical history are whole**, with what is stopped, resolved or inactive; `IsActive` tells them
+        apart.
+
+
+        It changes nothing, is no opening of the patient''s record and no entry in the security log. 404 for a number that
+        is no patient; a deleted patient is answered, and `importPatientForm` refuses to save one.
+
+        '
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: SheetNum
+        in: query
+        description: The sheet that is imported.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: EFormNum
+        in: query
+        description: The eForm that is imported.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: What the patient's records say now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientFormImportWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - patientnote.*
+          - patplan.*
+          - inssub.*
+          - inspending.*
+          - allergy.*
+          - disease.*
+          - medicationpat.*
+          - refattache.*
+          - patfield.*
+          - vitalsign.*
+          - document.*
+          - sheet.*
+          - eform.*
+          - system.screens_changed
+          By: PatNum
+        - Types:
+          - insplan.*
+          - carrier.*
+          - employer.*
+          - allergydef.*
+          - diseasedef.*
+          - medication.*
+          - referral.*
+          By: All
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - PatientDOBMasked
+        - PatientSSNMasked
   /patients/{PatNum}/Forms:
     get:
       operationId: getPatientForms
@@ -84857,6 +84969,61 @@ paths:
           - insplan.*
           - carrier.*
           By: All
+  /patients/{PatNum}/KioskForms:
+    get:
+      operationId: getPatientKioskForms
+      summary: Get the forms that wait for a patient on the shared device.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - FamilyModule
+      - AccountModule
+      - TPModule
+      - ChartModule
+      - ImagingModule
+      - ManageModule
+      description: 'The patient''s sheets of every kind with `ShowInTerminal` above 0 that are not deleted, in the order in
+        which a kiosk shows them: by `ShowInTerminal`, then by date and time, then by number. It is the list `Forms` of a
+        kiosk with this patient on it (`getFrontdeskKiosk`), and it is the same while the patient is on no kiosk. EForms have
+        no place in it.
+
+
+        Each sheet opens with `getSheetWhole`. Reading is no entry in the security log. 404 for a number that is no patient.
+
+        '
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The forms, in their order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientKioskForms'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - sheet.*
+          - system.screens_changed
+          By: PatNum
   /patients/{PatNum}/LetterToothChart:
     get:
       operationId: getLetterToothChart
@@ -85281,6 +85448,91 @@ paths:
           By: PatNum
         - Types:
           - procedurecode.*
+          By: All
+        Also:
+        - Rights
+  /patients/{PatNum}/RecordsForSheet:
+    get:
+      operationId: getRecordsForSheet
+      summary: Get the procedures and appointments of a patient that somebody can choose from for a sheet.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - FamilyModule
+      - AccountModule
+      - TPModule
+      - ChartModule
+      - ImagingModule
+      - ManageModule
+      description: 'For the choice before a sheet is filled: the procedures for its grids `ProcsWithFee` and `ProcsNoFee`
+        (`ProcNums` of `fillSheet`), and the appointment that its texts name (`AptNum` there). All rows, without pages.
+
+
+        **Procedures** are all of the patient''s but the deleted ones, of every status. **Appointments** are all of the patient''s,
+        without those on the Unscheduled List that have no date. A client that finds one appointment needs no choice, and
+        with none it fills the sheet without `AptNum`.
+
+
+        Reading is no entry in the security log. 404 for a number that is no patient. An archived patient is refused to a
+        caller without `ArchivedPatientSelect` (403 `patient_archived`). A deleted or merged patient is answered, as is one
+        of another clinic, as in `getImagesToChoose`.
+
+        '
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Parts
+        in: query
+        description: Which of the two lists. Left out, both.
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 2
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+            - Procedures
+            - Appointments
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The patient's procedures and appointments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordsForSheet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - system.screens_changed
+          By: PatNum
+        - Types:
+          - procedure.*
+          - appointment.*
+          By: PatNum
+        - Types:
+          - procedurecode.*
+          - procmultivisit.*
           By: All
         Also:
         - Rights
@@ -115977,7 +116229,7 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`, or with the
-        sheet in `getSheetWhole`.
+        sheet in `getSheetWhole`. The fields of all sheets of a page come with one more request, `listSheetFields` with `SheetNums`.
     post:
       operationId: createSheet
       summary: Create a sheet.
@@ -116096,6 +116348,13 @@ paths:
         session''s `LogFormat` has them (`createAuthSession`), else as in `en-US`; months and days have English names. A field
         for a Social Security number has its dashes (`123-45-6789`) only where the session''s `LogCulture` is `en-US` or was
         not sent.
+
+
+        **From an exam sheet:** in the static texts of a `PatientLetter`, a `ReferralSlip` and a `ReferralLetter`, `[ExamSheet:Name;Field]`
+        is the field''s answer on the patient''s newest sheet with that description that is not deleted, by its date and time.
+        `Field` is the name of a group of radio buttons, a `ReportableName` or a `FieldName`: of a group the button that is
+        marked, of a combo box what is chosen, else the value. Without such a sheet, field or mark, and in every other kind
+        of layout, it stays as it is written.
 
 
         **Without a patient** (a label of a carrier or a referral, a screening of somebody unknown, a text label) every known
@@ -245939,6 +246198,463 @@ components:
               - $ref: '#/components/schemas/HealthImportVitals'
               description: The vital signs of an eForm.
       x-core: true
+    PatientFormImportWindow:
+      type: object
+      x-table: patient
+      description: What a patient's records say of what a filled form can say.
+      required:
+      - PatNum
+      - Patient
+      - Note
+      - IsAddressSameForFamily
+      - Members
+      - OtherPatients
+      - Coverages
+      - InsPendings
+      - InsuranceCards
+      - Allergies
+      - Problems
+      - Medications
+      - ReferredFrom
+      - PatFields
+      - Vitalsign
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Patient:
+          type: object
+          description: The fields that `importPatientForm` takes, and `PatStatus`.
+          required:
+          - PatStatus
+          - LName
+          - FName
+          - MiddleI
+          - Preferred
+          - Gender
+          - Position
+          - SSN
+          - WkPhone
+          - WirelessPhone
+          - Email
+          - PreferContactMethod
+          - PreferConfirmMethod
+          - PreferRecallMethod
+          - StudentStatus
+          - Address
+          - Address2
+          - City
+          - State
+          - Zip
+          - HmPhone
+          properties:
+            PatStatus:
+              $ref: '#/components/schemas/PatientStatus'
+            LName:
+              type: string
+            FName:
+              type: string
+            MiddleI:
+              type: string
+            Preferred:
+              type: string
+            Gender:
+              $ref: '#/components/schemas/PatientGender'
+            Position:
+              $ref: '#/components/schemas/PatientPosition'
+            Birthdate:
+              type:
+              - string
+              - 'null'
+              format: date
+              description: '`null` when none is known; left out when it is masked.'
+            SSN:
+              type: string
+              description: Masked as described above.
+            WkPhone:
+              type: string
+            WirelessPhone:
+              type: string
+            Email:
+              type: string
+            PreferContactMethod:
+              $ref: '#/components/schemas/ContactMethod'
+            PreferConfirmMethod:
+              $ref: '#/components/schemas/ContactMethod'
+            PreferRecallMethod:
+              $ref: '#/components/schemas/ContactMethod'
+            StudentStatus:
+              type: string
+            Address:
+              type: string
+            Address2:
+              type: string
+            City:
+              type: string
+            State:
+              type: string
+            Zip:
+              type: string
+            HmPhone:
+              type: string
+        Note:
+          type: object
+          description: The emergency contact.
+          required:
+          - ICEName
+          - ICEPhone
+          properties:
+            ICEName:
+              type: string
+            ICEPhone:
+              type: string
+        IsAddressSameForFamily:
+          type: boolean
+          description: Every member of the family, deleted ones too, has the patient's `HmPhone`, `Address`, `Address2`, `City`,
+            `State` and `Zip`. Also `true` for a family of one.
+        Members:
+          type: array
+          description: The patient and their family, deleted members too, in the order of `getFamilyModule`.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/PatientNames'
+            - type: object
+              required:
+              - PatStatus
+              properties:
+                PatStatus:
+                  $ref: '#/components/schemas/PatientStatus'
+        OtherPatients:
+          type: array
+          description: The names of the subscribers outside the family. One who is gone is left out.
+          items:
+            $ref: '#/components/schemas/PatientNames'
+        Coverages:
+          type: array
+          maxItems: 2
+          description: 'The patient''s first two by `Ordinal`: what a form calls primary and secondary insurance. Of a coverage
+            whose subscription, plan or carrier is gone its number is `null` and what belongs to it is `null` or empty.'
+          items:
+            type: object
+            required:
+            - PatPlanNum
+            - Ordinal
+            - Relationship
+            - InsSubNum
+            - Subscriber
+            - SubscriberID
+            - PlanNum
+            - GroupName
+            - GroupNum
+            - CarrierNum
+            - CarrierName
+            - CarrierPhone
+            - EmployerNum
+            - EmployerName
+            properties:
+              PatPlanNum:
+                type: integer
+                format: int64
+              Ordinal:
+                type: integer
+              Relationship:
+                $ref: '#/components/schemas/Relat'
+              InsSubNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Subscriber:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The patient who is the subscriber; the name is in `Members` or `OtherPatients`.
+              SubscriberID:
+                type: string
+              PlanNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              GroupName:
+                type: string
+              GroupNum:
+                type: string
+              CarrierNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              CarrierName:
+                type: string
+              CarrierPhone:
+                type: string
+              EmployerNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              EmployerName:
+                type: string
+        InsPendings:
+          type: array
+          description: The patient's, by `Ordinal`, then by number.
+          items:
+            $ref: '#/components/schemas/InsPending'
+        InsuranceCards:
+          type: array
+          description: The newest scan of each side of an insurance card, by `ImageCaptureType`. The image opens with `getDocumentFile`.
+          items:
+            type: object
+            required:
+            - DocNum
+            - ImageCaptureType
+            - DateCreated
+            - Read
+            properties:
+              DocNum:
+                type: integer
+                format: int64
+              ImageCaptureType:
+                type: string
+                enum:
+                - PrimaryInsFront
+                - PrimaryInsBack
+                - SecondaryInsFront
+                - SecondaryInsBack
+              DateCreated:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              Read:
+                description: What was read from the image, each empty when it wasn't found; `null` when nothing was read.
+                type:
+                - object
+                - 'null'
+                required:
+                - SubscriberName
+                - SubscriberID
+                - CarrierName
+                - CarrierPhone
+                - EmployerName
+                - GroupNum
+                properties:
+                  SubscriberName:
+                    type: string
+                  SubscriberID:
+                    type: string
+                    description: With its prefix.
+                  CarrierName:
+                    type: string
+                  CarrierPhone:
+                    type: string
+                  EmployerName:
+                    type: string
+                  GroupNum:
+                    type: string
+        Allergies:
+          type: array
+          description: All of the patient, by number.
+          items:
+            type: object
+            required:
+            - AllergyNum
+            - AllergyDefNum
+            - Description
+            - Reaction
+            - IsActive
+            properties:
+              AllergyNum:
+                type: integer
+                format: int64
+              AllergyDefNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Description:
+                type:
+                - string
+                - 'null'
+                description: The allergy's name, also of a hidden one; `null` when its definition is gone.
+              Reaction:
+                type: string
+              IsActive:
+                type: boolean
+        Problems:
+          type: array
+          description: All of the patient, by number.
+          items:
+            type: object
+            required:
+            - DiseaseNum
+            - DiseaseDefNum
+            - Description
+            - PatNote
+            - ProbStatus
+            - IsActive
+            properties:
+              DiseaseNum:
+                type: integer
+                format: int64
+              DiseaseDefNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Description:
+                type:
+                - string
+                - 'null'
+                description: The problem's name, also of a hidden one; `null` when its definition is gone.
+              PatNote:
+                type: string
+              ProbStatus:
+                $ref: '#/components/schemas/ProblemStatus'
+              IsActive:
+                type: boolean
+                description: '`ProbStatus` is `Active`; a resolved or inactive one is not.'
+        Medications:
+          type: array
+          description: All of the patient, by number.
+          items:
+            type: object
+            required:
+            - MedicationPatNum
+            - MedicationNum
+            - MedName
+            - GenericName
+            - PatNote
+            - DateStart
+            - DateStop
+            - RxCui
+            - IsActive
+            properties:
+              MedicationPatNum:
+                type: integer
+                format: int64
+              MedicationNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: '`null` for one that has only a name.'
+              MedName:
+                type: string
+                description: The medication's name; without a `MedicationNum`, or when that is gone, its `MedDescript`.
+              GenericName:
+                type:
+                - string
+                - 'null'
+                description: The generic of a brand; `null` for a generic itself and where none is known.
+              PatNote:
+                type: string
+              DateStart:
+                type:
+                - string
+                - 'null'
+                format: date
+              DateStop:
+                type:
+                - string
+                - 'null'
+                format: date
+              RxCui:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              IsActive:
+                type: boolean
+                description: It has no `DateStop`, or that is today or later, the practice's day.
+        ReferredFrom:
+          description: The first of the patient's referrals of the type `RefFrom` by `ItemOrder` whose source is there; `null`
+            for none. Its name is in `Referrals` of `getReferenceData`.
+          type:
+          - object
+          - 'null'
+          required:
+          - RefAttachNum
+          - ReferralNum
+          properties:
+            RefAttachNum:
+              type: integer
+              format: int64
+            ReferralNum:
+              type: integer
+              format: int64
+        PatFields:
+          type: array
+          description: The patient's, by number. The fields themselves are in `getReferenceData`.
+          items:
+            type: object
+            required:
+            - PatFieldNum
+            - FieldName
+            - FieldValue
+            properties:
+              PatFieldNum:
+                type: integer
+                format: int64
+              FieldName:
+                type: string
+              FieldValue:
+                type: string
+        Vitalsign:
+          description: The newest by `DateTaken`; `null` for none. A value that wasn't taken is `null`.
+          type:
+          - object
+          - 'null'
+          required:
+          - VitalsignNum
+          - DateTaken
+          - Height
+          - Weight
+          - BpSystolic
+          - BpDiastolic
+          - Pulse
+          properties:
+            VitalsignNum:
+              type: integer
+              format: int64
+            DateTaken:
+              type:
+              - string
+              - 'null'
+              format: date
+            Height:
+              type:
+              - number
+              - 'null'
+              description: Inches.
+            Weight:
+              type:
+              - number
+              - 'null'
+              description: Pounds.
+            BpSystolic:
+              type:
+              - integer
+              - 'null'
+              format: int32
+            BpDiastolic:
+              type:
+              - integer
+              - 'null'
+              format: int32
+            Pulse:
+              type:
+              - integer
+              - 'null'
+              format: int32
+        Covers:
+          allOf:
+          - $ref: '#/components/schemas/Covers'
+          description: The patient, the family and the subscribers outside it.
+      x-core: true
     PatientFormImported:
       type: object
       description: What a form changed.
@@ -246225,6 +246941,47 @@ components:
         ImageFolder:
           type: string
           description: The folder's name, without the folder of its first letter it is in.
+      x-core: true
+    PatientKioskForms:
+      type: object
+      required:
+      - PatNum
+      - Forms
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Forms:
+          type: array
+          description: By `ShowInTerminal`, then `DateTimeSheet`, then `SheetNum`. Empty when nothing waits.
+          items:
+            type: object
+            required:
+            - SheetNum
+            - Description
+            - SheetType
+            - DateTimeSheet
+            - ShowInTerminal
+            properties:
+              SheetNum:
+                type: integer
+                format: int64
+              Description:
+                type: string
+              SheetType:
+                $ref: '#/components/schemas/SheetTypeEnum'
+              DateTimeSheet:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              ShowInTerminal:
+                type: integer
+                minimum: 1
+                description: Its place in the queue.
+        Covers:
+          $ref: '#/components/schemas/Covers'
       x-core: true
     PatientLink:
       type: object
@@ -268882,6 +269639,126 @@ components:
               HasMore:
                 type: boolean
       x-core: true
+    RecordsForSheet:
+      type: object
+      required:
+      - PatNum
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Procedures:
+          type: array
+          description: By `ProcDate`, then by number. Left out when `Parts` doesn't name it.
+          items:
+            type: object
+            required:
+            - ProcNum
+            - ProcDate
+            - ProcStatus
+            - IsInProcess
+            - CodeNum
+            - ProcCode
+            - Description
+            - ToothNum
+            - Surf
+            - IsLingualClassV
+            - ProcFee
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+              ProcDate:
+                type:
+                - string
+                - 'null'
+                format: date
+              ProcStatus:
+                $ref: '#/components/schemas/ProcStatOfRow'
+              IsInProcess:
+                type: boolean
+                description: It is one of several visits that are not all done yet, and is shown as in process in place of
+                  its status.
+              CodeNum:
+                type: integer
+                format: int64
+              ProcCode:
+                type: string
+                description: Empty when the code is gone.
+              Description:
+                type: string
+                description: The code's `LaymanTerm`, or its `Descript` where it has none.
+              ToothNum:
+                type: string
+                description: As stored, as `Surf` is.
+              Surf:
+                type: string
+              IsLingualClassV:
+                type: boolean
+                description: As the procedure's.
+              ProcFee:
+                type: number
+        Appointments:
+          type: array
+          description: By `AptDateTime`, then by number; planned ones after the others, by `ItemOrderPlanned`. Left out when
+            `Parts` doesn't name it.
+          items:
+            type: object
+            required:
+            - AptNum
+            - AptStatus
+            - AptDateTime
+            - NextAptNum
+            - ProvNum
+            - ClinicNum
+            - Minutes
+            - ProcDescript
+            - Note
+            properties:
+              AptNum:
+                type: integer
+                format: int64
+              AptStatus:
+                $ref: '#/components/schemas/ApptStatus'
+              AptDateTime:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              NextAptNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The planned appointment that it was made from.
+              ProvNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              ClinicNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Minutes:
+                type: integer
+                description: Its length.
+              ProcDescript:
+                type: string
+              Note:
+                type: string
+              ItemOrderPlanned:
+                type: integer
+                description: Only of a planned one.
+              IsPlannedDone:
+                type: boolean
+                description: 'Only of a planned one: an appointment made from it is complete, or it has procedures and they
+                  all are.'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     RecurringChargeInDoubt:
       type: object
       description: A recurring charge that was sent to the processor and whose outcome nobody knows. No token and no card
@@ -279659,6 +280536,10 @@ components:
                 type: string
                 description: 'With `DocNum`: the `ETag` with which `getDocumentFile` answers the file now, so that a client
                   that keeps files asks only for one that it does not have. Left out when the store does not say it at once.'
+        LaboratoryEmail:
+          type: string
+          description: 'Only of a lab slip: the e-mail address of the laboratory of its lab case, as it is now; empty when
+            it has none or the lab case is gone. Not part of the `ETag`.'
       x-core: true
     SheetWithFields:
       type: object

@@ -2006,6 +2006,45 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/FormImport`
+
+**Get what the import of a filled form compares it with.**
+
+For the window that imports a sheet or an eForm: beside the form itself (`getSheetWhole`, `getEFormWhole`), everything of the patient that its fields can stand for, in one answer. What is then taken over goes to `importPatientForm`, insurance to its own operations.
+
+Exactly one of `SheetNum` and `EFormNum` (400), and the form must be the patient's and not deleted (404).
+
+**Masks**, as in `getPatientEdit`: `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked` is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is on. `showPatientField` answers the one that somebody asks to see (`Place` = `FormImport`). A client sends neither back that it was not shown and nobody typed. What the form says is part of the form and is not masked.
+
+**The lists of the medical history are whole**, with what is stopped, resolved or inactive; `IsActive` tells them apart.
+
+It changes nothing, is no opening of the patient's record and no entry in the security log. 404 for a number that is no patient; a deleted patient is answered, and `importPatientForm` refuses to save one.
+
+Operation: `getPatientFormImport` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `SheetNum` | query | integer (int64) | The sheet that is imported. |
+| `EFormNum` | query | integer (int64) | The eForm that is imported. |
+
+| May have changed after | Which |
+|---|---|
+| `patient.*`, `patientnote.*`, `patplan.*`, `inssub.*`, `inspending.*`, `allergy.*`, `disease.*`, `medicationpat.*`, `refattache.*`, `patfield.*`, `vitalsign.*`, `document.*`, `sheet.*`, `eform.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `insplan.*`, `carrier.*`, `employer.*`, `allergydef.*`, `diseasedef.*`, `medication.*`, `referral.*` | any |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PatientDOBMasked`, `PatientSSNMasked` |
+
+| Response | Meaning |
+|---|---|
+| `200` | What the patient's records say now. (application/json: [PatientFormImportWindow](#patientformimportwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /patients/{PatNum}/Forms`
 
 **Get the list of a patient's forms.**
@@ -2173,6 +2212,33 @@ Operation: `getInsPlansToChoose` · since 1.0 · permission: `AccountModule` or 
 | Response | Meaning |
 |---|---|
 | `200` | The family's subscriptions with their plans. (application/json: [InsPlansToChoose](#insplanstochoose)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /patients/{PatNum}/KioskForms`
+
+**Get the forms that wait for a patient on the shared device.**
+
+The patient's sheets of every kind with `ShowInTerminal` above 0 that are not deleted, in the order in which a kiosk shows them: by `ShowInTerminal`, then by date and time, then by number. It is the list `Forms` of a kiosk with this patient on it (`getFrontdeskKiosk`), and it is the same while the patient is on no kiosk. EForms have no place in it.
+
+Each sheet opens with `getSheetWhole`. Reading is no entry in the security log. 404 for a number that is no patient.
+
+Operation: `getPatientKioskForms` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `sheet.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The forms, in their order. (application/json: [PatientKioskForms](#patientkioskforms)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2353,6 +2419,39 @@ Operation: `getPerioChart` · since 1.0 · permission: `ChartModule`
 | Response | Meaning |
 |---|---|
 | `200` | The patient's perio chart. (application/json: [PerioChart](#periochart)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /patients/{PatNum}/RecordsForSheet`
+
+**Get the procedures and appointments of a patient that somebody can choose from for a sheet.**
+
+For the choice before a sheet is filled: the procedures for its grids `ProcsWithFee` and `ProcsNoFee` (`ProcNums` of `fillSheet`), and the appointment that its texts name (`AptNum` there). All rows, without pages.
+
+**Procedures** are all of the patient's but the deleted ones, of every status. **Appointments** are all of the patient's, without those on the Unscheduled List that have no date. A client that finds one appointment needs no choice, and with none it fills the sheet without `AptNum`.
+
+Reading is no entry in the security log. 404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`). A deleted or merged patient is answered, as is one of another clinic, as in `getImagesToChoose`.
+
+Operation: `getRecordsForSheet` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Parts` | query | array of one of `Procedures`, `Appointments` | Which of the two lists. Left out, both. |
+
+| May have changed after | Which |
+|---|---|
+| `patient.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `procedure.*`, `appointment.*` | of a patient in `Covers.PatNums` |
+| `procedurecode.*`, `procmultivisit.*` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's procedures and appointments. (application/json: [RecordsForSheet](#recordsforsheet)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -3658,6 +3757,29 @@ The values of a filled form to take over.
 | `OtherChanges` | array of object | Not with `EFormAuto`: the rows of the import window that the client saves with other operations, for the security log's line. They follow the patient's own. |
 | `Health` | object | Not with `EFormAuto`: the medical history, as in `importHealthHistory` with the same form. |
 
+### PatientFormImportWindow
+
+What a patient's records say of what a filled form can say.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Patient` | object | **required** · The fields that `importPatientForm` takes, and `PatStatus`. |
+| `Note` | object | **required** · The emergency contact. |
+| `IsAddressSameForFamily` | boolean | **required** · Every member of the family, deleted ones too, has the patient's `HmPhone`, `Address`, `Address2`, `City`, `State` and `Zip`. Also `true` for a family of one. |
+| `Members` | array of [PatientNames](#patientnames) and object | **required** · The patient and their family, deleted members too, in the order of `getFamilyModule`. |
+| `OtherPatients` | array of [PatientNames](#patientnames) | **required** · The names of the subscribers outside the family. One who is gone is left out. |
+| `Coverages` | array of object | **required** · The patient's first two by `Ordinal`: what a form calls primary and secondary insurance. Of a coverage whose subscription, plan or carrier is gone its number is `null` and what belongs to it is `null` or empty. |
+| `InsPendings` | array of [InsPending](#inspending) | **required** · The patient's, by `Ordinal`, then by number. |
+| `InsuranceCards` | array of object | **required** · The newest scan of each side of an insurance card, by `ImageCaptureType`. The image opens with `getDocumentFile`. |
+| `Allergies` | array of object | **required** · All of the patient, by number. |
+| `Problems` | array of object | **required** · All of the patient, by number. |
+| `Medications` | array of object | **required** · All of the patient, by number. |
+| `ReferredFrom` | object, or null | **required** · The first of the patient's referrals of the type `RefFrom` by `ItemOrder` whose source is there; `null` for none. Its name is in `Referrals` of `getReferenceData`. |
+| `PatFields` | array of object | **required** · The patient's, by number. The fields themselves are in `getReferenceData`. |
+| `Vitalsign` | object, or null | **required** · The newest by `DateTaken`; `null` for none. A value that wasn't taken is `null`. |
+| `Covers` | [Covers](#covers) | **required** · The patient, the family and the subscribers outside it. |
+
 ### PatientFormImported
 
 What a form changed.
@@ -3761,6 +3883,14 @@ Who an HL7 message saved.
 |---|---|---|
 | `PatNum` | integer (int64) | **required** |
 | `ImageFolder` | string | **required** · The folder's name, without the folder of its first letter it is in. |
+
+### PatientKioskForms
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Forms` | array of object | **required** · By `ShowInTerminal`, then `DateTimeSheet`, then `SheetNum`. Empty when nothing waits. |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### PatientList
 
@@ -4427,6 +4557,15 @@ A record a text names by number, with the exact words that name it (added 2026-1
 | Field | Type | Notes |
 |---|---|---|
 | `Uses` | array of object | **required** |
+
+### RecordsForSheet
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Procedures` | array of object | By `ProcDate`, then by number. Left out when `Parts` doesn't name it. |
+| `Appointments` | array of object | By `AptDateTime`, then by number; planned ones after the others, by `ItemOrderPlanned`. Left out when `Parts` doesn't name it. |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### RefAttach
 
