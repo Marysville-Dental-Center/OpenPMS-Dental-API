@@ -189586,6 +189586,12 @@ components:
             type: integer
             format: int64
           description: Its procedures whose attachments wait for their provider.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: The records `MissingData` names by number, with the words that name them and, for who may see it, the
+            name. Absent when it names none (added 2026-12-29 within `v1`).
       x-core: true
     ClaimValidationList:
       type: object
