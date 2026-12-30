@@ -22,7 +22,7 @@ A client doesn't need it to run a report. It is for a client's tests, which can 
 
 The reports of this specification stand below. A server that doesn't run one of them yet leaves it out.
 
-Operation: `listReportDefinitions` · since 1.0 · permission: `Reports` or `GraphicalReports` or `UserQuery` or `Accounting` · the answer says nothing about its age (`Openpms-As-Of`)
+Operation: `listReportDefinitions` · since 1.0 · permission: `Reports` or `GraphicalReports` or `UserQuery` or `Accounting` or `ChartModule` · the answer says nothing about its age (`Openpms-As-Of`)
 
 #### ActivePatients
 
@@ -581,6 +581,47 @@ In the order of `Date`, `PayPlanNum`, `LinkType`, `FKey`.
 | `Overcharged` | Money | yes | How much `PlanDebits` is more than `PatPortionOnPlan`. |
 | `PatPaidOnPlan` | Money | yes | What the patient paid for it to the plan. |
 | `Overpaid` | Money | yes | How much `PatPaidOnPlan` is more than `PatPortionOnPlan`, or 0. |
+
+#### EhrPatientList
+
+The patients who meet every one of the user's own conditions on their age, problems, medications, allergies, lab results and other facts, with the date or the value by which they meet each. It is opened from the Chart.
+
+Permission: `ChartModule` · read at once · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `Options.Where` | Conditions | none | Who is in it: 1 to 20 conditions, and all must hold; without one it is `400`. Each condition adds its own columns to the table, in the order in which the conditions are sent. A field may stand in several conditions. |
+
+A condition of `Options.Where` compares one of these:
+
+| Field | Kind | Notes |
+|---|---|---|
+| `Birthdate` | Number | Their age today, in years. A patient without a birth date is never in it. Its columns are `Birthdate` and `Age`. |
+| `Gender` | one of `Male`, `Female`, `Unknown`, `Other` | With `Equals` and all of them it leaves nobody out, and only adds the column. |
+| `CommPref` | one of `None`, `DoNotCall`, `HmPhone`, `WkPhone`, `WirelessPh`, `Email`, `SeeNotes`, `Mail`, `TextMessage` | How they want to be reached about what is confidential (the patient's `PreferContactConfidential`). |
+| `Problem` | Text | The ICD-9 or the SNOMED CT code of a problem, whole. Only with `Equals`. The dates are those on which the problem began. Takes `DateFrom`, `DateTo`. |
+| `Medication` | Text | A part of the name of a medication in the practice's list, hidden ones too. Only with `Contains`. The dates are those on which it was started. Takes `DateFrom`, `DateTo`. |
+| `Allergy` | Text | The name of an allergy in the practice's list, whole. Only with `Equals`. The dates are those of the adverse reaction. Takes `DateFrom`, `DateTo`. |
+| `LabResult` | Text | The LOINC code of a lab result, whole and only one, which the result has as its identifier or as the alternate one. `ValueKind` says which of the results with this code are meant, and `Compare` with `Value` what their value must be. The dates are those of the observation. Takes `DateFrom`, `DateTo` and `ValueKind`. |
+
+**Table `Patients`.** A row for each patient, of every status, deleted ones too. When something of a patient meets a condition several times, for example two dates of the same problem, there is a row for each, and with several such conditions one for each combination. After `FName` come the columns of the conditions, in the order of the conditions. In the answer the `Key` of such a column has the place of its condition behind it, from 0: `ProblemDate_2` is that of the third condition. Rows with the same name and patient are sorted by these columns, from the first on.
+
+In the order of `LName`, `FName`, `PatNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `PatNum` | Patient |  | The patient. |
+| `LName` | Text |  | Their last name. |
+| `FName` | Text |  | Their first name. |
+| `Birthdate` | Date |  | Their birth date, masked for who may not see it. (For each condition on `Birthdate`.) |
+| `Age` | Age |  | Their age today, for every user. (For each condition on `Birthdate`, after it.) |
+| `Gender` | Text |  | The patient's `Gender`. (For each condition on `Gender`.) |
+| `CommPref` | Text |  | The patient's `PreferContactConfidential`. (For each condition on `CommPref`.) |
+| `ProblemDate` | Date |  | The day on which the problem began, or null for none. (For each condition on `Problem`.) |
+| `MedicationDate` | Date |  | The day on which the medication was started, or null for none. (For each condition on `Medication`.) |
+| `AllergyDate` | Date |  | The day of the adverse reaction, or null for none. (For each condition on `Allergy`.) |
+| `LabValue` | Text |  | The value as a text, whatever its kind: the code, or the alternate one where there is none (`CE`, `CWE`); the date or time as it is stored, `YYYY[MM[DD]]` or `YYYYMMDDHHMMSS` (`DT`, `TS`); `10:30:00` (`TM`); the number (`NM`); the comparator, the first number, the separator and the second number, joined without blanks (`SN`); the text (`FT`, `ST`, `TX`). (For each condition on `LabResult`.) |
+| `LabDate` | Text |  | The time of the observation as it is stored, `YYYYMMDD[HH[MM[SS]]]` with an offset behind it where it has one, or null for none. (For each condition on `LabResult`, after it.) |
 
 #### EligibilityFile
 
@@ -2966,7 +3007,7 @@ portion and not in another, for example when a payment is moved to another day. 
 `Used.IsCopy` says that the report was read from a copy of the database, which can be some seconds behind.
 
 **Who may run it.** The report's definition says so, and nothing else does: the user needs all of its `Permissions`. `Reports` is asked only where the definition names it, and then
-for one of the report's `Entries`, or, for a report without entries, for any report. An entry that the administrator has hidden counts the same: hiding takes it out of the Reports menu, and other windows still open it. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
+for one of the report's `Entries`, or, for a report without entries, for any report. `ChartModule` alone opens `EhrPatientList` and no other report. An entry that the administrator has hidden counts the same: hiding takes it out of the Reports menu, and other windows still open it. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
 
 **All providers, all clinics.** Without `ProvNums` and `ClinicNums` a report counts everything that the user may see: also what has no provider or no clinic, and what belongs
 to one who is hidden, deleted or not in the database any more. So a client with "All" chosen leaves them out and doesn't send a list.
@@ -2991,7 +3032,7 @@ the same question runs the report anew. A run that nobody has asked about for tw
 **Too many at once.** The server runs only so many reports at a time; the others are `Queued`. When a user has too many of them under way,
 another is `429` `too_many_runs`. Both numbers are settings of the server. The second is never below 12, so a page may start ten reports at once.
 
-Operation: `runReport` · since 1.0 · permission: `Reports` or `GraphicalReports` or `UserQuery` or `Accounting` · the answer says nothing about its age (`Openpms-As-Of`) · only reads, so it may be sent again
+Operation: `runReport` · since 1.0 · permission: `Reports` or `GraphicalReports` or `UserQuery` or `Accounting` or `ChartModule` · the answer says nothing about its age (`Openpms-As-Of`) · only reads, so it may be sent again
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3160,6 +3201,8 @@ Operation: `resetAccountsReceivableMonths` · since 1.0 · permission: `Graphica
 | `Kind` | one of `Text`, `Number`, `Date`, `YesNo`, `Choice`, `Definition`, `Provider`, `FeeSchedule` | **required** · What the field is compared with, and which `Compare` it takes. Another is `400`.  \| Kind \| A value \| `Compare` \| \|---\|---\|---\| \| `Text` \| a text \| all \| \| `Number`, `Date` \| a number; a day, `2026-12-31` \| all but `Contains` \| \| `YesNo` \| true or false \| `Equals`, `NotEquals` \| \| `Choice` \| one of `Values` \| `Equals`, `NotEquals` \| \| `Definition`, `Provider`, `FeeSchedule` \| the number of that record, 0 for none; the `DefNum` is one of `Category` \| `Equals`, `NotEquals` \|  A client must accept one that it does not know, and leaves that field out. |
 | `Values` | array of string, or null | **required** · The texts of a `Choice`. |
 | `Category` | string, or null | **required** · The category of a `Definition`. |
+| `TakesDates` | boolean | **required** · Whether a condition on it may have `DateFrom` and `DateTo`; with another field they are `400`. |
+| `ValueKinds` | array of string, or null | **required** · For a field that is the code of something with a value: which `ValueKind` a condition on it may name. It needs one, `Values` has the one code, and `Compare` is for `Value`. Null for every other field, where `ValueKind` and `Value` are `400`. |
 | `Description` | string, or null | **required** · What else there is to know; null when the name says it. |
 
 ### ReportRows
