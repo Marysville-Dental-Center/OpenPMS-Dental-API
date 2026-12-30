@@ -5437,12 +5437,27 @@ paths:
         | `MaintenanceStep` | `Step`; `Count` for `RedundantIndexesDropped` | `SecurityAdmin` | | Database Maintenance: 3
         redundant indexes were dropped. |
 
+        | `EFormImported` | `EFormNum`, `Count`; `LeftOut` where something was | | `EFormImport` | Auto import from eForm
+        #12 (*description*): 3 change(s). |
+
 
         `CardVoidUnclear` is told when nothing was asked of the card company, and `CardOutcomeUnknown` when it was asked,
         no answer came that says yes or no, and the server doesn''t know of it (`recordCardTransactionResult` enters its own
         line). The payment
 
         of `CardVoidUnclear` may be gone by then, as one that is canceled is deleted.
+
+
+        `EFormImported` is told once for an eForm that imported by itself, after the last of its saves (`importPatientForm`
+        and `importHealthHistory` with the source `EFormAuto`, `createInsPending`), and not for one that staff
+
+        imported. `Count` is how many changes all of them made. `LeftOut` says what wasn''t taken over and what stays in the
+        chart for staff to look at: under the sentence, the line has a row for each `Reason` with its number, in the order
+        of
+
+        the list of reasons. No name is sent and none is in the line; the client shows staff which entries they are. The patient
+        is the eForm''s. An import without a change and with nothing left out has no line, so a `Count` of 0 without `LeftOut`
+        is `400`.
 
 
         **On this computer.** *Beside.*
@@ -5473,10 +5488,10 @@ paths:
         number *reference*, $120.00. |
 
 
-        **What a kind takes** is all required, but for `IsWithoutDrawings` and `IsPreFill` (false without them), and for what
-        is said to be only where it is known. `ImagePathChanged` is for the folder of the images that this computer alone
-        uses; the practice''s has its line from the save. A member that the kind doesn''t take is `400`, and so are a number
-        and a
+        **What a kind takes** is all required, but for `IsWithoutDrawings` and `IsPreFill` (false without them), and `LeftOut`,
+        and for what is said to be only where it is known. `ImagePathChanged` is for the folder of the images that this computer
+        alone uses; the practice''s has its line from the save. A member that the kind doesn''t take is `400`, and so are
+        a number and a
 
         patient that aren''t there.
 
@@ -5678,6 +5693,15 @@ paths:
                   Lines:
                   - Kind: ImageExported
                     DocNum: 4021
+              eForm:
+                value:
+                  Lines:
+                  - Kind: EFormImported
+                    EFormNum: 12
+                    Count: 3
+                    LeftOut:
+                    - Reason: AllergiesUnmatched
+                      Count: 2
       responses:
         '204':
           description: All lines are stored.
@@ -80961,6 +80985,10 @@ paths:
         in the security log under the form, after everything this call saves. Sent again with the same `Idempotency-Key` it
         is one entry; a form that is imported once more gets another, and counts as imported since then. After 409 `save_in_doubt`
         the client looks whether the form counts as imported before it sends it again. Emits `sheet.updated` or `eform.updated`.
+
+
+        An eForm that imported by itself has one more line, for all of the import with what it left out: the client tells
+        it last (`EFormImported` of `logAuditLines`).
 
 
         The import window has one line in the security log for all it imports. So the medical history can come with the patient
@@ -168382,6 +168410,64 @@ components:
         Expired: 9
         Failed: 10
         DeclinedStopComm: 11
+    AuditLeftOut:
+      type: object
+      description: One reason for which an eForm's own import left something out, and how often.
+      additionalProperties: false
+      required:
+      - Reason
+      - Count
+      properties:
+        Reason:
+          type: string
+          enum:
+          - EmailOnOtherChart
+          - PatientRefused
+          - AllergiesNotStopped
+          - ProblemsNotStopped
+          - AllergiesUnmatched
+          - ProblemsUnmatched
+          - HealthRefused
+          - AllergyNames
+          - ProblemNames
+          - AllergiesNoneAndNamed
+          - ProblemsNoneAndNamed
+          - AllergiesTakenOff
+          - ProblemsTakenOff
+          - MedicationsTakenOff
+          - MedicationsNotShown
+          description: 'Why, in the order in which the line has them.
+
+            - `EmailOnOtherChart`: the e-mail address is on another patient''s chart already.
+
+            - `PatientRefused`: the save of the patient''s own part was refused.
+
+            - `AllergiesNotStopped`, `ProblemsNotStopped`: the answer to "Other" is No, and the patient has several, so none
+            was stopped.
+
+            - `AllergiesUnmatched`, `ProblemsUnmatched`: what was typed matches nothing in the list, and the practice doesn''t
+            take it over as "Other".
+
+            - `HealthRefused`: the save of the allergies and problems was refused.
+
+            - `AllergyNames`, `ProblemNames`: a name looks almost like another one and should be checked, whether it was taken
+            over or not.
+
+            - `AllergiesNoneAndNamed`, `ProblemsNoneAndNamed`: the form says both None and an entry.
+
+            - `AllergiesTakenOff`, `ProblemsTakenOff`, `MedicationsTakenOff`: the patient took them off the form, and they
+            stay in the chart.
+
+            - `MedicationsNotShown`: the form didn''t show them to the patient, they aren''t on it, and they stay in the chart.
+
+            '
+        Count:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1000000
+          description: How many entries; 1 for what is there once, as the e-mail address, a save that was refused, or a form
+            that says both.
     AuditLine:
       type: object
       description: One line. `logAuditLines` says which members a `Kind` takes; another one is `400`.
@@ -168420,6 +168506,7 @@ components:
           - CardVoidUnclear
           - CardOutcomeUnknown
           - ImagePathChanged
+          - EFormImported
         Window:
           type: string
           description: The window that was opened.
@@ -168546,6 +168633,17 @@ components:
           format: int64
           minimum: 1
           description: The sheet that was copied, not the new one.
+        EFormNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The eForm that imported by itself.
+        LeftOut:
+          type: array
+          maxItems: 15
+          description: What an eForm's own import left out, each reason once.
+          items:
+            $ref: '#/components/schemas/AuditLeftOut'
         ProgramNum:
           type: integer
           format: int64
