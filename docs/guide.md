@@ -248,6 +248,7 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   compare: `PatNum` with the numbers in the answer's `Covers`, `Day` with the days you asked for, `ClinicNum` with the clinic you asked for,
   `TaskListNum` with the answer's `TaskListNums`, `EmailAddressNum` with the mailbox you asked for (the event's `EmailAddressNums`; an empty list is no mailbox of yours), `UserNum` with its `UserNums` or, without them, with your user, `Key` with the record in the path, `All` with nothing.
   `Covers` is an object with the list `PatNums` in it (`{"PatNums": [912, 913]}`); only in `getFamilyModule` it is the list itself (`[912, 913]`). Every new operation has the object.
+  An answer without `Covers` (`listPayments`, asked without a patient) is concerned by every event of these types.
   A type can stand there twice with something else to compare: one that fits is enough. **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
   `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists).
   An entry with `When` counts only while one of the names there holds: a parameter that you sent with another value than its default, a preference that is on, or a part that the answer names in `Parts` (`getPatientDashboard`).
