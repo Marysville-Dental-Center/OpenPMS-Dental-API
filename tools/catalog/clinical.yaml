@@ -77,11 +77,27 @@ domains:
             `ProcStatus` may be `TP` (planned), `C` (completed), `EC` or `EO` (existing work, by this office or
             another), `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface
             and range are validated against the code's treatment area (a tooth for tooth and surface codes, a
-            surface, quadrant, sextant or arch where the area needs one, a range for range codes). Defaults:
-            `ProcFee` from the fee schedule (`fees/Lookup` rules, fees in effect on the procedure date), the
-            provider from the appointment, then the patient's primary provider, then the practice's;
-            `ClinicNum` the patient's; `DateTP` today; the diagnostic codes from the code. Existing work and work
-            referred out have no fee unless one is sent; a planned procedure's own fee needs `ProcTPEditFee`. A planned
+            surface, quadrant, sextant or arch where the area needs one, a range for range codes).
+            From the version that serves `getTreatPlanModule`, a member that is left out gets what the program's own entry gives,
+            and the answer has the row as it is stored.
+            `ProvNum`: the code's own provider (`ProvNumDefault`). Without one, that of the patient's first appointment today
+            that is not a planned one, whatever its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient's
+            primary provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the
+            other. When that other one is hidden, it is the default provider of the patient's clinic (with clinics on), else the
+            practice's.
+            `ClinicNum`: the patient's; with clinics on that of the appointment, where the provider was looked for there (the code has none of its own),
+            also when `ProvNum` is sent.
+            `PlaceService`: that of the clinic the procedure then has, else the practice's.
+            `ProcFee`: 0 for `EC`, `EO` and `R`; else by the fee schedule of the first insurance, the patient or the
+            procedure's provider, the first that is set, as `fees/Lookup` finds it: for a completed procedure the fee in effect on its date, else
+            today's. With the preference `MedicalFeeUsedForNewProcs` it is the fee of the medical code, by the medical plan first. With a PPO it is
+            never below the fee of the patient's primary provider, which is also the fee where the plan excludes the code and has the office's fee for that.
+            A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`.
+            `MedicalCode` (not for `EC`, `EO` and `R`), `BaseUnits`, `RevCode` and the diagnostic codes are the code's; a code
+            without diagnostic codes has the practice's default (`ICD9DefaultForNewProcs`). `UnitQty` is 1, `IcdVersion` the
+            practice's, `SiteNum` the patient's; `IsCpoe` is true when the user is a provider with a key for EHR reports. `DateTP` is `ProcDate` or today, and `ProcDate` is `DateTP`; for `EO` it stays
+            empty. `Priority`, `Dx`, `Prognosis` and the note stay empty: they are what a person chose. The rest is empty too.
+            A planned procedure's own fee needs `ProcTPEditFee`, one that is left out needs nothing. A planned
             procedure is attached to the patient's active treatment plan, which is made when there is none; it is not a
             billing write. Its insurance estimates are computed. A completed procedure needs `ProcComplCreate` within its
             date limit and the practice's setting to complete procedures from the chart; its code's default note goes to
@@ -189,7 +205,10 @@ domains:
             summary: Add procedures to a patient as the chart or the treatment plan does.
             description: >-
               One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is
-              checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also
+              checked before any is written. A member that an entry leaves out is filled in as in `createProcedure`, alike for
+              `Chart`, `TreatmentPlan`, `Dictation` and `Appointment`: a client may send the code, the tooth, surface or range, the date, the priority and the
+              status alone, and shows the row that is answered. The client of a dictation sends `ProvNum` too, the provider who speaks. The appointment's window sends the provider and the clinic it shows, as they
+              may not be saved yet. A completed one also
               gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one
               goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick
               entry: whatever the status, the first visit is dated today when the patient has none and no completed
