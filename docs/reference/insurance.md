@@ -72,6 +72,8 @@ Request body (`application/json`): object
 
 The program reads the network's list from the vendor's own program and sends it here, by hand or on its hourly check (`IsAutomatic`: the edit log then names no user). For each entry, every CDAnet carrier (`IsCDA`) with its `ElectID` gets its network, transaction types and version; the two reversal types are dropped when the entry has them no more, other types are only added. `Import` says what else is taken: `Name`; `Phone` and `Address` where the carrier has none; `AddMissing` makes a carrier when none with the `ElectID` has the entry's name. What an entry lacks leaves what is stored: without `Versions` the version, without a `CarrierName` the name, and then no carrier is added. An entry without an `ElectID`, or whose carrier cannot be written, is left out and counted in `Skipped`; the others go on. For a practice in Canada only (409 `not_canada`). Emits `carrier.created` for each new one and one `carrier.updated` without a number.
 
+*With `ListText`* the list is kept. An automatic import whose text is, byte for byte, that of the newest list kept (the `etrans` of the type `ItransNcpl` with the latest `DateTimeTrans`) changes nothing and answers `IsSameList`. Every other import, by hand also one of the same list, ends with a new `etrans` of that type with the text, for the default dental clearinghouse (409 `no_default_clearinghouse` without one, and nothing is imported), of no patient and no user. It is written last, and only when every carrier that was to be written could be: after an import that stopped or left a carrier out, the next check takes the list again. Emits `etrans.created`. A text over 15 MiB is `422` `message_too_large`, and nothing is imported; the whole request may have 16 MiB.
+
 Operation: `importCanadianCarriers` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
@@ -3931,6 +3933,7 @@ Operation: `listPatPlanChanges` · since 1.0 · permission: `FamilyModule` or `C
 | `Created` | integer | **required** |
 | `Updated` | integer | **required** · Carriers that changed. |
 | `Skipped` | integer | **required** · Entries and carriers that could not be written. |
+| `IsSameList` | boolean | Only of an automatic import with `ListText`: whether the list is the newest one kept, so that nothing was done. |
 
 ### Carrier
 
