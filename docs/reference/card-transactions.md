@@ -177,6 +177,10 @@ PayConnect's receipt of a `Sale`, an `Authorize` or a `Refund` that the server s
 
 There may be more later: a client goes by `RunBy`, never by this table.
 
+**Which processors are switched over** is asked beforehand of `getCapabilities`: `/cardtransactions` lists beside `CardCallsByServer` one more feature for each, `CardCallsByServer.` and its `Source`: `CardCallsByServer.XWeb`, `CardCallsByServer.PaySimple` (for `PaySimpleACH` too),
+`CardCallsByServer.PayConnect`, `CardCallsByServer.MeetInTheCloudTerminal` and `CardCallsByServer.EdgeExpressCNP`, the last one only when changes and removals of its saved cards are the server's too (`AtProcessor` of `updateCreditCard` and `deleteCreditCard`). They say the same as `RunBy`, and there is none where the server may ask no processor.
+A client that has no processor's login of its own asks this as it starts, and tells staff of a processor in use that isn't listed. It compares whole names: `CardCallsByServer` alone says only that the server knows `CanRun`. An older server lists none of them, which says nothing about its processors.
+
 **Whose account.** `ClinicNum` is the payment's clinic, and stays it. For a transaction that the server sends, the account with the processor is found by the server: for a `Void`, and for a `Refund` that names what it gives back, the one that was charged, as its card transaction, the processor's answers kept
 here or its payment name it; for a `Refund` on a saved card without an original, the card's own, as told below (a `ClinicNum` of 0 is the practice's own account). Where nothing here says which account was charged, it is that of `ClinicNum`; for one that goes by a saved card it never is. No other account is tried.
 For a `Sale` on a card or bank account saved at PaySimple the start asks PaySimple which account knows it: that of the card's clinic, and where it is not known there, that of `ClinicNum`. That charges nothing.
