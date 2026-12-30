@@ -124,6 +124,9 @@ domains:
               - `Test`: the test capture was made with this source, this version of its driver, these image settings and these device settings, and was found good for the depth that is asked for. Else, or with none, 8 bits. Its
                 `Polarity` `Invert` too is used only when the test matches and was found good.
 
+              - `Tests`, only when asked for by name: an image that waited on its computer is compared with the test of its time, the last one before it was taken, and not with `Test`. Each test is an entry of its own, the newest first by `LogDateTime`. One
+                without facts (`Test` is `null`) vouches for nothing: an image of its time is filed with 8 bits, and no older test takes its place. At most the 1,000 newest are answered; an image older than all of them has no test.
+
 
               **The hashes decide, never that something was saved.** In a copied or restored database there may be a record of settings that aren't there; then a hash differs, and they count as not checked. A test is compared by all that it names.
 
@@ -136,6 +139,7 @@ domains:
             query:
               - {name: Checks, schema: {type: boolean, default: false}, description: 'With what the settings are compared with before a capture.'}
               - {name: ComputerName, schema: {type: string, maxLength: 100}, description: 'With `Checks`: `SettingsSaved` of this computer alone, whatever its case.'}
+              - {name: Tests, schema: {type: boolean, default: false}, description: 'With `Checks`: every test of the device too, at most the 1,000 newest.'}
             response: ImagingDeviceSettings
             etag: true
           - name: Settings
@@ -187,7 +191,7 @@ domains:
               are compared with too: all of them in one call.
 
 
-              It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test takes the place of an earlier one also when it did not come out well: a failed one replaces a good one. `LogText` is entered in the security log (`Setup`),
+              `SettingsSaved` takes the place of what was there for the device and the computer. A test is the last one from then on, also when it did not come out well; the earlier ones are kept too (`Tests` of `getImagingDeviceSettings`). `LogText` is entered in the security log (`Setup`),
               unchanged and under the device. A computer says this only of itself (403 `other_computer`).
 
 
@@ -238,6 +242,25 @@ domains:
                   - allOf:
                       - {$ref: '#/components/schemas/CaptureTest'}
                       - {$ref: '#/components/schemas/CaptureCheckEntry'}
+                  - {type: 'null'}
+              Tests:
+                type: array
+                maxItems: 1000
+                description: 'Every test of the device, whatever computer made it, the newest first by `LogDateTime`; at most the 1,000 newest. Only with `Tests`, else left out.'
+                items: {$ref: '#/components/schemas/CaptureTestOfItsTime'}
+          CaptureTestOfItsTime:
+            type: object
+            description: A test capture of a device with its entry of the security log.
+            required: [SecurityLogNum, LogDateTime, UserNum, Test]
+            properties:
+              SecurityLogNum: {type: [integer, 'null'], format: int64, description: '`null` only while its save is not over.'}
+              LogDateTime: {type: string, format: date-time, description: When it was made. It counts for the images taken from then until the next entry.}
+              UserNum: {type: [integer, 'null'], format: int64}
+              Test:
+                description: >-
+                  What was measured and confirmed. `null`: this entry vouches for nothing. Its record can't be read, or is of the old form without the driver's version, or its save is not over.
+                oneOf:
+                  - {$ref: '#/components/schemas/CaptureTest'}
                   - {type: 'null'}
           CaptureCheckEntry:
             type: object
