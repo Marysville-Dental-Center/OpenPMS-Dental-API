@@ -644,9 +644,14 @@ domains:
             method: GET
             operationId: listProcedureGroupNotes
             summary: List a patient's group notes with the procedures they cover.
+            description: >-
+              Every group note of the patient that isn't deleted, by number, with its newest text; with `ProcDateFrom` and `ProcDateTo` only those of these days. `MayChange` is the caller's own answer, for now: the save checks it again.
+              From the version that serves `getTreatPlanModule`: `ProcDateFrom`, `ProcDateTo` and `MayChange`.
             permission: [ChartModule]
             query:
               - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ProcDateFrom, description: 'Only notes whose `ProcDate` is on or after this day.', schema: {type: string, format: date}}
+              - {name: ProcDateTo, description: 'Only notes whose `ProcDate` is on or before this day.', schema: {type: string, format: date}}
             response: ProcedureGroupNoteList
           - name: GroupNote
             scope: item
@@ -1516,7 +1521,12 @@ domains:
             properties:
               Items:
                 type: array
-                items: {$ref: '#/components/schemas/ProcedureGroupNote'}
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/ProcedureGroupNote'}
+                    - type: object
+                      properties:
+                        MayChange: {type: boolean, description: 'Whether the caller may change the note''s text now, by the rules of `updateProcedureGroupNote`: it isn''t locked, the caller has its permission within the date limit, and may edit it where somebody else signed it. False for a locked one, which is only added to.'}
           ProcedureInsuranceHistoryEdit:
             type: object
             description: What the Insurance History window of a coverage shows.
