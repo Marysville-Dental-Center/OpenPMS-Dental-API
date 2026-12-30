@@ -2107,7 +2107,10 @@ domains:
               asks (a zero-fee procedure, a medical claim's EOB, whether to make the secondary now), the answer is `409`
               with code `question` and the problem's `question` (its `code`, the program's words and the choices); the
               client asks the user and sends the same request again with the answer in `Answers`, by the question's
-              code. Pre-authorizations (the Treatment Plan's, `PreAuthClaims.Create`) and Procedures Not Billed's batch
+              code. The zero-fee question has a code of its own for each kind of claim, since one request can ask it for
+              more than one: `zero_fee_procedures` for the primary claim, `zero_fee_procedures_secondary`,
+              `zero_fee_procedures_tertiary`, `zero_fee_procedures_medical` and `zero_fee_procedures_other`.
+              Pre-authorizations (the Treatment Plan's, `PreAuthClaims.Create`) and Procedures Not Billed's batch
               (`Source` `ProcNotBilled`, which also needs `NewClaimsProcNotBilled`) are this operation too, and so are the
               two claims the program makes without its New Claim steps. `OrthoAuto`, Ortho Auto Claims
               (`Claims.CreateClaimForOrthoProc`, after the program made the automatic ortho procedure): one procedure, the
