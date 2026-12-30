@@ -3572,6 +3572,7 @@ Operation: `getEtransMessageText` · since 1.0 · permission: `ClaimView`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransMessageTextNum` | path | integer (int64) | **required** ·  |
+| `ForPrint` | query | boolean | true: the text is for a print, such as that of an ERA's Raw Message. The print is entered in the Audit Trail (`Printing`, "Message printed") before anything is answered, with the first of the transactions that share the text and with their patient when they have one alone; when that can't be done the answer is 503 `audit_unavailable`. The answer has `Cache-Control: no-store` and no `ETag`: a client asks for it when it prints and does not keep it. It is entered under a user, so a client that acts as none is 403 `user_required`. From the version that serves `getEtransEdit`; one before it answers as without it and enters nothing. |
 
 | Response | Meaning |
 |---|---|
@@ -4032,6 +4033,8 @@ One transaction with its message, the acknowledgement it got with its own, and t
 
 **The message** is as it was sent or received, as `getEtransMessageText` has it, since it is also printed and saved: a client that shows it masks the numbers and dates in it that its user may not see. It is empty when none is kept.
 
+**With `ForPrint`** the answer is for a print. The print is entered in the Audit Trail (`Printing`, "Message printed", with the patient and the number of the transaction) before anything is answered; when that can't be done the answer is 503 `audit_unavailable` and has nothing of it. A client asks for it when it prints and for nothing else, and does not keep it: that answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn't take the parameter. It is entered under a user, so a client that acts as none is 403 `user_required`.
+
 **An ERA** isn't answered here (404): it is `getEraEdit`'s. A report (`TextReport`) that holds insurance payments of which none is among the ERAs is answered, and `HasErasNotListed` says so.
 
 **Who may read it:** any transaction with `ClaimView` or `ClaimSend`. A request for benefits and its answer (`BenefitInquiry270`, `BenefitResponse271`, `Eligibility_CA`, `EligResponse_CA`) also with each of the other permissions, those of `getInsPlanEdit`, whose window opens their history (`listInsPlanBenefitRequests`). So is a page (`HTML`) that is the acknowledgement (`AckEtransNum`) of a `BenefitResponse271`: the clearinghouse's own view of the same benefits. With these permissions alone anything else is 403 `not_granted`, a page of any other kind too.
@@ -4040,13 +4043,14 @@ One transaction with its message, the acknowledgement it got with its own, and t
 
 **When it is out of date:** of the events of `etrans` only those of the transaction and of its acknowledgement change it, and while `HasErasNotListed` is true a new or deleted one may.
 
-It changes nothing. The notes are saved with `updateEtransNote`, each by its own `EtransNum` and `ETag`.
+Beside the entry of a print it changes nothing. The notes are saved with `updateEtransNote`, each by its own `EtransNum` and `ETag`.
 
 Operation: `getEtransEdit` · since 1.0 · permission: `ClaimView` or `ClaimSend` or `FamilyModule` or `TPModule` or `InsuranceVerification`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
+| `ForPrint` | query | boolean | true: the answer is for a print, which is entered in the Audit Trail before it. |
 
 | May have changed after | Which |
 |---|---|
@@ -7879,7 +7883,15 @@ The summary of one received remittance (an 835, `EtransNum`): the payer, the tra
 | `Claim` | object or null | **required** · The claim it was for; null without one and when it is gone. |
 | `IsClaimGone` | boolean | **required** · Whether it was for a claim that was deleted since; `Etrans.ClaimNum` still has its number. |
 | `HasErasNotListed` | boolean | **required** · Whether it is a report that holds insurance payments (ERAs) of which none is listed. |
+| `BenefitAnswer` | [EtransBenefitAnswer](#etransbenefitanswer) or null | **required** · What the payer's answer about benefits (X12 271) says beside the benefits themselves, so that a client reads it here and not out of the text. Of the acknowledgement when that is a `BenefitResponse271`, else of the transaction when it is one; null without one, and when its message can't be read. |
 | `Covers` | [Covers](#covers) | **required** |
+
+### EtransBenefitAnswer
+
+| Field | Type | Notes |
+|---|---|---|
+| `SubscriberDates` | array of object | **required** · The dates of the coverage as a whole, which stand before the first benefit (DTP), in the message's order. A birth date is none of them. |
+| `IsGroupNumMatch` | boolean, or null | **required** · Whether the group number in the answer (REF 6P) is the very same as that of the transaction's plan; null when the answer has none, and without a plan. |
 
 ### EtransList
 
