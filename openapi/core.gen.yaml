@@ -94345,9 +94345,11 @@ paths:
         this clinic, and that is `Prepared` or `Sent`. Its `Source` is `XServer` for `Xcharge`, `EdgeExpressRCM` for `EdgeExpress`,
         and `PaySimple` or `PaySimpleACH` for `PaySimple`, there only for a number that is typed: a void, a refund and a saved
         card are the server''s own calls (409 `by_server`), as are those of the sources `XWeb` and `EdgeExpressCNP`. `Xcharge`
-        also with `CreditCardNum`, a card that X-Charge holds, to change or remove it there (`AccountModule`) or to check
-        it in Database Maintenance (`Setup`). `PreXionViewer`, `DentalStudio` and `Clerri`: any member of the staff who may
-        start the link, by the rule of `getPatientForProgramLink`. No other link has any here (409 `by_server`).
+        also with `CreditCardNum`, a saved card that X-Charge''s gateway holds, whatever its `CCSource`, to change or remove
+        it there (`AccountModule`) or to check it in Database Maintenance (`Setup`): the answer then also has `CardToken`,
+        the token under which that card is held, with one entry in the security log for both. With `CardTransactionNum` it
+        has none, as `startCardTransaction` answers the token. `PreXionViewer`, `DentalStudio` and `Clerri`: any member of
+        the staff who may start the link, by the rule of `getPatientForProgramLink`. No other link has any here (409 `by_server`).
 
 
         **Whose they are.** The clinic''s own for `Xcharge` and `EdgeExpress`, and none is taken from another clinic or the
@@ -94364,7 +94366,8 @@ paths:
 
         Refused, without an entry: 403 `staff_only`, `clinic_not_allowed` (not with a card transaction, whose clinic was settled
         at its start), and without the permission; 422 when what is named with it is missing, is another user''s, or doesn''t
-        belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `not_used`
+        belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `other_source`
+        (the saved card is Global Payments V2''s), `no_token` (X-Charge''s gateway holds the saved card under none), `not_used`
         (`Clerri`, when the address of its dashboard has no `[ClientKey]`), and `not_configured` when one of the credentials
         can''t be read, or is missing for `EdgeExpress`, `PaySimple` or `Clerri`, with their names in the message. The programs
         behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password: an empty one is answered as
@@ -192121,6 +192124,11 @@ components:
           x-secret: true
           readOnly: true
           description: '`Clerri`.'
+        CardToken:
+          type: string
+          x-secret: true
+          readOnly: true
+          description: '`Xcharge` with `CreditCardNum`: the token under which X-Charge''s gateway holds that card.'
       x-core: true
     ProgramLinkPreferences:
       type: object
