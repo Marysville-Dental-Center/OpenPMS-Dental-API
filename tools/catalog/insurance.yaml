@@ -5220,6 +5220,10 @@ domains:
               For money the payer sends after the claim was received: a new `Supplemental` row on the same
               procedure and claim, received now, with the amount given. Attach it to an insurance payment
               afterwards like any received row.
+              What Edit Claim refuses is `422` `supplemental_refused` with the program's words in `detail`, and nothing is written: a row
+              that is not received or not a procedure's (a payment entered as total gets another one with `receiveClaimPayment`), a
+              claim of nothing but the ortho auto procedure under consolidated ortho payments, and amounts that By Procedure's save
+              or the overpaid-procedure and write-off checks refuse.
               From the version that serves `getTreatPlanModule`, it ends by bringing the blue book's rows of the claim
               up to date.
             permission: [InsPayCreate]
@@ -5549,8 +5553,11 @@ domains:
               `ClaimProcReceivedEdit` for a received row, `InsWriteOffEdit` within its date limit for write-offs,
               `ClaimSentEdit` for a sent claim's row, `ClaimProcClaimAttachedProvEdit` for the provider,
               `ClaimProcFieldsBilledToInsEdit` for the billed amounts); the claim's totals recomputed; the security log.
+              What the window refuses is `422` `claimproc_refused` with the program's words in `detail`, and nothing is written: a
+              payment dated in the future unless the practice allows it, a negative write-off that is not on a supplemental
+              payment or that makes the procedure's write-offs negative in sum, and a changed estimate of a procedure on an ortho case.
               The overpaid-procedure and write-off checks (`ClaimL.AreCreditsGreaterThanProcFee`, for a row of a procedure):
-              refused with `422` and the program's words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the
+              refused in the same way, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the
               `409` `question` `overpaid_procedures` (`Yes` or `No`) before anything is written, answered in `Answers`
               (decision 2026-12-17). `Context` `ProcEdit`: the window opened from Edit Procedure's insurance grid, which
               gives it `NoPermissionProc` when the procedure is locked or the caller may not edit it
@@ -6943,9 +6950,9 @@ domains:
               preview would no longer make it). Only what the request names is written: a row the preview made that is not in `Payment` is neither written nor
               counted in the claim's totals, and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26). **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`,
               decision 2026-12-16), in the program's order: the overpaid-procedure and write-off checks on the window's rows
-              (`ClaimL.AreCreditsGreaterThanProcFee`: refused with `422` and the program's words, or, when
+              (`ClaimL.AreCreditsGreaterThanProcFee`: refused with `422` `era_claim_refused` and the program's words in `detail`, or, when
               `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as
-              `splitEraClaim` asks it; decision 2026-12-17); refused with `422` and the program's words when
+              `splitEraClaim` asks it; decision 2026-12-17); refused with `422` `era_claim_refused` and the program's words when
               `EraAllowTotalPayments` is off and a total row still holds an amount ("Please allocate all InsPay,
               Deductible, and Writeoff amounts from Total Payment rows to a procedure before continuing."); the question
               `era_eob_totals`, "Some of the EOB totals do not match the totals entered.  Continue?", `Yes` or `No` (`No`
@@ -6981,7 +6988,7 @@ domains:
               overrides' entry of those rows is the save's own above (`CreateAuditTrailEntriesForOverrides`), not a second
               one. The API writes them; the client writes none of its own. The questions are asked
               before anything is written. What the window cannot enter is refused (decision 2026-12-17): a `Payment.Mode`
-              other than its own (above) is `422`; `Payment`'s `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`,
+              other than its own (above) is `422` `era_claim_refused`; `Payment`'s `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`,
               `DedApplied`), and a row's `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are `400`; a
               row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim`
               would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409`
@@ -7015,7 +7022,7 @@ domains:
               `Claims.InsertSplitClaimForEra`): the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new
               claim. `409` `not_attached` when the ERA claim is not matched to `ClaimNum` yet, but only found by its number (no
               `etrans835attach` row): match it first with `attachEraClaim`, as the window does when it opens; nothing is written.
-              Refused as the window refuses, in its order, with `422` and the program's words: no row listed
+              Refused as the window refuses, in its order, with `422` `era_split_refused` and the program's words in `detail`: no row listed
               ("Please use the Split column to select at least one procedure."); the overpaid-procedure and write-off
               checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when
               `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or
