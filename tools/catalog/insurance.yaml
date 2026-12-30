@@ -7218,7 +7218,7 @@ domains:
               - {name: ForPrint, description: 'true: the answer is for a print, which is entered in the Audit Trail before it.', schema: {type: boolean, default: false}}
             changed_by:
               Events:
-                - {Types: [etrans.*, insplan.*, carrier.*, system.screens_changed], By: All}
+                - {Types: [etrans.*, etrans835attach.*, insplan.*, inssub.*, carrier.*, patient.*, system.screens_changed], By: All}
                 - {Types: [claim.*], By: PatNum}
               Also: [Rights, Preferences]
               Preferences: [EasyNoClinics]

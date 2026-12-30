@@ -4949,7 +4949,7 @@ domains:
               Events:
                 - {Types: [labcase.*], By: Key}
                 - {Types: [appointment.*, patient.updated, patient.deleted, sheet.*], By: PatNum}
-                - {Types: [program.*, provider.*], By: All}
+                - {Types: [labcaseproduct.*, program.*, provider.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights]
             response: LabCaseEditWindow

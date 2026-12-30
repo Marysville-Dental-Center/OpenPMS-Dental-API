@@ -268,13 +268,15 @@ domains:
             description: |
               A client asks at the step itself (a patient is opened, a procedure completed, a claim made), once what was done is saved: the conditions are compared with what is stored now. The answer has the automations of `Trigger` whose conditions are all met for the patient, by `AutomationNum`, which is the order to run them in. What each does is in `getReferenceData` (`Automations`), and the client does it, each with the operation for it. An automation that isn't met is left out, and nothing is said of a condition.
 
-              - With `ProcedureComplete` and `ProcSchedule`, only the automations that have one of `ProcCodes` in their own `ProcCodes`; without `ProcCodes` none.
-              - The conditions `IsProcRequired`, `IsControlled` and `IsPatientInstructionPresent` are about the prescriptions `RxNums`, and `ClaimContainsProcCode` about the claim `ClaimNum`. Where these are not sent, or are another patient's, such a condition is not met.
+              - With `ProcedureComplete` and `ProcSchedule`, only the automations that have one of `ProcCodes` in their own `ProcCodes` (spaces around a code don't count); without `ProcCodes` none.
+              - The conditions `IsProcRequired`, `IsControlled` and `IsPatientInstructionPresent` are about the prescriptions `RxNums`, and `ClaimContainsProcCode` about the claim `ClaimNum`. Where these are not sent, or are another patient's, such a condition is not met. A controlled medication that has no `RxNum` is told with `HasControlledWithoutRx`, which counts for `IsControlled` only.
               - `NeedsSheet` is met while the patient has no sheet of today with that description.
-              - `Problem` and `Allergy` count the active ones, `Medication` every one on the patient's list, `Labresult` the names of the tests.
-              - `InsuranceNotEffective` is about the coverage with `Ordinal` 1: today is outside its dates.
+              - `Problem` and `Allergy` count the active ones, `Medication` every one on the patient's list that names a medication, also stopped ones. `Labresult` compares the names of the tests in `labresults` only.
+              - `Age` is never met for a patient without a birth date.
+              - `InsuranceNotEffective` is about the coverage with `Ordinal` 1: today is before its first day or after its last. One without a first day has begun, and one without a last day goes on.
               - `PatientProcedureClinicMismatch` is met only with `ProcedureComplete`, and `CarriersMatch` only with `DoNotBillInsuranceCheck`; of several `CarriersMatch` one is enough.
-              - `Equals` compares a name as it stands, `Contains` a part of it in upper or lower case. A comparison that a field doesn't have, or a text that is no number where one is needed, is not met.
+              - `Equals` compares a whole name, without the spaces around it, and `Contains` a part of one; upper and lower case are the same to both.
+              - A condition with an unknown field, with a comparison that its field doesn't have, with an empty text to compare with, or with a text that is no number where one is needed is not met. That goes for `NeedsSheet` too.
 
               Doing one automation can change what the next one's condition asks for (a sheet that was just saved). A client that goes by that asks again after it, and goes on behind the automation that it has done.
 
@@ -293,6 +295,7 @@ domains:
                 style: form
                 explode: false
                 schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+              - {name: HasControlledWithoutRx, description: 'With `RxCreate`: true when a controlled medication is among what is new that has no `RxNum`, as one that the patient reported to the service for electronic prescriptions.', schema: {type: boolean, default: false}}
               - {name: ClaimNum, description: 'With `ClaimCreate` and `ClaimOpen`, the claim.', schema: {type: integer, format: int64, minimum: 1}}
             response: AutomationsToRun
             response_description: The automations, in their order.

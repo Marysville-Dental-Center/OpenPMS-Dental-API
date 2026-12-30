@@ -445,6 +445,7 @@ domains:
               Events:
                 - {Types: [appointment.*, procedure.*, recall.*, patient.*, patientlink.*, patrestriction.*], By: PatNum}
                 - {Types: [task.created, task.updated, task.deleted], By: All, When: [WithOpenTasks]}
+                - {Types: [procedurecode.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
               Preferences: [RecallTypeSpecialProphy, RecallTypeSpecialPerio]
@@ -1287,7 +1288,7 @@ domains:
               Events:
                 - {Types: [patient.*, procedure.*, toothinitial.*, orthohardware.*, system.screens_changed], By: PatNum}
                 - {Types: [sheet.*], By: All, When: [SheetNum]}
-                - {Types: [sheetdef.*], By: All, When: [SheetDefNum]}
+                - {Types: [sheetdef.*, sheetfielddef.*], By: All, When: [SheetDefNum]}
               Also: [Date, Rights]
             response: LetterToothChart
             response_description: What the chart is drawn from.
