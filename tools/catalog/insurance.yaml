@@ -3566,12 +3566,12 @@ domains:
               PreparedClaimIdentifier:
                 type: [string, 'null']
                 description: >-
-                  The identifier that `saveClaimEdit` stores for a claim that has none (`Claim.ClaimIdentifier` empty): the preference `ClaimIdPrefix` with the patient's values filled in, then the claim's number. Null for a claim that has one, and
-                  when `IsPreparedClaimIdentifierWithheld`.
+                  The identifier that `saveClaimEdit` stores when `ClaimIdentifier` is sent empty: the preference `ClaimIdPrefix` with the patient's values filled in, then the claim's number. Also for a claim that has one of its own. Null when
+                  `IsPreparedClaimIdentifierWithheld`.
               IsPreparedClaimIdentifierWithheld:
                 type: boolean
                 description: >-
-                  The claim has no identifier, and the one it would get has the patient's social security number or birth date, which the caller may not see. The save fills it in all the same.
+                  The prepared identifier has the patient's social security number or birth date, which the caller may not see. The save fills it in all the same.
               IsPlanGone: {type: boolean, description: 'The plan or the subscription of the claim does not exist any more.'}
               ConditionCodes:
                 description: An institutional claim's condition codes; null when it has none.
