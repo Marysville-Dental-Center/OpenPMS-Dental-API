@@ -152,7 +152,6 @@ domains:
           description: >-
             `PatNum` is sent for a new vaccine only; `UserNum` is the user who enters it. One not administered needs a `Note` and has no `VaccineDefNum`; any other needs its
             vaccine. Observations with the same `Group` are one group; without it, an observation is one of its own.
-          exclude: [PatNum]
           save:
             PatNum: {type: integer, format: int64, minimum: 1, description: The patient of a new vaccine; it does not change.}
           children:

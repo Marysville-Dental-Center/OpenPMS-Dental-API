@@ -663,7 +663,7 @@ domains:
           UserNum: 'FK to userod.UserNum. Whose connection stored the key, or who accepted it; null for a service.'
           DateTStored: When the key was stored or accepted.
           DateTRefused: When a connection last refused the key in `RefusedFingerprintSha256`; null when none.
-        also_emits: [created, updated]
+        also_emits: [created]
         actions:
           - name: Record
             scope: collection

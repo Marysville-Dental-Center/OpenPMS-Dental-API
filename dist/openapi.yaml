@@ -25339,6 +25339,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The send `beginLegacyClaimSend` answered.
       responses:
         '200':
           description: The result.
@@ -25405,6 +25406,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The send `beginLegacyClaimSend` answered.
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Screen'
       requestBody:
@@ -25526,6 +25528,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The send `beginLegacyClaimSend` answered.
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Screen'
       requestBody:
@@ -52532,6 +52535,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The request `beginLegacyRequest` answered.
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -55483,6 +55487,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The run `startFeeToolRun` answered.
       responses:
         '200':
           description: The result.
@@ -55519,6 +55524,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The run `startFeeToolRun` answered.
       - $ref: '#/components/parameters/IdempotencyKey'
       x-no-body: true
       responses:
@@ -61840,6 +61846,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The run `moveInsPlanSubscribers` answered.
       responses:
         '200':
           description: The result.
@@ -295696,7 +295703,7 @@ x-events:
   Permission: []
 - Type: procedure.created
   Resource: /procedurelogs
-  Description: A procedure was created.
+  Description: A procedure was created (including group notes).
   Permission:
   - ChartModule
   - TPModule
@@ -295765,7 +295772,7 @@ x-events:
   Permission: []
 - Type: treatplan.created
   Resource: /treatplans
-  Description: A treatment plan was created.
+  Description: A treatment plan was created (including saved copies).
   Permission:
   - TPModule
   - ChartModule
@@ -295829,7 +295836,7 @@ x-events:
   - ChartModule
 - Type: toothinitial.deleted
   Resource: /toothinitials
-  Description: A tooth chart mark was deleted.
+  Description: A tooth chart mark was removed.
   Permission:
   - ChartModule
 - Type: perioexam.created
@@ -296259,7 +296266,7 @@ x-events:
   - ImagingModule
 - Type: mount.updated
   Resource: /mounts
-  Description: A mount was updated.
+  Description: A mount was changed.
   Permission:
   - ImagingModule
 - Type: mount.deleted
@@ -296299,7 +296306,7 @@ x-events:
   - ImagingModule
 - Type: sheet.updated
   Resource: /sheets
-  Description: A sheet was updated.
+  Description: A sheet was saved.
   Permission:
   - FamilyModule
   - ChartModule
@@ -296339,7 +296346,7 @@ x-events:
   Permission: []
 - Type: sheetdef.updated
   Resource: /sheetdefs
-  Description: A sheet definition was updated.
+  Description: A sheet definition was saved.
   Permission: []
 - Type: sheetdef.deleted
   Resource: /sheetdefs
@@ -296365,7 +296372,7 @@ x-events:
   - ChartModule
 - Type: eform.updated
   Resource: /eforms
-  Description: A eForm was updated.
+  Description: An eForm was saved.
   Permission:
   - FamilyModule
   - ChartModule
@@ -296395,11 +296402,11 @@ x-events:
   - ChartModule
 - Type: eformdef.created
   Resource: /eformdefs
-  Description: A eForm definition was created.
+  Description: An eForm definition was created.
   Permission: []
 - Type: eformdef.updated
   Resource: /eformdefs
-  Description: A eForm definition was updated.
+  Description: An eForm definition was saved.
   Permission: []
 - Type: eformdef.deleted
   Resource: /eformdefs
@@ -297917,7 +297924,7 @@ x-events:
   - AccountModule
 - Type: cardtransaction.recorded
   Resource: /cardtransactions
-  Description: Have the server send a card transaction to the processor.
+  Description: The result of a card transaction was recorded, or changed later.
   Permission:
   - AccountModule
 - Type: creditcard.created
@@ -298091,7 +298098,7 @@ x-events:
   Permission: []
 - Type: screen.updated
   Resource: /screens
-  Description: A screening was updated.
+  Description: A screening was saved.
   Permission: []
 - Type: screen.deleted
   Resource: /screens

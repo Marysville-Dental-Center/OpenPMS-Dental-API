@@ -279,6 +279,10 @@ python3 tools/bundle.py        # write dist/openapi.yaml
 python3 tools/check.py         # structure, references, naming and the rules above
 ```
 
+`gen_core.py` ends with an error for what a catalog entry says and nothing uses (`tools/told.py`): a misspelled key, a key for an operation
+that the resource hasn't got or that the key doesn't work for, a name that is no field, a second text for one event. So nothing that was
+written is missing from the specification without a word. Only the permissions and the names of a record may stand there ahead.
+
 To check only your own files while others are editing theirs, write to a scratch directory:
 
 ```sh

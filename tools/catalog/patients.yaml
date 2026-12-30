@@ -3517,10 +3517,6 @@ domains:
         key: PatNum
         label: family module views
         label_one: family module view
-        description: >-
-          What the family screen shows for a patient, read in one request: the family, notes, insurance coverage,
-          recalls, custom fields, referrals, relationships, restrictions, the super family, clones and more (`Parts`). Each part is
-          changed through its own resource.
         permissions:
           read: [FamilyModule]
         actions:
