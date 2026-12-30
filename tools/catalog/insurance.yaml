@@ -2857,6 +2857,8 @@ domains:
               security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`; a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row's `ProcDate` the window sends is saved as sent; the release dates every row again.
               Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which
               nobody knows whether it went (`LegacySend`).
+              From the version that serves `getTreatPlanModule`, the save ends by bringing the blue book's rows of the
+              claim up to date.
             permission: [ClaimView]
             billing_write: true
             if_match: true
@@ -2966,6 +2968,8 @@ domains:
               follows (the income transfer, the other claims' estimates, the snapshot). Send an `Idempotency-Key`; the same request sent again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409`
               `record_busy` while the family's account is being written; `409` `record_changed` when somebody changed the claim's payment since the stop, and nothing is written over it; `409` `save_unfinished`, with
               `LedgerSaveNum`, while another payment on the claim is unfinished, and `409` `split_unfinished` while a split of it is.
+              From the version that serves `getTreatPlanModule`, the save ends by bringing the blue book's rows of the
+              claim up to date, in every `Mode`.
             permission: [InsPayCreate, ClaimView]
             billing_write: true
             if_match: true
@@ -2987,6 +2991,8 @@ domains:
               is on, the next insurance's claims recalculated (`CalculateAndUpdateSecondariesFromPrimaries`).
               Pre-authorizations are refused (`422` `preauth`), as in the program. Emits `claim.received` for each.
               Feature `ClaimsArea` on `/claims`.
+              From the version that serves `getTreatPlanModule`, it also brings the blue book's rows of the claims up to
+              date.
             permission: [SecurityAdmin]
             billing_write: true
             request:
@@ -5078,6 +5084,8 @@ domains:
             step beyond the procedure's own edit, which the window checked before. A row on a claim dated on its seat
             (feature `ClaimSeatDate`: its procedure's hold released `On` `Seat`) keeps its `ProcDate`, the seat's, and takes
             the provider and clinic.
+            From the version that serves `getTreatPlanModule`, the update of a row on a claim ends by bringing the blue
+            book's rows of the claim up to date.
           delete: >-
             Refused with 409 if the row is attached to an insurance payment, has supplemental payments, is the
             last procedure on its claim, or is an estimate the client manages (`estimate_managed`; the `Context` cases
@@ -5118,6 +5126,8 @@ domains:
             (`procedurelog.SecUserNumEntry` the API's acting user) today (`DateEntryC`, in the practice's time zone). Those
             are every row the window's Cancel deletes, so this is no deviation; no permission, as the window checks none at
             its Cancel.
+            From the version that serves `getTreatPlanModule`, the delete of a row on a claim ends by bringing the blue
+            book's rows of the claim up to date.
         actions:
           - name: EditData
             scope: item
@@ -5210,6 +5220,8 @@ domains:
               For money the payer sends after the claim was received: a new `Supplemental` row on the same
               procedure and claim, received now, with the amount given. Attach it to an insurance payment
               afterwards like any received row.
+              From the version that serves `getTreatPlanModule`, it ends by bringing the blue book's rows of the claim
+              up to date.
             permission: [InsPayCreate]
             billing_write: true
             event: claimproc.created
@@ -5239,6 +5251,8 @@ domains:
               permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `Context`
               `OverpaidUnderpaid`, the window's save and To Supplemental, needs only `ClaimView`, the permission Edit Claim is
               opened with, as the window checks none; without `Context`, `InsPayCreate` or `InsPayEdit`, as published.
+              From the version that serves `getTreatPlanModule`, it ends by bringing the blue book's rows of the claim
+              up to date.
             permission: [InsPayCreate, InsPayEdit, ClaimView]
             billing_write: true
             request:
@@ -5544,6 +5558,8 @@ domains:
               procedure is locked, or, for a procedure `C`, `EO` or `EC`, when the caller lacks `ProcCompleteEdit`
               (`ProcExistingEdit` for `EO` and `EC`) at the procedure's date for the check (`ProcDate`; `DateEntryC` for
               `EO` and `EC`), as the window then disables its Save. Emits `claimproc.updated`. Feature `ClaimsArea` on `/claims`.
+              From the version that serves `getTreatPlanModule`, the save of a row on a claim ends by bringing the blue
+              book's rows of the claim up to date.
             permission: [ClaimView, InsPayEdit, InsPayCreate]
             billing_write: true
             if_match: true
@@ -5577,6 +5593,8 @@ domains:
               (`Changed`), as `Procedures.Delete` updates the group after this step. Answers with the rows deleted. Emits
               `claimproc.deleted` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
               `claims_owned_by_program` while the program owns the area.
+              From the version that serves `getTreatPlanModule`, with `Force`, the blue book's rows of the claims that
+              the procedure was on are brought up to date.
             permission: [ProcDelete, ProcCompleteStatusEdit, ChartModule, TPModule]
             billing_write: true
             request:
@@ -5641,6 +5659,8 @@ domains:
               comment: by the payment permission, though the rows are insurance supplementals). The Family Balancer's
               transfer is the API's own (`runFamilyBalancer`). Feature `ClaimsArea` on `/claims` (decision 2026-12-16);
               `409` `claims_owned_by_program` while the program owns the area.
+              From the version that serves `getTreatPlanModule`, it ends by bringing the blue book's rows of the claims
+              up to date.
             permission: [PaymentCreate]
             billing_write: true
             request:
@@ -5675,6 +5695,8 @@ domains:
               `PaymentCreate` and `LogText`. Nothing is written when there is nothing to move. The family balancer's job and
               window runs (`runFamilyBalancer`, `Overpayment`) do the same. Feature `ClaimsArea` on `/claims` (decision
               2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+              From the version that serves `getTreatPlanModule`, it ends by bringing the blue book's rows of the claims
+              up to date.
             permission: [SecurityAdmin]
             billing_write: true
             request:
