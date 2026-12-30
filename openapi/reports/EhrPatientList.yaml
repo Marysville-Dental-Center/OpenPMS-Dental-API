@@ -11,7 +11,7 @@ Options:
       - {Field: Gender, Kind: Choice, Values: [Male, Female, Unknown, Other], Description: 'With `Equals` and all of them it leaves nobody out, and only adds the column.'}
       - {Field: CommPref, Kind: Choice, Values: [None, DoNotCall, HmPhone, WkPhone, WirelessPh, Email, SeeNotes, Mail, TextMessage], Description: 'How they want to be reached about what is confidential (the patient''s `PreferContactConfidential`).'}
       - {Field: Problem, Kind: Text, TakesDates: true, Description: 'The ICD-9 or the SNOMED CT code of a problem, whole. Only with `Equals`. The dates are those on which the problem began.'}
-      - {Field: Medication, Kind: Text, TakesDates: true, Description: 'A part of the name of a medication in the practice''s list, hidden ones too. Only with `Contains`. The dates are those on which it was started.'}
+      - {Field: Medication, Kind: Text, TakesDates: true, Description: 'A part of the name of a medication, that of the practice''s list, or, for one without an entry there, the name that it was recorded with; hidden ones too. Only with `Contains`. The dates are those on which it was started.'}
       - {Field: Allergy, Kind: Text, TakesDates: true, Description: 'The name of an allergy in the practice''s list, whole. Only with `Equals`. The dates are those of the adverse reaction.'}
       - {Field: LabResult, Kind: Text, TakesDates: true, ValueKinds: [CE, CWE, DT, FT, NM, SN, ST, TM, TS, TX], Description: 'The LOINC code of a lab result, whole and only one, which the result has as its identifier or as the alternate one. `ValueKind` says which of the results with this code are meant, and `Compare` with `Value` what their value must be. The dates are those of the observation.'}
 Tables:
