@@ -17,13 +17,15 @@ FORBIDDEN_FIELD = re.compile(r"^(Password|PasswordHash|.*PassHash|.*PrivateKey|A
 # Members that are never logged or shown by a client, in a request or an answer: x-secret (docs/style.md).
 SECRET_FIELD = re.compile(r"^(.*Password|.*Secret|.*Token|ApiKey|AuthKey|ClientKey|ClinicKey|SubscriptionKey|Pin)$")
 # The only answers that carry a credential (docs/decisions.md, 2026-12-24, 2026-12-27 and 2026-12-28): the schema, its field, and
-# the one operation that may answer it. Nothing else may refer to that schema.
+# the one operation that may answer it. Nothing else may refer to that schema. Where two operations answer it inside a schema of
+# their own (2026-12-29), these schemas are named, and the text of the member says that no other answer has it.
 SHOWN_CREDENTIALS = (
     ("SupplierPassword", "Password", "showSupplierPassword"),
     ("ErxCredentials", "Password", "showErxCredentials"),
     ("XChargeToken", "Token", "showCreditCardXChargeToken"),
     ("ProgramLinkCredentials", "Password", "showProgramLinkCredentials"),
     ("ProgramLinkCredentials", "ApiKey", "showProgramLinkCredentials"),
+    ("LegacySignIn", "Password", ("LegacyClaimSend", "LegacyRequest")),
 )
 PASCAL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 COLUMN = re.compile(r"^[A-Z][A-Za-z0-9_]*$")  # core fields keep their database column names
@@ -573,15 +575,18 @@ def main():
             if m in METHODS:
                 walk(op, lambda n, _w, oid=op.get("operationId"): secrets(n, oid))
 
-    for shown, _field, shown_op in SHOWN_CREDENTIALS:
+    for shown, _field, shown_in in SHOWN_CREDENTIALS:
         shown_ref, uses = f"#/components/schemas/{shown}", set()
         for path, item in doc["paths"].items():
             for m, op in item.items():
                 if m in METHODS:
                     walk(op, lambda n, _w, oid=op.get("operationId"): n.get("$ref") == shown_ref and uses.add(oid))
-        walk(doc["components"], lambda n, _w: n.get("$ref") == shown_ref and uses.add("components"))
-        if uses - {shown_op}:
-            E(f"schema {shown}: only {shown_op} may answer it, not {sorted(map(str, uses - {shown_op}))}")
+        for part, named in doc["components"].items():
+            for holder, s in named.items():
+                walk(s, lambda n, _w, holder=holder: n.get("$ref") == shown_ref and uses.add(holder))
+        only = {shown_in} if isinstance(shown_in, str) else set(shown_in)
+        if uses - only:
+            E(f"schema {shown}: only {', '.join(sorted(only))} may answer it, not {sorted(map(str, uses - only))}")
 
     for w in warnings: print("warning:", w)
     for e in errors: print("error:", e)

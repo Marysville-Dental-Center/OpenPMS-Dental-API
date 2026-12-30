@@ -25152,6 +25152,15 @@ paths:
         record, and never past the transaction text (`etransmessagetext`) that is written from them; they are in no log, no
         trace and no event, and a client keeps them no longer than the hand-over needs.
 
+        **The sign-in** (feature `ClaimsLegacyFiles` on `/claims`, 2026-12-29). With `WithSignIn` the answer has in `SignIn`
+        what the program signs in with at the clearinghouse for this send: that of the claims'' clinic, and the practice''s
+        where the clinic has none. It is read from the settings at each answer. A repeat with the same `Idempotency-Key` answers
+        it too, as they are then, while the send is `Sending` and for `Workflow.LegacySend.SignInMinutes` after the begin;
+        after that the send goes on without it. Only a client that is registered as the practice''s own program gets it, else
+        `403` `client_not_trusted_for_sign_in` with nothing written, in words for staff. No other operation answers it; it
+        is in no log, no trace, no event and no answer kept for a key, and a client keeps it in memory only, no longer than
+        the transfer needs.
+
         **Writes:** the send''s own record; the clearinghouse''s next batch number, in one statement; each claim''s fee as
         the sum of its rows, and its `CorrectionType` when `AsReplacement`; an `etrans` for each claim (`ClaimSent`, or `Claim_Ren`
         or `Claim_Ramq` by the format), with the note "Being sent". `ClaimStatus` and the dates sent do not change. The claims''
@@ -25230,6 +25239,12 @@ paths:
                   default: false
                   description: 'The answer has the finished files (`Files`). Only where `/claims` lists the feature `ClaimsLegacyFiles`:
                     an earlier server refuses the member. Added 2026-12-28 within `v1`.'
+                WithSignIn:
+                  type: boolean
+                  default: false
+                  description: 'The answer has the sign-in to the clearinghouse (`SignIn`). Only where `/claims` lists the
+                    feature `ClaimsLegacyFiles`, from the version that serves `getTreatPlanModule`: an earlier server refuses
+                    the member. Added 2026-12-29 within `v1`.'
       responses:
         '200':
           description: The send, `Sending`, with its numbers.
@@ -52247,32 +52262,47 @@ paths:
       description: "Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is\
         \ while the program does not send, and for Canada's format. Gives the clearinghouse's next batch number, for the kinds\
         \ that use one, and writes the request's row; `finishLegacyRequest` completes it. Nothing waits on a request and a\
-        \ claim is not held by one: it may be asked twice without harm. One without its finish is closed as failed at `DateTimeExpected`.\n\
-        - `ClaimValidation`: a claim checked by its clearinghouse before it is sent (ClaimConnect's validation; XConnect's).\n\
-        \  `ClaimNum` is required. Nothing is written until the finish, as in the program. With `WithFiles` the answer has\
-        \ the 837\n  to be checked in `Files`, made like that of `beginLegacyClaimSend` with this request's batch number and\
-        \ refused\n  like it with `422` `format_not_made`, or `claims_invalid` when the practice can't be its sender; the\
-        \ claim's missing data is not judged, for the\n  clearinghouse is asked about it. A repeat with the same `Idempotency-Key`\
-        \ answers the same text while the request is `Waiting`.\n  What is said there of keeping the text holds here too,\
-        \ with the request in the send's place.\n  With `NeedsBatchNumber` false and `WithFiles` the text in `Files` is the\
-        \ JSON that XConnect checks (its Claim Validation), made of\n  the claim as it is then, with the settings of its own\
-        \ clinic; the program adds the sign-in and sends it. Refused, with nothing recorded: `422`\n  `format_not_made` for\
-        \ a connection that isn't ClaimConnect's, the only one with XConnect, and `claims_invalid`, in the program's words,\
-        \ for a claim whose\n  plan the patient no longer has, for a carrier without a payer ID, for a claim that is not primary,\
-        \ secondary or tertiary, and for one with a deleted procedure or a patient, provider or subscriber that is gone,\n\
-        \  or, when it isn't primary, with another coverage of the patient's whose plan, carrier or subscriber is gone; the\
-        \ last kind names all that is gone\n  (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule`\
-        \ refuses `WithFiles` there with `400`).\n- `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`,\
-        \ `PlanNum` and `InsSubNum` are required. Its\n  `etrans` (`BenefitInquiry270`) is written now. With `WithFiles` the\
-        \ answer has in `Files` the finished 270 with this request's\n  batch number, made of the rows as `requestEligibility`\
-        \ makes it, in the format the program writes for the connection (`X270.GenerateMessageText`:\n  5010 for the OpenPMS\
-        \ API's, 4010 for any other); the program only transports it. `ClinicNum`, `GroupNum`, `SubscriberID` and\n  `CarrierNum`\
-        \ are as in `requestEligibility`. Refused with nothing written, no batch number taken: `422` `claims_invalid` with\
-        \ the\n  words of `X270.Validate` (\"Please fix the following errors first:\" and the list), and `400` for a number\
-        \ that names no record\n  or for `NeedsBatchNumber` false. Whether the connection answers a 270 is the program's to\
-        \ check before. The text may hold the connection's sign-in,\n  where the receiver wants it there. What is said of\
-        \ a repeat and of keeping the text holds here too\n  (added 2026-12-29 within `v1`; a server before the version that\
-        \ serves `getTreatPlanModule` refuses `WithFiles` there with `400`)."
+        \ claim is not held by one: it may be asked twice without harm, also while an earlier one has no finish yet. One without\
+        \ its finish is closed as failed at `DateTimeExpected`.\n- `ClaimValidation`: a claim checked by its clearinghouse\
+        \ before it is sent (ClaimConnect's validation; XConnect's).\n  `ClaimNum` is required. Nothing is written until the\
+        \ finish, as in the program. With `WithFiles` the answer has the 837\n  to be checked in `Files`, made like that of\
+        \ `beginLegacyClaimSend` with this request's batch number and refused\n  like it with `422` `format_not_made`, or\
+        \ `claims_invalid` when the practice can't be its sender; the claim's missing data is not judged, for the\n  clearinghouse\
+        \ is asked about it. A repeat with the same `Idempotency-Key` answers the same text while the request is `Waiting`.\n\
+        \  What is said there of keeping the text holds here too, with the request in the send's place.\n  With `NeedsBatchNumber`\
+        \ false and `WithFiles` the text in `Files` is the JSON that XConnect checks (its Claim Validation), made of\n  the\
+        \ claim as it is then, with the settings of its own clinic; the program adds the sign-in and sends it. Refused, with\
+        \ nothing recorded: `422`\n  `format_not_made` for a connection that isn't ClaimConnect's, the only one with XConnect,\
+        \ and `claims_invalid`, in the program's words, for a claim whose\n  plan the patient no longer has, for a carrier\
+        \ without a payer ID, for a claim that is not primary, secondary or tertiary, and for one with a deleted procedure\
+        \ or a patient, provider or subscriber that is gone,\n  or, when it isn't primary, with another coverage of the patient's\
+        \ whose plan, carrier or subscriber is gone; the last kind names all that is gone\n  (added 2026-12-29 within `v1`;\
+        \ a server before the version that serves `getTreatPlanModule` refuses `WithFiles` there with `400`).\n- `Eligibility270`:\
+        \ a 270 sent through the practice's own connection. `PatNum`, `PlanNum` and `InsSubNum` are required. Its\n  `etrans`\
+        \ (`BenefitInquiry270`) is written now. With `WithFiles` the answer has in `Files` the finished 270 with this request's\n\
+        \  batch number, made of the rows as `requestEligibility` makes it, in the format the program writes for the connection\
+        \ (`X270.GenerateMessageText`:\n  5010 for the OpenPMS API's, 4010 for any other); the program only transports it.\
+        \ `ClinicNum`, `GroupNum`, `SubscriberID` and\n  `CarrierNum` are as in `requestEligibility`. Refused with nothing\
+        \ written, no batch number taken: `422` `claims_invalid` with the\n  words of `X270.Validate` (\"Please fix the following\
+        \ errors first:\" and the list), and `400` for a number that names no record\n  or for `NeedsBatchNumber` false. Whether\
+        \ the connection answers a 270 is the program's to check before. The text may hold the connection's sign-in,\n  where\
+        \ the receiver wants it there. What is said of a repeat and of keeping the text holds here too\n  (added 2026-12-29\
+        \ within `v1`; a server before the version that serves `getTreatPlanModule` refuses `WithFiles` there with `400`).\n\
+        \nFour kinds record only that the program signs in at a clearinghouse, for whom and on which computer: no `etrans`,\
+        \ no batch number and no file, so `WithFiles` is `400` for them (added 2026-12-29 within `v1`; a server before the\
+        \ version that serves `getTreatPlanModule` refuses them with `400`). What they bring is recorded by the operation\
+        \ for it. The program's own call may take long, so `DateTimeExpected` is a day after the begin.\n- `ReportFetch`:\
+        \ the reports and ERAs of a connection are fetched, by a person or by the program itself; each goes through `importLegacyReport`.\
+        \ One begin\n  for a run. `ClinicNum` says whose connection it is.\n- `ClaimAttachments`: attachments of a claim are\
+        \ sent to its clearinghouse. `ClaimNum` is required. - `AttachmentCheck`: a clearinghouse is asked whether a claim\
+        \ needs attachments. `ClaimNum` is required. - `BenefitsPage`: the clearinghouse's page about a patient's benefits,\
+        \ which is shown and not recorded. `ClinicNum` says whose connection it is;\n  `PatNum`, `PlanNum` and `InsSubNum`\
+        \ where the window has them.\n\n**The sign-in** (feature `ClaimsLegacyFiles` on `/claims`, 2026-12-29). With `WithSignIn`\
+        \ the answer of every kind has in `SignIn` what the program signs in with at the clearinghouse for this request, by\
+        \ the rules of `beginLegacyClaimSend`: read at each answer, for the claim's clinic or `ClinicNum`, answered again\
+        \ to the same request with the same `Idempotency-Key` while the request is `Waiting` and for `Workflow.LegacySend.SignInMinutes`,\
+        \ and only to the practice's own program (`403` `client_not_trusted_for_sign_in`). Only the sign-in ends then: the\
+        \ request goes on, and its finish is taken."
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -52304,6 +52334,7 @@ paths:
                   - 'null'
                   format: int64
                   minimum: 1
+                  description: Required for `ClaimValidation`, `ClaimAttachments` and `AttachmentCheck`.
                 PatNum:
                   type:
                   - integer
@@ -52325,26 +52356,34 @@ paths:
                 NeedsBatchNumber:
                   type: boolean
                   default: true
-                  description: false for a request without one (XConnect's).
+                  description: false for a request without one (XConnect's). The four kinds that write no `etrans` have none,
+                    whatever it says.
                 WithFiles:
                   type: boolean
                   default: false
                   description: 'The answer has the finished text (`Files`): for `ClaimValidation` the 837 with a batch number
                     and XConnect''s JSON without one, for `Eligibility270` the 270. Only where `/claims` lists the feature
                     `ClaimsLegacyFiles`. Added 2026-12-28 within `v1`, for `Eligibility270` 2026-12-29.'
+                WithSignIn:
+                  type: boolean
+                  default: false
+                  description: The answer has the sign-in to the clearinghouse (`SignIn`). Only where `/claims` lists the
+                    feature `ClaimsLegacyFiles`. Added 2026-12-29 within `v1`.
                 ClinicNum:
                   type:
                   - integer
                   - 'null'
                   format: int64
                   minimum: 0
-                  description: 'For `Eligibility270` with `WithFiles`, else `400`, as the next three: the clinic whose clearinghouse
-                    overrides apply; none if left out. The four were added 2026-12-29 within `v1`.'
+                  description: 'The clinic whose clearinghouse overrides apply; none if left out. For `Eligibility270` with
+                    `WithFiles` or `WithSignIn`, `ReportFetch` and `BenefitsPage`, else `400`: a claim has its own. Added
+                    2026-12-29 within `v1`, as the next three.'
                 GroupNum:
                   type:
                   - string
                   - 'null'
-                  description: The window's group number, if not saved yet.
+                  description: The window's group number, if not saved yet. Only for `Eligibility270` with `WithFiles`, else
+                    `400`, as the next two.
                 SubscriberID:
                   type:
                   - string
@@ -52393,10 +52432,11 @@ paths:
         \ request's note says \"No response from\n  DentalXChange.\".\n- `Eligibility270`: `MessageText` is the 270 (left\
         \ out, it is the text that the begin answered `WithFiles`) and `ResponseText` its answer, recorded as `requestEligibility`\
         \ records\n  them: the answer's row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml`\
-        \ is the page some\n  connections give beside the 271 (an `etrans` `HTML` the answer points to).\n\n`Failed`, or an\
-        \ answer to a 270 that is not X12: the 270's row is removed, as the program removes it, and `Error` holds the reason.\
-        \ Repeated for a request already finished, it answers what was written. The limits of `finishLegacyClaimSend` hold\
-        \ for each text. Emits `etrans.created`."
+        \ is the page some\n  connections give beside the 271 (an `etrans` `HTML` the answer points to).\n- `ReportFetch`,\
+        \ `ClaimAttachments`, `AttachmentCheck` and `BenefitsPage`: nothing but the end of the request. A text sent with them\
+        \ is `400`.\n`Failed`, or an answer to a 270 that is not X12: the 270's row is removed, as the program removes it,\
+        \ and `Error` holds the reason. Repeated for a request already finished, it answers what was written. The limits of\
+        \ `finishLegacyClaimSend` hold for each text. Emits `etrans.created`."
       x-billing-write: true
       parameters:
       - name: LegacyRequestNum
@@ -52421,7 +52461,7 @@ paths:
                   enum:
                   - Answered
                   - Failed
-                  description: '`Failed`: no answer came.'
+                  description: '`Failed`: no answer came, or the sign-in or the transfer failed.'
                 RequestType:
                   type:
                   - string
@@ -52446,7 +52486,7 @@ paths:
                   type:
                   - string
                   - 'null'
-                  description: The answer as it came; required with `Answered`.
+                  description: The answer as it came; required with `Answered` for `ClaimValidation` and `Eligibility270`.
                 ResponseHtml:
                   type:
                   - string
@@ -168993,7 +169033,8 @@ components:
           type: boolean
           default: false
           description: 'The client is the Open PMS program on the practice''s workstations: beside `AuthenticatesUsers`, it
-            may read what the log-on window shows (`getSignInScreen`) and find a user by number or badge (`findAuthDirectoryUsers`).'
+            may read what the log-on window shows (`getSignInScreen`) and find a user by number or badge (`findAuthDirectoryUsers`),
+            and gets the sign-in to a clearinghouse with a send or request (`WithSignIn` of `beginLegacyClaimSend` and `beginLegacyRequest`).'
         RelaysTextNotifications:
           type: boolean
           default: false
@@ -226349,6 +226390,10 @@ components:
           description: 'Only from `beginLegacyClaimSend` with `WithFiles`, while the send is `Sending`: what the program hands
             over, in the order to write it. One for the batch, or for a format that writes a file for each claim one or more
             of each, in the batch''s order.'
+        SignIn:
+          $ref: '#/components/schemas/LegacySignIn'
+          description: Only from `beginLegacyClaimSend` with `WithSignIn`, while the send is `Sending` and the time for it
+            isn't over.
       x-core: true
     LegacyClaimSendList:
       type: object
@@ -226423,12 +226468,20 @@ components:
             $ref: '#/components/schemas/LegacyClaimFile'
           description: 'Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked,
             XConnect''s JSON, which names its `ClaimNum`, or the 270.'
+        SignIn:
+          $ref: '#/components/schemas/LegacySignIn'
+          description: Only from `beginLegacyRequest` with `WithSignIn`, while the request is `Waiting` and the time for it
+            isn't over.
       x-core: true
     LegacyRequestKind:
       type: string
       enum:
       - ClaimValidation
       - Eligibility270
+      - ReportFetch
+      - ClaimAttachments
+      - AttachmentCheck
+      - BenefitsPage
       description: The requests of the program's own connections that are not a claim's send. Feature `ClaimsLegacySending`.
         Those of Canada's network will be added when it is served.
       x-core: true
@@ -226451,6 +226504,50 @@ components:
       description: 'Feature `ClaimsLegacySending`. `Sending`: begun, its result awaited until `DateTimeExpected`. `Unknown`:
         the program could not tell, or no result came by then; a person or evidence settles it. `Sent`, `NotSent`: settled.
         A send of several claims is `Sending` or `Unknown` while one of its claims is, then `Sent` when one of them went.'
+      x-core: true
+    LegacySignIn:
+      type: object
+      description: 'What the program signs in with at a clearinghouse for one send or request of its own connections: the
+        clinic''s where it has its own, else the practice''s. Feature `ClaimsLegacyFiles`. Only `beginLegacyClaimSend` and
+        `beginLegacyRequest` answer it, asked with `WithSignIn`. It is never stored, logged or shown.'
+      required:
+      - LoginID
+      - Password
+      - LocationID
+      - Partner
+      properties:
+        LoginID:
+          type: string
+          x-secret: true
+          description: Empty when none is set.
+        Password:
+          type: string
+          x-secret: true
+          description: Empty when none is set.
+        LocationID:
+          type:
+          - string
+          - 'null'
+          x-secret: true
+          description: For ClaimConnect and EDS, empty when none is set; null for any other connection.
+        Partner:
+          type:
+          - object
+          - 'null'
+          description: What names the practice's program to ClaimConnect beside the sign-in, from the practice's settings;
+            null for any other connection.
+          required:
+          - Client
+          - ServiceID
+          properties:
+            Client:
+              type: string
+              x-secret: true
+              description: Empty when none is set.
+            ServiceID:
+              type: string
+              x-secret: true
+              description: Empty when none is set.
       x-core: true
     Letter:
       type: object
@@ -280233,9 +280330,10 @@ components:
         maps search for the practice''s name and address when empty (decision 2026-12-20). `Workflow` holds too `Workflow.LegacySend.ExpectedMinutes`
         (an `Integer` of minutes, 1 to 1440, default 15, changed with `WorkflowSetup`; feature `ClaimsLegacySending` on `/claims`):
         how long after `beginLegacyClaimSend` the program''s result is awaited before the send counts as not known (decision
-        2026-12-23); and `Workflow.LegacySend.UnwrittenAlertMinutes` (an `Integer` of minutes, 5 to 1440, default 60, changed
-        with `WorkflowSetup`): how long a known result of a send may stay unwritten before the alert `claim_legacy_send_unwritten.<LegacySendNum>`
-        tells it. The alert closes by itself.'
+        2026-12-23); `Workflow.LegacySend.SignInMinutes` (an `Integer` of minutes, 1 to 240, default 30, changed with `WorkflowSetup`):
+        how long the same send or request is answered its `SignIn` again; and `Workflow.LegacySend.UnwrittenAlertMinutes`
+        (an `Integer` of minutes, 5 to 1440, default 60, changed with `WorkflowSetup`): how long a known result of a send
+        may stay unwritten before the alert `claim_legacy_send_unwritten.<LegacySendNum>` tells it. The alert closes by itself.'
     SystemStepWithoutBackup:
       type: object
       required:
