@@ -4927,6 +4927,7 @@ domains:
               Events:
                 - {Types: [labcase.*], By: Key}
                 - {Types: [appointment.*, patient.updated, patient.deleted, sheet.*], By: PatNum}
+                - {Types: [program.*, provider.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights]
             response: LabCaseEditWindow
@@ -4999,7 +5000,7 @@ domains:
           LabCaseEditWindow:
             type: object
             description: What the window for a lab case shows.
-            required: [LabCase, Patient, Appointment, PlannedAppointment, LabSlipSheetNum, Covers]
+            required: [LabCase, Patient, Appointment, PlannedAppointment, LabSlipSheetNum, Glidewell, Covers]
             properties:
               LabCase:
                 description: The lab case with its products, as `getLabCaseWhole` has it.
@@ -5024,7 +5025,42 @@ domains:
               Appointment: {oneOf: [{$ref: '#/components/schemas/LabCaseAppointment'}, {type: 'null'}], description: 'The appointment of `AptNum`; `null` without one, or when it is gone.'}
               PlannedAppointment: {oneOf: [{$ref: '#/components/schemas/LabCaseAppointment'}, {type: 'null'}], description: The same of `PlannedAptNum`.}
               LabSlipSheetNum: {type: [integer, 'null'], format: int64, description: 'The lab slip made for the case, a sheet of the patient that is not deleted; of several the first by number. `null` without one. `deleteLabCase` refuses a case that has one.'}
+              Glidewell: {oneOf: [{$ref: '#/components/schemas/LabCaseGlidewell'}, {type: 'null'}], description: 'What the window shows for cases that go to Glidewell electronically. `null` unless the program link `Glidewell` is on.'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          LabCaseGlidewell:
+            type: object
+            description: The accounts at Glidewell, and what is stored of the case when it was sent there. It only shows; the API sends nothing to the laboratory.
+            required: [Accounts, Sent]
+            properties:
+              Accounts:
+                type: array
+                description: By `AccountNumber`.
+                items:
+                  type: object
+                  required: [GlidewellAcctNum, AccountNumber, ProvNums]
+                  properties:
+                    GlidewellAcctNum: {type: integer, format: int64}
+                    AccountNumber: {type: string}
+                    ProvNums: {type: array, items: {type: integer, format: int64}, description: 'The providers whose default account it is.'}
+              Sent:
+                description: '`null` for a case that was not sent.'
+                oneOf:
+                  - type: object
+                    required: [GlidewellAcctNum, Scanner, OrderStatus, VendorRxId, IsAnswerReadable, VendorOrderId, OutboundCarrier, OutboundTrackingNumber, Products, Shade, ToothRange, Notes]
+                    properties:
+                      GlidewellAcctNum: {type: integer, format: int64, description: 'The account it was sent with, which can be gone from `Accounts`.'}
+                      Scanner: {type: string, enum: [ITero, Medit], description: The scanner it was sent for.}
+                      OrderStatus: {type: [string, 'null'], enum: [Initialized, Received, InProgress, OnHold, Shipped, Cancelled, CreditPending, Credited, null], description: 'The last status that the laboratory gave; `null` for one that the program doesn''t know.'}
+                      VendorRxId: {type: string, description: 'The laboratory''s number of the case; empty without one.'}
+                      IsAnswerReadable: {type: boolean, description: 'The laboratory''s last answer could be read. Without it the members below are empty.'}
+                      VendorOrderId: {type: string, description: 'The scanner''s order.'}
+                      OutboundCarrier: {type: string}
+                      OutboundTrackingNumber: {type: string}
+                      Products: {type: string}
+                      Shade: {type: string}
+                      ToothRange: {type: string}
+                      Notes: {type: string, description: 'The laboratory''s notes.'}
+                  - {type: 'null'}
           LabCaseAppointment:
             type: object
             x-table: appointment
