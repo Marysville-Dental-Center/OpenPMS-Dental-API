@@ -749,7 +749,7 @@ components:
         PdfRetryEvery: {type: string, format: duration-hms, default: '00:15:00', description: 'How often a signed form''s PDF that could not be archived is made again on its own (at least a minute).'}
         PdfRetryTries: {type: integer, minimum: 0, default: 12, description: How many times in all; then only `remakeFormDocument` makes it.}
         DraftHours: {type: integer, minimum: 1, maximum: 720, default: 24, description: 'How long a form being filled and not yet signed is kept, in hours; then it is dropped and the form starts again.'}
-        SheetMakerHours: {type: integer, minimum: 1, maximum: 72, default: 12, description: 'How long the user who made a sheet with `saveSheet` may go on saving it without `SheetEdit` while nobody has signed it or changed it since, in hours.'}
+        SheetMakerHours: {type: integer, minimum: 1, maximum: 72, default: 12, description: 'How long the user who made a sheet with `saveSheet` may go on saving it without `SheetEdit` while nobody has signed it, and read it signed or not, in hours; both only while nobody else has changed it.'}
         PlannedTeethFields:
           type: array
           maxItems: 50

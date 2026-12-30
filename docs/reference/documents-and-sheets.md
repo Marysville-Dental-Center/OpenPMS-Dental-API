@@ -3700,7 +3700,7 @@ The `ETag` is what `saveSheet` takes.
 - `AccountModule`: every sheet that is not deleted, except a prescription (`Rx`).
 - The permission of any module: a sheet that is not deleted and is a `PatientForm`, a `MedicalHistory`, a `LabSlip`, a `ReferralSlip`, a `Screening`, a `Consent` while the preference `PatientFormsShowConsent` is on, or of any kind while it waits on the shared device (`ShowInTerminal` above 0).
 
-Also without any of these: the user who made the sheet with `saveSheet`, for as long as `saveSheet` lets them save it again without `SheetEdit`. So a window that saved a new sheet can print it, send it and go on with it.
+Also without any of these: the user who made the sheet with `saveSheet`, within the hours of the setting `Forms.SheetMakerHours` (12 unless changed) from the making, signed or not, while nobody else has changed it since. So a window that saved a new sheet can print it, send it and go on with it.
 
 Whoever may open the sheet may open the pictures on it (`Pictures`): `getDocumentFile`, `getDocumentView` and `getMountView` with its `SheetNum`.
 
