@@ -22,12 +22,12 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/allergydefs` | [list](simple-clinical.md#get-allergydefs) · [get](simple-clinical.md#get-allergydefsallergydefnum) · [create](simple-clinical.md#post-allergydefs) · [update](simple-clinical.md#put-allergydefsallergydefnum) · [delete](simple-clinical.md#delete-allergydefsallergydefnum) |  |
 | `/diseasedefs` | [list](simple-clinical.md#get-diseasedefs) · [get](simple-clinical.md#get-diseasedefsdiseasedefnum) · [create](simple-clinical.md#post-diseasedefs) · [update](simple-clinical.md#put-diseasedefsdiseasedefnum) · [delete](simple-clinical.md#delete-diseasedefsdiseasedefnum) | [`replaceDiseaseDefs`](clinical.md#put-diseasedefs) |
 | `/diseases` | [list](simple-clinical.md#get-diseases) · [get](simple-clinical.md#get-diseasesdiseasenum) · [create](simple-clinical.md#post-diseases) · [update](simple-clinical.md#put-diseasesdiseasenum) · [delete](simple-clinical.md#delete-diseasesdiseasenum) |  |
-| `/labcases` | [list](simple-clinical.md#get-labcases) · [get](simple-clinical.md#get-labcaseslabcasenum) · [create](simple-clinical.md#post-labcases) · [update](simple-clinical.md#put-labcaseslabcasenum) · [delete](simple-clinical.md#delete-labcaseslabcasenum) | [`saveLabCase`](clinical.md#post-labcasessave) |
-| `/laboratories` | [list](simple-clinical.md#get-laboratories) · [get](simple-clinical.md#get-laboratorieslaboratorynum) · [create](simple-clinical.md#post-laboratories) · [update](simple-clinical.md#put-laboratorieslaboratorynum) · [delete](simple-clinical.md#delete-laboratorieslaboratorynum) | [`saveLaboratory`](clinical.md#post-laboratoriessave) |
-| `/labturnarounds` | [list](simple-clinical.md#get-labturnarounds) · [get](simple-clinical.md#get-labturnaroundslabturnaroundnum) · [create](simple-clinical.md#post-labturnarounds) · [update](simple-clinical.md#put-labturnaroundslabturnaroundnum) · [delete](simple-clinical.md#delete-labturnaroundslabturnaroundnum) | [`saveLaboratory`](clinical.md#post-laboratoriessave) |
+| `/labcases` | [list](simple-clinical.md#get-labcases) · [get](simple-clinical.md#get-labcaseslabcasenum) · [create](simple-clinical.md#post-labcases) · [delete](simple-clinical.md#delete-labcaseslabcasenum) | [`saveLabCase`](clinical.md#post-labcasessave) |
+| `/laboratories` | [list](simple-clinical.md#get-laboratories) · [get](simple-clinical.md#get-laboratorieslaboratorynum) · [create](simple-clinical.md#post-laboratories) · [delete](simple-clinical.md#delete-laboratorieslaboratorynum) | [`saveLaboratory`](clinical.md#post-laboratoriessave) |
+| `/labturnarounds` | [list](simple-clinical.md#get-labturnarounds) · [get](simple-clinical.md#get-labturnaroundslabturnaroundnum) | [`saveLaboratory`](clinical.md#post-laboratoriessave) |
 | `/medicationpats` | [list](simple-clinical.md#get-medicationpats) · [get](simple-clinical.md#get-medicationpatsmedicationpatnum) · [create](simple-clinical.md#post-medicationpats) · [update](simple-clinical.md#put-medicationpatsmedicationpatnum) · [delete](simple-clinical.md#delete-medicationpatsmedicationpatnum) |  |
 | `/medications` | [list](simple-clinical.md#get-medications) · [get](simple-clinical.md#get-medicationsmedicationnum) · [create](simple-clinical.md#post-medications) · [update](simple-clinical.md#put-medicationsmedicationnum) · [delete](simple-clinical.md#delete-medicationsmedicationnum) |  |
-| `/pharmacies` | [list](simple-clinical.md#get-pharmacies) · [get](simple-clinical.md#get-pharmaciespharmacynum) · [create](simple-clinical.md#post-pharmacies) · [update](simple-clinical.md#put-pharmaciespharmacynum) · [delete](simple-clinical.md#delete-pharmaciespharmacynum) | [`savePharmacy`](clinical.md#post-pharmaciessave) |
+| `/pharmacies` | [list](simple-clinical.md#get-pharmacies) · [get](simple-clinical.md#get-pharmaciespharmacynum) · [create](simple-clinical.md#post-pharmacies) · [delete](simple-clinical.md#delete-pharmaciespharmacynum) | [`savePharmacy`](clinical.md#post-pharmaciessave) |
 | `/rxpats` | [list](simple-clinical.md#get-rxpats) · [get](simple-clinical.md#get-rxpatsrxnum) · [create](simple-clinical.md#post-rxpats) · [update](simple-clinical.md#put-rxpatsrxnum) · [delete](simple-clinical.md#delete-rxpatsrxnum) |  |
 | `/vitalsigns` | [list](simple-clinical.md#get-vitalsigns) · [get](simple-clinical.md#get-vitalsignsvitalsignnum) · [delete](simple-clinical.md#delete-vitalsignsvitalsignnum) | [`saveVitalsign`](clinical.md#post-vitalsignssave) |
 
@@ -326,7 +326,7 @@ Operation: `listLabCasesShown` · since 1.0 · permission: any signed-in user
 
 **Save a lab case with its rows.**
 
-As the program's Edit Lab Case window does; its checks are those of `createLabCase` and `updateLabCase`. A product is of the case's patient. `LabCaseNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getLabCaseWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+As the program's Edit Lab Case window does; its checks are those of `createLabCase`. `AptNum` or `PlannedAptNum` `null` detaches the case. A product is of the case's patient. `LabCaseNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getLabCaseWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
 
 Operation: `saveLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `getChartModule` or `listLabCasesShown` or `getLabCaseEdit` (`Openpms-Screen`)
 
@@ -594,7 +594,7 @@ Request body (`application/json`): object
 
 **Save a pharmacy with its rows.**
 
-The pharmacy's own create and update leave its clinics as they are. `PharmacyNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getPharmacyWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+`createPharmacy` makes a pharmacy without clinics. `PharmacyNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getPharmacyWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
 
 Operation: `savePharmacy` · since 1.0 · permission: any signed-in user
 
@@ -1381,7 +1381,7 @@ A lab case.
 
 ### LabCaseProduct
 
-One product of a lab case (for example a crown or a night guard) with its material, shade, teeth and notes.
+One product of a lab case (for example a crown or a night guard) with its material, shade, teeth and notes. Written with its case (`saveLabCase`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1575,7 +1575,7 @@ All of: [Pharmacy](#pharmacy), the fields below.
 
 ### PharmClinic
 
-Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
+Links a pharmacy to a clinic, so the clinic's prescriptions offer it. A link is taken away with `savePharmacy`.
 
 | Field | Type | Notes |
 |---|---|---|

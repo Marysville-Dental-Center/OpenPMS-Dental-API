@@ -14350,49 +14350,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createApptView
-      summary: Create a appointment view.
-      tags:
-      - Schedule
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ApptViewCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApptView'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
-      description: An empty view, last in its clinic's list when `ItemOrder` is not sent, with one row for each increment
-        and the schedule scrolled to 08:00.
   /apptviews/Reorder:
     post:
       operationId: reorderApptViews
@@ -14460,12 +14417,13 @@ paths:
         an appointment field, a patient field or an element of the program''s list (`ElementDesc`). A view has at least one
         operatory, one provider and one row in the main area, and nothing twice. A row''s place is its place among the items
         sent for its area (`ElementAlignment`). A clinic''s view shows that clinic''s operatories only. A view moved to another
-        clinic is no longer the one the user''s and the workstation''s Appointments module opens with. Items made for the
-        mobile app are neither answered nor changed. `ApptViewNum` 0 or left out makes a new one; otherwise `If-Match` is
-        the `ETag` of `getApptViewWhole`, or of the last save. Everything is checked before the first write, and an error
-        names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer
-        is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with
-        `412`.'
+        clinic is no longer the one the user''s and the workstation''s Appointments module opens with. A new view is last
+        in its clinic''s list when `ItemOrder` is not sent, has one row for each increment when `RowsPerIncr` is not, and
+        the schedule scrolled to 08:00 when `ApptTimeScrollStart` is not. Items made for the mobile app are neither answered
+        nor changed. `ApptViewNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getApptViewWhole`,
+        or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`).
+        A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop
+        part-way, the record has changed: the same request is then refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -14534,49 +14492,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateApptView
-      summary: 'Update a appointment view: only the fields sent change.'
-      tags:
-      - Schedule
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ApptViewUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApptView'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-      description: A view moved to another clinic is no longer the one the user's and the workstation's Appointments module
-        opens with.
     delete:
       operationId: deleteApptView
       summary: Delete a appointment view.
@@ -20779,48 +20694,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createClaimFormItem
-      summary: Create a claim form field.
-      tags:
-      - Insurance Setup
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ClaimFormItemCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClaimFormItem'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
-      description: The program's window saves a form with all its fields (`saveClaimForm`).
   /claimformitems/{ClaimFormItemNum}:
     get:
       operationId: getClaimFormItem
@@ -20848,73 +20721,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateClaimFormItem
-      summary: 'Update a claim form field: only the fields sent change.'
-      tags:
-      - Insurance Setup
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ClaimFormItemUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClaimFormItem'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteClaimFormItem
-      summary: Delete a claim form field.
-      tags:
-      - Insurance Setup
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: ClaimFormItemNum
       in: path
@@ -36432,52 +36238,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateDiscountPlanSub
-      summary: 'Update a discount plan subscription: only the fields sent change.'
-      tags:
-      - Insurance
-      x-since: '1.0'
-      x-permission: []
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      - $ref: '#/components/parameters/Screen'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DiscountPlanSubUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DiscountPlanSub'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-      description: The client saves with `saveDiscountPlanSub`, which finds the patient's row. Of several any one can be named;
-        the discounts go by the one made first.
-      x-screens:
-      - getFamilyModule
-      - getTreatPlanModule
     delete:
       operationId: deleteDiscountPlanSub
       summary: Delete a discount plan subscription.
@@ -61011,57 +60771,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createInsPlanPreference
-      summary: Create a insurance plan override.
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission:
-      - ProcCodeEdit
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InsPlanPreferenceCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InsPlanPreference'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-        '200':
-          description: The plan had an override for the item; its value is the one sent.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InsPlanPreference'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-      x-simple: create
   /insplanpreferences/Set:
     post:
       operationId: setInsPlanPreferences
@@ -61158,76 +60867,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateInsPlanPreference
-      summary: 'Update a insurance plan override: only the fields sent change.'
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission:
-      - ProcCodeEdit
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InsPlanPreferenceUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InsPlanPreference'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteInsPlanPreference
-      summary: Delete a insurance plan override.
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission:
-      - ProcCodeEdit
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: InsPlanPrefNum
       in: path
@@ -64953,49 +64592,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createLabCaseProduct
-      summary: Create a lab case product.
-      tags:
-      - Chart Records
-      x-since: '1.0'
-      x-permission:
-      - AppointmentsModule
-      - ChartModule
-      - TPModule
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LabCaseProductCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LabCaseProduct'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
   /labcaseproducts/{LabCaseProductNum}:
     get:
       operationId: getLabCaseProduct
@@ -65026,77 +64622,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateLabCaseProduct
-      summary: 'Update a lab case product: only the fields sent change.'
-      tags:
-      - Chart Records
-      x-since: '1.0'
-      x-permission:
-      - AppointmentsModule
-      - ChartModule
-      - TPModule
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LabCaseProductUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LabCaseProduct'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteLabCaseProduct
-      summary: Delete a lab case product.
-      tags:
-      - Chart Records
-      x-since: '1.0'
-      x-permission:
-      - AppointmentsModule
-      - ChartModule
-      - TPModule
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: LabCaseProductNum
       in: path
@@ -65469,11 +64994,12 @@ paths:
       - AppointmentsModule
       - ChartModule
       - TPModule
-      description: 'As the program''s Edit Lab Case window does; its checks are those of `createLabCase` and `updateLabCase`.
-        A product is of the case''s patient. `LabCaseNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag`
-        of `getLabCaseWhole`, or of the last save. Everything is checked before the first write, and an error names its row
-        by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record
-        as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.'
+      description: 'As the program''s Edit Lab Case window does; its checks are those of `createLabCase`. `AptNum` or `PlannedAptNum`
+        `null` detaches the case. A product is of the case''s patient. `LabCaseNum` 0 or left out makes a new one; otherwise
+        `If-Match` is the `ETag` of `getLabCaseWhole`, or of the last save. Everything is checked before the first write,
+        and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written.
+        The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then
+        refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -65551,56 +65077,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateLabCase
-      summary: 'Update a lab case: only the fields sent change.'
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - AppointmentsModule
-      - ChartModule
-      - TPModule
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      - $ref: '#/components/parameters/Screen'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LabCaseUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LabCase'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-      description: '`AptNum` or `PlannedAptNum` `null` detaches it. An appointment sent must be one of the patient''s, as
-        on create.'
-      x-screens:
-      - getAppointmentEdit
-      - listLabCasesShown
-      - getLabCaseEdit
     delete:
       operationId: deleteLabCase
       summary: Delete a lab case.
@@ -65913,48 +65389,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateLaboratory
-      summary: 'Update a laboratory: only the fields sent change.'
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LaboratoryUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Laboratory'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
     delete:
       operationId: deleteLaboratory
       summary: Delete a laboratory.
@@ -66487,47 +65921,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createLabTurnaround
-      summary: Create a lab turnaround time.
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LabTurnaroundCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LabTurnaround'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
   /labturnarounds/{LabTurnaroundNum}:
     get:
       operationId: getLabTurnaround
@@ -66555,73 +65948,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateLabTurnaround
-      summary: 'Update a lab turnaround time: only the fields sent change.'
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LabTurnaroundUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LabTurnaround'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteLabTurnaround
-      summary: Delete a lab turnaround time.
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: LabTurnaroundNum
       in: path
@@ -75110,47 +74436,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createOrthoChartTab
-      summary: Create a ortho chart tab.
-      tags:
-      - Orthodontics
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrthoChartTabCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrthoChartTab'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
   /orthocharttabs/Replace:
     post:
       operationId: replaceOrthoChartTabs
@@ -75161,8 +74446,8 @@ paths:
       x-permission:
       - Setup
       description: 'The tabs become those sent, in order: one with a key is changed, one without is added, one left out is
-        deleted. At least one must not be hidden (422 `no_visible_tab`). `Known` are the tabs the client read: when the list
-        has another, 409 `list_changed`.'
+        deleted with its links; the columns stay. At least one must not be hidden (422 `no_visible_tab`). `Known` are the
+        tabs the client read: when the list has another, 409 `list_changed`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -75388,74 +74673,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateOrthoChartTab
-      summary: 'Update a ortho chart tab: only the fields sent change.'
-      tags:
-      - Orthodontics
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrthoChartTabUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrthoChartTab'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteOrthoChartTab
-      summary: Delete a ortho chart tab.
-      tags:
-      - Orthodontics
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
-      description: 409 `last_visible_tab` for the only tab that is not hidden. Its links go with it; the columns stay.
     parameters:
     - name: OrthoChartTabNum
       in: path
@@ -89011,11 +88228,11 @@ paths:
       - Clinical
       x-since: '1.0'
       x-permission: []
-      description: 'The pharmacy''s own create and update leave its clinics as they are. `PharmacyNum` 0 or left out makes
-        a new one; otherwise `If-Match` is the `ETag` of `getPharmacyWhole`, or of the last save. Everything is checked before
-        the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked
-        nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request
-        is then refused with `412`.'
+      description: '`createPharmacy` makes a pharmacy without clinics. `PharmacyNum` 0 or left out makes a new one; otherwise
+        `If-Match` is the `ETag` of `getPharmacyWhole`, or of the last save. Everything is checked before the first write,
+        and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written.
+        The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then
+        refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -89084,47 +88301,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updatePharmacy
-      summary: 'Update a pharmacy: only the fields sent change.'
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission: []
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PharmacyUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Pharmacy'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
     delete:
       operationId: deletePharmacy
       summary: Delete a pharmacy.
@@ -89319,31 +88495,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    delete:
-      operationId: deletePharmClinic
-      summary: Delete a pharmacy clinic.
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission: []
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: PharmClinicNum
       in: path
@@ -114769,51 +113920,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createSubstitutionLink
-      summary: Create a procedure substitution.
-      tags:
-      - Insurance
-      x-since: '1.0'
-      x-permission:
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SubstitutionLinkCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SubstitutionLink'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
-      description: For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive;
-        stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars,
-        second molars, posterior teeth, or never to turn off the code's own substitution). The program's window saves a plan's
-        substitutions with the plan (`saveInsPlanEdit`).
   /substitutionlinks/{SubstitutionLinkNum}:
     get:
       operationId: getSubstitutionLink
@@ -114843,73 +113949,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateSubstitutionLink
-      summary: 'Update a procedure substitution: only the fields sent change.'
-      tags:
-      - Insurance
-      x-since: '1.0'
-      x-permission:
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SubstitutionLinkUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SubstitutionLink'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteSubstitutionLink
-      summary: Delete a procedure substitution.
-      tags:
-      - Insurance
-      x-since: '1.0'
-      x-permission:
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: SubstitutionLinkNum
       in: path
@@ -177871,7 +176910,7 @@ components:
     ClaimFormItem:
       type: object
       description: 'One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it
-        goes on the page; or a background image (`ImageFileName`).'
+        goes on the page; or a background image (`ImageFileName`). Written with its form (`saveClaimForm`).'
       x-table: claimformitem
       properties:
         ClaimFormItemNum:
@@ -224773,6 +223812,7 @@ components:
     LabCaseProduct:
       type: object
       description: One product of a lab case (for example a crown or a night guard) with its material, shade, teeth and notes.
+        Written with its case (`saveLabCase`).
       x-table: labcaseproduct
       properties:
         LabCaseProductNum:
@@ -247621,7 +246661,7 @@ components:
       description: In perio, the type of measurements for a given row.
     PharmClinic:
       type: object
-      description: Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
+      description: Links a pharmacy to a clinic, so the clinic's prescriptions offer it. A link is taken away with `savePharmacy`.
       x-table: pharmclinic
       properties:
         PharmClinicNum:
@@ -276352,8 +275392,10 @@ components:
       description: Used for insurance substitutions conditions of procedurecodes. Mostly for posterior composites.
     SubstitutionLink:
       type: object
-      description: Entries in this table will represent procedurecodes that the insurance plan wants to SKIP when considering
-        substitution codes.
+      description: For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive;
+        stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars,
+        second molars, posterior teeth, or never to turn off the code's own substitution). Written with the plan (`saveInsPlanEdit`,
+        `replaceInsPlanSubstitutionLinks`).
       x-table: substitutionlink
       properties:
         SubstitutionLinkNum:

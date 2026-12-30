@@ -369,8 +369,9 @@ domains:
         label: lab case products
         label_one: lab case product
         event: labcaseproduct
-        description: One product of a lab case (for example a crown or a night guard) with its material, shade, teeth and notes.
-        ops: [list, get, create, update, delete]
+        description: One product of a lab case (for example a crown or a night guard) with its material, shade, teeth and notes. Written with its case (`saveLabCase`).
+        ops: [list, get]
+        also_emits: [created, updated, deleted]
         filters: [LabCaseNum]
         exclude: [GlidewellProduct]
         create_required: [LabCaseNum, PatNum]

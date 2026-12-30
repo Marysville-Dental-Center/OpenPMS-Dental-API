@@ -17,7 +17,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | Table | Operations | Better saved with |
 |---|---|---|
 | `/canadiannetworks` | [list](simple-insurance-setup.md#get-canadiannetworks) · [get](simple-insurance-setup.md#get-canadiannetworkscanadiannetworknum) |  |
-| `/claimformitems` | [list](simple-insurance-setup.md#get-claimformitems) · [get](simple-insurance-setup.md#get-claimformitemsclaimformitemnum) · [create](simple-insurance-setup.md#post-claimformitems) · [update](simple-insurance-setup.md#put-claimformitemsclaimformitemnum) · [delete](simple-insurance-setup.md#delete-claimformitemsclaimformitemnum) | [`saveClaimForm`](insurance.md#post-claimformssave) |
+| `/claimformitems` | [list](simple-insurance-setup.md#get-claimformitems) · [get](simple-insurance-setup.md#get-claimformitemsclaimformitemnum) | [`saveClaimForm`](insurance.md#post-claimformssave) |
 | `/clearinghouses` | [list](simple-insurance-setup.md#get-clearinghouses) · [get](simple-insurance-setup.md#get-clearinghousesclearinghousenum) · [delete](simple-insurance-setup.md#delete-clearinghousesclearinghousenum) | [`saveClearinghouse`](insurance-setup.md#post-clearinghousessave) |
 | `/electids` | [list](simple-insurance-setup.md#get-electids) · [get](simple-insurance-setup.md#get-electidselectidnum) · [create](simple-insurance-setup.md#post-electids) · [update](simple-insurance-setup.md#put-electidselectidnum) |  |
 | `/feeschedgroups` | [list](simple-insurance-setup.md#get-feeschedgroups) · [get](simple-insurance-setup.md#get-feeschedgroupsfeeschedgroupnum) · [delete](simple-insurance-setup.md#delete-feeschedgroupsfeeschedgroupnum) | [`saveFeeSchedGroup`](insurance-setup.md#post-feeschedgroupssave) |

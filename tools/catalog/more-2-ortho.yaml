@@ -372,12 +372,11 @@ domains:
         label_one: ortho chart tab
         event: orthocharttab
         description: A tab of the ortho chart; its columns are the display fields linked to it in `orthocharttablinks`.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [IsHidden]
         create_required: [TabName]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
-        descriptions:
-          delete: 409 `last_visible_tab` for the only tab that is not hidden. Its links go with it; the columns stay.
         actions:
           - name: Replace
             scope: collection
@@ -385,7 +384,8 @@ domains:
             operationId: replaceOrthoChartTabs
             summary: Save the tabs of the orthodontic chart as a whole.
             description: >-
-              The tabs become those sent, in order: one with a key is changed, one without is added, one left out is deleted.
+              The tabs become those sent, in order: one with a key is changed, one without is added, one left out is deleted
+              with its links; the columns stay.
               At least one must not be hidden (422 `no_visible_tab`). `Known` are the tabs the client read: when the list has another, 409
               `list_changed`.
             permission: [Setup]

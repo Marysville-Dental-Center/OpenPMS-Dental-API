@@ -3313,7 +3313,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 ### SubstitutionLink
 
-Entries in this table will represent procedurecodes that the insurance plan wants to SKIP when considering substitution codes.
+For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive; stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to turn off the code's own substitution). Written with the plan (`saveInsPlanEdit`, `replaceInsPlanSubstitutionLinks`).
 
 | Field | Type | Notes |
 |---|---|---|

@@ -22,7 +22,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/orthochartrows` | [list](simple-orthodontics.md#get-orthochartrows) · [get](simple-orthodontics.md#get-orthochartrowsorthochartrownum) | [`saveOrthoChart`](orthodontics.md#post-orthochartssave) |
 | `/orthocharts` | [list](simple-orthodontics.md#get-orthocharts) · [get](simple-orthodontics.md#get-orthochartsorthochartnum) | [`saveOrthoChart`](orthodontics.md#post-orthochartssave) |
 | `/orthocharttablinks` | [list](simple-orthodontics.md#get-orthocharttablinks) · [get](simple-orthodontics.md#get-orthocharttablinksorthocharttablinknum) · [create](simple-orthodontics.md#post-orthocharttablinks) · [update](simple-orthodontics.md#put-orthocharttablinksorthocharttablinknum) · [delete](simple-orthodontics.md#delete-orthocharttablinksorthocharttablinknum) |  |
-| `/orthocharttabs` | [list](simple-orthodontics.md#get-orthocharttabs) · [get](simple-orthodontics.md#get-orthocharttabsorthocharttabnum) · [create](simple-orthodontics.md#post-orthocharttabs) · [update](simple-orthodontics.md#put-orthocharttabsorthocharttabnum) · [delete](simple-orthodontics.md#delete-orthocharttabsorthocharttabnum) | [`replaceOrthoChartTabs`](orthodontics.md#post-orthocharttabsreplace) |
+| `/orthocharttabs` | [list](simple-orthodontics.md#get-orthocharttabs) · [get](simple-orthodontics.md#get-orthocharttabsorthocharttabnum) | [`replaceOrthoChartTabs`](orthodontics.md#post-orthocharttabsreplace) |
 | `/orthohardwares` | [list](simple-orthodontics.md#get-orthohardwares) · [get](simple-orthodontics.md#get-orthohardwaresorthohardwarenum) · [create](simple-orthodontics.md#post-orthohardwares) · [update](simple-orthodontics.md#put-orthohardwaresorthohardwarenum) · [delete](simple-orthodontics.md#delete-orthohardwaresorthohardwarenum) | [`addOrthoHardwares`](orthodontics.md#post-orthohardwaresadd) (create), [`deleteOrthoHardwares`](orthodontics.md#post-orthohardwaresdelete) (delete) |
 | `/orthohardwarespecs` | [list](simple-orthodontics.md#get-orthohardwarespecs) · [get](simple-orthodontics.md#get-orthohardwarespecsorthohardwarespecnum) · [create](simple-orthodontics.md#post-orthohardwarespecs) · [update](simple-orthodontics.md#put-orthohardwarespecsorthohardwarespecnum) · [delete](simple-orthodontics.md#delete-orthohardwarespecsorthohardwarespecnum) |  |
 | `/orthoplanlinks` | [list](simple-orthodontics.md#get-orthoplanlinks) · [get](simple-orthodontics.md#get-orthoplanlinksorthoplanlinknum) |  |
@@ -168,7 +168,7 @@ Request body (`application/json`): object
 
 **Save the tabs of the orthodontic chart as a whole.**
 
-The tabs become those sent, in order: one with a key is changed, one without is added, one left out is deleted. At least one must not be hidden (422 `no_visible_tab`). `Known` are the tabs the client read: when the list has another, 409 `list_changed`.
+The tabs become those sent, in order: one with a key is changed, one without is added, one left out is deleted with its links; the columns stay. At least one must not be hidden (422 `no_visible_tab`). `Known` are the tabs the client read: when the list has another, 409 `list_changed`.
 
 Operation: `replaceOrthoChartTabs` · since 1.0 · permission: `Setup`
 

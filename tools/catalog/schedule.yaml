@@ -1818,7 +1818,7 @@ domains:
         description: >-
           A saved view of the appointment book: which operatories and providers it shows (its `apptviewitems`),
           rows per time increment, and how appointments are labeled. `ClinicNum` limits it to one clinic.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
         reorder: ItemOrder
         create_required: [Description]
         permissions:
@@ -1827,11 +1827,6 @@ domains:
           update: [Setup]
           delete: [Setup]
         descriptions:
-          create: >-
-            An empty view, last in its clinic's list when `ItemOrder` is not sent, with one row for each increment and the
-            schedule scrolled to 08:00.
-          update: >-
-            A view moved to another clinic is no longer the one the user's and the workstation's Appointments module opens with.
           delete: Its items go with it. A user or workstation that opened with it opens with no view.
         tree:
           description: >-
@@ -1839,7 +1834,9 @@ domains:
             appointment field, a patient field or an element of the program's list (`ElementDesc`). A view has at least one operatory, one
             provider and one row in the main area, and nothing twice. A row's place is its place among the items sent for its area
             (`ElementAlignment`). A clinic's view shows that clinic's operatories only. A view moved to another clinic is no
-            longer the one the user's and the workstation's Appointments module opens with. Items made for the mobile app are neither answered nor changed.
+            longer the one the user's and the workstation's Appointments module opens with. A new view is last in its clinic's list when
+            `ItemOrder` is not sent, has one row for each increment when `RowsPerIncr` is not, and the schedule scrolled to 08:00 when
+            `ApptTimeScrollStart` is not. Items made for the mobile app are neither answered nor changed.
           children:
             - {as: Items, table: ApptViewItem, parent: ApptViewNum, order: 'By area, place and `ApptViewItemNum`.', exclude: [ElementOrder, IsMobile]}
         actions:
