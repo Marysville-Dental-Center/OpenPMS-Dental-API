@@ -1044,6 +1044,32 @@ Operation: `countPatientsBy` · since 1.0 · permission: `ProviderAdd` or `Provi
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /patients/ForDemandForce`
+
+**Get what the program link `DemandForce` sends of all patients, in pages.**
+
+The link writes a file with every patient who isn't deleted and their appointments of the next 210 days, and starts the other program with it. This answers the rows of that file, by `PatNum`. A client writes the file from them, hands it over, and keeps nothing of it.
+
+**A run:** the first request, without `Cursor`, begins one. Each page that isn't the last has a `NextCursor`, which the next request sends as `Cursor`. It is good for the user who began the run and for one hour from its beginning, and all pages go by the day on which it began; later, or for anybody else, it is 409 `run_over`, and the client begins again. A page can be asked for again within the hour. The audit log has one entry for a run, before the first page is answered: when it can't be written, the answer is 503 `audit_unavailable` and has no patient. The answers have `Cache-Control: no-store` and no `ETag`, and no log line, event or error has anything of them.
+
+The birth date is whole, as the link sends it for whoever starts it. For any signed-in member of the staff (403 `staff_only`). The file has the whole practice in it and can't be divided, so a user who is limited to clinics gets none (403 `all_clinics_needed`). Refused with 409 `link_off` when the link is switched off or isn't there.
+
+Operation: `listPatientsForDemandForce` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Cursor` | query | string, at most 100 characters | The `NextCursor` of the page before. Without it a new run begins. |
+| `Limit` | query | integer | Patients a page. |
+
+| Response | Meaning |
+|---|---|
+| `200` | One page of the patients. (application/json: [PatientsForDemandForce](#patientsfordemandforce)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/ForExport`
 
 **Get the patients whose health records can be exported.**
@@ -1666,6 +1692,25 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/TrophyFoldersInUse`
+
+**Say which folders of an enhanced Trophy bridge belong to a patient already.**
+
+The bridge looks for a patient's folder among those on the disk and passes over each that a chart has (`TrophyFolder`). The names stand in the body, as a folder may be named after a patient and a URL is kept in logs. A folder is in use when the `TrophyFolder` of any patient, whatever their status, contains its name; case is ignored, and every character stands for itself. The answer names no patient. Any signed-in user may ask, as for `setPatientTrophyFolder`.
+
+Operation: `listTrophyFoldersInUse` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The folders that are in use. (application/json: [TrophyFoldersInUse](#trophyfoldersinuse)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -4435,6 +4480,33 @@ The Patient fields to change; fields left out keep their value.
 |---|---|---|
 | `PatNums` | array of integer (int64) | **required** · The patients changed; one that was so already is not among them. |
 
+### PatientsForDemandForce
+
+One page of what the link `DemandForce` sends.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PatientForDemandForce](#patientfordemandforce) | **required** · By `PatNum`. |
+| `NextCursor` | string, or null | **required** · What the next request sends as `Cursor`. Null on the last page. |
+
+### PatientForDemandForce
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `ChartNumber` | string | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `Gender` | [PatientGender](enums.md#patientgender) | **required** |
+| `Birthdate` | string (date), or null | **required** |
+| `Address` | string | **required** |
+| `City` | string | **required** |
+| `State` | string | **required** |
+| `Zip` | string | **required** |
+| `Email` | string | **required** |
+| `LastVisit` | string (date-time), or null | **required** · The latest `AptDateTime` of their appointments up to the end of the day, whatever their status. Null for a patient without one. |
+| `Appointments` | array of object | **required** · Their appointments with the status `Scheduled` or `Complete`, from the day of the run to 210 days after it, by `AptDateTime`, then by number. |
+
 ### PatientsForExport
 
 | Field | Type | Notes |
@@ -4772,3 +4844,9 @@ A planned procedure, on whichever plans it is.
 | `PlannedAptNum` | integer (int64), or null | **required** |
 | `PlannedAptStatus` | [ApptStatus](enums.md#apptstatus) or null | **required** · Of `PlannedAptNum`; `null` without one, and when it is gone. |
 | `TreatPlanNums` | array of integer (int64) | **required** · The active and inactive plans it is on, that of `TreatPlanNumUnassigned` too, by number. |
+
+### TrophyFoldersInUse
+
+| Field | Type | Notes |
+|---|---|---|
+| `FolderNames` | array of string | **required** · Those of the request that are in use, as they were sent and in that order, each once. |
