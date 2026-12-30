@@ -82256,6 +82256,13 @@ paths:
         not masked.
 
 
+        **Whether the two differ:** `SSNDiffers` and `BirthdateDiffers` say whether the form has something else than what
+        is stored. They are compared as stored, also for a caller who sees a mask, and only for the form that `SheetNum` or
+        `EFormNum` names, never for a value in the request. Each is left out when the form doesn''t have the field or has
+        only a mask in it. The number is compared without the form''s hyphens. A birth date that can''t be read counts as
+        different; dates are read in the format of the preference `LanguageAndRegion`.
+
+
         **The lists of the medical history are whole**, with what is stopped, resolved or inactive; `IsActive` tells them
         apart.
 
@@ -82336,6 +82343,7 @@ paths:
         - Rights
         - Preferences
         Preferences:
+        - LanguageAndRegion
         - PatientDOBMasked
         - PatientSSNMasked
   /patients/{PatNum}/Forms:
@@ -113928,10 +113936,23 @@ paths:
 
 
         **From an exam sheet:** in the static texts of a `PatientLetter`, a `ReferralSlip` and a `ReferralLetter`, `[ExamSheet:Name;Field]`
-        is the field''s answer on the patient''s newest sheet with that description that is not deleted, by its date and time.
-        `Field` is the name of a group of radio buttons, a `ReportableName` or a `FieldName`: of a group the button that is
-        marked, of a combo box what is chosen, else the value. Without such a sheet, field or mark, and in every other kind
-        of layout, it stays as it is written.
+        is an answer on the patient''s newest sheet with that description, of any type, that is not deleted: the one with
+        the latest `DateTimeSheet`, at the same time the one with the higher `SheetNum`. Its fields whose `RadioButtonGroup`,
+        `ReportableName` or `FieldName` is `Field` count, and the first of them by `SheetFieldNum` decides:
+
+        - It has a `RadioButtonGroup`: the `ReportableName` of the one that is marked `X`.
+
+        - Else it has a `ReportableName`: its value.
+
+        - Else it has a `FieldName` other than `misc`: its value, or with a `RadioButtonValue` that of the one that is marked
+        `X`.
+
+
+        The value of a check box is `X` or nothing. The value of a combo box is what is chosen, blank when nothing is.
+
+
+        The words stay as they are written where none of a group is marked, without such a sheet or field, for a `misc` field
+        without a `ReportableName`, and in every other kind of layout.
 
 
         **Without a patient** (a label of a carrier or a referral, a screening of somebody unknown, a text label) every known
@@ -183938,6 +183959,13 @@ components:
               type: string
             HmPhone:
               type: string
+        SSNDiffers:
+          type: boolean
+          description: Whether the form has another Social Security number than the one stored. Left out when the form has
+            none to compare.
+        BirthdateDiffers:
+          type: boolean
+          description: Whether the form has another birth date than the one stored. Left out when the form has none to compare.
         Note:
           type: object
           description: The emergency contact.
