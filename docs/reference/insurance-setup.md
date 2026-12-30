@@ -211,11 +211,14 @@ The fields of `ClearinghouseSave` as stored, without the passwords.
 |---|---|---|
 | `ClearinghouseNum` | integer (int64) | **required** |
 | `HasPassword` | boolean | **required** |
+| `HasLocationID` | boolean | From the version that serves `getTreatPlanModule`, as the next two. |
+| `HasISA02` | boolean |  |
+| `HasISA04` | boolean |  |
 | `Description` | string, at most 255 characters |  |
 | `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) |  |
 | `Payors` | string, at most 65,535 characters | The payer IDs sent through it, separated by commas. |
-| `ISA02` | string, at most 10 characters |  |
-| `ISA04` | string, at most 10 characters |  |
+| `ISA02` | string, at most 10 characters | From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none. |
+| `ISA04` | string, at most 10 characters | From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none. |
 | `ISA05` | string, at most 255 characters |  |
 | `SenderTIN` | string, at most 255 characters | Blank: the sender is Open PMS, and the other two sender fields are not needed. |
 | `SenderName` | string, at most 255 characters |  |
@@ -251,8 +254,8 @@ The practice's row and the clinics'. A field left out keeps its value, or is emp
 | `Description` | string, at most 255 characters | **required** |
 | `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) | **required** |
 | `Payors` | string, at most 65,535 characters | The payer IDs sent through it, separated by commas. |
-| `ISA02` | string, at most 10 characters |  |
-| `ISA04` | string, at most 10 characters |  |
+| `ISA02` | string, at most 10 characters | From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none. |
+| `ISA04` | string, at most 10 characters | From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none. |
 | `ISA05` | string, at most 255 characters |  |
 | `SenderTIN` | string, at most 255 characters | Blank: the sender is Open PMS, and the other two sender fields are not needed. |
 | `SenderName` | string, at most 255 characters |  |

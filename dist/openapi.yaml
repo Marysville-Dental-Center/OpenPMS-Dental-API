@@ -181888,6 +181888,21 @@ components:
           description: How the claims reach the clearinghouse. Written by `saveClearinghouse`.
           readOnly: true
           x-computed: true
+        HasLocationID:
+          type: boolean
+          description: Whether the row has a `LocationID`. From the version that serves `getTreatPlanModule`.
+          readOnly: true
+          x-computed: true
+        HasISA02:
+          type: boolean
+          description: Whether the row has an `ISA02` that isn't blank. From the version that serves `getTreatPlanModule`.
+          readOnly: true
+          x-computed: true
+        HasISA04:
+          type: boolean
+          description: Whether the row has an `ISA04` that isn't blank. From the version that serves `getTreatPlanModule`.
+          readOnly: true
+          x-computed: true
       x-key: ClearinghouseNum
       x-excluded-fields:
       - ClientProgram
@@ -182578,6 +182593,13 @@ components:
           format: int64
         HasPassword:
           type: boolean
+        HasLocationID:
+          type: boolean
+          description: From the version that serves `getTreatPlanModule`, as the next two.
+        HasISA02:
+          type: boolean
+        HasISA04:
+          type: boolean
         Description:
           type: string
           maxLength: 255
@@ -182590,9 +182612,11 @@ components:
         ISA02:
           type: string
           maxLength: 10
+          description: 'From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none.'
         ISA04:
           type: string
           maxLength: 10
+          description: 'From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none.'
         ISA05:
           type: string
           maxLength: 255
@@ -182670,6 +182694,9 @@ components:
                 format: int64
               HasPassword:
                 type: boolean
+              HasLocationID:
+                type: boolean
+                description: From the version that serves `getTreatPlanModule`.
               LoginID:
                 type: string
                 maxLength: 255
@@ -183679,9 +183706,11 @@ components:
         ISA02:
           type: string
           maxLength: 10
+          description: 'From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none.'
         ISA04:
           type: string
           maxLength: 10
+          description: 'From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none.'
         ISA05:
           type: string
           maxLength: 255
