@@ -1613,7 +1613,7 @@ What the program's Edit Claim window shows, in one answer: the claim or pre-auth
 
 **A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
 
-**With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment; `OrthoBanding`, the claim that an ortho payment goes to; `SeatProcedures`, to date a claim that waits for its seat on one of them (`releaseClaimSeatHold`); and `MedicalEob`, for the question after a medical claim was received. A server that does not know a part refuses it with 400.
+**With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment; `OrthoBanding`, the claim that an ortho payment goes to; `SeatProcedures`, to date a claim that waits for its seat on one of them (`releaseClaimSeatHold`); `MedicalEob`, for the question after a medical claim was received; and `ProcedureNotes`, for a narrative. A server that does not know a part refuses it with 400.
 
 It changes nothing, is no opening of the patient's record, and does not take the window for this person: that is `takeClaimEditLock`. The claim is answered whatever its clinic. The figures of one row while somebody types are `previewClaimEstimates`.
 
@@ -1627,6 +1627,7 @@ Operation: `getClaimEdit` · since 1.0 · permission: `ClaimView`
 | May have changed after | Which |
 |---|---|
 | `claim.*`, `claimproc.*`, `claimpayment.*`, `claimattach.*`, `claimtracking.*`, `claimcondcodelog.*`, `claimvalcodelog.*`, `etrans.*`, `etrans835attach.*`, `eobattach.*`, `procedure.*`, `patplan.*`, `inssub.*`, `toothinitial.*`, `payplan.*`, `patient.*`, `clearinghouse.delivery.*`, `clearinghouse.mailing.*` | of a patient in `Covers.PatNums` |
+| `procnote.*`, `procgroupitem.*` | of a patient in `Covers.PatNums`, only with `Parts` |
 | `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted`, `substitutionlink.*`, `procedurecode.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
@@ -4131,6 +4132,7 @@ What the window for a claim shows.
 | `PaymentEntry` | object | With `Parts` `PaymentEntry`. |
 | `OrthoBanding` | object | With `Parts` `OrthoBanding`. |
 | `SeatProcedures` | array of object | With `Parts` `SeatProcedures`: the patient's completed procedures that have one of the seat codes of the claim's hold (`Claim.SeatHold.SeatCodes`), the newest first, whatever their teeth and date. Empty when there is none, and for a claim without a hold. |
+| `ProcedureNotes` | array of object | With `Parts` `ProcedureNotes`: what a narrative for the claim is written from. The notes of the claim's procedures as they are now, by date and number, then those of the group notes that one of these procedures is in, each once. A deleted procedure and a note without a text are left out. |
 | `MedicalEob` | object | With `Parts` `MedicalEob`: what the question is about whether to attach a medical claim's EOB to the dental claims (`MedicalEobL.PromptToAttachMedicalEob`). Both lists are empty while the preference `ClaimCheckForMedicalEOB` is off, for a claim that is not medical or institutional, and for a pre-authorization. |
 | `Covers` | [Covers](#covers) | **required** |
 
@@ -4593,6 +4595,7 @@ What the window for a claim procedure shows.
 | `InsBlueBookLogs` | array of [InsBlueBookLog](#insbluebooklog) | **required** · The changes that the blue book made to its allowed fee, by number. |
 | `NextInsBlueBookLog` | [InsBlueBookLog](#insbluebooklog) or null | **required** · The change that the blue book would make now; null when there is none. It is not stored, so its number is 0 and it has no time. |
 | `IsOrthoLinked` | boolean | **required** · Its procedure belongs to an ortho case. |
+| `AptProvNum` | integer (int64), or null | The provider (`ProvNum`) of its procedure's appointment, or of the planned one when it is on no other: the fee of hygiene work can be that provider's (`EnterpriseHygProcUsePriProvFee`). Null without an appointment. From the version that serves `getTreatPlanModule`. |
 | `Covers` | [Covers](#covers) | **required** |
 
 ### Benefit
@@ -5984,6 +5987,7 @@ What the window for a claim procedure shows beside the row, which the client has
 | `PayPlans` | array of [PayPlan](#payplan) | **required** · The insurance payment plans that it may be paid on (`PayPlans.GetValidInsPayPlans`). |
 | `BlueBookText` | string, or null | **required** · The words of the entry that the blue book would write for the row when it is saved; null when it does not estimate it. The amount of that entry is the row's `InsEstTotal`. |
 | `IsOrthoLinked` | boolean | **required** · Its procedure belongs to an ortho case. |
+| `AptProvNum` | integer (int64), or null | The provider (`ProvNum`) of its procedure's appointment, or of the planned one when it is on no other: the fee of hygiene work can be that provider's (`EnterpriseHygProcUsePriProvFee`). Null without an appointment. From the version that serves `getTreatPlanModule`. |
 | `Covers` | [Covers](#covers) | **required** |
 
 ### NextLink
@@ -6252,6 +6256,8 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 | `Urgency` | [ProcUrgency](enums.md#procurgency) | Used in 1500 Medical Claim Form box 24c. Normal=blank 24c,Emergency='Y' in 24c |
 | `DiscountPlanAmt` | number, money | read-only · The difference between the UCR fee and discount plan fee. Frequently recalculated when procedure is TP |
 | `NoBillIns` | boolean | Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs copy when they are estimated. False on rows made before 25.4 |
+| `HasPaySplits` | boolean | read-only · A part of a payment is attached to it, whatever its amount and kind, transfers of income among them, as `getChartModule` says it. Only in the answer of `listProcedures` with `ProcNums`, like `HasReceivedClaimProc`; both say yes or no, so that a client need not read claims and payments. From the version that serves `getTreatPlanModule`. |
+| `HasReceivedClaimProc` | boolean | read-only · The insurance has answered for it: one of its claim procedures is `Received`, `Supplemental` or `CapClaim`; one that is only sent doesn't count. The provider of such a procedure can't be changed where the preference `ProcProvChangesClaimProcWithClaim` is on. Only as `HasPaySplits`. |
 | `IsLingualClassV` | boolean, or null | Whether the lingual surface (`L` in `Surf`) is a Class V, which the program shows as `L5`; `Surf` and the claims keep the `L`. Only for a code whose treatment area is the surface; otherwise it is not looked at. Written by `createProcedure`, `createProcedures`, `saveProcedure` and `updateProcedure`: true with an `L` marks the procedure, false, or true without an `L`, takes the mark away, and left out or null leaves it as it is. `updateProcedures` does not take it, and a copy of a procedure is not marked. Read, it is true only while `Surf` has the `L`. Left out of an answer where the practice's database does not keep it yet; there true (with an `L`) is refused with `409` `not_available`. |
 
 Never returned: `OldCode`.

@@ -213,7 +213,7 @@ Better saved with [`saveProcedure`](procedures.md#post-procedurelogsprocnumsave)
 
 ### `GET /procedurelogs`
 
-Deleted procedures are left out unless `D` is asked for. Group-note procedures (code `~GRP~`) are included; `GroupNotes` gives them with their members.
+Deleted procedures are left out unless `D` is asked for. Asked by `ProcNums` without a status, the deleted ones are there too, with `ProcStatus` `D`: an old claim, a payment or an entry of the audit trail can name one. Group-note procedures (code `~GRP~`) are included; `GroupNotes` gives them with their members. Asked by `ProcNums`, each procedure also says whether a payment is attached and whether the insurance has answered (`HasPaySplits`, `HasReceivedClaimProc`); otherwise the two are left out. Both from the version that serves `getTreatPlanModule`.
 
 Operation: `listProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule`
 
@@ -241,6 +241,14 @@ Operation: `listProcedures` · since 1.0 · permission: `ChartModule` or `TPModu
 | `ProcNumLabs` | query | array of integer (int64) | Only items whose ProcNumLab is one of these (at most 1000). |
 | `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
 | `AptNums` | query | array of integer (int64) | Only procedures attached to one of these appointments, planned or not (`AptNum` or `PlannedAptNum`; at most 1000). |
+
+| May have changed after | Which |
+|---|---|
+| `procedure.*` | of a patient in `Covers.PatNums` |
+| `claimproc.*`, `paysplit.*` | of a patient in `Covers.PatNums`, only with `ProcNums` |
+| `appointment.*` | of a patient in `Covers.PatNums`, only with `Scheduled` |
+| `procnote.*` | of a patient in `Covers.PatNums`, only with `HasNote` |
+| `system.screens_changed` | of a patient in `Covers.PatNums`, only with `ProcNums`, `Scheduled` |
 
 Answer: [ProcedureList](#procedurelist)
 
@@ -847,6 +855,7 @@ The ProcedureCode fields to change; fields left out keep their value.
 | `Items` | array of [Procedure](procedures.md#procedure) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
+| `Covers` | [Covers](procedures.md#covers) |  |
 
 ### ProcedureNew
 

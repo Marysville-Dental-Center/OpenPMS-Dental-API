@@ -2294,7 +2294,7 @@ domains:
 
 
               **With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment; `OrthoBanding`, the claim that an ortho payment goes to; `SeatProcedures`, to date a claim
-              that waits for its seat on one of them (`releaseClaimSeatHold`); and `MedicalEob`, for the question after a medical claim was received. A server that does not know a part refuses it with 400.
+              that waits for its seat on one of them (`releaseClaimSeatHold`); `MedicalEob`, for the question after a medical claim was received; and `ProcedureNotes`, for a narrative. A server that does not know a part refuses it with 400.
 
 
               It changes nothing, is no opening of the patient's record, and does not take the window for this person: that is `takeClaimEditLock`.
@@ -2313,6 +2313,7 @@ domains:
               Events:
                 - Types: [claim.*, claimproc.*, claimpayment.*, claimattach.*, claimtracking.*, claimcondcodelog.*, claimvalcodelog.*, etrans.*, etrans835attach.*, eobattach.*, procedure.*, patplan.*, inssub.*, toothinitial.*, payplan.*, patient.*, clearinghouse.delivery.*, clearinghouse.mailing.*]
                   By: PatNum
+                - {Types: [procnote.*, procgroupitem.*], By: PatNum, When: [Parts]}
                 - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, substitutionlink.*, procedurecode.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights, Preferences]
@@ -3514,8 +3515,8 @@ domains:
         schemas:
           ClaimEditPart:
             type: string
-            enum: [PaymentEntry, OrthoBanding, SeatProcedures, MedicalEob]
-            description: A part of `getClaimEdit` that only some buttons need.
+            enum: [PaymentEntry, OrthoBanding, SeatProcedures, MedicalEob, ProcedureNotes]
+            description: A part of `getClaimEdit` that only some buttons need. `ProcedureNotes` from the version that serves `getTreatPlanModule`.
           ClaimEditData:
             type: object
             description: What the window for a claim shows.
@@ -3624,6 +3625,21 @@ domains:
                     ToothNum: {type: string, description: As in `Procedure`.}
                     ToothRange: {type: string, description: As in `Procedure`.}
                     ProvNum: {type: [integer, 'null'], format: int64}
+              ProcedureNotes:
+                type: array
+                description: >-
+                  With `Parts` `ProcedureNotes`: what a narrative for the claim is written from. The notes of the claim's procedures as they are now, by date and number, then those of the group notes that one of these procedures is in, each once.
+                  A deleted procedure and a note without a text are left out.
+                items:
+                  type: object
+                  required: [ProcNum, IsGroupNote, ProcDate, Note, UserNum, EntryDateTime]
+                  properties:
+                    ProcNum: {type: integer, format: int64, description: 'The procedure, or the group note.'}
+                    IsGroupNote: {type: boolean}
+                    ProcDate: {type: [string, 'null'], format: date}
+                    Note: {type: string}
+                    UserNum: {type: [integer, 'null'], format: int64, description: Who wrote it.}
+                    EntryDateTime: {type: [string, 'null'], format: date-time}
               MedicalEob:
                 type: object
                 description: >-
@@ -5756,6 +5772,11 @@ domains:
                 description: The change that the blue book would make now; null when there is none. It is not stored, so its number is 0 and it has no time.
                 oneOf: [{$ref: '#/components/schemas/InsBlueBookLog'}, {type: 'null'}]
               IsOrthoLinked: {type: boolean, description: 'Its procedure belongs to an ortho case.'}
+              AptProvNum:
+                type: [integer, 'null']
+                format: int64
+                description: >-
+                  The provider (`ProvNum`) of its procedure's appointment, or of the planned one when it is on no other: the fee of hygiene work can be that provider's (`EnterpriseHygProcUsePriProvFee`). Null without an appointment. From the version that serves `getTreatPlanModule`.
               Covers: {$ref: '#/components/schemas/Covers'}
           NewClaimProcEditData:
             type: object
@@ -5799,6 +5820,11 @@ domains:
               PayPlans: {type: array, items: {$ref: '#/components/schemas/PayPlan'}, description: 'The insurance payment plans that it may be paid on (`PayPlans.GetValidInsPayPlans`).'}
               BlueBookText: {type: [string, "null"], description: 'The words of the entry that the blue book would write for the row when it is saved; null when it does not estimate it. The amount of that entry is the row''s `InsEstTotal`.'}
               IsOrthoLinked: {type: boolean, description: 'Its procedure belongs to an ortho case.'}
+              AptProvNum:
+                type: [integer, 'null']
+                format: int64
+                description: >-
+                  The provider (`ProvNum`) of its procedure's appointment, or of the planned one when it is on no other: the fee of hygiene work can be that provider's (`EnterpriseHygProcUsePriProvFee`). Null without an appointment. From the version that serves `getTreatPlanModule`.
               Covers: {$ref: '#/components/schemas/Covers'}
           ClaimEstimatePreviewRequest:
             type: object
