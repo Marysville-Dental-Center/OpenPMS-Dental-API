@@ -4,7 +4,9 @@
 
 The practice-wide controls on outgoing messages: quiet hours, the global send switch, and the test allowlist for non-production setups.
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Other operations:** [`getWorkflowSettings`](#get-workflowsettings) · [`updateWorkflowSettings`](#put-workflowsettings) · [`getWorkflowCalendar`](#get-workflowcalendar) · [`updateWorkflowCalendar`](#put-workflowcalendar) · [`getWorkflowSending`](#get-workflowsending) · [`updateWorkflowSending`](#put-workflowsending)
 
 ## Operations
 

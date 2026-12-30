@@ -4,7 +4,9 @@
 
 **Deprecated; not offered** (2026-11-29). Clocking in and out, lunch and breaks on a shared device, under the time card rules. Staff clock in and out in the Open PMS client's own time clock instead, so servers do not implement these operations, the employee session that opens them, or the `TimeClock` device role.
 
-[Reference index](README.md)
+[Reference index](README.md) · Forms and the front desk
+
+**Other operations:** [`listFrontdeskTimeclockEmployees`](#get-frontdesktimeclockemployees) · [`getFrontdeskTimeclockStatus`](#get-frontdesktimeclockstatus) · [`punchFrontdeskTimeclock`](#post-frontdesktimeclockpunch)
 
 ## Operations
 

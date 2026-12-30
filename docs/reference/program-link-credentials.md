@@ -4,7 +4,9 @@
 
 The program's program links whose calls to an outside party the API makes (their periodic work runs in the API): their credentials, kept in the API's key store and never returned, and a connection test.
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Other operations:** [`listSystemProgramLinks`](#get-programlinks) · [`getSystemProgramLink`](#get-programlinksprogramnum) · [`setSystemProgramLinkCredentials`](#post-programlinksprogramnumsetcredentials) · [`testSystemProgramLink`](#post-programlinksprogramnumtest)
 
 ## Operations
 

@@ -4,7 +4,9 @@
 
 Call history from the phone system, calls placed and answered by a client's softphone, recordings and voicemail, and the calls happening right now.
 
-[Reference index](README.md)
+[Reference index](README.md) · Messages and calls
+
+**Other operations:** [`listCommCalls`](#get-commcalls) · [`listCommLiveCalls`](#get-commcallslive) · [`getCommCall`](#get-commcallscallnum) · [`assignCommCallNumber`](#post-commcallscallnumassignnumber) · [`getCommCallRecording`](#get-commcallscallnumrecording) · [`listCommVoicemails`](#get-commvoicemails) · [`getCommVoicemail`](#get-commvoicemailsvoicemailnum) · [`getCommVoicemailAudio`](#get-commvoicemailsvoicemailnumaudio) · [`listCommPlacedCalls`](#get-commplacedcalls) · [`createCommPlacedCall`](#post-commplacedcalls) · [`getCommPlacedCall`](#get-commplacedcallsplacedcallnum) · [`updateCommPlacedCall`](#put-commplacedcallsplacedcallnum)
 
 ## Operations
 

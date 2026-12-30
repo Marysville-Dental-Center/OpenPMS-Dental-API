@@ -219,6 +219,7 @@ domains:
             response: list
 
       - path: oidinternals
+        saved_by: {update: [saveOidInternals]}
         table: OIDInternal
         key: OIDInternalNum
         noun: OIDInternal

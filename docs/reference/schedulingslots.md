@@ -4,7 +4,9 @@
 
 Open times under the rules, for a type of visit and a date range. They are computed from the providers' schedules, the operatories, existing appointments and blockouts, the rule set and the closures. The server re-checks every booking against them, so a time offered a minute ago may be refused (`slot_taken`).
 
-[Reference index](README.md)
+[Reference index](README.md) · Appointments and schedule
+
+**Other operations:** [`listSchedulingVisitTypes`](#get-schedulingvisittypes) · [`listSchedulingSlots`](#get-schedulingslots) · [`listSchedulingHours`](#get-schedulinghours)
 
 ## Operations
 
@@ -98,5 +100,3 @@ Operation: `listSchedulingHours` · since 1.0 · permission: any signed-in user 
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `default` | An error. |
-
-## Schemas

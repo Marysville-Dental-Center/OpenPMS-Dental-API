@@ -33,6 +33,19 @@ An implementation may implement only some parts; `GET /capabilities` says which 
 internet and depends on no vendor's servers. A patient-facing website that is on the internet reaches it as
 one more internal client, over the practice network.
 
+### Finding the right operation
+
+There are many operations, but most are the same five for one table after another. So:
+
+1. **Choose the subject** in the [reference](reference/README.md): patients, appointments, insurance, money and so on. A subject has a few areas, each with its page.
+2. **Is it a whole window**, or a record with its rows? Take its read under "Window's reads" and its save under "Saves". One call reads all of it, and one call stores it with the checks and
+   all that follows.
+3. **Is it a row, or a list, of one table?** Take the table's [simple operations](simple-operations.md); [the tables](reference/tables.md) are listed with their filters. Where a table names
+   what its rows are better saved with, write with that.
+4. **Otherwise** look under "Other operations" of the subject's areas: single acts (confirm, send, move), searches and questions.
+
+Nothing there? A list with a filter, or a window's read, usually has the answer already.
+
 ## 2. Connecting
 
 Every request needs two things:

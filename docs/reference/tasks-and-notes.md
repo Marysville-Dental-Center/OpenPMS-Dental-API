@@ -4,157 +4,34 @@
 
 The chart's communication log, patient popups, tasks with their notes, lists, subscriptions and unread state, the auto-note and quick-paste templates staff write notes with, and referral sources with the referrals attached to patients. Task writes emit `task.*` events, which replace the workstation task refresh signal and its popups.
 
-[Reference index](README.md)
+[Reference index](README.md) · Tasks and notes
+
+**Window's reads:** [`listFamilyPopups`](#get-popupsbyfamily) · [`getAllQuickPasteNotes`](#get-quickpastecatsall) · [`listProceduresReferred`](#get-refattachesproctrack) · [`getReferralWhole`](#get-referralsreferralnumwhole) · [`getTaskListTree`](#get-taskliststree) · [`getMyTasks`](#get-tasksmine) · [`getTaskView`](#get-tasksview) · [`getTaskEdit`](#get-taskstasknumedit)
+
+**Other operations:** [`importAutoNotes`](#post-autonotesimport) · [`createCommlogs`](#post-commlogsbatch) · [`getRecallUndoCount`](#get-commlogsrecallundocount) · [`undoRecallCommlogs`](#post-commlogsundorecall) · [`setQuickPasteNotes`](#put-quickpastecats) · [`moveRefAttach`](#post-refattachesrefattachnummove) · [`mergeReferrals`](#post-referralsmerge) · [`listTaskListCounts`](#get-tasklistscounts) · [`archiveTaskList`](#post-taskliststasklistnumarchive) · [`moveTaskList`](#post-taskliststasklistnummove) · [`unarchiveTaskList`](#post-taskliststasklistnumunarchive) · [`runTasksMaintenanceCheck`](#post-tasksmaintenancecheck) · [`refreshDatedTasks`](#post-tasksrefreshdated) · [`listDueTaskReminders`](#get-tasksreminders) · [`searchTasks`](#post-taskssearch) · [`listUnreadTasks`](#get-tasksunread) · [`copyTask`](#post-taskstasknumcopy) · [`finishTask`](#post-taskstasknumdone) · [`logTaskAction`](#post-taskstasknumlog) · [`markTaskRead`](#post-taskstasknummarkread) · [`markTaskUnread`](#post-taskstasknummarkunread) · [`reopenTask`](#post-taskstasknumreopen)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-tasks-and-notes.md](simple-tasks-and-notes.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/autonotecontrols` | [list](simple-tasks-and-notes.md#get-autonotecontrols) · [get](simple-tasks-and-notes.md#get-autonotecontrolsautonotecontrolnum) · [create](simple-tasks-and-notes.md#post-autonotecontrols) · [update](simple-tasks-and-notes.md#put-autonotecontrolsautonotecontrolnum) · [delete](simple-tasks-and-notes.md#delete-autonotecontrolsautonotecontrolnum) |  |
+| `/autonotes` | [list](simple-tasks-and-notes.md#get-autonotes) · [get](simple-tasks-and-notes.md#get-autonotesautonotenum) · [create](simple-tasks-and-notes.md#post-autonotes) · [update](simple-tasks-and-notes.md#put-autonotesautonotenum) · [delete](simple-tasks-and-notes.md#delete-autonotesautonotenum) |  |
+| `/commlogs` | [list](simple-tasks-and-notes.md#get-commlogs) · [get](simple-tasks-and-notes.md#get-commlogscommlognum) · [create](simple-tasks-and-notes.md#post-commlogs) · [update](simple-tasks-and-notes.md#put-commlogscommlognum) · [delete](simple-tasks-and-notes.md#delete-commlogscommlognum) |  |
+| `/popups` | [list](simple-tasks-and-notes.md#get-popups) · [get](simple-tasks-and-notes.md#get-popupspopupnum) · [create](simple-tasks-and-notes.md#post-popups) · [update](simple-tasks-and-notes.md#put-popupspopupnum) |  |
+| `/quickpastecats` | [list](simple-tasks-and-notes.md#get-quickpastecats) · [get](simple-tasks-and-notes.md#get-quickpastecatsquickpastecatnum) · [create](simple-tasks-and-notes.md#post-quickpastecats) · [update](simple-tasks-and-notes.md#put-quickpastecatsquickpastecatnum) · [delete](simple-tasks-and-notes.md#delete-quickpastecatsquickpastecatnum) |  |
+| `/quickpastenotes` | [list](simple-tasks-and-notes.md#get-quickpastenotes) · [get](simple-tasks-and-notes.md#get-quickpastenotesquickpastenotenum) · [create](simple-tasks-and-notes.md#post-quickpastenotes) · [update](simple-tasks-and-notes.md#put-quickpastenotesquickpastenotenum) · [delete](simple-tasks-and-notes.md#delete-quickpastenotesquickpastenotenum) |  |
+| `/refattaches` | [list](simple-tasks-and-notes.md#get-refattaches) · [get](simple-tasks-and-notes.md#get-refattachesrefattachnum) · [create](simple-tasks-and-notes.md#post-refattaches) · [update](simple-tasks-and-notes.md#put-refattachesrefattachnum) · [delete](simple-tasks-and-notes.md#delete-refattachesrefattachnum) |  |
+| `/referrals` | [list](simple-tasks-and-notes.md#get-referrals) · [get](simple-tasks-and-notes.md#get-referralsreferralnum) · [create](simple-tasks-and-notes.md#post-referrals) · [update](simple-tasks-and-notes.md#put-referralsreferralnum) · [delete](simple-tasks-and-notes.md#delete-referralsreferralnum) |  |
+| `/taskancestors` | [list](simple-tasks-and-notes.md#get-taskancestors) |  |
+| `/tasklists` | [list](simple-tasks-and-notes.md#get-tasklists) · [get](simple-tasks-and-notes.md#get-taskliststasklistnum) · [create](simple-tasks-and-notes.md#post-tasklists) · [update](simple-tasks-and-notes.md#put-taskliststasklistnum) · [delete](simple-tasks-and-notes.md#delete-taskliststasklistnum) |  |
+| `/tasknotes` | [list](simple-tasks-and-notes.md#get-tasknotes) · [get](simple-tasks-and-notes.md#get-tasknotestasknotenum) · [create](simple-tasks-and-notes.md#post-tasknotes) · [update](simple-tasks-and-notes.md#put-tasknotestasknotenum) · [delete](simple-tasks-and-notes.md#delete-tasknotestasknotenum) |  |
+| `/tasks` | [list](simple-tasks-and-notes.md#get-tasks) · [get](simple-tasks-and-notes.md#get-taskstasknum) · [create](simple-tasks-and-notes.md#post-tasks) · [update](simple-tasks-and-notes.md#put-taskstasknum) · [delete](simple-tasks-and-notes.md#delete-taskstasknum) |  |
+| `/tasksubscriptions` | [list](simple-tasks-and-notes.md#get-tasksubscriptions) · [get](simple-tasks-and-notes.md#get-tasksubscriptionstasksubscriptionnum) · [create](simple-tasks-and-notes.md#post-tasksubscriptions) · [delete](simple-tasks-and-notes.md#delete-tasksubscriptionstasksubscriptionnum) |  |
+| `/taskunreads` | [list](simple-tasks-and-notes.md#get-taskunreads) |  |
 
 ## Operations
-
-### `GET /autonotecontrols`
-
-**List auto note prompts.**
-
-Operation: `listAutoNoteControls` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AutoNoteControlList](#autonotecontrollist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /autonotecontrols`
-
-**Create a auto note prompt.**
-
-Operation: `createAutoNoteControl` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AutoNoteControlCreate](#autonotecontrolcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AutoNoteControl](#autonotecontrol)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /autonotecontrols/{AutoNoteControlNum}`
-
-**Get one auto note prompt.**
-
-Operation: `getAutoNoteControl` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutoNoteControlNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AutoNoteControl](#autonotecontrol)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /autonotecontrols/{AutoNoteControlNum}`
-
-**Update a auto note prompt: only the fields sent change.**
-
-Operation: `updateAutoNoteControl` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutoNoteControlNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AutoNoteControlUpdate](#autonotecontrolupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AutoNoteControl](#autonotecontrol)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /autonotecontrols/{AutoNoteControlNum}`
-
-**Delete a auto note prompt.**
-
-Operation: `deleteAutoNoteControl` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutoNoteControlNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /autonotes`
-
-**List auto notes.**
-
-Operation: `listAutoNotes` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `Category` | query | integer (int64) | Only items whose Category is this value. |
-| `AutoNoteName` | query | string | Only items whose AutoNoteName is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AutoNoteList](#autonotelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /autonotes`
-
-**Create a auto note.**
-
-Operation: `createAutoNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AutoNoteCreate](#autonotecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AutoNote](#autonote)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /autonotes/Import`
 
@@ -177,126 +54,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /autonotes/{AutoNoteNum}`
-
-**Get one auto note.**
-
-Operation: `getAutoNote` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutoNoteNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AutoNote](#autonote)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /autonotes/{AutoNoteNum}`
-
-**Update a auto note: only the fields sent change.**
-
-Operation: `updateAutoNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutoNoteNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [AutoNoteUpdate](#autonoteupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AutoNote](#autonote)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /autonotes/{AutoNoteNum}`
-
-**Delete a auto note.**
-
-Deletes the auto note, its procedure codes, and the input fields of sheet definitions that fill themselves from it (`FieldValue` is `AutoNoteNum:<n>`). A client asks first when there are such fields.
-
-Operation: `deleteAutoNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutoNoteNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /commlogs`
-
-**List commlog entries.**
-
-Operation: `listCommlogs` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `TPModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `CommType` | query | integer (int64) | Only items whose CommType is this value. |
-| `Mode_` | query | [CommItemMode](enums.md#commitemmode) | Only items whose Mode_ is this value. No index: use it beside another filter. |
-| `SentOrReceived` | query | [CommSentOrReceived](enums.md#commsentorreceived) | Only items whose SentOrReceived is this value. No index: use it beside another filter. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `ReferralNum` | query | integer (int64) | Only items whose ReferralNum is this value. |
-| `CommSource` | query | [CommItemSource](enums.md#commitemsource) | Only items whose CommSource is this value. No index: use it beside another filter. |
-| `DateStart` | query | string (date) | Only entries on or after this date (by `CommDateTime`). |
-| `DateEnd` | query | string (date) | Only entries on or before this date. |
-| `PatNums` | query | array of integer (int64) | Only entries of these patients, for example a whole family (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [CommlogList](#commloglist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /commlogs`
-
-**Create a commlog entry.**
-
-Adds an entry as the signed-in user, who is its author (`UserNum`, if sent, must be theirs; a service principal names the user it files as). The note may be blank. Entered in the security log. What the program records by itself, and several entries at once, go through `createCommlogs`.
-
-Operation: `createCommlog` · since 1.0 · permission: `CommlogCreate` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [CommlogNew](#commlognew)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Commlog](#commlog)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -374,128 +131,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /commlogs/{CommlogNum}`
-
-**Get one commlog entry.**
-
-Operation: `getCommlog` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `TPModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `CommlogNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Commlog](#commlog)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /commlogs/{CommlogNum}`
-
-**Update a commlog entry: only the fields sent change.**
-
-Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`), but an entry of nobody gets its `PatNum` or `ReferralNum` once, from its author: that needs no permission, and is not logged. Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. `SigIsTopaz` goes with `Signature` and may be left out: a signature pad's is known by its form (422 `signature_invalid` when the two do not agree). The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
-
-Operation: `updateCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `CommlogNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [CommlogChange](#commlogchange)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Commlog](#commlog)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /commlogs/{CommlogNum}`
-
-**Delete a commlog entry.**
-
-Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message` when a received text is linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made before its patient or referral source was saved, needs no permission of its author and is not logged. Entered in the security log.
-
-Operation: `deleteCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `CommlogNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-| `Reason` | query | one of `Deleted`, `AutosaveDiscarded` | `AutosaveDiscarded`: the window whose autosave made the entry was closed without saving (`OfNewEntry` of a change says when that is accepted). It needs `CommlogCreate` only. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /popups`
-
-**List popups.**
-
-Operation: `listPopups` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `IsArchived` | query | boolean | Only items whose IsArchived is this value. No index: use it beside another filter. |
-| `PopupNumArchive` | query | integer (int64) | Only items whose PopupNumArchive is this value. |
-| `IncludeFamily` | query | boolean | With `PatNum`, also the family's and super family's popups that apply to the patient. |
-| `ActiveOnly` | query | boolean | Only popups not archived and not yet disabled. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PopupList](#popuplist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /popups`
-
-**Create a popup.**
-
-Anyone may add one. Without `DateTimeDisabled` it ends after the time in the `PopupsDisableTimeSpan` preference, or never when that is empty (send `null` for never). `SuperFamily` needs a patient in a super family.
-
-Operation: `createPopup` · since 1.0 · permission: any signed-in user · can answer with `listFamilyPopups` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PopupCreate](#popupcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Popup](#popup)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /popups/ByFamily`
 
 **Get every popup of a patient's family and super family.**
@@ -525,92 +160,6 @@ Operation: `listFamilyPopups` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /popups/{PopupNum}`
-
-**Get one popup.**
-
-Operation: `getPopup` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PopupNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Popup](#popup)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /popups/{PopupNum}`
-
-**Update a popup: only the fields sent change.**
-
-A popup is changed by the user who wrote it, or with `PopupEdit`. A change of `Description` first saves the old text as an archived copy, and the popup is then the caller's; `DateTimeEntry` stays. `IsArchived` `true` retires the popup, and an archived one is not changed (`409` `popup_archived`). Emits `popup.updated`.
-
-Operation: `updatePopup` · since 1.0 · permission: any signed-in user · can answer with `listFamilyPopups` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PopupNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PopupUpdate](#popupupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Popup](#popup)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /quickpastecats`
-
-**List quick paste categories.**
-
-Operation: `listQuickPasteCats` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [QuickPasteCatList](#quickpastecatlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /quickpastecats`
-
-**Create a quick paste category.**
-
-Operation: `createQuickPasteCat` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [QuickPasteCatCreate](#quickpastecatcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [QuickPasteCat](#quickpastecat)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `PUT /quickpastecats`
@@ -658,227 +207,6 @@ Operation: `getAllQuickPasteNotes` · since 1.0 · permission: any signed-in use
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /quickpastecats/{QuickPasteCatNum}`
-
-**Get one quick paste category.**
-
-Operation: `getQuickPasteCat` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `QuickPasteCatNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [QuickPasteCat](#quickpastecat)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /quickpastecats/{QuickPasteCatNum}`
-
-**Update a quick paste category: only the fields sent change.**
-
-Operation: `updateQuickPasteCat` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `QuickPasteCatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [QuickPasteCatUpdate](#quickpastecatupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [QuickPasteCat](#quickpastecat)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /quickpastecats/{QuickPasteCatNum}`
-
-**Delete a quick paste category.**
-
-Operation: `deleteQuickPasteCat` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `QuickPasteCatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /quickpastenotes`
-
-**List quick paste notes.**
-
-Operation: `listQuickPasteNotes` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `QuickPasteCatNum` | query | integer (int64) | Only items whose QuickPasteCatNum is this value. |
-| `Abbreviation` | query | string | Only items whose Abbreviation is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [QuickPasteNoteList](#quickpastenotelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /quickpastenotes`
-
-**Create a quick paste note.**
-
-Operation: `createQuickPasteNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [QuickPasteNoteCreate](#quickpastenotecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [QuickPasteNote](#quickpastenote)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /quickpastenotes/{QuickPasteNoteNum}`
-
-**Get one quick paste note.**
-
-Operation: `getQuickPasteNote` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `QuickPasteNoteNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [QuickPasteNote](#quickpastenote)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /quickpastenotes/{QuickPasteNoteNum}`
-
-**Update a quick paste note: only the fields sent change.**
-
-Operation: `updateQuickPasteNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `QuickPasteNoteNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [QuickPasteNoteUpdate](#quickpastenoteupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [QuickPasteNote](#quickpastenote)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /quickpastenotes/{QuickPasteNoteNum}`
-
-**Delete a quick paste note.**
-
-Operation: `deleteQuickPasteNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `QuickPasteNoteNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /refattaches`
-
-**List patient referrals.**
-
-Operation: `listRefAttachs` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ReferralNum` | query | integer (int64) | Only items whose ReferralNum is this value. |
-| `RefType` | query | [ReferralType](enums.md#referraltype) | Only items whose RefType is this value. No index: use it beside another filter. |
-| `RefToStatus` | query | [ReferralToStatus](enums.md#referraltostatus) | Only items whose RefToStatus is this value. No index: use it beside another filter. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
-| `RefDateStart` | query | string (date) | Only referrals dated on or after this date. No index: use it beside another filter. |
-| `RefDateEnd` | query | string (date) | Only referrals dated on or before this date. No index: use it beside another filter. |
-| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [RefAttachList](#refattachlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /refattaches`
-
-**Create a patient referral.**
-
-Operation: `createRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getChartModule` or `getPatientReferrals` or `getProcedureEditData` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [RefAttachCreate](#refattachcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [RefAttach](#refattach)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /refattaches/ProcTrack`
 
 **Get the procedures that were referred, with what became of them.**
@@ -909,77 +237,6 @@ Operation: `listProceduresReferred` · since 1.0 · permission: `Reports`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /refattaches/{RefAttachNum}`
-
-**Get one patient referral.**
-
-Operation: `getRefAttach` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RefAttachNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [RefAttach](#refattach)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /refattaches/{RefAttachNum}`
-
-**Update a patient referral: only the fields sent change.**
-
-Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
-
-Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getChartModule` or `getPatientReferrals` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RefAttachNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [RefAttachUpdate](#refattachupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [RefAttach](#refattach)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /refattaches/{RefAttachNum}`
-
-**Delete a patient referral.**
-
-Those after it on the patient's list move up one. Emits `refattache.deleted`.
-
-Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · can answer with `getFamilyModule` or `getChartModule` or `getPatientReferrals` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RefAttachNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /refattaches/{RefAttachNum}/Move`
 
 **Move a referral up or down on the patient's list.**
@@ -1007,61 +264,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /referrals`
-
-**List referral sources.**
-
-Operation: `listReferrals` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `LName` | query | string | Only items whose LName is this value. Personal: it stands in the URL. |
-| `FName` | query | string | Only items whose FName is this value. Personal: it stands in the URL. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `IsDoctor` | query | boolean | Only items whose IsDoctor is this value. |
-| `NotPerson` | query | boolean | Only items whose NotPerson is this value. |
-| `IsPreferred` | query | boolean | Only items whose IsPreferred is this value. |
-| `Specialty` | query | integer (int64) | Only items whose Specialty is this value. |
-| `NationalProvID` | query | string | Only items whose NationalProvID is this value. |
-| `Phone` | query | string, at most 30 characters | Only referrals with this number in `Telephone` or `Phone2` (last 10 digits compared). Personal: it stands in the URL. |
-| `BusinessName` | query | string, at most 255 characters | Only referrals whose business name contains this (case ignored). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ReferralList](#referrallist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /referrals`
-
-**Create a referral source.**
-
-A `Telephone` of ten digits with the usual punctuation is stored as the ten digits; any other as typed, at most 30 characters. Emits `referral.created`.
-
-Operation: `createReferral` · since 1.0 · permission: `ReferralAdd`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ReferralNew](#referralnew)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Referral](#referral)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /referrals/Merge`
 
 **Merge one referral source into another.**
@@ -1085,74 +287,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /referrals/{ReferralNum}`
-
-**Get one referral source.**
-
-Operation: `getReferral` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReferralNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Referral](#referral)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /referrals/{ReferralNum}`
-
-**Update a referral source: only the fields sent change.**
-
-`Telephone` as on a create. A patient's referral (`PatNum`) keeps its `Specialty` and `IsDoctor`. Emits `referral.updated`.
-
-Operation: `updateReferral` · since 1.0 · permission: `ReferralEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReferralNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ReferralChange](#referralchange)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Referral](#referral)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /referrals/{ReferralNum}`
-
-**Delete a referral source.**
-
-Refused with `409` `in_use` while a patient, a claim or a procedure names it. Its clinics and its commlog entries go with it. Emits `referral.deleted`.
-
-Operation: `deleteReferral` · since 1.0 · permission: `ReferralEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReferralNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /referrals/{ReferralNum}/Whole`
@@ -1183,76 +317,6 @@ Operation: `getReferralWhole` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /taskancestors`
-
-**List task ancestors.**
-
-Operation: `listTaskAncestors` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
-| `TaskListNum` | query | integer (int64) | Only items whose TaskListNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [TaskAncestorList](#taskancestorlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /tasklists`
-
-**List task lists.**
-
-Operation: `listTaskLists` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `Parent` | query | integer (int64) | Only items whose Parent is this value. |
-| `TaskListStatus` | query | [TaskListStatusEnum](enums.md#taskliststatusenum) | Only items whose TaskListStatus is this value. No index: use it beside another filter. |
-| `DateType` | query | [TaskDateType](enums.md#taskdatetype) | Only items whose DateType is this value. No index: use it beside another filter. |
-| `IsRepeating` | query | boolean | Only items whose IsRepeating is this value. No index: use it beside another filter. |
-| `ObjectType` | query | [TaskObjectType](enums.md#taskobjecttype) | Only items whose ObjectType is this value. No index: use it beside another filter. |
-| `Descript` | query | string | Only items whose Descript is this value. No index: use it beside another filter. |
-| `TaskListNums` | query | array of integer (int64) | Only items whose TaskListNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [TaskListList](#tasklistlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /tasklists`
-
-**Create a task list.**
-
-Operation: `createTaskList` · since 1.0 · permission: `TaskListCreate` · can answer with `getTaskView` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [TaskListCreate](#tasklistcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [TaskListSaved](#tasklistsaved)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /tasklists/Counts`
@@ -1307,75 +371,6 @@ Operation: `getTaskListTree` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /tasklists/{TaskListNum}`
-
-**Get one task list.**
-
-Operation: `getTaskList` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskListNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [TaskList](#tasklist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /tasklists/{TaskListNum}`
-
-**Update a task list: only the fields sent change.**
-
-Operation: `updateTaskList` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskListNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [TaskListUpdate](#tasklistupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [TaskListSaved](#tasklistsaved)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /tasklists/{TaskListNum}`
-
-**Delete a task list.**
-
-Refused with 409 `in_use` while the list holds tasks or other lists, and with 409 `is_inbox` while it is a user's inbox; archive it instead.
-
-Operation: `deleteTaskList` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskListNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /tasklists/{TaskListNum}/Archive`
@@ -1455,189 +450,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /tasknotes`
-
-**List task notes.**
-
-Operation: `listTaskNotes` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `TaskNums` | query | array of integer (int64) | Only notes of these tasks (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [TaskNoteList](#tasknotelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /tasknotes`
-
-**Create a task note.**
-
-By the signed-in user (`UserNum`, if sent, must be theirs), dated now whatever `DateTimeNote` says. 409 `task_deleted` when the task is gone, also for a change of the note: the client says so and closes the task.
-
-Operation: `createTaskNote` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [TaskNoteNew](#tasknotenew)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [TaskNoteSaved](#tasknotesaved)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /tasknotes/{TaskNoteNum}`
-
-**Get one task note.**
-
-Operation: `getTaskNote` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskNoteNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [TaskNote](#tasknote)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /tasknotes/{TaskNoteNum}`
-
-**Update a task note: only the fields sent change.**
-
-Changes the text or the date (`Note`, `DateTimeNote`); nothing is written when neither differs. `TaskNum` and `UserNum` do not change.
-
-Operation: `updateTaskNote` · since 1.0 · permission: `TaskNoteEdit` · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskNoteNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [TaskNoteChange](#tasknotechange)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [TaskNoteSaved](#tasknotesaved)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /tasknotes/{TaskNoteNum}`
-
-**Delete a task note.**
-
-Operation: `deleteTaskNote` · since 1.0 · permission: `TaskDelete` · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskNoteNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-| `KeepDone` | query | boolean | The task's window is still open: a task that is done stays done, and nobody is told of it; the readers of one that is not done are told at once, as without it. The task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /tasks`
-
-**List tasks.**
-
-Operation: `listTasks` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `TaskListNum` | query | integer (int64) | Only items whose TaskListNum is this value. |
-| `TaskStatus` | query | [TaskStatusEnum](enums.md#taskstatusenum) | Only items whose TaskStatus is this value. |
-| `ObjectType` | query | [TaskObjectType](enums.md#taskobjecttype) | Only items whose ObjectType is this value. No index: use it beside another filter. |
-| `KeyNum` | query | integer (int64) | Only items whose KeyNum is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `IsRepeating` | query | boolean | Only items whose IsRepeating is this value. No index: use it beside another filter. |
-| `DateType` | query | [TaskDateType](enums.md#taskdatetype) | Only items whose DateType is this value. No index: use it beside another filter. |
-| `PriorityDefNum` | query | integer (int64) | Only items whose PriorityDefNum is this value. |
-| `Category` | query | integer (int64) | Only items whose Category is this value. |
-| `ReminderGroupId` | query | string | Only items whose ReminderGroupId is this value. No index: use it beside another filter. |
-| `IncludeSubLists` | query | boolean | With `TaskListNum`, also tasks in every list below it. |
-| `ExcludeDone` | query | boolean | Leave out tasks that are done. |
-| `DateStart` | query | string (date) | Only tasks entered on or after this date (by `DateTimeEntry`). No index: use it beside another filter. |
-| `DateEnd` | query | string (date) | Only tasks entered on or before this date. No index: use it beside another filter. |
-| `KeyNums` | query | array of integer (int64) | Only tasks about one of these patients or appointments (`KeyNum`, at most 1000). |
-| `DateTaskStart` | query | string (date) | Only tasks dated on or after this date (by `DateTask`, the day the task is for). No index: use it beside another filter. |
-| `DateTaskEnd` | query | string (date) | Only tasks dated on or before this date (by `DateTask`). No index: use it beside another filter. |
-| `DateTimeFinishedStart` | query | string (date-time) | Only tasks finished at or after this time. No index: use it beside another filter. |
-| `DescriptContains` | query | string, at most 255 characters | Only tasks whose text contains this (case ignored). A client uses `searchTasks` instead; here the text stands in the URL, which is kept in logs. No index: use it beside another filter. Personal: it stands in the URL. |
-| `HasNotes` | query | boolean | Only tasks with (true) or without (false) task notes. |
-| `TaskNums` | query | array of integer (int64) | Only items whose TaskNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [TaskPage](#taskpage)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /tasks`
-
-**Create a task.**
-
-Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the user who files it; the author is told when somebody else files it, and a reminder due later is unread for the user who files it too. A signed-in user files as themselves (`UserNum`, if sent, must be theirs); a service principal names the user it files as. Without a `PriorityDefNum` it gets the practice's default; `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of at least 1 and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is due. Writes the security log's `New task added`. A repeating task must have no date and sit in a repeating list (422). One made with the status Done is finished now, or at the `DateTimeFinished` sent. `Notes` and `Attachments` are what the user added before saving. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy in the user's own inbox is named in `OwnInboxTaskNum`, to be opened, and marks and pops up nothing. Emits `task.created` for each, and `task.popup`, which a client uses to pop up the task for its readers.
-
-Operation: `createTask` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [TaskNew](#tasknew)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [TaskSaved](#tasksaved)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1864,80 +676,6 @@ Operation: `getTaskView` · since 1.0 · permission: any signed-in user
 | `default` | An error. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 
-### `GET /tasks/{TaskNum}`
-
-**Get one task.**
-
-Operation: `getTask` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Task](#task)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /tasks/{TaskNum}`
-
-**Update a task: only the fields sent change.**
-
-Changes only the fields sent; a field sent as it is stored is no change. All is checked before anything is written. Changing `Descript` or `DescriptOverride` needs `TaskEdit`, unless the task is the user's own (403). *Status:* a task that is Done and goes to another list becomes Viewed, or New when that is sent and tasks are not tracked by user; one opened again has no finished time; one finished gets now, or the `DateTimeFinished` sent, loses all unread marks, and a repeating reminder has its next one made. *Reminder:* a type other than Once needs a frequency of at least 1, and a weekly one a weekday (400); the group is made where there is none; without a type there is no group. *Told again* (unread marks and `task.popup`): a changed description, unless the task is done; a task that became a reminder; and whatever is sent with `Notify`. The task as it was is kept in the task history, and the security log has a line for a changed status, description, author, patient or appointment, and list. `FromNum` only takes `null`. A changed author is the user the client signed in for it. Emits `task.updated`.
-
-Operation: `updateTask` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [TaskChange](#taskchange)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [TaskSaved](#tasksaved)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /tasks/{TaskNum}`
-
-**Delete a task.**
-
-Deletes the task with its notes, ancestors, attachments and unread marks; its history stays, with a last entry of who deleted it. A linked document stays. A read-only task is not deleted (403). Entered in the security log.
-
-Operation: `deleteTask` · since 1.0 · permission: `TaskDelete` · can answer with `getChartModule` or `getTaskView` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-| `NotesChanged` | query | boolean | Its notes were changed with `KeepDone` while the window was open; the history's last entry says so. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /tasks/{TaskNum}/Copy`
 
 **Paste a copy of a task in a task list.**
@@ -2130,223 +868,7 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /tasksubscriptions`
-
-**List task subscriptions.**
-
-Operation: `listTaskSubscriptions` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `TaskListNum` | query | integer (int64) | Only items whose TaskListNum is this value. |
-| `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [TaskSubscriptionList](#tasksubscriptionlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /tasksubscriptions`
-
-**Create a task subscription.**
-
-Operation: `createTaskSubscription` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [TaskSubscriptionNew](#tasksubscriptionnew)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [TaskSubscription](#tasksubscription)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /tasksubscriptions/{TaskSubscriptionNum}`
-
-**Get one task subscription.**
-
-Operation: `getTaskSubscription` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskSubscriptionNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [TaskSubscription](#tasksubscription)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /tasksubscriptions/{TaskSubscriptionNum}`
-
-**Delete a task subscription.**
-
-Operation: `deleteTaskSubscription` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskSubscriptionNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /taskunreads`
-
-**List task unread marks.**
-
-Operation: `listTaskUnreads` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [TaskUnreadList](#taskunreadlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
 ## Schemas
-
-### AutoNote
-
-A note template: text with prompts (`[Prompt:"<prompt description>"]`, naming `autonotecontrols`) that staff answer to write a clinical or commlog note. `Category` is a definition in AutoNoteCats.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AutoNoteNum` | integer (int64) | read-only · Primary key |
-| `AutoNoteName` | string, at most 50 characters | Name of AutoNote |
-| `MainText` | string, at most 65,535 bytes | Was 'ControlsToInc' in previous versions |
-| `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing autonotes. Uncategorized autonotes will be set to 0 |
-| `ProcCodes` | string, at most 4,000 characters | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
-
-### AutoNoteControl
-
-A prompt used in auto notes: free text, one answer from a list, or several (`ControlType` Text, OneResponse or MultiResponse), with its label and options (one per line). Auto notes refer to it by `Descript`: letters, numbers, underscore and space, and not the built-in prompt "Completed Procedures".
-
-| Field | Type | Notes |
-|---|---|---|
-| `AutoNoteControlNum` | integer (int64) | read-only · Primary key |
-| `Descript` | string, at most 50 characters | The description of the prompt as it will be referred to from other windows |
-| `ControlType` | string, at most 50 characters | 'Text', 'OneResponse', or 'MultiResponse'. More types to be added later |
-| `ControlLabel` | string, at most 255 characters | The prompt text |
-| `ControlOptions` | string, at most 65,535 bytes | For TextBox, this is the default text. For a ComboBox, this is the list of possible responses, one per line |
-
-### AutoNoteControlCreate
-
-Fields for a new AutoNoteControl.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Descript` | string, at most 50 characters | **required** · The description of the prompt as it will be referred to from other windows |
-| `ControlType` | string, at most 50 characters | **required** · 'Text', 'OneResponse', or 'MultiResponse'. More types to be added later |
-| `ControlLabel` | string, at most 255 characters | The prompt text |
-| `ControlOptions` | string, at most 65,535 bytes | For TextBox, this is the default text. For a ComboBox, this is the list of possible responses, one per line |
-
-### AutoNoteControlList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AutoNoteControl](#autonotecontrol) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AutoNoteControlUpdate
-
-The AutoNoteControl fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Descript` | string, at most 50 characters | The description of the prompt as it will be referred to from other windows |
-| `ControlType` | string, at most 50 characters | 'Text', 'OneResponse', or 'MultiResponse'. More types to be added later |
-| `ControlLabel` | string, at most 255 characters | The prompt text |
-| `ControlOptions` | string, at most 65,535 bytes | For TextBox, this is the default text. For a ComboBox, this is the list of possible responses, one per line |
-
-### AutoNoteCreate
-
-Fields for a new AutoNote.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AutoNoteName` | string, at most 50 characters | **required** · Name of AutoNote |
-| `MainText` | string, at most 65,535 bytes | **required** · Was 'ControlsToInc' in previous versions |
-| `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing autonotes. Uncategorized autonotes will be set to 0 |
-| `ProcCodes` | string, at most 4,000 characters | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
-
-### AutoNoteList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AutoNote](#autonote) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AutoNoteUpdate
-
-The AutoNote fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AutoNoteName` | string, at most 50 characters | Name of AutoNote |
-| `MainText` | string, at most 65,535 bytes | Was 'ControlsToInc' in previous versions |
-| `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing autonotes. Uncategorized autonotes will be set to 0 |
-| `ProcCodes` | string, at most 4,000 characters | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
-
-### Commlog
-
-One contact with a patient (or a referral source, with `ReferralNum` and no patient) recorded in the chart: when (`CommDateTime` to `DateTimeEnd`), how (`Mode_`), which way (`SentOrReceived`), its type (`CommType`, a definition in CommLogTypes, or in CommLogReferralTypes for a referral source), who recorded it and the note. Whoever changes the note, the date and time, the way, the direction or the type becomes its author (`UserNum`), and the signature is cleared. Editing or deleting an entry needs `CommlogEdit` within its date limit, by the `CommDateTime` stored. Entries linked to a received text cannot be deleted (409 `text_message`). An entry as it was before each change is in `commloghists`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CommlogNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. This will be 0 if Referral |
-| `CommDateTime` | string (date-time), or null | Date and time of entry |
-| `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If ReferralNum is 0, this is a normal commlog and the definition is in category CommLogTypes. If ReferralNum is set, this is a referral commlog and the definition is in category CommLogReferralTypes (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2) |
-| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
-| `Mode_` | [CommItemMode](enums.md#commitemmode) | Phone, email, etc |
-| `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | Neither=0,Sent=1,Received=2 |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `Signature` | string, at most 65,535 bytes | Signature. For details, see procnote.Signature |
-| `SigIsTopaz` | boolean | True if signed using the Topaz signature pad, false otherwise |
-| `DateTStamp` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
-| `DateTimeEnd` | string (date-time), or null | Date and time when commlog ended. Mainly for internal use |
-| `CommSource` | [CommItemSource](enums.md#commitemsource) | Set to the source of the entity that created this commlog. E.g. WebSched |
-| `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum. This will be 0 unless CommSource is set to ProgramLink |
-| `DateTEntry` | string (date-time), or null | read-only · Track Date Created for commlogs. Value for existing commlogs show as blank in the UI. Not editable by user |
-| `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) | Changes how this referral commlog displays within grids |
 
 ### CommlogBatch
 
@@ -2360,25 +882,6 @@ One contact with a patient (or a referral source, with `ReferralNum` and no pati
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of object | **required** · In the order sent. |
-
-### CommlogChange
-
-All of: [CommlogUpdate](#commlogupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Drawn` | [CommlogDrawn](#commlogdrawn) |  |
-| `OfNewEntry` | one of `Autosave`, `Save` | The window whose autosave made the entry is still open: `Autosave` again (not logged), or `Save` at last. Needs `CommlogCreate` only, and is accepted for an entry of the caller's own made since they signed in, or in the last 24 hours (403 `not_new`). No earlier version is kept. |
-
-### CommlogDrawn
-
-A signature drawn in a client. The API stores it the way the program verifies it, bound to the entry's author, date and time, way, direction and note.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Strokes` | array of array of array of number | **required** · Each stroke's points, from the box's top left. |
-| `BoxWidth` | number |  |
-| `BoxHeight` | number |  |
 
 ### CommlogItem
 
@@ -2397,44 +900,6 @@ A signature drawn in a client. The API stores it the way the program verifies it
 | `ProgramNum` | integer (int64), or null |  |
 | `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) |  |
 
-### CommlogList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Commlog](#commlog) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### CommlogNew
-
-All of: [CommlogCreate](#commlogcreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Autosave` | boolean | The window saved it by itself while the user is still writing. |
-| `Drawn` | [CommlogDrawn](#commlogdrawn) |  |
-
-### CommlogCreate
-
-Fields for a new Commlog.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. This will be 0 if Referral |
-| `CommDateTime` | string (date-time), or null | **required** · Date and time of entry |
-| `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If ReferralNum is 0, this is a normal commlog and the definition is in category CommLogTypes. If ReferralNum is set, this is a referral commlog and the definition is in category CommLogReferralTypes (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2) |
-| `Note` | string, at most 65,535 bytes | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
-| `Mode_` | [CommItemMode](enums.md#commitemmode) | **required** · Phone, email, etc |
-| `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | **required** · Neither=0,Sent=1,Received=2 |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `Signature` | string, at most 65,535 bytes | Signature. For details, see procnote.Signature |
-| `SigIsTopaz` | boolean | True if signed using the Topaz signature pad, false otherwise |
-| `DateTimeEnd` | string (date-time), or null | Date and time when commlog ended. Mainly for internal use |
-| `CommSource` | [CommItemSource](enums.md#commitemsource) | Set to the source of the entity that created this commlog. E.g. WebSched |
-| `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum. This will be 0 unless CommSource is set to ProgramLink |
-| `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) | Changes how this referral commlog displays within grids |
-
 ### CommlogUndoCount
 
 | Field | Type | Notes |
@@ -2446,27 +911,6 @@ Fields for a new Commlog.
 | Field | Type | Notes |
 |---|---|---|
 | `DeletedCount` | integer (int32) | **required** |
-
-### CommlogUpdate
-
-The Commlog fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. This will be 0 if Referral |
-| `CommDateTime` | string (date-time), or null | Date and time of entry |
-| `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If ReferralNum is 0, this is a normal commlog and the definition is in category CommLogTypes. If ReferralNum is set, this is a referral commlog and the definition is in category CommLogReferralTypes (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2) |
-| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
-| `Mode_` | [CommItemMode](enums.md#commitemmode) | Phone, email, etc |
-| `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | Neither=0,Sent=1,Received=2 |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `Signature` | string, at most 65,535 bytes | Signature. For details, see procnote.Signature |
-| `SigIsTopaz` | boolean | True if signed using the Topaz signature pad, false otherwise |
-| `DateTimeEnd` | string (date-time), or null | Date and time when commlog ended. Mainly for internal use |
-| `CommSource` | [CommItemSource](enums.md#commitemsource) | Set to the source of the entity that created this commlog. E.g. WebSched |
-| `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum. This will be 0 unless CommSource is set to ProgramLink |
-| `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) | Changes how this referral commlog displays within grids |
 
 ### FamilyPopups
 
@@ -2509,10 +953,6 @@ Whose data the answer shows or depends on, as the member `Covers` of a GET whose
 | `TaskListDescript` | string, or null | The name of its list; null in none. |
 | `About` | [TaskAbout](#taskabout) or null | What it is about; null for nothing. |
 
-### NextLink
-
-The URL of the next page, or null on the last page.
-
 ### Popup
 
 A message shown when a patient is opened, for that patient or, by its level, their whole family or super family, until `DateTimeDisabled`. Changing the text first keeps the old text as an archived copy (`IsArchived`, `PopupNumArchive` pointing at the current popup, with the end date sent), so the history is never lost; a popup is retired by archiving it, not deleted. Listing by `PatNum` with `IncludeFamily` returns every popup that applies to the patient.
@@ -2530,36 +970,6 @@ A message shown when a patient is opened, for that patient or, by its level, the
 | `PopupNumArchive` | integer (int64), or null | read-only · This will be zero for current popups that show when a patient is selected. Archived popups will have a value which is the FK to its parent Popup. The parent popup could be the most recent popup or another archived popup. Will be zero for current and "deleted" popups |
 | `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
 
-### PopupCreate
-
-Fields for a new Popup.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Description` | string, at most 65,535 bytes | **required** · The text of the popup |
-| `PopupLevel` | [EnumPopupLevel](enums.md#enumpopuplevel) | 0=Patient, 1=Family, 2=Superfamily. If Family, then this Popup will apply to the entire family. If Superfamily, then this popup will apply to the entire superfamily |
-| `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
-
-### PopupList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Popup](#popup) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### PopupUpdate
-
-The Popup fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 65,535 bytes | The text of the popup |
-| `PopupLevel` | [EnumPopupLevel](enums.md#enumpopuplevel) | 0=Patient, 1=Family, 2=Superfamily. If Family, then this Popup will apply to the entire family. If Superfamily, then this popup will apply to the entire superfamily |
-| `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
-| `IsArchived` | boolean | Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
-
 ### ProceduresReferred
 
 | Field | Type | Notes |
@@ -2569,6 +979,10 @@ The Popup fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `Covers` | [Covers](#covers) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
 
 ### ProcedureReferred
 
@@ -2586,6 +1000,14 @@ All of: [RefAttach](#refattach), the fields below.
 | `ReferralFName` | string | **required** |
 | `ReferralMName` | string | **required** |
 
+### QuickPasteWholeList
+
+The quick paste categories in order, each with its notes.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [QuickPasteCat](#quickpastecat) and object | **required** |
+
 ### QuickPasteCat
 
 A category of quick paste notes, in `ItemOrder`, and the kinds of text box it is the default for. Deleting a category deletes its notes.
@@ -2596,84 +1018,6 @@ A category of quick paste notes, in `ItemOrder`, and the kinds of text box it is
 | `Description` | string, at most 255 characters |  |
 | `ItemOrder` | integer (int32) | The order of this category within the list. 0-based |
 | `DefaultForTypes` | string, at most 65,535 bytes | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
-
-### QuickPasteCatCreate
-
-Fields for a new QuickPasteCat.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | **required** |
-| `ItemOrder` | integer (int32) | The order of this category within the list. 0-based |
-| `DefaultForTypes` | string, at most 65,535 bytes | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
-
-### QuickPasteCatList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [QuickPasteCat](#quickpastecat) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### QuickPasteCatUpdate
-
-The QuickPasteCat fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters |  |
-| `ItemOrder` | integer (int32) | The order of this category within the list. 0-based |
-| `DefaultForTypes` | string, at most 65,535 bytes | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
-
-### QuickPasteNote
-
-A saved piece of text staff paste into notes, or expand by typing `?` and its `Abbreviation`. The client saves the notes with their categories, as a whole: `setQuickPasteNotes`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `QuickPasteNoteNum` | integer (int64) | read-only · Primary key |
-| `QuickPasteCatNum` | integer (int64), or null | refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
-| `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
-| `Note` | string, at most 65,535 bytes | The actual note. Can be multiple lines and possibly very long |
-| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
-
-### QuickPasteNoteCreate
-
-Fields for a new QuickPasteNote.
-
-| Field | Type | Notes |
-|---|---|---|
-| `QuickPasteCatNum` | integer (int64), or null | **required** · refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
-| `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
-| `Note` | string, at most 65,535 bytes | **required** · The actual note. Can be multiple lines and possibly very long |
-| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
-
-### QuickPasteNoteList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [QuickPasteNote](#quickpastenote) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### QuickPasteNoteUpdate
-
-The QuickPasteNote fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `QuickPasteCatNum` | integer (int64), or null | refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
-| `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
-| `Note` | string, at most 65,535 bytes | The actual note. Can be multiple lines and possibly very long |
-| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
-
-### QuickPasteWholeList
-
-The quick paste categories in order, each with its notes.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [QuickPasteCat](#quickpastecat) and object | **required** |
 
 ### QuickPasteWholeListUpdate
 
@@ -2702,47 +1046,6 @@ A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo,
 | `DateProcComplete` | string (date), or null |  |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Used when referring out a patient to track the referring provider for EHR meaningful use. Will be -1 when RefType is not set to RefTo |
 | `DateTStamp` | string (date-time), or null | read-only · The datetime this referral attachment was last edited |
-
-### RefAttachCreate
-
-Fields for a new RefAttach.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ReferralNum` | integer (int64), or null | **required** · refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `RefDate` | string (date), or null | Date of referral |
-| `RefType` | [ReferralType](enums.md#referraltype) | **required** · 0=RefTo,1=RefFrom,2=RefCustom |
-| `RefToStatus` | [ReferralToStatus](enums.md#referraltostatus) | 0=None,1=Declined,2=Scheduled,3=Consulted,4=InTreatment,5=Complete |
-| `Note` | string, at most 65,535 bytes | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
-| `IsTransitionOfCare` | boolean | Used to track ehr events. All outgoing referrals default to true. The incoming ones get a popup asking if it's a transition of care |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
-| `DateProcComplete` | string (date), or null |  |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Used when referring out a patient to track the referring provider for EHR meaningful use. Will be -1 when RefType is not set to RefTo |
-
-### RefAttachList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [RefAttach](#refattach) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### RefAttachUpdate
-
-The RefAttach fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `RefDate` | string (date), or null | Date of referral |
-| `RefType` | [ReferralType](enums.md#referraltype) | 0=RefTo,1=RefFrom,2=RefCustom |
-| `RefToStatus` | [ReferralToStatus](enums.md#referraltostatus) | 0=None,1=Declined,2=Scheduled,3=Consulted,4=InTreatment,5=Complete |
-| `Note` | string, at most 65,535 bytes | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
-| `IsTransitionOfCare` | boolean | Used to track ehr events. All outgoing referrals default to true. The incoming ones get a popup asking if it's a transition of care |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
-| `DateProcComplete` | string (date), or null |  |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Used when referring out a patient to track the referring provider for EHR meaningful use. Will be -1 when RefType is not set to RefTo |
 
 ### Referral
 
@@ -2779,99 +1082,6 @@ Someone who refers patients to the practice or receives them: another dentist or
 | `BusinessName` | string, at most 255 characters | Represents the name of the business that the referral works for |
 | `DisplayNote` | string, at most 4,000 characters | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
 
-### ReferralChange
-
-All of: [ReferralUpdate](#referralupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicNums` | array of integer (int64) | The clinics it is offered in, in place of those it has; empty, every clinic. Links to clinics that are hidden, or that the user may not work in, stay. |
-
-### ReferralList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Referral](#referral) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ReferralNew
-
-All of: [ReferralCreate](#referralcreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicNums` | array of integer (int64) | The clinics it is offered in; left out or empty, every clinic. |
-| `CommlogNums` | array of integer (int64) | Commlog entries written about it before it was saved; those of no referral yet become its own. |
-| `SSNFromPatient` | boolean | `true` with `PatNum`, for a patient who is made a referral source: the server copies the patient's Social Security number, which a client that masks it does not have. `SSN` is not sent then (400). A referral's number has nine characters: where the patient's has exactly nine digits once everything else is taken out, these are stored (`000-12-3456` as `000123456`), otherwise its first nine characters; it is never refused for its length. The number in the answer is masked as in `getReferralWhole`. Left out or `false`, nothing is copied. From the next version of the server on. |
-| `DuplicateOk` | boolean | `false` refuses a referral with the same last and first name as another (`409` `duplicate_referral`), so staff can be asked. Left out or `true`, it is added. |
-
-### ReferralCreate
-
-Fields for a new Referral.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LName` | string, at most 100 characters | **required** · Last name |
-| `FName` | string, at most 100 characters | First name |
-| `MName` | string, at most 100 characters | Middle name or initial |
-| `SSN` | string, at most 11 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims. At most 9 characters are stored; a mask that was read may be sent back with its 11 and is no change. |
-| `UsingTIN` | boolean | Specificies if SSN is real SSN |
-| `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `ST` | string, at most 2 characters | State |
-| `Telephone` | string, at most 30 characters | Primary phone, up to 30 characters since 25.4, with formatting and extensions like the other phone fields. A plain 10-digit number is stored as the 10 digits and shown in the office phone format (ReferralPhones) |
-| `Address` | string, at most 100 characters |  |
-| `Address2` | string, at most 100 characters |  |
-| `City` | string, at most 100 characters |  |
-| `Zip` | string, at most 10 characters |  |
-| `Note` | string, at most 65,535 bytes | Holds important info about the referral |
-| `Phone2` | string, at most 30 characters | Additional phone no restrictions |
-| `IsHidden` | boolean | Can't delete a referral, but can hide if not needed any more |
-| `NotPerson` | boolean | Set to true for referralls such as Yellow Pages |
-| `Title` | string, at most 255 characters | i.e. DMD or DDS |
-| `EMail` | string, at most 255 characters |  |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum for referrals that are patients |
-| `NationalProvID` | string, at most 255 characters | NPI for the referral |
-| `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Referral slips can be set for individual referral sources. If zero, then the default internal referral slip will be used instead of a custom referral slip |
-| `IsDoctor` | boolean | True if another dentist or physician. Cannot be a patient |
-| `IsTrustedDirect` | boolean | True if checkbox E-mail Trust for Direct is checked |
-| `IsPreferred` | boolean | True if the referral is a preferred referral. The only purpose is to allow filtering in the list of referrals so that the list can be much shorter |
-| `BusinessName` | string, at most 255 characters | Represents the name of the business that the referral works for |
-| `DisplayNote` | string, at most 4,000 characters | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
-
-### ReferralUpdate
-
-The Referral fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LName` | string, at most 100 characters | Last name |
-| `FName` | string, at most 100 characters | First name |
-| `MName` | string, at most 100 characters | Middle name or initial |
-| `SSN` | string, at most 11 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims. At most 9 characters are stored; a mask that was read may be sent back with its 11 and is no change. |
-| `UsingTIN` | boolean | Specificies if SSN is real SSN |
-| `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `ST` | string, at most 2 characters | State |
-| `Telephone` | string, at most 30 characters | Primary phone, up to 30 characters since 25.4, with formatting and extensions like the other phone fields. A plain 10-digit number is stored as the 10 digits and shown in the office phone format (ReferralPhones) |
-| `Address` | string, at most 100 characters |  |
-| `Address2` | string, at most 100 characters |  |
-| `City` | string, at most 100 characters |  |
-| `Zip` | string, at most 10 characters |  |
-| `Note` | string, at most 65,535 bytes | Holds important info about the referral |
-| `Phone2` | string, at most 30 characters | Additional phone no restrictions |
-| `IsHidden` | boolean | Can't delete a referral, but can hide if not needed any more |
-| `NotPerson` | boolean | Set to true for referralls such as Yellow Pages |
-| `Title` | string, at most 255 characters | i.e. DMD or DDS |
-| `EMail` | string, at most 255 characters |  |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum for referrals that are patients |
-| `NationalProvID` | string, at most 255 characters | NPI for the referral |
-| `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Referral slips can be set for individual referral sources. If zero, then the default internal referral slip will be used instead of a custom referral slip |
-| `IsDoctor` | boolean | True if another dentist or physician. Cannot be a patient |
-| `IsTrustedDirect` | boolean | True if checkbox E-mail Trust for Direct is checked |
-| `IsPreferred` | boolean | True if the referral is a preferred referral. The only purpose is to allow filtering in the list of referrals so that the list can be much shorter |
-| `BusinessName` | string, at most 255 characters | Represents the name of the business that the referral works for |
-| `DisplayNote` | string, at most 4,000 characters | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
-
 ### ReferralWhole
 
 | Field | Type | Notes |
@@ -2880,6 +1090,30 @@ The Referral fields to change; fields left out keep their value.
 | `Referral` | [Referral](#referral) and object | **required** |
 | `ClinicNums` | array of integer (int64) | **required** · The clinics it is offered in, those the caller may not use too; empty, every clinic. |
 | `Commlogs` | array of [Commlog](#commlog) | **required** · The entries about it, the oldest first. |
+
+### Commlog
+
+One contact with a patient (or a referral source, with `ReferralNum` and no patient) recorded in the chart: when (`CommDateTime` to `DateTimeEnd`), how (`Mode_`), which way (`SentOrReceived`), its type (`CommType`, a definition in CommLogTypes, or in CommLogReferralTypes for a referral source), who recorded it and the note. Whoever changes the note, the date and time, the way, the direction or the type becomes its author (`UserNum`), and the signature is cleared. Editing or deleting an entry needs `CommlogEdit` within its date limit, by the `CommDateTime` stored. Entries linked to a received text cannot be deleted (409 `text_message`). An entry as it was before each change is in `commloghists`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CommlogNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. This will be 0 if Referral |
+| `CommDateTime` | string (date-time), or null | Date and time of entry |
+| `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If ReferralNum is 0, this is a normal commlog and the definition is in category CommLogTypes. If ReferralNum is set, this is a referral commlog and the definition is in category CommLogReferralTypes (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2) |
+| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
+| `Mode_` | [CommItemMode](enums.md#commitemmode) | Phone, email, etc |
+| `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | Neither=0,Sent=1,Received=2 |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
+| `Signature` | string, at most 65,535 bytes | Signature. For details, see procnote.Signature |
+| `SigIsTopaz` | boolean | True if signed using the Topaz signature pad, false otherwise |
+| `DateTStamp` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
+| `DateTimeEnd` | string (date-time), or null | Date and time when commlog ended. Mainly for internal use |
+| `CommSource` | [CommItemSource](enums.md#commitemsource) | Set to the source of the entity that created this commlog. E.g. WebSched |
+| `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum. This will be 0 unless CommSource is set to ProgramLink |
+| `DateTEntry` | string (date-time), or null | read-only · Track Date Created for commlogs. Value for existing commlogs show as blank in the UI. Not editable by user |
+| `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
+| `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) | Changes how this referral commlog displays within grids |
 
 ### ServerDateTime
 
@@ -2929,37 +1163,6 @@ What a task is about.
 | `Preferred` | string |  |
 | `MiddleI` | string |  |
 | `Appointment` | object | For a task about an appointment that is there. |
-
-### TaskAncestorList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TaskAncestor](#taskancestor) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### TaskAncestor
-
-One list a task sits in or under: one row per list from the task's own up to the trunk. Kept by the API on every task write; read-only.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TaskAncestorNum` | integer (int64) | read-only · Primary key |
-| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum |
-| `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum |
-
-### TaskChange
-
-All of: [TaskUpdate](#taskupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CopyToTaskListNums` | array of integer (int64) | More lists it is sent to: a copy in each, as it is after this change, with its notes (their own authors and times) and attachments. |
-| `Notify` | boolean | Tell its readers again: it was sent to someone, or replied to. |
-| `NotesChanged` | boolean | Notes were added, changed or deleted with `KeepDone` while the window was open: the task history gets one entry for all of them, also when nothing of the task itself changed. |
-| `MarkRead` | boolean | The user has read it: takes their unread mark away. Never changes `TaskStatus`. By user, a reminder due later is marked unread for the user instead, so that it pops up. |
-| `MarkUnread` | boolean | Keep it unread for the user. Not with `MarkRead`. Without effect on a task that is done and, unless it is a reminder due later, in someone else's inbox. With neither, as from a menu, no mark of the user changes. |
-| `Reason` | one of `Cut`, `SentToMe`, `None`, or null | `Cut`: cut from its list and pasted in `TaskListNum`: it keeps its status, comes from no repeating task any more, gets a reminder group of its own, tells its readers, and its history says from where to where. `SentToMe`: moved to the user's own inbox (409 `no_inbox` without one), with its status, and tells nobody. |
 
 ### TaskCopy
 
@@ -3086,29 +1289,6 @@ Task counts of one task list, with the lists below it.
 | `OpenCount` | integer | **required** · Tasks not done. |
 | `UnreadCount` | integer | **required** · Tasks unread by the user. |
 
-### TaskListCreate
-
-Fields for a new TaskList.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Descript` | string, at most 255 characters | **required** · The description of this tasklist. Might be very long, but not usually |
-| `Parent` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum The parent task list to which this task list is assigned. If zero, then this task list is on the main trunk of one of the sections |
-| `DateTL` | string (date), or null | Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available from the date section |
-| `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children should also be set to IsRepeating=true |
-| `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
-| `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | 0=none, 1=Patient, 2=Appointment. More will be added later. If a type is selected, then this list will be visible in the appropriate places for attaching the correct type of object. The type is not copied to a task when created. Tasks in this list do not have to be of the same type. You can only attach an object to a task, not a tasklist |
-| `DateTimeEntry` | string (date-time), or null | The date and time that this list was added. Used to sort the list by the order entered |
-| `GlobalTaskFilterType` | [EnumTaskFilterType](enums.md#enumtaskfiltertype) | 0=Disabled, 1=Default, 2=None, 3=Clinic, 4=Region. If a type is selected, then tasks in this tasklist will be filtered by default such that only tasks that match the tasklist's GlobalFilterType will show in the view. Disabled is not valid for tasklists and will be treated as Default if applied to a tasklist; it is only valid on the TasksGlobalFilterType preference |
-
-### TaskListList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TaskList](#tasklist) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### TaskListMove
 
 | Field | Type | Notes |
@@ -3137,58 +1317,6 @@ All of: [TaskList](#tasklist), the fields below.
 | `Items` | array of object | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### TaskListUpdate
-
-The TaskList fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Descript` | string, at most 255 characters | The description of this tasklist. Might be very long, but not usually |
-| `Parent` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum The parent task list to which this task list is assigned. If zero, then this task list is on the main trunk of one of the sections |
-| `DateTL` | string (date), or null | Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available from the date section |
-| `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children should also be set to IsRepeating=true |
-| `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
-| `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | 0=none, 1=Patient, 2=Appointment. More will be added later. If a type is selected, then this list will be visible in the appropriate places for attaching the correct type of object. The type is not copied to a task when created. Tasks in this list do not have to be of the same type. You can only attach an object to a task, not a tasklist |
-| `DateTimeEntry` | string (date-time), or null | The date and time that this list was added. Used to sort the list by the order entered |
-| `GlobalTaskFilterType` | [EnumTaskFilterType](enums.md#enumtaskfiltertype) | 0=Disabled, 1=Default, 2=None, 3=Clinic, 4=Region. If a type is selected, then tasks in this tasklist will be filtered by default such that only tasks that match the tasklist's GlobalFilterType will show in the view. Disabled is not valid for tasklists and will be treated as Default if applied to a tasklist; it is only valid on the TasksGlobalFilterType preference |
-| `FromNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum If this is derived from a repeating list, then this will hold the TaskListNum of that list. It helps automate the adding and deleting of lists. It might be deleted automatically if no tasks are marked complete |
-
-### TaskNew
-
-All of: [TaskCreate](#taskcreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Notes` | array of object | Notes written with the task, in order, by the user who files it. Each is entered in the security log. |
-| `Attachments` | array of object | Its attachments, by the rules of `createTaskAttachment`. |
-| `CopyToTaskListNums` | array of integer (int64) | More lists it is filed in: a copy in each. |
-| `MarkUnread` | boolean | Keep it unread for the user who files it. |
-| `DateTimeFinished` | string (date-time), or null | The finished time the user entered. |
-
-### TaskCreate
-
-Fields for a new Task.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TaskListNum` | integer (int64), or null | **required** · refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. If 0, then it will show in the trunk of a section. This is temporarily -1 to indicate that a task is not assigned to a tasklist yet, but -1 never gets saved to the db |
-| `DateTask` | string (date), or null | Only used if this task is assigned to a dated category. Children are NOT dated. Only dated if they should show in the trunk for a date category. They can also have a parent if they are in the main list as well |
-| `KeyNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0 |
-| `Descript` | string, at most 65,535 bytes | **required** · The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-| `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | New,Viewed,Done. We may want to put an index on this column someday |
-| `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children and parents should also be set to IsRepeating=true |
-| `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
-| `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | 0=none,1=Patient,2=Appointment. More will be added later. If a type is selected, then the KeyNum will contain the primary key of the corresponding Patient or Appointment. Does not really have anything to do with the ObjectType of the parent tasklist, although they tend to match |
-| `DateTimeEntry` | string (date-time), or null | The date and time that this task was added. User editable. For reminder tasks, this field is used to indicate the date and time the reminder will take effect |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The person who created the task |
-| `PriorityDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The priority for this task which is used when filling task lists. The placement of the task in the list is dependent on the item order of the definitions |
-| `ReminderGroupId` | string, at most 20 characters | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
-| `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Bit field |
-| `ReminderFrequency` | integer (int32) |  |
-| `DescriptOverride` | string, at most 255 characters | At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-| `IsReadOnly` | boolean | Determines if this task can be edited by most users. Currently only used at HQ |
-| `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
-
 ### TaskNote
 
 A note on a task. Adding, changing or deleting one tells the task's readers (unread marks and `task.popup`), moves a done task back to Viewed, keeps the task's history and is entered in the security log. Anyone may add one; changing one, also one's own, needs `TaskNoteEdit`, and deleting one `TaskDelete`. The notes of a read-only task do not change (403). With `KeepDone` a task that is done stays done and nobody is told: the note and its log line are written all the same, and the window's save makes the history's entry (`NotesChanged`). It is for a window that is still open on the task, whose user decides there; when it closes with the task open again, it saves that (`updateTask` with `TaskStatus` Viewed and `Notify`). A task that is not done tells its readers at once, with each note, also with `KeepDone`: there it only leaves the history to the window's save, which then needs no `Notify` for the notes.
@@ -3196,64 +1324,6 @@ A note on a task. Adding, changing or deleting one tells the task's readers (unr
 | Field | Type | Notes |
 |---|---|---|
 | `TaskNoteNum` | integer (int64) | read-only · Primary key |
-| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. The task this tasknote is attached to |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
-| `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
-| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-
-### TaskNoteChange
-
-All of: [TaskNoteUpdate](#tasknoteupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `KeepDone` | boolean | The task's window is still open: a task that is done stays done, and nobody is told of it; the readers of one that is not done are told at once, as without it. The task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
-
-### TaskNoteList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TaskNote](#tasknote) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### TaskNoteNew
-
-All of: [TaskNoteCreate](#tasknotecreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Reason` | one of `ReturnedCall`, `None`, or null | The note was started by the client for a returned call; the security log says so in place of the usual line. |
-| `KeepDone` | boolean | The task's window is still open: a task that is done stays done, and nobody is told of it; the readers of one that is not done are told at once, as without it. The task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
-
-### TaskNoteCreate
-
-Fields for a new TaskNote.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TaskNum` | integer (int64), or null | **required** · refers to `task.TaskNum` · FK to task.TaskNum. The task this tasknote is attached to |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
-| `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
-| `Note` | string, at most 65,535 bytes | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-
-### TaskNoteSaved
-
-A note as it is stored, with its task as it is now.
-
-All of: [TaskNote](#tasknote), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Task` | [TaskSaved](#tasksaved) |  |
-| `TaskETag` | string | The `ETag` of the task, for `If-Match`. |
-
-### TaskNoteUpdate
-
-The TaskNote fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
 | `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. The task this tasknote is attached to |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
@@ -3342,87 +1412,6 @@ What the task search window shows of a task. `getTask` has the rest.
 | `KeyNum` | integer (int64), or null | **required** |
 | `PriorityDefNum` | integer (int64), or null | **required** |
 | `Notes` | array of [TaskNote](#tasknote) | **required** · With `IncludeNotes`, all its notes, the oldest first; else empty. |
-
-### TaskSubscription
-
-A user's subscription to a task list (or to one task): new and changed tasks in it, or in a list below it, are marked unread for the user. A user subscribes and unsubscribes themselves (403 `not_yours`), to a list (409 `already_subscribed`). Subscribing marks the reminders in the list that are due later unread for the user, so that they pop up, and takes the marks of those whose time has passed; unsubscribing takes the marks of later reminders the user follows no more.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TaskSubscriptionNum` | integer (int64) | read-only · Primary key |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum When this is not 0 then TaskNum will be 0 |
-| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. When this is not 0 then TaskListNum will be 0 |
-
-### TaskSubscriptionList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TaskSubscription](#tasksubscription) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### TaskSubscriptionNew
-
-All of: [TaskSubscriptionCreate](#tasksubscriptioncreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicNum` | integer (int64), or null | The clinic the user works in: with task filters on, the marks of tasks hidden there stay. |
-
-### TaskSubscriptionCreate
-
-Fields for a new TaskSubscription.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `TaskListNum` | integer (int64), or null | **required** · refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum When this is not 0 then TaskNum will be 0 |
-| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. When this is not 0 then TaskListNum will be 0 |
-
-### TaskUnreadList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TaskUnread](#taskunread) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### TaskUnread
-
-A task one user has not read. Kept by the API on task and task note writes; changed with the tasks' `MarkRead` and `MarkUnread`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TaskUnreadNum` | integer (int64) | read-only · Primary key |
-| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-
-### TaskUpdate
-
-The Task fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. If 0, then it will show in the trunk of a section. This is temporarily -1 to indicate that a task is not assigned to a tasklist yet, but -1 never gets saved to the db |
-| `DateTask` | string (date), or null | Only used if this task is assigned to a dated category. Children are NOT dated. Only dated if they should show in the trunk for a date category. They can also have a parent if they are in the main list as well |
-| `KeyNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0 |
-| `Descript` | string, at most 65,535 bytes | The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-| `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | New,Viewed,Done. We may want to put an index on this column someday |
-| `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children and parents should also be set to IsRepeating=true |
-| `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
-| `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | 0=none,1=Patient,2=Appointment. More will be added later. If a type is selected, then the KeyNum will contain the primary key of the corresponding Patient or Appointment. Does not really have anything to do with the ObjectType of the parent tasklist, although they tend to match |
-| `DateTimeEntry` | string (date-time), or null | The date and time that this task was added. User editable. For reminder tasks, this field is used to indicate the date and time the reminder will take effect |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The person who created the task |
-| `PriorityDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The priority for this task which is used when filling task lists. The placement of the task in the list is dependent on the item order of the definitions |
-| `ReminderGroupId` | string, at most 20 characters | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
-| `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Bit field |
-| `ReminderFrequency` | integer (int32) |  |
-| `DescriptOverride` | string, at most 255 characters | At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-| `IsReadOnly` | boolean | Determines if this task can be edited by most users. Currently only used at HQ |
-| `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
-| `DateTimeFinished` | string (date-time), or null | The date and time that this task was marked "done" |
-| `FromNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum If this is derived from a repeating task, then this will hold the TaskNum of that task. It helps automate the adding and deleting of tasks. It might be deleted automatically if not are marked complete |
 
 ### TaskView
 

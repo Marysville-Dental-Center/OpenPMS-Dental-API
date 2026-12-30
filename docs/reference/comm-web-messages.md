@@ -4,7 +4,9 @@
 
 Messages people send through a web form of a patient-facing application (a contact form): kept, forwarded to the practice's inbox address until delivered, and an inbox item for the contact when they gave a phone number.
 
-[Reference index](README.md)
+[Reference index](README.md) · Messages and calls
+
+**Other operations:** [`listCommWebMessages`](#get-commwebmessages) · [`createCommWebMessage`](#post-commwebmessages) · [`getCommWebMessage`](#get-commwebmessageswebmessagenum) · [`resendCommWebMessage`](#post-commwebmessageswebmessagenumresend)
 
 ## Operations
 

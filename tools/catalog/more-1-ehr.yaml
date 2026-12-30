@@ -382,6 +382,7 @@ domains:
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
       - path: ehrlabimages
+        saved_by: {create: [setEhrLabImages], update: [setEhrLabImages], delete: [setEhrLabImages]}
         table: EhrLabImage
         label: lab images
         label_one: lab image
@@ -524,6 +525,7 @@ domains:
         permissions: {read: [], update: [Setup]}
 
       - path: cdspermissions
+        saved_by: {create: [saveCdsPermissions], update: [saveCdsPermissions]}
         table: CDSPermission
         label: decision support permissions
         label_one: decision support permission set

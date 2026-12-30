@@ -4,7 +4,9 @@
 
 Every transaction with its raw payloads and any other evidence of what the payer returned, kept as patient data; and requests from the implementation for a person to act on a payer's site.
 
-[Reference index](README.md)
+[Reference index](README.md) · Insurance and claims
+
+**Other operations:** [`listClearinghouseTransactions`](#get-clearinghousetransactions) · [`getClearinghouseTransaction`](#get-clearinghousetransactionstransactionnum) · [`getClearinghouseTransactionPayload`](#get-clearinghousetransactionstransactionnumpayloadspayloadindex) · [`listClearinghouseInterventions`](#get-clearinghouseinterventions) · [`getClearinghouseIntervention`](#get-clearinghouseinterventionsinterventionnum) · [`respondClearinghouseIntervention`](#post-clearinghouseinterventionsinterventionnumrespond)
 
 ## Operations
 

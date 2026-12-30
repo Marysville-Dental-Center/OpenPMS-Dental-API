@@ -4,7 +4,9 @@
 
 Eligibility and benefits (270 to 271) and claim status (276 to 277), at once or, for a slow payer, later.
 
-[Reference index](README.md)
+[Reference index](README.md) · Insurance and claims
+
+**Other operations:** [`listClearinghouseEligibility`](#get-clearinghouseeligibility) · [`requestClearinghouseEligibility`](#post-clearinghouseeligibility) · [`getClearinghouseEligibility`](#get-clearinghouseeligibilityinquirynum) · [`getClearinghouseEligibilityX12`](#get-clearinghouseeligibilityinquirynumx12) · [`getClearinghouseEligibilitySummary`](#get-clearinghouseeligibilityinquirynumsummary) · [`listClearinghouseClaimStatus`](#get-clearinghouseclaimstatus) · [`requestClearinghouseClaimStatus`](#post-clearinghouseclaimstatus) · [`getClearinghouseClaimStatus`](#get-clearinghouseclaimstatusinquirynum) · [`getClearinghouseClaimStatusX12`](#get-clearinghouseclaimstatusinquirynumx12)
 
 ## Operations
 

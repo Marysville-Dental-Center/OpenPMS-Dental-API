@@ -4,7 +4,11 @@
 
 Cards charged at the desk by the client, on the computer the terminal is on, and the cards saved for a patient. The client talks to the card processor; the API is told before and after, so that no charge is without a trace and an approved one is on the account whatever happens to the client. No card number is ever sent to the API, and no answer, log, error or kept request holds a token, except the one answer that starts a charge on a saved card. Not the `payments/` part, whose charges the API makes itself. A void, a return or a sale on a saved card that needs nothing beside the user can be sent by the server instead, for a client that asks for it (`runCardTransaction`), and so can a charge at some terminals and on a processor's own page, which a window waits for.
 
-[Reference index](README.md)
+[Reference index](README.md) · Money
+
+**Window's reads:** [`listCardTransactions`](#get-cardtransactions) · [`listPortalPayments`](#get-cardtransactionsportal) · [`listCreditCards`](#get-creditcards) · [`listCreditCardsStoredAtXCharge`](#get-creditcardsxchargestored)
+
+**Other operations:** [`checkCardTerminal`](#post-cardtransactionscheckterminal) · [`listOpenCardApprovals`](#get-cardtransactionsopenapprovals) · [`startCardTransaction`](#post-cardtransactionsstart) · [`listCardTerminals`](#post-cardtransactionsterminals) · [`getCardTransaction`](#get-cardtransactionscardtransactionnum) · [`leaveCardTransaction`](#post-cardtransactionscardtransactionnumleave) · [`recordCardTransactionResult`](#post-cardtransactionscardtransactionnumresult) · [`runCardTransaction`](#post-cardtransactionscardtransactionnumrun) · [`sendCardTransaction`](#post-cardtransactionscardtransactionnumsend) · [`settleCardTransaction`](#post-cardtransactionscardtransactionnumsettle) · [`signCardTransaction`](#post-cardtransactionscardtransactionnumsign) · [`createCreditCard`](#post-creditcards) · [`setDefaultCardProcedures`](#post-creditcardsdefaultprocedures) · [`setCreditCardOrder`](#post-creditcardsorder) · [`getCreditCard`](#get-creditcardscreditcardnum) · [`updateCreditCard`](#put-creditcardscreditcardnum) · [`deleteCreditCard`](#delete-creditcardscreditcardnum) · [`moveCreditCard`](#post-creditcardscreditcardnummove) · [`showCreditCardXChargeToken`](#post-creditcardscreditcardnumshowxchargetoken)
 
 ## Operations
 

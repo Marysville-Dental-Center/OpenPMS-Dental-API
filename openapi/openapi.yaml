@@ -36,4 +36,44 @@ security:
   - clientCertificate: []
     bearerToken: []
 x-parts: [system, auth, audit, core.gen, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, speech, payments, analytics, reports, reference, common]
+# The subjects of the reference (docs/reference/README.md) and of the readers that know `x-tagGroups`. Each tag stands in exactly one; tools/check.py asks for it.
+x-tagGroups:
+  - name: Patients and family
+    tags: [Patients, Patient Details, Patient Extras, Public Health]
+  - name: Appointments and schedule
+    tags: [Appointments, Schedule, SchedulingBookings, SchedulingLinks, SchedulingReleases, SchedulingRequests, SchedulingRules, SchedulingSlots,
+      SchedulingWaitlist]
+  - name: Chart and procedures
+    tags: [Procedures, Clinical, Chart Records, Chart Setup, Orthodontics, Clinical Code Systems, Speech consents, Speech devices, Speech drafts,
+      Speech jobs, Speech phrases, Speech settings, Speech transcriber]
+  - name: Health records and labs
+    tags: [EHR Code Systems, EHR Labs, EHR Records, EHR Setup, Health Records, HL7 Interface, Medical Labs]
+  - name: Images and documents
+    tags: [Documents and Sheets, Image Display, Mount Layouts, Letters and Translations]
+  - name: Insurance and claims
+    tags: [Insurance, Insurance Records, Insurance Setup, Claim Details, Clearinghouse attachments, Clearinghouse batches, Clearinghouse deliveries,
+      Clearinghouse evidence, Clearinghouse inquiries, Clearinghouse payers, Clearinghouse reports, Workflow predeterminations, Workflow frequency
+      checks]
+  - name: Money
+    tags: [Account, Account Plans and Charges, Accounting, Accounting Setup, Billing Setup, Card Transactions, CareCredit, PaySimple, Payments,
+      PaymentsMethods, PaymentsSchedules, Transworld, Workflow billing charges, Workflow statements]
+  - name: Forms and the front desk
+    tags: [Forms, FormsRules, PatientIntake, FrontdeskCheckins, FrontdeskDevices, FrontdeskKiosks, FrontdeskSchedule, FrontdeskSessions,
+      FrontdeskTimeclock]
+  - name: The patient's own access
+    tags: [PatientMe]
+  - name: Messages and calls
+    tags: [Email, Staff Messaging, Comm calls, Comm contacts, Comm email, Comm fax, Comm inbox, Comm notes, Comm opt-outs, Comm setup, Comm texts,
+      Comm web messages]
+  - name: Tasks and notes
+    tags: [Tasks and Notes, Task History, Wiki, Alerts, Workflow alerts]
+  - name: Staff and security
+    tags: [Staff and Security, Auth, AuthClients, Audit, Certifications, Dental School, Dental School Evaluations]
+  - name: Setup and lists
+    tags: [Setup, Setup Lists, Practice Lists, Automation, Settings, Reference data]
+  - name: Supplies and equipment
+    tags: [Inventory, Equipment Maintenance, Equipment and Dispensary]
+  - name: Reports and the service itself
+    tags: [Reports, Analytics, AnalyticsDashboards, System, Database Maintenance, Program Links, Program link credentials, Workflow job types,
+      Workflow jobs, Workflow runs, Workflow sending, Workflow templates]
 tags: []

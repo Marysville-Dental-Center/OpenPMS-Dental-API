@@ -4,7 +4,9 @@
 
 Text messages in and out, sent through the practice's messaging provider after the consent checks.
 
-[Reference index](README.md)
+[Reference index](README.md) · Messages and calls
+
+**Other operations:** [`listCommTexts`](#get-commtexts) · [`sendCommText`](#post-commtexts) · [`checkCommTextable`](#get-commtextscheck) · [`checkCommTextRecipient`](#post-commtextscheck) · [`notifyCommText`](#post-commtextsnotifications) · [`getCommText`](#get-commtextstextnum) · [`getCommTextMedia`](#get-commtextstextnummediamediaindex)
 
 ## Operations
 

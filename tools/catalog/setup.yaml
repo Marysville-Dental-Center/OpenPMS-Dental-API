@@ -165,6 +165,7 @@ domains:
               Log: {type: string, description: The program's log text.}
 
       - path: preferences
+        saved_by: {update: [savePreferences]}
         table: Pref
         label: preferences
         label_one: preference
@@ -354,6 +355,7 @@ domains:
               Changed: {type: array, items: {type: string}, description: The names of the settings whose value changed.}
 
       - path: clinicprefs
+        saved_by: {create: [setClinicPrefs], update: [setClinicPrefs], delete: [setClinicPrefs]}
         table: ClinicPref
         label: clinic preferences
         label_one: clinic preference
@@ -765,6 +767,7 @@ domains:
           delete: []
 
       - path: deflinks
+        saved_by: {create: [setDefLinks], update: [setDefLinks], delete: [setDefLinks]}
         table: DefLink
         label: definition links
         label_one: definition link
@@ -801,6 +804,7 @@ domains:
                 Items: {type: array, items: {$ref: '#/components/schemas/DefLink'}}
 
       - path: displayfields
+        saved_by: {create: [setDisplayFields], update: [setDisplayFields], delete: [setDisplayFields]}
         table: DisplayField
         label: display fields
         label_one: display field

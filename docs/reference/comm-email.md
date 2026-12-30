@@ -4,7 +4,9 @@
 
 Email sent to patients and contacts, from a workflow template or written once, with bounces and failures.
 
-[Reference index](README.md)
+[Reference index](README.md) · Messages and calls
+
+**Other operations:** [`listCommEmails`](#get-commemails) · [`sendCommEmail`](#post-commemails) · [`getCommEmail`](#get-commemailsemailnum)
 
 ## Operations
 

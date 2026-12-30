@@ -4,7 +4,9 @@
 
 The day's schedule with what each visit still needs, for staff at the front desk or the chair.
 
-[Reference index](README.md)
+[Reference index](README.md) · Forms and the front desk
+
+**Other operations:** [`getFrontdeskSchedule`](#get-frontdeskschedule)
 
 ## Operations
 
@@ -44,5 +46,3 @@ Operation: `getFrontdeskSchedule` · since 1.0 · permission: `AppointmentsModul
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
-
-## Schemas

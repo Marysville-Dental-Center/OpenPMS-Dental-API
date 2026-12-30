@@ -4,7 +4,9 @@
 
 837 claim batches for every payer, answered at once with a 999 (or a TA1), and routed claim by claim to the best channel each payer offers.
 
-[Reference index](README.md)
+[Reference index](README.md) · Insurance and claims
+
+**Other operations:** [`listClearinghouseBatches`](#get-clearinghousebatches) · [`submitClearinghouseBatch`](#post-clearinghousebatches) · [`validateClearinghouseBatch`](#post-clearinghousebatchesvalidate) · [`getClearinghouseBatch`](#get-clearinghousebatchesbatchnum) · [`getClearinghouseBatchX12`](#get-clearinghousebatchesbatchnumx12)
 
 ## Operations
 

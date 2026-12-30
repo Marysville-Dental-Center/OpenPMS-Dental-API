@@ -8,6 +8,7 @@ domains:
       Workflow failures raised by the API itself are `workflow/alerts`; these are the client's own.
     resources:
       - path: alertcategories
+        saved_by: {create: [saveAlertCategory], update: [saveAlertCategory]}
         table: AlertCategory
         noun: AlertCategory
         plural: AlertCategories
@@ -176,6 +177,7 @@ domains:
           create: Marks the alert read for the user. A caller marks alerts only for itself unless it has `SecurityAdmin`.
 
       - path: alertsubs
+        saved_by: {create: [replaceAlertSubs], update: [replaceAlertSubs], delete: [replaceAlertSubs]}
         table: AlertSub
         label: alert subscriptions
         label_one: alert subscription
@@ -527,6 +529,7 @@ domains:
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: dashboardlayouts
+        saved_by: {create: [setDashboardGroup], update: [setDashboardGroup], delete: [setDashboardGroup]}
         table: DashboardLayout
         label: dashboard layouts
         label_one: dashboard layout

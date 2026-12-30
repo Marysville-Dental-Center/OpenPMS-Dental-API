@@ -4,115 +4,27 @@
 
 The alerts staff see in the client's main window (an unsigned note, a failed backup, supplies running low, a patient-entered form to import), who subscribes to which kinds of alert, and who has read them. Workflow failures raised by the API itself are `workflow/alerts`; these are the client's own.
 
-[Reference index](README.md)
+[Reference index](README.md) · Tasks and notes
+
+**Window's reads:** [`getMyAlertItems`](#get-alertitemsmine)
+
+**Saves:** [`saveAlertCategory`](#post-alertcategoriesalertcategorynumsave) · [`replaceAlertSubs`](#post-alertsubsreplace)
+
+**Other operations:** [`copyAlertCategory`](#post-alertcategoriesalertcategorynumcopy) · [`deleteAlertItems`](#post-alertitemsdeletemany) · [`markAlertItemsRead`](#post-alertitemsmarkread)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-alerts.md](simple-alerts.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/alertcategories` | [list](simple-alerts.md#get-alertcategories) · [get](simple-alerts.md#get-alertcategoriesalertcategorynum) · [create](simple-alerts.md#post-alertcategories) · [update](simple-alerts.md#put-alertcategoriesalertcategorynum) · [delete](simple-alerts.md#delete-alertcategoriesalertcategorynum) | [`saveAlertCategory`](alerts.md#post-alertcategoriesalertcategorynumsave) |
+| `/alertcategorylinks` | [list](simple-alerts.md#get-alertcategorylinks) · [get](simple-alerts.md#get-alertcategorylinksalertcategorylinknum) · [create](simple-alerts.md#post-alertcategorylinks) · [delete](simple-alerts.md#delete-alertcategorylinksalertcategorylinknum) |  |
+| `/alertitems` | [list](simple-alerts.md#get-alertitems) · [get](simple-alerts.md#get-alertitemsalertitemnum) · [create](simple-alerts.md#post-alertitems) · [update](simple-alerts.md#put-alertitemsalertitemnum) · [delete](simple-alerts.md#delete-alertitemsalertitemnum) |  |
+| `/alertreads` | [list](simple-alerts.md#get-alertreads) · [get](simple-alerts.md#get-alertreadsalertreadnum) · [create](simple-alerts.md#post-alertreads) · [delete](simple-alerts.md#delete-alertreadsalertreadnum) |  |
+| `/alertsubs` | [list](simple-alerts.md#get-alertsubs) · [get](simple-alerts.md#get-alertsubsalertsubnum) · [create](simple-alerts.md#post-alertsubs) · [update](simple-alerts.md#put-alertsubsalertsubnum) · [delete](simple-alerts.md#delete-alertsubsalertsubnum) | [`replaceAlertSubs`](alerts.md#post-alertsubsreplace) |
 
 ## Operations
-
-### `GET /alertcategories`
-
-**List alert categories.**
-
-Operation: `listAlertCategories` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AlertCategoryList](#alertcategorylist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /alertcategories`
-
-**Create a alert category.**
-
-Operation: `createAlertCategory` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AlertCategoryCreate](#alertcategorycreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AlertCategory](#alertcategory)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /alertcategories/{AlertCategoryNum}`
-
-**Get one alert category.**
-
-Operation: `getAlertCategory` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertCategoryNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AlertCategory](#alertcategory)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /alertcategories/{AlertCategoryNum}`
-
-**Update a alert category: only the fields sent change.**
-
-Operation: `updateAlertCategory` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertCategoryNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [AlertCategoryUpdate](#alertcategoryupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AlertCategory](#alertcategory)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /alertcategories/{AlertCategoryNum}`
-
-**Delete a alert category.**
-
-Deletes the category with its links and every user's subscription to it. 409 `built_in` for one that ships with the program. Entered in the security log.
-
-Operation: `deleteAlertCategory` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertCategoryNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
 
 ### `POST /alertcategories/{AlertCategoryNum}/Copy`
 
@@ -164,137 +76,6 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /alertcategorylinks`
-
-**List alert category links.**
-
-Operation: `listAlertCategoryLinks` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `AlertCategoryNum` | query | integer (int64) | Only items whose AlertCategoryNum is this value. |
-| `AlertType` | query | [AlertType](enums.md#alerttype) | Only items whose AlertType is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AlertCategoryLinkList](#alertcategorylinklist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /alertcategorylinks`
-
-**Create a alert category link.**
-
-Operation: `createAlertCategoryLink` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AlertCategoryLinkCreate](#alertcategorylinkcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AlertCategoryLink](#alertcategorylink)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /alertcategorylinks/{AlertCategoryLinkNum}`
-
-**Get one alert category link.**
-
-Operation: `getAlertCategoryLink` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertCategoryLinkNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AlertCategoryLink](#alertcategorylink)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /alertcategorylinks/{AlertCategoryLinkNum}`
-
-**Delete a alert category link.**
-
-Operation: `deleteAlertCategoryLink` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertCategoryLinkNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /alertitems`
-
-**List alerts.**
-
-Operation: `listAlertItems` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `Type` | query | [AlertType](enums.md#alerttype) | Only items whose Type is this value. No index: use it beside another filter. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `Types` | query | array of [AlertType](enums.md#alerttype) | Only alerts of these types. No index: use it beside another filter. |
-| `ForUserNum` | query | integer (int64) | Only the alerts this user is subscribed to (by type or category, for the user's clinics) and that are addressed to everyone or to this user. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AlertItemList](#alertitemlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /alertitems`
-
-**Create a alert.**
-
-Raises an alert. Any signed-in user may, as the client does when it notices something staff must see. One that is there already is raised again, and shown with it as one. Emits `alertitem.created`, on which clients show it to subscribed users.
-
-Operation: `createAlertItem` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AlertItemCreate](#alertitemcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AlertItem](#alertitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /alertitems/DeleteMany`
@@ -378,203 +159,6 @@ Operation: `getMyAlertItems` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /alertitems/{AlertItemNum}`
-
-**Get one alert.**
-
-Operation: `getAlertItem` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertItemNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AlertItem](#alertitem)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /alertitems/{AlertItemNum}`
-
-**Update a alert: only the fields sent change.**
-
-Operation: `updateAlertItem` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [AlertItemUpdate](#alertitemupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AlertItem](#alertitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /alertitems/{AlertItemNum}`
-
-**Delete a alert.**
-
-Dismisses the alert for everyone, with its read marks. Emits `alertitem.deleted`.
-
-Operation: `deleteAlertItem` · since 1.0 · permission: any signed-in user · can answer with `getMyAlertItems` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /alertreads`
-
-**List alert read marks.**
-
-Operation: `listAlertReads` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `AlertItemNum` | query | integer (int64) | Only items whose AlertItemNum is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `AlertItemNums` | query | array of integer (int64) | Only items whose AlertItemNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AlertReadList](#alertreadlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /alertreads`
-
-**Create a alert read mark.**
-
-Marks the alert read for the user. A caller marks alerts only for itself unless it has `SecurityAdmin`.
-
-Operation: `createAlertRead` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AlertReadCreate](#alertreadcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AlertRead](#alertread)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /alertreads/{AlertReadNum}`
-
-**Get one alert read mark.**
-
-Operation: `getAlertRead` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertReadNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AlertRead](#alertread)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /alertreads/{AlertReadNum}`
-
-**Delete a alert read mark.**
-
-Operation: `deleteAlertRead` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertReadNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /alertsubs`
-
-**List alert subscriptions.**
-
-Operation: `listAlertSubs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `AlertCategoryNum` | query | integer (int64) | Only items whose AlertCategoryNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AlertSubList](#alertsublist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /alertsubs`
-
-**Create a alert subscription.**
-
-Operation: `createAlertSub` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AlertSubCreate](#alertsubcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AlertSub](#alertsub)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /alertsubs/Replace`
 
 **Set which alert categories a user subscribes to, and where.**
@@ -600,69 +184,6 @@ Request body (`application/json`): object or object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /alertsubs/{AlertSubNum}`
-
-**Get one alert subscription.**
-
-Operation: `getAlertSub` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertSubNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AlertSub](#alertsub)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /alertsubs/{AlertSubNum}`
-
-**Update a alert subscription: only the fields sent change.**
-
-Operation: `updateAlertSub` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertSubNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [AlertSubUpdate](#alertsubupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AlertSub](#alertsub)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /alertsubs/{AlertSubNum}`
-
-**Delete a alert subscription.**
-
-Operation: `deleteAlertSub` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertSubNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ## Schemas
 
 ### AlertCategory
@@ -676,147 +197,17 @@ A named group of alert types that users subscribe to as one. The built-in catego
 | `InternalName` | string, at most 255 characters | The built-in category's internal name, kept on a copy so new alert types of that kind are added to it. |
 | `Description` | string, at most 255 characters | Name displayed to user when subscribing to alerts categories |
 
-### AlertCategoryCreate
-
-Fields for a new AlertCategory.
-
-| Field | Type | Notes |
-|---|---|---|
-| `InternalName` | string, at most 255 characters | The built-in category's internal name, kept on a copy so new alert types of that kind are added to it. |
-| `Description` | string, at most 255 characters | **required** · Name displayed to user when subscribing to alerts categories |
-
-### AlertCategoryLink
-
-One alert type that belongs to an alert category. A category's types are changed by adding and deleting links.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AlertCategoryLinkNum` | integer (int64) | read-only · Primary key |
-| `AlertCategoryNum` | integer (int64), or null | refers to `AlertCategory.AlertCategoryNum` · FK to AlertCategory.AlertCategoryNum |
-| `AlertType` | [AlertType](enums.md#alerttype) | Identifies what types of alert this row is associated to |
-
-### AlertCategoryLinkCreate
-
-Fields for a new AlertCategoryLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AlertCategoryNum` | integer (int64), or null | **required** · refers to `AlertCategory.AlertCategoryNum` · FK to AlertCategory.AlertCategoryNum |
-| `AlertType` | [AlertType](enums.md#alerttype) | **required** · Identifies what types of alert this row is associated to |
-
-### AlertCategoryLinkList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AlertCategoryLink](#alertcategorylink) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AlertCategoryList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AlertCategory](#alertcategory) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AlertCategoryUpdate
-
-The AlertCategory fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `InternalName` | string, at most 255 characters | The built-in category's internal name, kept on a copy so new alert types of that kind are added to it. |
-| `Description` | string, at most 255 characters | Name displayed to user when subscribing to alerts categories |
-
-### AlertItem
-
-One alert shown in the client's main window, for one clinic (`ClinicNum` -1: every clinic; `null`: the headquarters) or one user (`UserNum`), with what the user can do with it (`Actions`) and the window it opens (`FormToOpen`, `FKey`). Two alerts that are the same in every field but the key are shown as one, and read and deleted together.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AlertItemNum` | integer (int64) | read-only · Primary key |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
-| `Description` | string, at most 2,000 characters | What is displayed in the menu item |
-| `Type` | [AlertType](enums.md#alerttype) | Identifies what type of alert this row is |
-| `Severity` | [SeverityType](enums.md#severitytype) | The severity will help determine what color this alert should be in the main menu |
-| `Actions` | array of [ActionType](enums.md#actiontype) | Bitwise flag that represents what actions are available for this alert |
-| `FormToOpen` | [FormType](enums.md#formtype) | The form to open when the user clicks "Open Form" |
-| `FKey` | integer (int64), or null | A FK to a table associated with the AlertType. 0 indicates not in use |
-| `ItemValue` | string, at most 4,000 characters | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
-| `UserNum` | integer (int64), or null | refers to `Userod.UserNum` · FK to Userod.UserNum. Will only be shown to that specific user. 0 is all users |
-| `SecDateTEntry` | string (date-time), or null | read-only · Date this row was added to the database. Not editable by the user |
-
-### AlertItemCreate
-
-Fields for a new AlertItem.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
-| `Description` | string, at most 2,000 characters | **required** · What is displayed in the menu item |
-| `Type` | [AlertType](enums.md#alerttype) | **required** · Identifies what type of alert this row is |
-| `Severity` | [SeverityType](enums.md#severitytype) | The severity will help determine what color this alert should be in the main menu |
-| `Actions` | array of [ActionType](enums.md#actiontype) | Bitwise flag that represents what actions are available for this alert |
-| `FormToOpen` | [FormType](enums.md#formtype) | The form to open when the user clicks "Open Form" |
-| `FKey` | integer (int64), or null | A FK to a table associated with the AlertType. 0 indicates not in use |
-| `ItemValue` | string, at most 4,000 characters | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
-| `UserNum` | integer (int64), or null | refers to `Userod.UserNum` · FK to Userod.UserNum. Will only be shown to that specific user. 0 is all users |
-
-### AlertItemList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AlertItem](#alertitem) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### AlertItemNumList
 
 | Field | Type | Notes |
 |---|---|---|
 | `AlertItemNums` | array of integer (int64) | **required** |
 
-### AlertItemUpdate
-
-The AlertItem fields to change; fields left out keep their value.
+### AlertSubList
 
 | Field | Type | Notes |
 |---|---|---|
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
-| `Description` | string, at most 2,000 characters | What is displayed in the menu item |
-| `Type` | [AlertType](enums.md#alerttype) | Identifies what type of alert this row is |
-| `Severity` | [SeverityType](enums.md#severitytype) | The severity will help determine what color this alert should be in the main menu |
-| `Actions` | array of [ActionType](enums.md#actiontype) | Bitwise flag that represents what actions are available for this alert |
-| `FormToOpen` | [FormType](enums.md#formtype) | The form to open when the user clicks "Open Form" |
-| `FKey` | integer (int64), or null | A FK to a table associated with the AlertType. 0 indicates not in use |
-| `ItemValue` | string, at most 4,000 characters | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
-| `UserNum` | integer (int64), or null | refers to `Userod.UserNum` · FK to Userod.UserNum. Will only be shown to that specific user. 0 is all users |
-
-### AlertRead
-
-That one user has read one alert. An alert stays unread for a user until a mark exists.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AlertReadNum` | integer (int64) | read-only · Primary key |
-| `AlertItemNum` | integer (int64), or null | refers to `alertitem.AlertItemNum` · FK to alertitem.AlertItemNum |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-
-### AlertReadCreate
-
-Fields for a new AlertRead.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AlertItemNum` | integer (int64), or null | **required** · refers to `alertitem.AlertItemNum` · FK to alertitem.AlertItemNum |
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
-
-### AlertReadList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AlertRead](#alertread) | **required** |
+| `Items` | array of [AlertSub](#alertsub) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
@@ -827,36 +218,6 @@ A user's subscription to an alert category, for one clinic (`ClinicNum` -1: ever
 | Field | Type | Notes |
 |---|---|---|
 | `AlertSubNum` | integer (int64) | read-only · Primary key |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
-| `Type` | [AlertType](enums.md#alerttype) | Deprecated |
-| `AlertCategoryNum` | integer (int64), or null | refers to `alertcategory.AlertCategoryNum` · FK to alertcategory.AlertCategoryNum |
-
-### AlertSubCreate
-
-Fields for a new AlertSub.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
-| `Type` | [AlertType](enums.md#alerttype) | Deprecated |
-| `AlertCategoryNum` | integer (int64), or null | **required** · refers to `alertcategory.AlertCategoryNum` · FK to alertcategory.AlertCategoryNum |
-
-### AlertSubList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AlertSub](#alertsub) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AlertSubUpdate
-
-The AlertSub fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
 | `Type` | [AlertType](enums.md#alerttype) | Deprecated |
@@ -875,6 +236,24 @@ All of: [AlertItem](#alertitem), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `IsRead` | boolean | **required** |
+
+### AlertItem
+
+One alert shown in the client's main window, for one clinic (`ClinicNum` -1: every clinic; `null`: the headquarters) or one user (`UserNum`), with what the user can do with it (`Actions`) and the window it opens (`FormToOpen`, `FKey`). Two alerts that are the same in every field but the key are shown as one, and read and deleted together.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AlertItemNum` | integer (int64) | read-only · Primary key |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
+| `Description` | string, at most 2,000 characters | What is displayed in the menu item |
+| `Type` | [AlertType](enums.md#alerttype) | Identifies what type of alert this row is |
+| `Severity` | [SeverityType](enums.md#severitytype) | The severity will help determine what color this alert should be in the main menu |
+| `Actions` | array of [ActionType](enums.md#actiontype) | Bitwise flag that represents what actions are available for this alert |
+| `FormToOpen` | [FormType](enums.md#formtype) | The form to open when the user clicks "Open Form" |
+| `FKey` | integer (int64), or null | A FK to a table associated with the AlertType. 0 indicates not in use |
+| `ItemValue` | string, at most 4,000 characters | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
+| `UserNum` | integer (int64), or null | refers to `Userod.UserNum` · FK to Userod.UserNum. Will only be shown to that specific user. 0 is all users |
+| `SecDateTEntry` | string (date-time), or null | read-only · Date this row was added to the database. Not editable by the user |
 
 ### NextLink
 

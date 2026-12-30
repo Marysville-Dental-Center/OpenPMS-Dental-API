@@ -4,55 +4,23 @@
 
 Public health screening, as done at schools and community events: a screening group (a date, place and provider), the patients expected at it, and one screening record per person screened, in a form that follows the Basic Screening Survey.
 
-[Reference index](README.md)
+[Reference index](README.md) · Patients and family
+
+**Window's reads:** [`getScreenGroupEdit`](#get-screengroupsscreengroupnumedit) · [`getScreenGroupWhole`](#get-screengroupsscreengroupnumwhole)
+
+**Saves:** [`saveScreenGroup`](#post-screengroupssave) · [`saveScreenFromSheet`](#post-screensfromsheet)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-public-health.md](simple-public-health.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/screengroups` | [list](simple-public-health.md#get-screengroups) · [get](simple-public-health.md#get-screengroupsscreengroupnum) · [delete](simple-public-health.md#delete-screengroupsscreengroupnum) | [`saveScreenGroup`](public-health.md#post-screengroupssave) |
+| `/screenpats` | [list](simple-public-health.md#get-screenpats) · [get](simple-public-health.md#get-screenpatsscreenpatnum) | [`saveScreenGroup`](public-health.md#post-screengroupssave) |
+| `/screens` | [list](simple-public-health.md#get-screens) · [get](simple-public-health.md#get-screensscreennum) · [create](simple-public-health.md#post-screens) · [update](simple-public-health.md#put-screensscreennum) · [delete](simple-public-health.md#delete-screensscreennum) |  |
 
 ## Operations
-
-### `GET /screengroups`
-
-**List screening groups.**
-
-Operation: `listScreenGroups` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `DateFrom` | query | string (date) | Only groups screened on or after this date. No index: use it beside another filter. |
-| `DateTo` | query | string (date) | Only groups screened on or before this date. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ScreenGroupList](#screengrouplist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /screengroups`
-
-**Create a screening group.**
-
-**Deprecated** and never served: The record is written with its rows (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createScreenGroup` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ScreenGroupCreate](#screengroupcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ScreenGroup](#screengroup)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /screengroups/Save`
 
@@ -79,73 +47,6 @@ Request body (`application/json`): [ScreenGroupSave](#screengroupsave)
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /screengroups/{ScreenGroupNum}`
-
-**Get one screening group.**
-
-Operation: `getScreenGroup` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScreenGroupNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ScreenGroup](#screengroup)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /screengroups/{ScreenGroupNum}`
-
-**Update a screening group: only the fields sent change.**
-
-**Deprecated** and never served: The record is written with its rows (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateScreenGroup` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScreenGroupNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ScreenGroupUpdate](#screengroupupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ScreenGroup](#screengroup)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /screengroups/{ScreenGroupNum}`
-
-**Delete a screening group.**
-
-Deletes the group with its patients, its screenings and their exam sheets. Its rows go with it. `If-Match` is the `ETag` of `getScreenGroupWhole` or of the screening group alone.
-
-Operation: `deleteScreenGroup` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScreenGroupNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /screengroups/{ScreenGroupNum}/Edit`
@@ -201,162 +102,6 @@ Operation: `getScreenGroupWhole` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /screenpats`
-
-**List screening patients.**
-
-Operation: `listScreenPats` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ScreenGroupNum` | query | integer (int64) | Only items whose ScreenGroupNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ScreenPatList](#screenpatlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /screenpats`
-
-**Create a screening patient.**
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createScreenPat` · since 1.0 · permission: `PatientEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ScreenPatCreate](#screenpatcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ScreenPat](#screenpat)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /screenpats/{ScreenPatNum}`
-
-**Get one screening patient.**
-
-Operation: `getScreenPat` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScreenPatNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ScreenPat](#screenpat)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /screenpats/{ScreenPatNum}`
-
-**Update a screening patient: only the fields sent change.**
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateScreenPat` · since 1.0 · permission: `PatientEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScreenPatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ScreenPatUpdate](#screenpatupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ScreenPat](#screenpat)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /screenpats/{ScreenPatNum}`
-
-**Delete a screening patient.**
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteScreenPat` · since 1.0 · permission: `PatientEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScreenPatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /screens`
-
-**List screenings.**
-
-Operation: `listScreens` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ScreenGroupNum` | query | integer (int64) | Only items whose ScreenGroupNum is this value. No index: use it beside another filter. |
-| `ScreenPatNum` | query | integer (int64) | Only items whose ScreenPatNum is this value. |
-| `Urgency` | query | [TreatmentUrgency](enums.md#treatmenturgency) | Only items whose Urgency is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ScreenList](#screenlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /screens`
-
-**Create a screening.**
-
-Operation: `createScreen` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ScreenCreate](#screencreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Screen](#screen)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /screens/FromSheet`
 
 **Save a screening from its filled exam sheet.**
@@ -389,69 +134,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /screens/{ScreenNum}`
-
-**Get one screening.**
-
-Operation: `getScreen` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScreenNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Screen](#screen)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /screens/{ScreenNum}`
-
-**Update a screening: only the fields sent change.**
-
-Operation: `updateScreen` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScreenNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ScreenUpdate](#screenupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Screen](#screen)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /screens/{ScreenNum}`
-
-**Delete a screening.**
-
-Operation: `deleteScreen` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScreenNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ## Schemas
 
 ### Screen
@@ -479,61 +161,6 @@ One person's screening in a group: age, gender, race, grade and the findings (ca
 | `ScreenPatNum` | integer (int64), or null | refers to `screenpat.ScreenPatNum` · FK to screenpat.ScreenPatNum |
 | `SheetNum` | integer (int64), or null | refers to `sheet.SheetNum` · FK to sheet.SheetNum |
 
-### ScreenCreate
-
-Fields for a new Screen.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Gender` | [PatientGender](enums.md#patientgender) |  |
-| `RaceOld` | [PatientRaceOld](enums.md#patientraceold) | and ethnicity |
-| `GradeLevel` | [PatientGrade](enums.md#patientgrade) |  |
-| `Age` | integer (int32) | Age of patient at the time the screening was done. Faster than recording birthdates |
-| `Urgency` | [TreatmentUrgency](enums.md#treatmenturgency) |  |
-| `HasCaries` | [YN](enums.md#yn) | Set to true if patient has cavities |
-| `NeedsSealants` | [YN](enums.md#yn) | Set to true if patient needs sealants |
-| `CariesExperience` | [YN](enums.md#yn) |  |
-| `EarlyChildCaries` | [YN](enums.md#yn) |  |
-| `ExistingSealants` | [YN](enums.md#yn) |  |
-| `MissingAllTeeth` | [YN](enums.md#yn) |  |
-| `Birthdate` | string (date), or null | Optional |
-| `ScreenGroupNum` | integer (int64), or null | **required** · set on create only · refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum |
-| `ScreenGroupOrder` | integer (int32) | The order of this item within its group |
-| `Comments` | string, at most 255 characters |  |
-| `ScreenPatNum` | integer (int64), or null | refers to `screenpat.ScreenPatNum` · FK to screenpat.ScreenPatNum |
-| `SheetNum` | integer (int64), or null | refers to `sheet.SheetNum` · FK to sheet.SheetNum |
-
-### ScreenGroup
-
-One screening session (a date, the provider, the place of service, county and school), and the exam sheet used.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ScreenGroupNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters | Up to the user |
-| `SGDate` | string (date), or null | The date of the screening |
-| `ProvName` | string, at most 255 characters | Required. Could be the name of the screener and not a provider necessarily |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
-| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the screening will take place |
-| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
-| `GradeSchool` | string, at most 255 characters | FK to site.Description, although it will not crash if key absent |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
-
-### ScreenGroupCreate
-
-Fields for a new ScreenGroup.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | Up to the user |
-| `SGDate` | string (date), or null | **required** · The date of the screening |
-| `ProvName` | string, at most 255 characters | Required. Could be the name of the screener and not a provider necessarily |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
-| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the screening will take place |
-| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
-| `GradeSchool` | string, at most 255 characters | FK to site.Description, although it will not crash if key absent |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
-
 ### ScreenGroupEditWindow
 
 | Field | Type | Notes |
@@ -552,17 +179,21 @@ Whose data the answer shows or depends on, as the member `Covers` of a GET whose
 |---|---|---|
 | `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
-### ScreenGroupList
+### ScreenGroup
+
+One screening session (a date, the provider, the place of service, county and school), and the exam sheet used.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [ScreenGroup](#screengroup) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
+| `ScreenGroupNum` | integer (int64) | read-only · Primary key |
+| `Description` | string, at most 255 characters | Up to the user |
+| `SGDate` | string (date), or null | The date of the screening |
+| `ProvName` | string, at most 255 characters | Required. Could be the name of the screener and not a provider necessarily |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
+| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the screening will take place |
+| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
+| `GradeSchool` | string, at most 255 characters | FK to site.Description, although it will not crash if key absent |
+| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
 
 ### ScreenGroupSave
 
@@ -581,21 +212,6 @@ A screening group as it is to be. A field left out keeps its value; on a new row
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
 | `Patients` | array of [ScreenPatSave](#screenpatsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
-### ScreenGroupUpdate
-
-The ScreenGroup fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | Up to the user |
-| `SGDate` | string (date), or null | The date of the screening |
-| `ProvName` | string, at most 255 characters | Required. Could be the name of the screener and not a provider necessarily |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
-| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the screening will take place |
-| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
-| `GradeSchool` | string, at most 255 characters | FK to site.Description, although it will not crash if key absent |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
-
 ### ScreenGroupWhole
 
 A screening group, with the rows below it.
@@ -605,14 +221,6 @@ All of: [ScreenGroup](#screengroup), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Patients` | array of [ScreenPat](#screenpat) | By `ScreenPatNum`. |
-
-### ScreenList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Screen](#screen) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ScreenPat
 
@@ -626,25 +234,6 @@ A patient expected at a screening group, entered before the screening, with the 
 | `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
 | `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
 
-### ScreenPatCreate
-
-Fields for a new ScreenPat.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ScreenGroupNum` | integer (int64), or null | refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
-| `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
-| `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
-
-### ScreenPatList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ScreenPat](#screenpat) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### ScreenPatSave
 
 One row of `Patients` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
@@ -655,41 +244,3 @@ One row of `Patients` as it is to be. A field left out keeps its value; on a new
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
 | `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
-
-### ScreenPatUpdate
-
-The ScreenPat fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `ScreenGroupNum` | integer (int64), or null | refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
-| `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
-| `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
-
-### ScreenUpdate
-
-The Screen fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Gender` | [PatientGender](enums.md#patientgender) |  |
-| `RaceOld` | [PatientRaceOld](enums.md#patientraceold) | and ethnicity |
-| `GradeLevel` | [PatientGrade](enums.md#patientgrade) |  |
-| `Age` | integer (int32) | Age of patient at the time the screening was done. Faster than recording birthdates |
-| `Urgency` | [TreatmentUrgency](enums.md#treatmenturgency) |  |
-| `HasCaries` | [YN](enums.md#yn) | Set to true if patient has cavities |
-| `NeedsSealants` | [YN](enums.md#yn) | Set to true if patient needs sealants |
-| `CariesExperience` | [YN](enums.md#yn) |  |
-| `EarlyChildCaries` | [YN](enums.md#yn) |  |
-| `ExistingSealants` | [YN](enums.md#yn) |  |
-| `MissingAllTeeth` | [YN](enums.md#yn) |  |
-| `Birthdate` | string (date), or null | Optional |
-| `ScreenGroupOrder` | integer (int32) | The order of this item within its group |
-| `Comments` | string, at most 255 characters |  |
-| `ScreenPatNum` | integer (int64), or null | refers to `screenpat.ScreenPatNum` · FK to screenpat.ScreenPatNum |
-| `SheetNum` | integer (int64), or null | refers to `sheet.SheetNum` · FK to sheet.SheetNum |
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.

@@ -67,6 +67,7 @@ domains:
             made from one that goes stay.
 
       - path: reqstudents
+        saved_by: {create: [saveAppointmentRequirements], update: [saveAppointmentRequirements], delete: [saveAppointmentRequirements]}
         table: ReqStudent
         key: ReqStudentNum
         noun: ReqStudent

@@ -4,7 +4,31 @@
 
 Users and the user groups that carry their permissions, the clinics a user may use, per-user settings, the security log, employees, and time cards: clock events, adjustments, pay periods and the rules that compute overtime. Passwords, PIN hashes and badge numbers are never returned. Sign-in is `POST /auth/sessions`, and `GET /auth/me` gives the caller's own permissions.
 
-[Reference index](README.md)
+[Reference index](README.md) · Staff and security
+
+**Window's reads:** [`listTimeCardsManaged`](#get-clockeventsmanage) · [`listClockStates`](#get-clockeventsstates) · [`getClockEventTimecard`](#get-clockeventstimecard) · [`getUserodWhole`](#get-userodsusernumwhole)
+
+**Saves:** [`saveUserod`](#post-userodssave)
+
+**Other operations:** [`listGroupPermissions`](#get-grouppermissions) · [`createGroupPermission`](#post-grouppermissions) · [`setItemPermissions`](#post-grouppermissionssetitems) · [`setUserGroupPermissions`](#post-usergroupsusergroupnumpermissions) · [`getGroupPermission`](#get-grouppermissionsgrouppermkey) · [`updateGroupPermission`](#put-grouppermissionsgrouppermkey) · [`deleteGroupPermission`](#delete-grouppermissionsgrouppermkey) · [`calculateClockEventOvertime`](#post-clockeventscalculate) · [`clearClockEventCalculations`](#post-clockeventsclearcalculations) · [`runTimeCardMaintenanceCheck`](#post-clockeventsmaintenancecheck) · [`punchClockEvent`](#post-clockeventspunch) · [`deleteUnusedEmployees`](#post-employeesdeleteunused) · [`createPayPeriods`](#post-payperiodscreatemany) · [`deletePayPeriods`](#post-payperiodsdeletemany) · [`setPayPeriodNote`](#post-payperiodspayperiodnumsetnote) · [`deleteOldSecurityLogs`](#post-securitylogsdeleteold) · [`logSignerChange`](#post-securitylogslogsignerchange) · [`createTimeCardRules`](#post-timecardrulescreatemany) · [`deleteTimeCardRules`](#post-timecardrulesdeletemany) · [`setDentalSchoolUserGroup`](#post-usergroupssetdentalschool) · [`setUserOdPrefs`](#post-userodprefsset) · [`createProviderUsers`](#post-userodscreateforproviders) · [`runSecurityMaintenanceCheck`](#post-userodsmaintenancecheck) · [`setUserodInboxes`](#post-userodssetinboxes) · [`copyUserod`](#post-userodsusernumcopy) · [`setUserodBadgeId`](#post-userodsusernumsetbadgeid) · [`setUserodPasswordHash`](#post-userodsusernumsetpasswordhash) · [`unlockUserod`](#post-userodsusernumunlock)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-staff-and-security.md](simple-staff-and-security.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/clockevents` | [list](simple-staff-and-security.md#get-clockevents) · [get](simple-staff-and-security.md#get-clockeventsclockeventnum) · [update](simple-staff-and-security.md#put-clockeventsclockeventnum) · [delete](simple-staff-and-security.md#delete-clockeventsclockeventnum) | [`punchClockEvent`](staff-and-security.md#post-clockeventspunch) (create) |
+| `/employees` | [list](simple-staff-and-security.md#get-employees) · [get](simple-staff-and-security.md#get-employeesemployeenum) · [create](simple-staff-and-security.md#post-employees) · [update](simple-staff-and-security.md#put-employeesemployeenum) · [delete](simple-staff-and-security.md#delete-employeesemployeenum) |  |
+| `/payperiods` | [list](simple-staff-and-security.md#get-payperiods) · [get](simple-staff-and-security.md#get-payperiodspayperiodnum) · [create](simple-staff-and-security.md#post-payperiods) · [update](simple-staff-and-security.md#put-payperiodspayperiodnum) · [delete](simple-staff-and-security.md#delete-payperiodspayperiodnum) | [`createPayPeriods`](staff-and-security.md#post-payperiodscreatemany) (create), [`deletePayPeriods`](staff-and-security.md#post-payperiodsdeletemany) (delete) |
+| `/securitylogs` | [list](simple-staff-and-security.md#get-securitylogs) · [get](simple-staff-and-security.md#get-securitylogssecuritylognum) |  |
+| `/timeadjusts` | [list](simple-staff-and-security.md#get-timeadjusts) · [get](simple-staff-and-security.md#get-timeadjuststimeadjustnum) · [create](simple-staff-and-security.md#post-timeadjusts) · [update](simple-staff-and-security.md#put-timeadjuststimeadjustnum) · [delete](simple-staff-and-security.md#delete-timeadjuststimeadjustnum) |  |
+| `/timecardrules` | [list](simple-staff-and-security.md#get-timecardrules) · [get](simple-staff-and-security.md#get-timecardrulestimecardrulenum) · [create](simple-staff-and-security.md#post-timecardrules) · [update](simple-staff-and-security.md#put-timecardrulestimecardrulenum) · [delete](simple-staff-and-security.md#delete-timecardrulestimecardrulenum) | [`createTimeCardRules`](staff-and-security.md#post-timecardrulescreatemany) (create), [`deleteTimeCardRules`](staff-and-security.md#post-timecardrulesdeletemany) (delete) |
+| `/userclinics` | [list](simple-staff-and-security.md#get-userclinics) · [get](simple-staff-and-security.md#get-userclinicsuserclinicnum) | [`saveUserod`](staff-and-security.md#post-userodssave) |
+| `/usergroupattaches` | [list](simple-staff-and-security.md#get-usergroupattaches) · [get](simple-staff-and-security.md#get-usergroupattachesusergroupattachnum) | [`saveUserod`](staff-and-security.md#post-userodssave) |
+| `/usergroups` | [list](simple-staff-and-security.md#get-usergroups) · [get](simple-staff-and-security.md#get-usergroupsusergroupnum) · [create](simple-staff-and-security.md#post-usergroups) · [update](simple-staff-and-security.md#put-usergroupsusergroupnum) · [delete](simple-staff-and-security.md#delete-usergroupsusergroupnum) |  |
+| `/userodprefs` | [list](simple-staff-and-security.md#get-userodprefs) · [get](simple-staff-and-security.md#get-userodprefsuserodprefnum) | [`setUserOdPrefs`](staff-and-security.md#post-userodprefsset) |
+| `/userods` | [list](simple-staff-and-security.md#get-userods) · [get](simple-staff-and-security.md#get-userodsusernum) | [`saveUserod`](staff-and-security.md#post-userodssave) |
 
 ## Operations
 
@@ -214,58 +238,6 @@ Operation: `deleteGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /clockevents`
-
-**List clock events.**
-
-For a user who may read only their own time card, the list holds that employee's rows alone; asking for another employee's is 403 `timecard_not_own`.
-
-Operation: `listClockEvents` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `EmployeeNum` | query | integer (int64) | Only items whose EmployeeNum is this value. |
-| `ClockStatus` | query | [TimeClockStatus](enums.md#timeclockstatus) | Only items whose ClockStatus is this value. No index: use it beside another filter. |
-| `EmployeeNums` | query | array of integer (int64) | Only these employees' clock events. |
-| `DateStart` | query | string (date) | Only spans starting on or after this date (by `TimeDisplayed1`). |
-| `DateEnd` | query | string (date) | Only spans starting on or before this date (by `TimeDisplayed1`). |
-| `IsOpen` | query | boolean | Only spans not yet closed (true) or closed (false). No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ClockEventList](#clockeventlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /clockevents`
-
-**Create a clock event.**
-
-**Deprecated** and never served: A punch is the only thing that makes a clock event (`punchClockEvent`). A missed one is entered as an adjustment (`createTimeAdjust`), or the employee clocks in and the time is corrected. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createClockEvent` · since 1.0 · permission: `TimecardsEditAll`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ClockEventCreate](#clockeventcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ClockEvent](#clockevent)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -536,142 +508,6 @@ Operation: `getClockEventTimecard` · since 1.0 · permission: any signed-in use
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /clockevents/{ClockEventNum}`
-
-**Get one clock event.**
-
-Operation: `getClockEvent` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClockEventNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ClockEvent](#clockevent)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /clockevents/{ClockEventNum}`
-
-**Update a clock event: only the fields sent change.**
-
-The Save of the program's Edit Clock Event window. Who may: see the resource. Only the fields sent change; the automatic hours and the times of the real punches never do. The employee cannot be changed (400).
-
-**Checked, in this order,** all before the first write:
-- `TimeDisplayed1` is there and not after today (422 `future_date`).
-- `TimeDisplayed2` after today: never for a break, and for a span only with `TimecardsEditAll` (422 `future_date`). It is asked about first (question `future_clock_out`): the span covers more than one day then, which `Calculate` reports until it is corrected.
-- `TimeDisplayed2` is not before `TimeDisplayed1` (422 `times_reversed`).
-- Taking `TimeDisplayed2` away needs `TimecardDeleteEntry` with its date limit, by `TimeEntered1`.
-- `ClockStatus` changes only with `TimecardsEditAll`.
-- The date falls in the period the user may change (403 `timecard_past_period`).
-- Overtime by hand is not negative; overtime or an adjustment by hand is not entered on an open span (422 `clocked_in`), and the overtime entered is not more than the time clocked with the adjustment entered (422
-  `more_than_clocked`). The automatic hours refuse nothing: they are those of the last calculation, and the times may be corrected after it.
-- Rate 2 and rate 3 by hand are 0 or more, or none; not both above 0 (400). When a change of either leaves one above 0 and none entered at the other, sent so or stored so, the other is stored as 0, and the entry in the
-  security log says so: otherwise its automatic hours would count beside those entered. 0 at one and none at the other stays as sent. A row stored earlier with hours at one and none at the other stays as it is until one of the
-  two changes; until then it is read as stored, and the totals count the automatic hours of the other beside those entered, as the program does.
-
-Spans may overlap. A break takes no hours by hand (400).
-
-**Written, in this order:** the row, with `TimeEntered2` now when a second time is given where there was none, and `null` when it is taken away; one entry in the security log (`TimecardsEditAll`); the employee's
-`ClockStatus`; the refresh signal `Employees`. A stop leaves the correction without its entry or with the old status: the same request with the same `Idempotency-Key` finishes it. A row changed by somebody else, or by a punch, since it was read is
-412: a clock-out made meanwhile is never lost.
-
-Operation: `updateClockEvent` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClockEventNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ClockEventChange](#clockeventchange)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ClockEvent](#clockevent)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /clockevents/{ClockEventNum}`
-
-**Delete a clock event.**
-
-The Delete of the program's Edit Clock Event window: who may change the time card (see the resource) and has `TimecardDeleteEntry`, with its date limit, by `TimeEntered1`. Enters what the row held in the security log (`TimecardDeleteEntry`), deletes it, and works out the employee's `ClockStatus`; writes the refresh signal `Employees`. A stop after the entry leaves the row: the same request finishes it, and does not enter it twice.
-
-Operation: `deleteClockEvent` · since 1.0 · permission: `TimecardDeleteEntry`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClockEventNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /employees`
-
-**List employees.**
-
-Operation: `listEmployees` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `ReportsTo` | query | integer (int64) | Only items whose ReportsTo is this value. |
-| `IsFurloughed` | query | boolean | Only items whose IsFurloughed is this value. |
-| `IsWorkingHome` | query | boolean | Only items whose IsWorkingHome is this value. |
-| `Title` | query | integer (int64) | Only items whose Title is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EmployeeList](#employeelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /employees`
-
-**Create a employee.**
-
-A first or a last name is required (400 without both). Names are saved without blanks before and after. Writes the refresh signal `Employees`, as every write here.
-
-Operation: `createEmployee` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EmployeeCreate](#employeecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Employee](#employee)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /employees/DeleteUnused`
 
 **Delete those of some employees that nothing uses.**
@@ -693,117 +529,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /employees/{EmployeeNum}`
-
-**Get one employee.**
-
-Operation: `getEmployee` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmployeeNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Employee](#employee)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /employees/{EmployeeNum}`
-
-**Update a employee: only the fields sent change.**
-
-Only the fields sent change. A first or a last name must stay. The history of the time clock follows the number, so a new name shows everywhere.
-
-Operation: `updateEmployee` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmployeeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EmployeeUpdate](#employeeupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Employee](#employee)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /employees/{EmployeeNum}`
-
-**Delete a employee.**
-
-Refused with 409 `in_use` for an employee with clock events, time adjustments or a user. The appointments the employee assists at lose their assistant, and the employee's schedule, time card rules and certifications are deleted; whoever reports to the employee reports to nobody. The history of appointments keeps the employee's number. The employee is deleted last: a call that stopped part-way is finished by the same call. A rule of the employee is deleted with them, never made everyone's.
-
-Operation: `deleteEmployee` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EmployeeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /payperiods`
-
-**List pay periods.**
-
-Operation: `listPayPeriods` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `Date` | query | string (date) | Only the period containing this date. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PayPeriodList](#payperiodlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /payperiods`
-
-**Create a pay period.**
-
-The three dates are required (422 `date_required`), the last day not before the first and the paychecks' day not before the last (422 `dates_reversed`); `errors` names the date. 409 `overlaps` when it has any day in common with another period, also when it lies wholly inside one or around it.
-
-Operation: `createPayPeriod` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [PayPeriodCreate](#payperiodcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [PayPeriod](#payperiod)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -858,73 +583,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /payperiods/{PayPeriodNum}`
-
-**Get one pay period.**
-
-Operation: `getPayPeriod` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayPeriodNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [PayPeriod](#payperiod)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /payperiods/{PayPeriodNum}`
-
-**Update a pay period: only the fields sent change.**
-
-Checked as in `createPayPeriod`.
-
-Operation: `updatePayPeriod` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayPeriodNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [PayPeriodUpdate](#payperiodupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [PayPeriod](#payperiod)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /payperiods/{PayPeriodNum}`
-
-**Delete a pay period.**
-
-Deletes the one period, also one with time cards in it, which then show in no period.
-
-Operation: `deletePayPeriod` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayPeriodNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `POST /payperiods/{PayPeriodNum}/SetNote`
 
 **Set the note on an employee's time card for a pay period.**
@@ -949,34 +607,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /securitylogs`
-
-**List security log entries.**
-
-Operation: `listSecurityLogs` · since 1.0 · permission: `AuditTrail`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `PermType` | query | [EnumPermType](enums.md#enumpermtype) | Only items whose PermType is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `LogSource` | query | [LogSources](enums.md#logsources) | Only items whose LogSource is this value. No index: use it beside another filter. |
-| `CompName` | query | string | Only items whose CompName is this value. No index: use it beside another filter. |
-| `PermTypes` | query | array of [EnumPermType](enums.md#enumpermtype) | Only entries of these permissions. |
-| `DateStart` | query | string (date) | Only entries on or after this date. |
-| `DateEnd` | query | string (date) | Only entries on or before this date. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SecurityLogList](#securityloglist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
 ### `POST /securitylogs/DeleteOld`
@@ -1040,195 +670,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /securitylogs/{SecurityLogNum}`
-
-**Get one security log entry.**
-
-Operation: `getSecurityLog` · since 1.0 · permission: `AuditTrail`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SecurityLogNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SecurityLog](#securitylog)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /timeadjusts`
-
-**List time card adjustments.**
-
-Operation: `listTimeAdjusts` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `EmployeeNum` | query | integer (int64) | Only items whose EmployeeNum is this value. |
-| `IsAuto` | query | boolean | Only items whose IsAuto is this value. No index: use it beside another filter. |
-| `PtoDefNum` | query | integer (int64) | Only items whose PtoDefNum is this value. |
-| `DateStart` | query | string (date) | Only adjustments on or after this date (by `TimeEntry`). No index: use it beside another filter. |
-| `DateEnd` | query | string (date) | Only adjustments on or before this date. No index: use it beside another filter. |
-| `EmployeeNums` | query | array of integer (int64) | Only items whose EmployeeNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [TimeAdjustList](#timeadjustlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /timeadjusts`
-
-**Create a time card adjustment.**
-
-The Save of the program's Edit Time Adjustment window. Who may: see the resource. One's own must be in the period the user may change (403 `timecard_past_period`). The hours are one of these, else 400:
-
-| Kind | `RegHours` | `OTimeHours` | `PtoHours` | `PtoDefNum` | `IsUnpaidProtectedLeave` |
-|---|---|---|---|---|---|
-| Hours | the hours, more or less | 0 | 0 | `null` | no |
-| Moved to overtime | minus the hours | the hours | 0 | `null` | no |
-| Paid time off | 0 | 0 | the hours | its kind | no |
-| Protected leave, never automatic | the hours | 0 | 0 | `null` | yes |
-
-Entered in the security log (`TimeAdjustEdit`; protected leave `ProtectedLeaveAdjustmentEdit`) with the values it has.
-
-Operation: `createTimeAdjust` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [TimeAdjustCreate](#timeadjustcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [TimeAdjust](#timeadjust)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /timeadjusts/{TimeAdjustNum}`
-
-**Get one time card adjustment.**
-
-Operation: `getTimeAdjust` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TimeAdjustNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [TimeAdjust](#timeadjust)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /timeadjusts/{TimeAdjustNum}`
-
-**Update a time card adjustment: only the fields sent change.**
-
-Checked as in `createTimeAdjust`, for the row as it was and as it becomes; the employee cannot be changed (400). The entry in the security log has the old and the new value of what changed; when nothing did, nothing is written. A pay period's note is 409 `pay_period_note` here.
-
-Operation: `updateTimeAdjust` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TimeAdjustNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [TimeAdjustUpdate](#timeadjustupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [TimeAdjust](#timeadjust)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /timeadjusts/{TimeAdjustNum}`
-
-**Delete a time card adjustment.**
-
-Who may change it may delete it. The entry in the security log has what it held. A pay period's note is 409 `pay_period_note` here.
-
-Operation: `deleteTimeAdjust` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TimeAdjustNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /timecardrules`
-
-**List time card rules.**
-
-Operation: `listTimeCardRules` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EmployeeNum` | query | integer (int64) | Only items whose EmployeeNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [TimeCardRuleList](#timecardrulelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /timecardrules`
-
-**Create a time card rule.**
-
-At least one of the options is required (422 `no_option`), and the employee, if one is named, exists (422 `employee_not_found`: the client reads the employees again). Writes the refresh signal `TimeCardRules`, as every write here.
-
-Operation: `createTimeCardRule` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [TimeCardRuleCreate](#timecardrulecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [TimeCardRule](#timecardrule)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /timecardrules/CreateMany`
 
 **Give several employees the same time card rule.**
@@ -1279,286 +720,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /timecardrules/{TimeCardRuleNum}`
-
-**Get one time card rule.**
-
-Operation: `getTimeCardRule` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TimeCardRuleNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [TimeCardRule](#timecardrule)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /timecardrules/{TimeCardRuleNum}`
-
-**Update a time card rule: only the fields sent change.**
-
-Checked as in `createTimeCardRule`. An `EmployeeNum` that is left out stays, also that of an employee who is hidden or gone; only `null` that is sent makes the rule everyone's.
-
-Operation: `updateTimeCardRule` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TimeCardRuleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [TimeCardRuleUpdate](#timecardruleupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [TimeCardRule](#timecardrule)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /timecardrules/{TimeCardRuleNum}`
-
-**Delete a time card rule.**
-
-Operation: `deleteTimeCardRule` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TimeCardRuleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /userclinics`
-
-**List user clinics.**
-
-Operation: `listUserClinics` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [UserClinicList](#usercliniclist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /userclinics`
-
-**Create a user clinic.**
-
-**Deprecated** and never served: A user's clinics are saved with the user (`saveUserod`), as `ClinicIsRestricted` goes with them. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createUserClinic` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [UserClinicCreate](#usercliniccreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [UserClinic](#userclinic)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /userclinics/{UserClinicNum}`
-
-**Get one user clinic.**
-
-Operation: `getUserClinic` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserClinicNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [UserClinic](#userclinic)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /userclinics/{UserClinicNum}`
-
-**Delete a user clinic.**
-
-**Deprecated** and never served: A user's clinics are saved with the user (`saveUserod`), as `ClinicIsRestricted` goes with them. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteUserClinic` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserClinicNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /usergroupattaches`
-
-**List user group memberships.**
-
-Operation: `listUserGroupAttachs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `UserGroupNum` | query | integer (int64) | Only items whose UserGroupNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [UserGroupAttachList](#usergroupattachlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /usergroupattaches`
-
-**Create a user group membership.**
-
-**Deprecated** and never served: A user's groups are saved with the user (`saveUserod`), which keeps an administrator. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createUserGroupAttach` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [UserGroupAttachCreate](#usergroupattachcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [UserGroupAttach](#usergroupattach)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /usergroupattaches/{UserGroupAttachNum}`
-
-**Get one user group membership.**
-
-Operation: `getUserGroupAttach` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserGroupAttachNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [UserGroupAttach](#usergroupattach)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /usergroupattaches/{UserGroupAttachNum}`
-
-**Delete a user group membership.**
-
-**Deprecated** and never served: A user's groups are saved with the user (`saveUserod`), which keeps an administrator. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteUserGroupAttach` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserGroupAttachNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /usergroups`
-
-**List user groups.**
-
-Operation: `listUserGroups` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [UserGroupList](#usergrouplist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /usergroups`
-
-**Create a user group.**
-
-`Description` is not empty (`400`). A new group has no permission yet. Entered in the security log under `SecurityAdmin`: "User group '<name>' added".
-
-Operation: `createUserGroup` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [UserGroupCreate](#usergroupcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [UserGroup](#usergroup)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /usergroups/SetDentalSchool`
 
 **Set the user group of a dental school's students or instructors.**
@@ -1598,120 +759,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /usergroups/{UserGroupNum}`
-
-**Get one user group.**
-
-Operation: `getUserGroup` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserGroupNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [UserGroup](#usergroup)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /usergroups/{UserGroupNum}`
-
-**Update a user group: only the fields sent change.**
-
-Entered in the security log under `SecurityAdmin`: "User group '<name>' renamed from '<old>'"; the name it has already changes nothing and is not entered. A group of the Central Manager is renamed in its tool (`409` `central_group`).
-
-Operation: `updateUserGroup` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserGroupNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [UserGroupUpdate](#usergroupupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [UserGroup](#usergroup)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /usergroups/{UserGroupNum}`
-
-**Delete a user group.**
-
-Deletes the group's permissions, in both tables, and then the group. `409` `in_use`, in this order: the group is the practice's default user group (`DefaultUserGroup`); it has users, hidden ones too; it is the group for students (`SecurityGroupForStudents`); it is the one for instructors (`SecurityGroupForInstructors`). `detail` has the program's words. A group of the Central Manager is deleted in its tool (`409` `central_group`). Entered in the security log under `SecurityAdmin`: "User group '<name>' deleted".
-
-Operation: `deleteUserGroup` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserGroupNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /userodprefs`
-
-**List user settings.**
-
-Operation: `listUserOdPrefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `FkeyType` | query | [UserOdFkeyType](enums.md#userodfkeytype) | Only items whose FkeyType is this value. |
-| `Fkey` | query | integer (int64) | Only items whose Fkey is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [UserOdPrefList](#userodpreflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /userodprefs`
-
-**Create a user setting.**
-
-**Deprecated** and never served: A user's settings are saved together, one row for each (`setUserOdPrefs`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createUserOdPref` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [UserOdPrefCreate](#userodprefcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [UserOdPref](#userodpref)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /userodprefs/Set`
 
 **Save settings of one user.**
@@ -1737,122 +784,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /userodprefs/{UserOdPrefNum}`
-
-**Get one user setting.**
-
-Operation: `getUserOdPref` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserOdPrefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [UserOdPref](#userodpref)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /userodprefs/{UserOdPrefNum}`
-
-**Update a user setting: only the fields sent change.**
-
-**Deprecated** and never served: A user's settings are saved together, one row for each (`setUserOdPrefs`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateUserOdPref` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserOdPrefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [UserOdPrefUpdate](#userodprefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [UserOdPref](#userodpref)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /userodprefs/{UserOdPrefNum}`
-
-**Delete a user setting.**
-
-**Deprecated** and never served: A setting is deleted by its value null (`setUserOdPrefs`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteUserOdPref` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserOdPrefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /userods`
-
-**List users.**
-
-Operation: `listUserods` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `UserName` | query | string | Only items whose UserName is this value. Personal: it stands in the URL. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `EmployeeNum` | query | integer (int64) | Only items whose EmployeeNum is this value. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `UserGroupNum` | query | integer (int64) | Only users in this group. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [UserodList](#userodlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /userods`
-
-**Create a user.**
-
-**Deprecated** and never served: A user is made with their groups, clinics and password (`saveUserod`, `copyUserod`, `createProviderUsers`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createUserod` · since 1.0 · permission: `SecurityAdmin` or `AddNewUser`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [UserodCreate](#userodcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Userod](#userod)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -2013,50 +944,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /userods/{UserNum}`
-
-**Get one user.**
-
-Operation: `getUserod` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Userod](#userod)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /userods/{UserNum}`
-
-**Update a user: only the fields sent change.**
-
-**Deprecated** and never served: A user is saved with their groups and clinics (`saveUserod`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateUserod` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `UserNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [UserodUpdate](#userodupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Userod](#userod)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /userods/{UserNum}/Copy`
 
 **Make a new user with the rights of another.**
@@ -2196,6 +1083,17 @@ Operation: `getUserodWhole` · since 1.0 · permission: `SecurityAdmin`
 
 ## Schemas
 
+### ClockEventPunched
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClockEvents` | array of [ClockEvent](#clockevent) | **required** · The rows it made or closed, in order; none with `IsGivenUp`. |
+| `ClockStatus` | string | **required** · Where the employee stands now. |
+| `DateTime` | string (date-time) | **required** · The time recorded. |
+| `HasPayPeriod` | boolean | **required** · Whether that day is in a pay period. Time cards show nothing outside one, so the client says so after a clock-in. |
+| `IsGivenUp` | boolean | **required** · It could not be recorded, and the alert was raised. |
+| `Refusal` | string, or null | With `IsGivenUp`, the code it was refused with. |
+
 ### ClockEvent
 
 One span on an employee's time card: clocked in to clocked out, or out on break to back. Punches are made with `punchClockEvent`; the other operations read time cards, correct them and work out the hours paid. `TimeEntered1` and `TimeEntered2` are when the punches were really made and cannot be edited; `TimeDisplayed1` and `TimeDisplayed2` are the times used everywhere, and are what a correction changes. A span still open has no `TimeDisplayed2`. The `...Auto` columns are worked out by `Calculate`; the matching hours by hand win over them.  **Nothing is rounded.** Times and hours are whole seconds, and what a client shows is the client's.  **Lunch and Home end the span,** so that time is not paid. **A break is a row of its own** (`Break`: out first, then back) inside the span, which stays open, and is paid. Where the practice chose it (preference `TimeCardsMakesAdjustmentsForOverBreaks`), what a day's breaks go over 30 minutes is taken off by `Calculate`.  **Who may see and change a time card.** The practice decides with three settings; "own" is the employee linked to the signed-in user.  \| \| Without time card security (`TimecardSecurityEnabled`) \| With it \| \|---\|---\|---\| \| Clock in or out, or read a time card \| any staff user, for anyone \| one's own; another's with `TimecardsEditAll` \| \| Change one's own \| yes \| yes, but not with `TimecardUsersDontEditOwnCard`, and with `TimecardUsersCantEditPastPayPeriods` only in the current pay period \| \| Change another's \| `TimecardsEditAll` \| `TimecardsEditAll` \|  A refusal is 403 with `code` `timecard_not_own` (another's, without the permission), `timecard_own_closed` (nobody changes their own) or `timecard_past_period`. The dates a correction gives a row of one's own are held to the same period as the row itself. Every change is entered in the security log with the old and the new values, the employee and the row by number, and that a note changed, never what it says. A change that changes nothing leaves no entry.
@@ -2221,52 +1119,6 @@ One span on an employee's time card: clocked in to clocked out, or out on break 
 | `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 2 stores 0 at rate 2. |
 | `Rate3Auto` | string (duration-hms) | read-only · The hours at rate 3 worked out by `Calculate`, a part of the hours worked. |
 | `IsWorkingHome` | boolean | Whether the employee works from home in this span. |
-
-### ClockEventChange
-
-All of: [ClockEventUpdate](#clockeventupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Answers` | object | The question answered: `future_clock_out`. |
-
-### ClockEventCreate
-
-Fields for a new ClockEvent.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmployeeNum` | integer (int64), or null | **required** · refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `TimeDisplayed1` | string (date-time), or null | **required** · The time used everywhere. For a break, when it began. |
-| `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | **required** · What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with. `Break` for a break. |
-| `Note` | string, at most 65,535 bytes |  |
-| `TimeDisplayed2` | string (date-time), or null | The time used everywhere; `null` while the span is open. For a break, when it ended. |
-| `OTimeHours` | string (duration-hms) | Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered. |
-| `Adjust` | string (duration-hms) | Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`. |
-| `AdjustIsOverridden` | boolean | Whether `Adjust` counts instead of `AdjustAuto`. |
-| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 3 stores 0 at rate 3. |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic the employee clocked in at. |
-| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 2 stores 0 at rate 2. |
-| `IsWorkingHome` | boolean | Whether the employee works from home in this span. |
-
-### ClockEventList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ClockEvent](#clockevent) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ClockEventPunched
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClockEvents` | array of [ClockEvent](#clockevent) | **required** · The rows it made or closed, in order; none with `IsGivenUp`. |
-| `ClockStatus` | string | **required** · Where the employee stands now. |
-| `DateTime` | string (date-time) | **required** · The time recorded. |
-| `HasPayPeriod` | boolean | **required** · Whether that day is in a pay period. Time cards show nothing outside one, so the client says so after a clock-in. |
-| `IsGivenUp` | boolean | **required** · It could not be recorded, and the alert was raised. |
-| `Refusal` | string, or null | With `IsGivenUp`, the code it was refused with. |
 
 ### ClockEventTimecard
 
@@ -2318,25 +1170,6 @@ Hours for one day of a time card, or for the whole period (then `Date` is null).
 | `Adjust` | string (duration-hms) | What was added or taken off, on the spans and by adjustments that are neither paid time off nor protected leave. |
 | `ProtectedLeave` | string (duration-hms) | Unpaid protected leave. |
 
-### ClockEventUpdate
-
-The ClockEvent fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `TimeDisplayed1` | string (date-time), or null | The time used everywhere. For a break, when it began. |
-| `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with. `Break` for a break. |
-| `Note` | string, at most 65,535 bytes |  |
-| `TimeDisplayed2` | string (date-time), or null | The time used everywhere; `null` while the span is open. For a break, when it ended. |
-| `OTimeHours` | string (duration-hms) | Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered. |
-| `Adjust` | string (duration-hms) | Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`. |
-| `AdjustIsOverridden` | boolean | Whether `Adjust` counts instead of `AdjustAuto`. |
-| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 3 stores 0 at rate 3. |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic the employee clocked in at. |
-| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 2 stores 0 at rate 2. |
-| `IsWorkingHome` | boolean | Whether the employee works from home in this span. |
-
 ### ClockEventsCleared
 
 | Field | Type | Notes |
@@ -2366,76 +1199,6 @@ The ClockEvent fields to change; fields left out keep their value.
 |---|---|---|
 | `Count` | integer (int32) | **required** · How many users were moved, or with `IsDryRun` would be; those who have exactly this group already are not counted. 0 without `MoveUsers`. |
 | `Refusals` | array of one of `school_group_admin`, `last_admin`, `central_user` | With `IsDryRun` only: what the request would be refused with; empty when nothing would. |
-
-### Employee
-
-A person who works at the practice and keeps a time card. `ClockStatus` shows where they stand (`Working`, `Home`, `Lunch`, `Break`, or `Manual Entry` with a clock-out entered ahead of time) and is kept by the time clock, so it is read-only. An employee with clock events, time adjustments or a user cannot be deleted (409); hide them instead.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmployeeNum` | integer (int64) | read-only · Primary key |
-| `LName` | string, at most 255 characters | Employee's last name |
-| `FName` | string, at most 255 characters | First name |
-| `MiddleI` | string, at most 255 characters | Middle initial or name |
-| `IsHidden` | boolean | If hidden, the employee will not show on the list |
-| `ClockStatus` | string, at most 255 characters | read-only · This is just text used to quickly display the clockstatus. eg Working,Break,Lunch,Home, etc |
-| `PhoneExt` | integer (int32) | The phone extension for the employee. e.g. 101,102,etc. This field is only visible for user editing if the pref DockPhonePanelShow is true (1) |
-| `PayrollID` | string, at most 255 characters | Used to store the payroll identification number used to generate payroll reports. ADP uses six digit number between 000051 and 999999 |
-| `WirelessPhone` | string, at most 255 characters |  |
-| `EmailWork` | string, at most 255 characters |  |
-| `EmailPersonal` | string, at most 255 characters |  |
-| `IsFurloughed` | boolean |  |
-| `IsWorkingHome` | boolean |  |
-| `ReportsTo` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `Title` | integer (int64), or null | refers to `definition.DefNum` · Added in Open Dental 26.1. FK to definition.DefNum, a definition in DefCat.EmployeeTitles: the employee's job title. 0 if none |
-
-### EmployeeCreate
-
-Fields for a new Employee.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LName` | string, at most 255 characters | Employee's last name |
-| `FName` | string, at most 255 characters | First name |
-| `MiddleI` | string, at most 255 characters | Middle initial or name |
-| `IsHidden` | boolean | If hidden, the employee will not show on the list |
-| `PhoneExt` | integer (int32) | The phone extension for the employee. e.g. 101,102,etc. This field is only visible for user editing if the pref DockPhonePanelShow is true (1) |
-| `PayrollID` | string, at most 255 characters | Used to store the payroll identification number used to generate payroll reports. ADP uses six digit number between 000051 and 999999 |
-| `WirelessPhone` | string, at most 255 characters |  |
-| `EmailWork` | string, at most 255 characters |  |
-| `EmailPersonal` | string, at most 255 characters |  |
-| `IsFurloughed` | boolean |  |
-| `IsWorkingHome` | boolean |  |
-| `ReportsTo` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `Title` | integer (int64), or null | refers to `definition.DefNum` · Added in Open Dental 26.1. FK to definition.DefNum, a definition in DefCat.EmployeeTitles: the employee's job title. 0 if none |
-
-### EmployeeList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Employee](#employee) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EmployeeUpdate
-
-The Employee fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LName` | string, at most 255 characters | Employee's last name |
-| `FName` | string, at most 255 characters | First name |
-| `MiddleI` | string, at most 255 characters | Middle initial or name |
-| `IsHidden` | boolean | If hidden, the employee will not show on the list |
-| `PhoneExt` | integer (int32) | The phone extension for the employee. e.g. 101,102,etc. This field is only visible for user editing if the pref DockPhonePanelShow is true (1) |
-| `PayrollID` | string, at most 255 characters | Used to store the payroll identification number used to generate payroll reports. ADP uses six digit number between 000051 and 999999 |
-| `WirelessPhone` | string, at most 255 characters |  |
-| `EmailWork` | string, at most 255 characters |  |
-| `EmailPersonal` | string, at most 255 characters |  |
-| `IsFurloughed` | boolean |  |
-| `IsWorkingHome` | boolean |  |
-| `ReportsTo` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `Title` | integer (int64), or null | refers to `definition.DefNum` · Added in Open Dental 26.1. FK to definition.DefNum, a definition in DefCat.EmployeeTitles: the employee's job title. 0 if none |
 
 ### EmployeesDeleted
 
@@ -2526,6 +1289,21 @@ The URL of the next page, or null on the last page.
 | `DeletedCount` | integer (int64) | **required** · The entries that this request deleted. |
 | `IsDone` | boolean | **required** · No entry of `DateTo` or before is left. |
 
+### PayPeriodNote
+
+| Field | Type | Notes |
+|---|---|---|
+| `EmployeeNum` | integer (int64) | **required** |
+| `PayPeriodNum` | integer (int64) | **required** |
+| `Note` | string | **required** |
+| `TimeAdjustNum` | integer (int64), or null | **required** · Its row; `null` while there is none. |
+
+### PayPeriodsSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PayPeriod](#payperiod) | **required** · Those added, in the order sent. |
+
 ### PayPeriod
 
 A pay period, used to group time cards. Clock events are not linked to a period; they fall in it by the date of their first time, its first and its last day included. No two periods have a day in common. Every write writes the refresh signal `Employees`, with which clients read the periods again.
@@ -2537,81 +1315,11 @@ A pay period, used to group time cards. Clock events are not linked to a period;
 | `DateStop` | string (date), or null | The last day. |
 | `DatePaycheck` | string (date), or null | The day of the paychecks, on or after the last day. Rows of before may have none; one that is saved needs it. |
 
-### PayPeriodCreate
-
-Fields for a new PayPeriod.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DateStart` | string (date), or null | **required** · The first day. |
-| `DateStop` | string (date), or null | **required** · The last day. |
-| `DatePaycheck` | string (date), or null | The day of the paychecks, on or after the last day. Rows of before may have none; one that is saved needs it. |
-
-### PayPeriodList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PayPeriod](#payperiod) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### PayPeriodNote
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmployeeNum` | integer (int64) | **required** |
-| `PayPeriodNum` | integer (int64) | **required** |
-| `Note` | string | **required** |
-| `TimeAdjustNum` | integer (int64), or null | **required** · Its row; `null` while there is none. |
-
-### PayPeriodUpdate
-
-The PayPeriod fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DateStart` | string (date), or null | The first day. |
-| `DateStop` | string (date), or null | The last day. |
-| `DatePaycheck` | string (date), or null | The day of the paychecks, on or after the last day. Rows of before may have none; one that is saved needs it. |
-
-### PayPeriodsSaved
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PayPeriod](#payperiod) | **required** · Those added, in the order sent. |
-
 ### ProviderUsersCreated
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of object | **required** · In the order asked. |
-
-### SecurityLog
-
-One entry of the practice's security log: who (`UserNum`) did what (`PermType`, `LogText`) to which record (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real user, for the writes that need them; they cannot be written or changed through the API, and deleted only once they are more than 12 months old (`deleteOldSecurityLogs`). The API's own request audit is in `audit/events`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SecurityLogNum` | integer (int64) | read-only · Primary key |
-| `PermType` | [EnumPermType](enums.md#enumpermtype) |  |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `LogDateTime` | string (date-time), or null | read-only · The date and time of the entry. It's value is set when inserting and can never change. Even if a user changes the date on their computer, this remains accurate because it uses server time |
-| `LogText` | string, at most 65,535 bytes | The description of exactly what was done. Varies by permission type |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be 0 if not applicable |
-| `CompName` | string, at most 255 characters |  |
-| `FKey` | integer (int64) | A foreign key to a table associated with the PermType. 0 indicates not in use. This is typically used for objects that have specific audit trails so that users can see all audit entries related to a particular object. Every permission using FKey should be included and implmented in the CrudAuditPerms enum so that securitylog FKeys are note orphaned. Additonaly, the tabletype will to have the [CrudTable(CrudAuditPerms=CrudAuditPerm._____] added with the new CrudAuditPerm you created. For the patient portal, it is used to indicate logs created on behalf of other patients. It's uses include: AptNum with PermType AppointmentCreate, AppointmentEdit, or AppointmentMove tracks all appointment logs for a particular appointment. CodeNum with PermType ProcFeeEdit currently only tracks fee changes. PatNum with PermType PatientPortal represents an entry that a patient made on behalf of another patient. The PatNum column will represent the patient who is taking the action. PlanNum with PermType InsPlanChangeCarrierName tracks carrier name changes |
-| `LogSource` | [LogSources](enums.md#logsources) | None, WebSched, InsPlanImport834, FHIR, PatientPortal |
-| `DateTPrevious` | string (date-time), or null | Used to store the previous DateTStamp or SecDateTEdit of the object FKey refers to |
-
-Never returned: `DefNum`, `DefNumError`.
-
-### SecurityLogList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SecurityLog](#securitylog) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### SecurityMaintenanceCheckResult
 
@@ -2643,6 +1351,14 @@ A record a text names by number, with the exact words that name it (added 2026-1
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
 
+### TimeAdjustShown
+
+All of: [TimeAdjust](#timeadjust), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ETag` | string | The `ETag` that `getTimeAdjust` answers with, so a client can send `If-Match` without reading it again. Added 2026-12-29 within `v1`. |
+
 ### TimeAdjust
 
 An adjustment on an employee's time card: hours added or taken away, hours moved from regular time to overtime, paid time off (`PtoDefNum`, `PtoHours`) or unpaid protected leave. Automatic ones (`IsAuto`) are made by `clockevents/Calculate` and deleted each time it runs for a week or is cleared; staff may mark one of theirs so. Who may read and change them is as for `clockevents`. Another employee's protected leave needs `ProtectedLeaveAdjustmentEdit` too, also to mark an adjustment so. One row is not an adjustment but the note of a pay period (`IsPayPeriodNote`): it is written only with `setPayPeriodNote`.
@@ -2663,56 +1379,6 @@ An adjustment on an employee's time card: hours added or taken away, hours moved
 | `SecuUserNumEntry` | integer (int64), or null | read-only · refers to `userod.UserNum` · The user who entered it. |
 | `IsPayPeriodNote` | boolean | read-only · Whether the row is the note of the pay period that begins on its date: no hours, not automatic, at midnight of that day. |
 
-### TimeAdjustCreate
-
-Fields for a new TimeAdjust.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmployeeNum` | integer (int64), or null | **required** · refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `TimeEntry` | string (date-time), or null | **required** · When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's note. |
-| `RegHours` | string (duration-hms) | Regular hours, more or less. Of protected leave, its hours, which are not paid. |
-| `OTimeHours` | string (duration-hms) | Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`. |
-| `Note` | string, at most 65,535 bytes |  |
-| `IsAuto` | boolean | Whether calculating a week and clearing the automatic hours may delete it. |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic the TimeAdjust was entered at |
-| `PtoDefNum` | integer (int64), or null | refers to `definition.DefNum` · The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment. |
-| `PtoHours` | string (duration-hms) | The hours of paid time off. |
-| `IsUnpaidProtectedLeave` | boolean | Whether it is unpaid protected leave. |
-
-### TimeAdjustList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TimeAdjust](#timeadjust) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### TimeAdjustShown
-
-All of: [TimeAdjust](#timeadjust), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ETag` | string | The `ETag` that `getTimeAdjust` answers with, so a client can send `If-Match` without reading it again. Added 2026-12-29 within `v1`. |
-
-### TimeAdjustUpdate
-
-The TimeAdjust fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `TimeEntry` | string (date-time), or null | When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's note. |
-| `RegHours` | string (duration-hms) | Regular hours, more or less. Of protected leave, its hours, which are not paid. |
-| `OTimeHours` | string (duration-hms) | Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`. |
-| `Note` | string, at most 65,535 bytes |  |
-| `IsAuto` | boolean | Whether calculating a week and clearing the automatic hours may delete it. |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic the TimeAdjust was entered at |
-| `PtoDefNum` | integer (int64), or null | refers to `definition.DefNum` · The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment. |
-| `PtoHours` | string (duration-hms) | The hours of paid time off. |
-| `IsUnpaidProtectedLeave` | boolean | Whether it is unpaid protected leave. |
-
 ### TimeCardMaintenanceCheckResult
 
 | Field | Type | Notes |
@@ -2721,6 +1387,12 @@ The TimeAdjust fields to change; fields left out keep their value.
 | `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · Rows found, or fixed. |
 | `Log` | string | **required** · The program's log text. |
+
+### TimeCardRulesSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [TimeCardRule](#timecardrule) | **required** · Those added, in the order of the employees. |
 
 ### TimeCardRule
 
@@ -2736,48 +1408,6 @@ A rule for working out time cards, for one employee or (with no `EmployeeNum`) e
 | `IsOvertimeExempt` | boolean | Whether the weekly overtime passes the employee over. |
 | `MinClockInTime` | string (duration-hms) | The earliest time of day to clock in; 0 for none. |
 | `HasWeekendRate3` | boolean | Whether hours on Saturday and Sunday are at rate 3. |
-
-### TimeCardRuleCreate
-
-Fields for a new TimeCardRule.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · The employee; `null` for everyone. |
-| `OverHoursPerDay` | string (duration-hms) | Hours a day after which time is overtime, less than 24; 0 for none. |
-| `AfterTimeOfDay` | string (duration-hms) | The time of day from which hours are at rate 2; 0 for none. |
-| `BeforeTimeOfDay` | string (duration-hms) | The time of day until which hours are at rate 2; 0 for none. |
-| `IsOvertimeExempt` | boolean | Whether the weekly overtime passes the employee over. |
-| `MinClockInTime` | string (duration-hms) | The earliest time of day to clock in; 0 for none. |
-| `HasWeekendRate3` | boolean | Whether hours on Saturday and Sunday are at rate 3. |
-
-### TimeCardRuleList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TimeCardRule](#timecardrule) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### TimeCardRuleUpdate
-
-The TimeCardRule fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · The employee; `null` for everyone. |
-| `OverHoursPerDay` | string (duration-hms) | Hours a day after which time is overtime, less than 24; 0 for none. |
-| `AfterTimeOfDay` | string (duration-hms) | The time of day from which hours are at rate 2; 0 for none. |
-| `BeforeTimeOfDay` | string (duration-hms) | The time of day until which hours are at rate 2; 0 for none. |
-| `IsOvertimeExempt` | boolean | Whether the weekly overtime passes the employee over. |
-| `MinClockInTime` | string (duration-hms) | The earliest time of day to clock in; 0 for none. |
-| `HasWeekendRate3` | boolean | Whether hours on Saturday and Sunday are at rate 3. |
-
-### TimeCardRulesSaved
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TimeCardRule](#timecardrule) | **required** · Those added, in the order of the employees. |
 
 ### TimeCardsManaged
 
@@ -2807,141 +1437,6 @@ An employee's hours for a period, as decimal numbers that are not rounded; all `
 | `Errors` | array of object | **required** · The spans that have to be corrected first, by their time; empty when there are figures. |
 | `Note` | string | **required** · The note of the pay period that begins on `DateStart`; where there is none, that of the employee's first span listed. Empty without either. |
 
-### UserClinic
-
-A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and changes only the records of their clinics; the server enforces it. Their clinics are these rows alone, whatever their default clinic is (`Userod.ClinicNum`), and with none of them they have no clinic. In a practice without clinics nobody is restricted.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserClinicNum` | integer (int64) | read-only · Primary key |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-
-### UserClinicCreate
-
-Fields for a new UserClinic.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
-| `ClinicNum` | integer (int64), or null | **required** · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-
-### UserClinicList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [UserClinic](#userclinic) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### UserGroup
-
-A group of users with a set of permissions (`grouppermissions`). A group with users, or one the practice uses as a default, cannot be deleted (409); deleting a group deletes its permissions.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserGroupNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters |  |
-| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager keeps this group (`UserGroupNumCEMT` is not 0). Computed when read, and not written. |
-
-Never returned: `UserGroupNumCEMT`.
-
-### UserGroupAttach
-
-Puts a user in a group; a user's permissions are those of all their groups. Written with the user (`saveUserod`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserGroupAttachNum` | integer (int64) | read-only · Primary key |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
-
-### UserGroupAttachCreate
-
-Fields for a new UserGroupAttach.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
-| `UserGroupNum` | integer (int64), or null | **required** · refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
-
-### UserGroupAttachList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [UserGroupAttach](#usergroupattach) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### UserGroupCreate
-
-Fields for a new UserGroup.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | **required** |
-
-### UserGroupList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [UserGroup](#usergroup) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### UserGroupUpdate
-
-The UserGroup fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters |  |
-
-### UserOdPref
-
-A setting kept for one user (`FkeyType` says which: the last clinic used, a definition's display, a grid layout and so on). A user reads and writes their own; another user's settings need `SecurityAdmin`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserOdPrefNum` | integer (int64) | read-only · Primary key |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
-| `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string, at most 65,535 bytes | The setting's value. Left out for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
-| `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
-
-### UserOdPrefCreate
-
-Fields for a new UserOdPref.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
-| `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
-| `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | **required** · Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string, at most 65,535 bytes | The setting's value. Left out for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
-| `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
-
-### UserOdPrefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [UserOdPref](#userodpref) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### UserOdPrefUpdate
-
-The UserOdPref fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
-| `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string, at most 65,535 bytes | The setting's value. Left out for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
-| `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
-
 ### Userod
 
 A person (or program) who signs in. A user may be linked to an employee (for time cards), a provider and a default clinic, and has an inbox task list. The user's groups, and so permissions, are `usergroupattaches`. A user is saved whole (`getUserodWhole`, `saveUserod`), a new one with a password from the first write; passwords, PIN hashes and the badge number are never part of a user. `FailedAttempts` and `DateTFail` record sign-in failures and lockout, and are cleared by `Unlock`. Users are hidden rather than deleted. Every change is entered in the security log.
@@ -2969,33 +1464,6 @@ A person (or program) who signs in. A user may be linked to an employee (for tim
 | `IsFromCentralManager` | boolean | read-only · Whether the Central Manager keeps this user (`UserNumCEMT` is not 0). Computed when read, and not written. |
 
 Never returned: `BadgeId`, `EClipboardClinicalPin`, `MobileWebPin`, `MobileWebPinFailedAttempts`, `Password`, `UserGroupNum`, `UserNumCEMT`.
-
-### UserodCreate
-
-Fields for a new Userod.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserName` | string, at most 255 characters | **required** |
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. Used for timecards to block access by other users |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Default clinic for this user. It causes new patients to default to this clinic when entered by this user. If 0, then user has no default clinic or default clinic is HQ if clinics are enabled |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. It is possible to have multiple userods attached to a single provider |
-| `IsHidden` | boolean | Set true to hide user from login list |
-| `TaskListInBox` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. 0 if no inbox setup yet. It is assumed that the TaskList is in the main trunk, but this is not strictly enforced. User can't delete an attached TaskList, but they could move it |
-| `AnesthProvType` | integer (int32) | Defaults to 3 (regular user) unless specified. Helps populates the Anesthetist, Surgeon, Assistant and Circulator dropdowns properly on FormAnestheticRecord/// |
-| `DefaultHidePopups` | boolean | If set to true, the BlockSubsc button will start out pressed for this user |
-| `ClinicIsRestricted` | boolean | When true, prevents user from having access to clinics that are not in the corresponding userclinic table. Many places throughout the program will optionally remove the 'All' option from this user when true |
-| `InboxHidePopups` | boolean | If set to true, the BlockInbox button will start out pressed for this user |
-| `DomainUser` | string, at most 255 characters | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
-| `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
-
-### UserodList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Userod](#userod) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### UserodSaveRequest
 
@@ -3040,25 +1508,6 @@ The salted hash of the new password, in the form in which the program stores a n
 |---|---|---|
 | `UserNum` | integer (int64) | **required** |
 | `KeptClinicNums` | array of integer (int64) | **required** · The hidden clinics that were missing from the `ClinicNums` of `saveUserod` and that the user keeps. Empty when there are none. |
-
-### UserodUpdate
-
-The Userod fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserName` | string, at most 255 characters |  |
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. Used for timecards to block access by other users |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Default clinic for this user. It causes new patients to default to this clinic when entered by this user. If 0, then user has no default clinic or default clinic is HQ if clinics are enabled |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. It is possible to have multiple userods attached to a single provider |
-| `IsHidden` | boolean | Set true to hide user from login list |
-| `TaskListInBox` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. 0 if no inbox setup yet. It is assumed that the TaskList is in the main trunk, but this is not strictly enforced. User can't delete an attached TaskList, but they could move it |
-| `AnesthProvType` | integer (int32) | Defaults to 3 (regular user) unless specified. Helps populates the Anesthetist, Surgeon, Assistant and Circulator dropdowns properly on FormAnestheticRecord/// |
-| `DefaultHidePopups` | boolean | If set to true, the BlockSubsc button will start out pressed for this user |
-| `ClinicIsRestricted` | boolean | When true, prevents user from having access to clinics that are not in the corresponding userclinic table. Many places throughout the program will optionally remove the 'All' option from this user when true |
-| `InboxHidePopups` | boolean | If set to true, the BlockInbox button will start out pressed for this user |
-| `DomainUser` | string, at most 255 characters | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
-| `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 
 ### UserodWhole
 

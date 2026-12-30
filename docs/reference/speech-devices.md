@@ -4,7 +4,9 @@
 
 The microphones and button devices the practice's providers wear, and what each button does (decision 2026-12-21). Kept once for the practice, because a provider moves between rooms: whichever workstation a device is connected to finds here whose it is.
 
-[Reference index](README.md)
+[Reference index](README.md) · Chart and procedures
+
+**Other operations:** [`listSpeechDevices`](#get-speechdevices) · [`setSpeechDevices`](#put-speechdevices)
 
 ## Operations
 

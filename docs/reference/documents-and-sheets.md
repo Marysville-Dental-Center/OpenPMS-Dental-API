@@ -4,7 +4,32 @@
 
 Patient documents and images (records of files kept in the practice's file store), imports from imaging programs with their patient checks, mounts, sheets and sheet layouts, and the eForm tables as data.
 
-[Reference index](README.md)
+[Reference index](README.md) · Images and documents
+
+**Window's reads:** [`getDocumentView`](#get-documentsdocnumview) · [`getEFormDefWhole`](#get-eformdefseformdefnumwhole) · [`getEFormWhole`](#get-eformseformnumwhole) · [`getImagesModule`](#get-imagesmodulespatnum) · [`getMountDefWhole`](#get-mountdefsmountdefnumwhole) · [`getMountView`](#get-mountsmountnumview) · [`getMountWhole`](#get-mountsmountnumwhole) · [`getSheetDefWhole`](#get-sheetdefssheetdefnumwhole) · [`getSheetWhole`](#get-sheetssheetnumwhole)
+
+**Saves:** [`saveImageAdjustments`](#post-documentsadjustments) · [`saveImageAnalysis`](#put-documentsdocnumanalysis) · [`saveChartLetterVersion`](#post-documentsdocnumchartletterversions) · [`saveDocumentThumbnail`](#put-documentsdocnumthumbnail) · [`saveEFormDef`](#post-eformdefssave) · [`saveEForm`](#post-eformssave) · [`saveMountDef`](#post-mountdefssave) · [`saveMount`](#post-mountssave) · [`saveMountThumbnail`](#put-mountsmountnumthumbnail) · [`saveSheetDef`](#post-sheetdefssave) · [`saveSheet`](#post-sheetssave)
+
+**Other operations:** [`listDocumentImports`](#get-documentimports) · [`getDocumentImport`](#get-documentimportsimportnum) · [`completeDocumentImport`](#post-documentimportsimportnumcomplete) · [`discardDocumentImport`](#post-documentimportsimportnumdiscard) · [`releaseDocumentImport`](#post-documentimportsimportnumrelease) · [`adoptPatientFiles`](#post-documentsadopt) · [`allocateDocument`](#post-documentsallocate) · [`fileCapture`](#post-documentscaptures) · [`logCaptureDiscarded`](#post-documentscapturesdiscarded) · [`findCaptures`](#post-documentscapturesfind) · [`logCaptureEvent`](#post-documentscaptureslog) · [`addCaptureOriginal`](#post-documentscapturesoriginals) · [`listChartLetters`](#get-documentschartletters) · [`createChartLetter`](#post-documentschartletters) · [`recoverChartLetterEdit`](#post-documentschartlettersrecover) · [`copyImages`](#post-documentscopy) · [`uploadDocumentFile`](#post-documentsfiles) · [`discardDocumentFile`](#post-documentsfilesdiscard) · [`importDocument`](#post-documentsimport) · [`runImagesMaintenanceCheck`](#post-documentsmaintenancecheck) · [`moveImagesToPatient`](#post-documentsmovetopatient) · [`getDocumentStore`](#get-documentsstore) · [`getImageAnalysis`](#get-documentsdocnumanalysis) · [`deleteImageAnalysis`](#delete-documentsdocnumanalysis) · [`getChartLetter`](#get-documentsdocnumchartletter) · [`updateChartLetter`](#put-documentsdocnumchartletter) · [`deleteChartLetter`](#delete-documentsdocnumchartletter) · [`logChartLetterMismatch`](#post-documentsdocnumchartletterlogmismatch) · [`convertDocumentNote`](#post-documentsdocnumconvertnote) · [`getDocumentFile`](#get-documentsdocnumfile) · [`getDocumentLocation`](#get-documentsdocnumlocation) · [`prepareDocumentImage`](#post-documentsdocnumprepare) · [`renameDocument`](#post-documentsdocnumrename) · [`signDocument`](#post-documentsdocnumsign) · [`getDocumentSignature`](#get-documentsdocnumsignature) · [`getDocumentThumbnail`](#get-documentsdocnumthumbnail) · [`createEFormDefs`](#post-eformdefssavenew) · [`fillEForm`](#post-eformsfill) · [`reorderMountDefs`](#post-mountdefsreorder) · [`setSlotRotation`](#post-mountitemsmountitemnumrotateonacquire) · [`createMountFromDef`](#post-mountsfromdef) · [`groupImagesIntoMount`](#post-mountsgroup) · [`discardMount`](#post-mountsmountnumdiscard) · [`dropImageIntoMount`](#post-mountsmountnumdrop) · [`placeMountImage`](#post-mountsmountnumplace) · [`retakeMountImage`](#post-mountsmountnumretake) · [`splitMount`](#post-mountsmountnumsplit) · [`takeImageOutOfMount`](#post-mountsmountnumtakeout) · [`getMountThumbnail`](#get-mountsmountnumthumbnail) · [`listPracticeFiles`](#get-practicefiles) · [`getPracticeFile`](#get-practicefilesfile) · [`uploadPracticeFile`](#post-practicefilesfiles) · [`convertUserDashboard`](#post-sheetdefsconvertdashboard) · [`clearKioskSheets`](#post-sheetsclearkiosk) · [`fillSheet`](#post-sheetsfill) · [`fillSheets`](#post-sheetsfillmany) · [`createSheetFromDef`](#post-sheetsfromdef) · [`logSheetOutput`](#post-sheetslog) · [`createSheets`](#post-sheetssavenew)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-documents-and-sheets.md](simple-documents-and-sheets.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/documents` | [list](simple-documents-and-sheets.md#get-documents) · [get](simple-documents-and-sheets.md#get-documentsdocnum) · [create](simple-documents-and-sheets.md#post-documents) · [update](simple-documents-and-sheets.md#put-documentsdocnum) · [delete](simple-documents-and-sheets.md#delete-documentsdocnum) |  |
+| `/eformdefs` | [list](simple-documents-and-sheets.md#get-eformdefs) · [get](simple-documents-and-sheets.md#get-eformdefseformdefnum) · [delete](simple-documents-and-sheets.md#delete-eformdefseformdefnum) | [`createEFormDefs`](documents-and-sheets.md#post-eformdefssavenew) (create), [`saveEFormDef`](documents-and-sheets.md#post-eformdefssave) |
+| `/eformfielddefs` | [list](simple-documents-and-sheets.md#get-eformfielddefs) · [get](simple-documents-and-sheets.md#get-eformfielddefseformfielddefnum) | [`saveEFormDef`](documents-and-sheets.md#post-eformdefssave) |
+| `/eformfields` | [list](simple-documents-and-sheets.md#get-eformfields) · [get](simple-documents-and-sheets.md#get-eformfieldseformfieldnum) | [`saveEForm`](documents-and-sheets.md#post-eformssave) |
+| `/eforms` | [list](simple-documents-and-sheets.md#get-eforms) · [get](simple-documents-and-sheets.md#get-eformseformnum) · [delete](simple-documents-and-sheets.md#delete-eformseformnum) | [`saveEForm`](documents-and-sheets.md#post-eformssave) |
+| `/mountdefs` | [list](simple-documents-and-sheets.md#get-mountdefs) · [get](simple-documents-and-sheets.md#get-mountdefsmountdefnum) · [delete](simple-documents-and-sheets.md#delete-mountdefsmountdefnum) | [`saveMountDef`](documents-and-sheets.md#post-mountdefssave) |
+| `/mountitems` | [list](simple-documents-and-sheets.md#get-mountitems) · [get](simple-documents-and-sheets.md#get-mountitemsmountitemnum) | [`saveMount`](documents-and-sheets.md#post-mountssave) |
+| `/mounts` | [list](simple-documents-and-sheets.md#get-mounts) · [get](simple-documents-and-sheets.md#get-mountsmountnum) · [update](simple-documents-and-sheets.md#put-mountsmountnum) · [delete](simple-documents-and-sheets.md#delete-mountsmountnum) | [`createMountFromDef`](documents-and-sheets.md#post-mountsfromdef) (create), [`saveMount`](documents-and-sheets.md#post-mountssave) (update) |
+| `/sheetdefs` | [list](simple-documents-and-sheets.md#get-sheetdefs) · [get](simple-documents-and-sheets.md#get-sheetdefssheetdefnum) · [delete](simple-documents-and-sheets.md#delete-sheetdefssheetdefnum) | [`saveSheetDef`](documents-and-sheets.md#post-sheetdefssave) |
+| `/sheetfielddefs` | [list](simple-documents-and-sheets.md#get-sheetfielddefs) · [get](simple-documents-and-sheets.md#get-sheetfielddefssheetfielddefnum) | [`saveSheetDef`](documents-and-sheets.md#post-sheetdefssave) |
+| `/sheetfields` | [list](simple-documents-and-sheets.md#get-sheetfields) · [get](simple-documents-and-sheets.md#get-sheetfieldssheetfieldnum) | [`saveSheet`](documents-and-sheets.md#post-sheetssave) |
+| `/sheets` | [list](simple-documents-and-sheets.md#get-sheets) · [get](simple-documents-and-sheets.md#get-sheetssheetnum) · [delete](simple-documents-and-sheets.md#delete-sheetssheetnum) | [`createSheets`](documents-and-sheets.md#post-sheetssavenew) (create), [`saveSheet`](documents-and-sheets.md#post-sheetssave) |
 
 ## Operations
 
@@ -129,69 +154,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /documents`
-
-**List documents.**
-
-Newest first (`DateCreated`, then `DocNum`). `PatNum` with `DocCategory` and `Limit=1` gives a patient's latest document of a kind (the latest photo, the latest health history); without `PatNum` it lists across patients, for example which patients have a document in a category since a date.
-
-Operation: `listDocuments` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `DocCategory` | query | integer (int64) | Only items whose DocCategory is this value. No index: use it beside another filter. |
-| `ImgType` | query | [ImageType](enums.md#imagetype) | Only items whose ImgType is this value. No index: use it beside another filter. |
-| `MountItemNum` | query | integer (int64) | Only items whose MountItemNum is this value. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. No index: use it beside another filter. |
-| `ExternalGUID` | query | string | Only items whose ExternalGUID is this value. No index: use it beside another filter. |
-| `FileName` | query | string | Only items whose FileName is this value. Personal: it stands in the URL. |
-| `FileNamePrefix` | query | string | Only documents whose file name starts with this text. Personal: it stands in the URL. |
-| `Extensions` | query | array of string | Only files with these extensions (for example `jpg,png`). |
-| `DateCreatedFrom` | query | string (date-time) | Only documents created on or after this time. No index: use it beside another filter. |
-| `DateCreatedTo` | query | string (date-time) | Only documents created on or before this time. No index: use it beside another filter. |
-| `HasFile` | query | boolean | false: only records with no file (notes kept in the imaging tree). |
-| `DocNums` | query | array of integer (int64) | Only items whose DocNum is one of these (at most 1000). |
-| `MountItemNums` | query | array of integer (int64) | Only items whose MountItemNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [DocumentList](#documentlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /documents`
-
-**Create a document.**
-
-While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures, drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when the API serves every one of them, for a practice whose settings keep its files in a store that the API serves and give the API its files (`AcceptsFiles` of `getDocumentStore`). Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth. It never gets the slot's rotation: `DegreesRotated` is as sent, and 0 without. The slot's rotation is for an image a device takes, which `fileCapture` files. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`). **Permission.** `ImageCreate` (403 `not_granted`); with `Origin`, what is asked where the document comes from, and nothing else (`DocumentOrigin`).
-
-Operation: `createDocument` · since 1.0 · permission: any signed-in user · can answer with `getImagesModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [DocumentRecord](#documentrecord)
-
-| Response | Meaning |
-|---|---|
-| `200` | The same document was recorded before by the same request. (application/json: [Document](#document)) |
-| `201` | Created. (application/json: [Document](#document)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
 ### `POST /documents/Adjustments`
@@ -751,80 +713,6 @@ Operation: `getDocumentStore` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /documents/{DocNum}`
-
-**Get one document.**
-
-Operation: `getDocument` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DocNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Document](#document)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /documents/{DocNum}`
-
-**Update a document: only the fields sent change.**
-
-Changes the description, category, type, date, teeth, provider, note, display settings or signature. `Reason` says which of the program's gestures it is, and the security log then says what that gesture says; only that gesture's fields go with it (422 `reason_mismatch`). Nothing changed is not logged. A `DateCreated` later than the present one needs `ImageDelete` for the present date as well (403), so that a document is not dated out of its lock. A rotation of an image cropped away from its centre is 422 `crop_first`, but not the turn from 90 to 270 degrees or back that comes with a flip. When the crop, flip or rotation of an image in a mount changes, the findings of an analysis service on it move along (`getImageAnalysis`). Signing, and changing a note, is `signDocument`'s; brightness, contrast and filters are `saveImageAdjustments`'. A chart letter is not changed here (409 `chart_letter`). `FileName` cannot change here (use `Rename`); the patient, the mount position, the external ID, the OCR data and how the image was captured are not changed through the API (422 `not_served`), and an image in a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit against `DateCreated`. `ItemInfo` of a document that the same user made within the last hour needs `ImageCreate` alone, and one of the Forms menu `ImagingModule`; `RotateRight` of an unsigned one that was made today needs `ImageCreate` (`DocumentChangeReason`). Changing a signed document needs `SignedImageEdit` as well; adding a note or signature to an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file clears the signature's validity.
-
-Operation: `updateDocument` · since 1.0 · permission: `ImageEdit` or `ImageCreate` or `ImagingModule` · can answer with `getImagesModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DocNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [DocumentChange](#documentchange)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Document](#document)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /documents/{DocNum}`
-
-**Delete a document.**
-
-All checks come first, for the other image of a pair too; then the file goes, then the record. The same call finishes a delete that was interrupted. A chart letter is never deleted here (409 `chart_letter`): `deleteChartLetter` keeps it for the audit trail. Removes the record and the file and its thumbnail from the store, with the other image of a pair (a 16-bit original and its display image) and what the program keeps for each (adjustments, drawings, analysis requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it attached (`on_a_task`) or a lab order has it (`on_a_lab_order`); a statement that refers to it lets go of it, as in the program. The PDF of a saved treatment plan may be deleted: the plan keeps its `DocNum`. A file that cannot be removed is 409 `file_in_use`. `ImageDelete` keeps its date limit against `DateCreated`; a signed document also needs `SignedImageEdit`. Always entered in the security log, also when the file was gone already.
-
-Operation: `deleteDocument` · since 1.0 · permission: `ImageDelete` · can answer with `getImagesModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DocNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-| `Reason` | query | one of `Deleted`, `Cancelled` | `Cancelled`: the user made the document in the last hour and closed the window that asks for its details without saving. It needs no permission of its maker, and is logged as every delete. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
-| `default` | An error. |
-
 ### `GET /documents/{DocNum}/Analysis`
 
 **Get what an image analysis service found on an image, and how far it is.**
@@ -1360,51 +1248,6 @@ Operation: `getDocumentView` · since 1.0 · permission: `AppointmentsModule` or
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /eformdefs`
-
-**List eForm definitions.**
-
-Operation: `listEFormDefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `FormType` | query | [EnumEFormType](enums.md#enumeformtype) | Only items whose FormType is this value. |
-| `IsInternalHidden` | query | boolean | Only items whose IsInternalHidden is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EFormDefList](#eformdeflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /eformdefs`
-
-**Create a eForm definition.**
-
-**Deprecated** and never served: A layout is written with its fields (`saveEFormDef`, `createEFormDefs`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEFormDef` · since 1.0 · permission: `EFormEdit` or `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EFormDefCreate](#eformdefcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EFormDef](#eformdef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /eformdefs/Save`
 
 **Save an eForm definition with all its fields and their translations, in one save.**
@@ -1465,73 +1308,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /eformdefs/{EFormDefNum}`
-
-**Get one eForm definition.**
-
-Operation: `getEFormDef` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormDefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EFormDef](#eformdef)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /eformdefs/{EFormDefNum}`
-
-**Update a eForm definition: only the fields sent change.**
-
-**Deprecated** and never served: A layout is written with its fields (`saveEFormDef`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEFormDef` · since 1.0 · permission: `EFormEdit` or `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EFormDefUpdate](#eformdefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EFormDef](#eformdef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /eformdefs/{EFormDefNum}`
-
-**Delete a eForm definition.**
-
-Deletes the definition with its fields and their translations. Refused with 409 `in_use` (`UsedBy` with the kind `FormRule`) while a due rule names it (`forms/rules`): delete the rule first. Forms already filled from the definition keep their own copy of its layout.
-
-Operation: `deleteEFormDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `GET /eformdefs/{EFormDefNum}/Whole`
 
 **Get one eForm definition with its fields and their translations.**
@@ -1551,290 +1327,6 @@ Operation: `getEFormDefWhole` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /eformfielddefs`
-
-**List eForm field definitions.**
-
-A definition's fields in `ItemOrder`. With their translations they are in `getEFormDefWhole`.
-
-Operation: `listEFormFieldDefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EFormDefNum` | query | integer (int64) | Only items whose EFormDefNum is this value. |
-| `FieldType` | query | [EnumEFormFieldType](enums.md#enumeformfieldtype) | Only items whose FieldType is this value. |
-| `DbLink` | query | string | Only items whose DbLink is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EFormFieldDefList](#eformfielddeflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /eformfielddefs`
-
-**Create a eForm field definition.**
-
-**Deprecated** and never served: A field is written with its definition (`saveEFormDef`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEFormFieldDef` · since 1.0 · permission: `EFormEdit` or `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EFormFieldDefCreate](#eformfielddefcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EFormFieldDef](#eformfielddef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /eformfielddefs/{EFormFieldDefNum}`
-
-**Get one eForm field definition.**
-
-Operation: `getEFormFieldDef` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormFieldDefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EFormFieldDef](#eformfielddef)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /eformfielddefs/{EFormFieldDefNum}`
-
-**Update a eForm field definition: only the fields sent change.**
-
-**Deprecated** and never served: A field is written with its definition (`saveEFormDef`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEFormFieldDef` · since 1.0 · permission: `EFormEdit` or `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormFieldDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EFormFieldDefUpdate](#eformfielddefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EFormFieldDef](#eformfielddef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /eformfielddefs/{EFormFieldDefNum}`
-
-**Delete a eForm field definition.**
-
-**Deprecated** and never served: A field is written with its definition (`saveEFormDef`), its translations with it. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEFormFieldDef` · since 1.0 · permission: `EFormEdit` or `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormFieldDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /eformfields`
-
-**List eForm fields.**
-
-A form's fields in `ItemOrder`, with the values entered (`ValueString`). A signature box's value is bound to all others in that order, so they are written only together (`saveEForm`).
-
-Operation: `listEFormFields` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `EFormNum` | query | integer (int64) | Only items whose EFormNum is this value. |
-| `FieldType` | query | [EnumEFormFieldType](enums.md#enumeformfieldtype) | Only items whose FieldType is this value. No index: use it beside another filter. |
-| `DbLink` | query | string | Only items whose DbLink is this value. No index: use it beside another filter. |
-| `ReportableName` | query | string | Only items whose ReportableName is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EFormFieldList](#eformfieldlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /eformfields`
-
-**Create a eForm field.**
-
-**Deprecated** and never served: A field is written with its form (`saveEForm`): by itself it would leave a signature over other answers. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEFormField` · since 1.0 · permission: `EFormEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EFormFieldCreate](#eformfieldcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EFormField](#eformfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /eformfields/{EFormFieldNum}`
-
-**Get one eForm field.**
-
-Operation: `getEFormField` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormFieldNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EFormField](#eformfield)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /eformfields/{EFormFieldNum}`
-
-**Update a eForm field: only the fields sent change.**
-
-**Deprecated** and never served: An answer is written with its form (`saveEForm`): by itself it would leave a signature over other answers. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEFormField` · since 1.0 · permission: `EFormEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EFormFieldUpdate](#eformfieldupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EFormField](#eformfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /eformfields/{EFormFieldNum}`
-
-**Delete a eForm field.**
-
-**Deprecated** and never served: A field is written with its form (`saveEForm`): by itself it would leave a signature over other answers. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEFormField` · since 1.0 · permission: `EFormEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /eforms`
-
-**List eForms.**
-
-Filled and saved eForms as stored. Which forms are due, filling them at a tablet or the website, signing there and the archived PDF are the forms part (`forms/...`); these resources are the data under it, for staff. A form's fields are in `eformfields`, or with the form in `getEFormWhole`.
-
-Operation: `listEForms` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `FormType` | query | [EnumEFormType](enums.md#enumeformtype) | Only items whose FormType is this value. No index: use it beside another filter. |
-| `Status` | query | [EnumEFormStatus](enums.md#enumeformstatus) | Only items whose Status is this value. No index: use it beside another filter. |
-| `EFormDefNum` | query | integer (int64) | Only items whose EFormDefNum is this value. |
-| `DateShownFrom` | query | string (date-time) | Only forms shown on or after this time. No index: use it beside another filter. |
-| `DateShownTo` | query | string (date-time) | Only forms shown on or before this time. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EFormList](#eformlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /eforms`
-
-**Create a eForm.**
-
-**Deprecated** and never served: An eForm is written with its fields (`saveEForm`); the forms part starts one for a patient (`forms/...`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEForm` · since 1.0 · permission: `EFormEdit` · can answer with `getChartModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [EFormCreate](#eformcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EForm](#eform)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /eforms/Fill`
@@ -1911,77 +1403,6 @@ Request body (`application/json`): [EFormSaveWhole](#eformsavewhole)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /eforms/{EFormNum}`
-
-**Get one eForm.**
-
-Operation: `getEForm` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EForm](#eform)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /eforms/{EFormNum}`
-
-**Update a eForm: only the fields sent change.**
-
-**Deprecated** and never served: An eForm is written with its fields (`saveEForm`), which keeps or clears its signatures. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEForm` · since 1.0 · permission: `EFormEdit` · can answer with `getChartModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [EFormUpdate](#eformupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EForm](#eform)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /eforms/{EFormNum}`
-
-**Delete a eForm.**
-
-Deletes the form and its fields for good, signed or not. Documents made of it stay. Needs `EFormDelete` with its date limit against `DateTimeShown`; a form without a patient needs no permission. Entered in the security log, with the form's date and when it was submitted; one without a patient is not.
-
-Operation: `deleteEForm` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getPatientForms` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /eforms/{EFormNum}/Whole`
 
 **Get one eForm with its fields and the state of its signatures.**
@@ -2047,27 +1468,6 @@ Operation: `getImagesModule` · since 1.0 · permission: `ImagingModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /mountdefs`
-
-**List mount layouts.**
-
-The practice's mount layouts, in order.
-
-Operation: `listMountDefs` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MountDefList](#mountdeflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
 ### `POST /mountdefs/Reorder`
 
 **Move mount layouts in their list.**
@@ -2118,47 +1518,6 @@ Request body (`application/json`): [MountDefSave](#mountdefsave)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /mountdefs/{MountDefNum}`
-
-**Get one mount layout.**
-
-Operation: `getMountDef` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountDefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MountDef](#mountdef)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /mountdefs/{MountDefNum}`
-
-**Delete a mount layout.**
-
-Deletes the layout with its slots and their guides. Mounts made from it stay. Its rows go with it. `If-Match` is the `ETag` of `getMountDefWhole` or of the mount layout alone.
-
-Operation: `deleteMountDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `GET /mountdefs/{MountDefNum}/Whole`
 
 **Get one mount layout with its rows.**
@@ -2177,119 +1536,6 @@ Operation: `getMountDefWhole` · since 1.0 · permission: `ImagingModule` or `Se
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /mountitems`
-
-**List mount positions.**
-
-A mount's positions in `ItemOrder`; the document in a position has that `MountItemNum`. -1 is an unmounted item, which holds an image out of the slots; 0 a text. An event names the patient whose mount it is.
-
-Operation: `listMountItems` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `MountNum` | query | integer (int64) | Only items whose MountNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MountItemList](#mountitemlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /mountitems`
-
-**Create a mount position.**
-
-**Deprecated** and never served: Slots are written with their mount (`saveMount`), and unmounted items with the image that goes into them (`placeMountImage`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createMountItem` · since 1.0 · permission: `ImageEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [MountItemCreate](#mountitemcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [MountItem](#mountitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /mountitems/{MountItemNum}`
-
-**Get one mount position.**
-
-Operation: `getMountItem` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountItemNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MountItem](#mountitem)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /mountitems/{MountItemNum}`
-
-**Update a mount position: only the fields sent change.**
-
-**Deprecated** and never served: Slots are written with their mount (`saveMount`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateMountItem` · since 1.0 · permission: `ImageEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [MountItemUpdate](#mountitemupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [MountItem](#mountitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /mountitems/{MountItemNum}`
-
-**Delete a mount position.**
-
-**Deprecated** and never served: Slots are written with their mount (`saveMount`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteMountItem` · since 1.0 · permission: `ImageEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /mountitems/{MountItemNum}/RotateOnAcquire`
@@ -2314,54 +1560,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /mounts`
-
-**List mounts.**
-
-A mount arranges a series of images (a full-mouth series, bitewings) in one layout; its positions are `mountitems`.
-
-Operation: `listMounts` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `DocCategory` | query | integer (int64) | Only items whose DocCategory is this value. No index: use it beside another filter. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MountList](#mountlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /mounts`
-
-**Create a mount.**
-
-**Deprecated** and never served: A mount is made from a layout (`createMountFromDef`), of images there are (`groupImagesIntoMount`), or as a copy (`copyImages`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createMount` · since 1.0 · permission: `ImageCreate`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [MountCreate](#mountcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Mount](#mount)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -2438,79 +1636,6 @@ Request body (`application/json`): [MountSave](#mountsave)
 |---|---|
 | `200` | The record as stored. (application/json: [MountWhole](#mountwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /mounts/{MountNum}`
-
-**Get one mount.**
-
-Operation: `getMount` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Mount](#mount)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /mounts/{MountNum}`
-
-**Update a mount: only the fields sent change.**
-
-Changes the mount's own fields. `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when it holds a signed image; a later `DateCreated` needs `ImageDelete` for the present date as well (403). `If-Match` is the `ETag` of `getMountWhole` or of the mount alone. A new category is that of its images too. Nothing changed is not logged; otherwise it is entered in the security log, and so is each signed image whose category changed.
-
-Operation: `updateMount` · since 1.0 · permission: `ImageEdit` · can answer with `getImagesModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [MountChange](#mountchange)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Mount](#mount)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /mounts/{MountNum}`
-
-**Delete a mount.**
-
-Removes the mount with its slots, their guides and its drawings. A mount with images is refused (409 `mount_has_images`) unless `WithImages` names them; then they go with it, with the other images of pairs, under the checks and the log lines of `deleteDocument`. All checks for the mount and all of them come before the first is deleted. 409 `on_a_sheet` when a sheet shows the mount itself. Needs `ImageDelete` with its date limit against the mount's date when it has images, and `SignedImageEdit` when one is signed; for an empty mount `ImagingModule` is enough. Entered in the security log. Its rows go with it. `If-Match` is the `ETag` of `getMountWhole` or of the mount alone.
-
-Operation: `deleteMount` · since 1.0 · permission: `ImageDelete` or `ImagingModule` · can answer with `getImagesModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-| `WithImages` | query | array of integer (int64) | The documents in the mount as the user sees it, all of which go with it. A mount with a document that is not named here is refused (409 `mount_changed`): another workstation put it there. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
@@ -2894,51 +2019,6 @@ Request body (`multipart/form-data`): object
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 
-### `GET /sheetdefs`
-
-**List sheet definitions.**
-
-Operation: `listSheetDefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `SheetType` | query | [SheetTypeEnum](enums.md#sheettypeenum) | Only items whose SheetType is this value. |
-| `HasMobileLayout` | query | boolean | Only items whose HasMobileLayout is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SheetDefList](#sheetdeflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /sheetdefs`
-
-**Create a sheet definition.**
-
-**Deprecated** and never served: A layout is written with its fields (`saveSheetDef`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSheetDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SheetDefCreate](#sheetdefcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SheetDef](#sheetdef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /sheetdefs/ConvertDashboard`
 
 **Point the signed-in user's saved dashboard at a definition that can still be opened.**
@@ -2997,73 +2077,6 @@ Request body (`application/json`): [SheetDefSave](#sheetdefsave)
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
-### `GET /sheetdefs/{SheetDefNum}`
-
-**Get one sheet definition.**
-
-Operation: `getSheetDef` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetDefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SheetDef](#sheetdef)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /sheetdefs/{SheetDefNum}`
-
-**Update a sheet definition: only the fields sent change.**
-
-**Deprecated** and never served: A layout is written with its fields (`saveSheetDef`), which decides its revision. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateSheetDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [SheetDefUpdate](#sheetdefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SheetDef](#sheetdef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /sheetdefs/{SheetDefNum}`
-
-**Delete a sheet definition.**
-
-Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or a shared-device setting names it. The problem's `UsedBy` has every kind of use that there is: `Referral`, `Automation`, `Laboratory`, `PracticeDefault`, `ClinicDefault`, `SharedDevice`. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`).
-
-Operation: `deleteSheetDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `GET /sheetdefs/{SheetDefNum}/Whole`
 
 **Get one sheet definition with its fields in every language.**
@@ -3083,301 +2096,6 @@ Operation: `getSheetDefWhole` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /sheetfielddefs`
-
-**List sheet field definitions.**
-
-A definition's fields; `Language` gives one translation's fields. With their definition they are in `getSheetDefWhole`.
-
-Operation: `listSheetFieldDefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `SheetDefNum` | query | integer (int64) | Only items whose SheetDefNum is this value. |
-| `FieldType` | query | [SheetFieldType](enums.md#sheetfieldtype) | Only items whose FieldType is this value. |
-| `Language` | query | string | Only items whose Language is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SheetFieldDefList](#sheetfielddeflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /sheetfielddefs`
-
-**Create a sheet field definition.**
-
-**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends on it. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSheetFieldDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SheetFieldDefCreate](#sheetfielddefcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SheetFieldDef](#sheetfielddef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /sheetfielddefs/{SheetFieldDefNum}`
-
-**Get one sheet field definition.**
-
-Operation: `getSheetFieldDef` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetFieldDefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SheetFieldDef](#sheetfielddef)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /sheetfielddefs/{SheetFieldDefNum}`
-
-**Update a sheet field definition: only the fields sent change.**
-
-**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends on it. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateSheetFieldDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetFieldDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [SheetFieldDefUpdate](#sheetfielddefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SheetFieldDef](#sheetfielddef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /sheetfielddefs/{SheetFieldDefNum}`
-
-**Delete a sheet field definition.**
-
-**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends on it. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteSheetFieldDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetFieldDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /sheetfields`
-
-**List sheet fields.**
-
-A sheet's fields are in the order of `SheetFieldNum`. A signature box's value is bound to the values of all others in that order, so they are written only together (`saveSheet`).
-
-Operation: `listSheetFields` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `SheetNum` | query | integer (int64) | Only items whose SheetNum is this value. |
-| `FieldType` | query | [SheetFieldType](enums.md#sheetfieldtype) | Only items whose FieldType is this value. |
-| `FieldName` | query | string | Only items whose FieldName is this value. No index: use it beside another filter. |
-| `ReportableName` | query | string | Only items whose ReportableName is this value. No index: use it beside another filter. |
-| `SheetFieldDefNum` | query | integer (int64) | Only items whose SheetFieldDefNum is this value. |
-| `SheetNums` | query | array of integer (int64) | Only items whose SheetNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SheetFieldList](#sheetfieldlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /sheetfields`
-
-**Create a sheet field.**
-
-**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSheetField` · since 1.0 · permission: `SheetEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SheetFieldCreate](#sheetfieldcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [SheetField](#sheetfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /sheetfields/{SheetFieldNum}`
-
-**Get one sheet field.**
-
-Operation: `getSheetField` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetFieldNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SheetField](#sheetfield)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /sheetfields/{SheetFieldNum}`
-
-**Update a sheet field: only the fields sent change.**
-
-**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateSheetField` · since 1.0 · permission: `SheetEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [SheetFieldUpdate](#sheetfieldupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [SheetField](#sheetfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /sheetfields/{SheetFieldNum}`
-
-**Delete a sheet field.**
-
-**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteSheetField` · since 1.0 · permission: `SheetEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /sheets`
-
-**List sheets.**
-
-Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`, or with the sheet in `getSheetWhole`. The fields of all sheets of a page come with one more request, `listSheetFields` with `SheetNums`.
-
-Operation: `listSheets` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `SheetType` | query | [SheetTypeEnum](enums.md#sheettypeenum) | Only items whose SheetType is this value. No index: use it beside another filter. |
-| `SheetDefNum` | query | integer (int64) | Only items whose SheetDefNum is this value. |
-| `DocNum` | query | integer (int64) | Only items whose DocNum is this value. |
-| `IsWebForm` | query | boolean | Only items whose IsWebForm is this value. No index: use it beside another filter. |
-| `IsDeleted` | query | boolean | Only items whose IsDeleted is this value. No index: use it beside another filter. |
-| `ShowInTerminal` | query | integer (int32) | Only items whose ShowInTerminal is this value. No index: use it beside another filter. |
-| `DateFrom` | query | string (date-time) | Only sheets dated on or after this time. No index: use it beside another filter. |
-| `DateTo` | query | string (date-time) | Only sheets dated on or before this time. No index: use it beside another filter. |
-| `SheetNums` | query | array of integer (int64) | Only items whose SheetNum is one of these (at most 1000). |
-| `ImageDocNum` | query | integer (int64) | Only sheets that show this image: in one of their image fields, or as the document of a referral letter (`DocNum`). |
-| `ImageMountNum` | query | integer (int64) | Only sheets that show this mount in one of their image fields. |
-| `LabCaseNum` | query | integer (int64) | Only lab slips of this lab case. |
-| `ReferralNum` | query | integer (int64) | Only referral slips to this referral. |
-| `RxNum` | query | integer (int64) | Only the prescriptions of this one. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SheetList](#sheetlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /sheets`
-
-**Create a sheet.**
-
-**Deprecated** and never served: A sheet is written with its fields (`saveSheet`, `createSheets`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSheet` · since 1.0 · permission: `SheetEdit` · can answer with `getChartModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [SheetCreate](#sheetcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Sheet](#sheet)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /sheets/ClearKiosk`
@@ -3618,77 +2336,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /sheets/{SheetNum}`
-
-**Get one sheet.**
-
-Operation: `getSheet` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Sheet](#sheet)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /sheets/{SheetNum}`
-
-**Update a sheet: only the fields sent change.**
-
-**Deprecated** and never served: A sheet is written with its fields (`saveSheet`), which keeps or clears its signatures. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateSheet` · since 1.0 · permission: `SheetEdit` · can answer with `getChartModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [SheetUpdate](#sheetupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Sheet](#sheet)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /sheets/{SheetNum}`
-
-**Delete a sheet.**
-
-Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission, nor does one that the same user made with `saveSheet` within the hour, signed or not, and nobody else has changed since. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it is stored under.
-
-Operation: `deleteSheet` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getPatientForms` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /sheets/{SheetNum}/Whole`
 
 **Get one sheet with its fields and the state of its signatures.**
@@ -3851,17 +2498,6 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 | `FileName` | string | **required** |
 | `Path` | string | **required** · Folder and file name together. |
 
-### DocumentChange
-
-The fields to change, and what the user did.
-
-All of: [DocumentUpdate](#documentupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Reason` | [DocumentChangeReason](enums.md#documentchangereason) |  |
-| `SlotTeethToo` | boolean | With `Teeth`, of an image in a mount: its slot gets the same teeth. Entered in the security log too. |
-
 ### DocumentFileStored
 
 Where the file is. `FileName` goes into `createDocument`.
@@ -3933,14 +2569,6 @@ What the imaging program recorded about the patient.
 | `Birthdate` | string (date), or null |  |
 | `ExternalPatientId` | string | The program's own patient identifier, kept on the import for staff. |
 
-### DocumentList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Document](#document) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### DocumentLocation
 
 | Field | Type | Notes |
@@ -3950,50 +2578,6 @@ What the imaging program recorded about the patient.
 | `Exists` | boolean | **required** |
 | `Size` | integer (int64), or null |  |
 | `Sha256` | string, or null |  |
-
-### DocumentRecord
-
-A new document record for a file already in the store.
-
-All of: [DocumentCreate](#documentcreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Sha256` | string | The file's SHA-256, checked when given. |
-| `FillDocNum` | boolean | With it, `{DocNum}` in `Description` becomes the number of the new document, everywhere it stands, in this one call. The length of `Description` is checked with the number filled in, and the security log and the answer have the text as it is stored. Without it the text stays as it was sent. |
-| `Origin` | [DocumentOrigin](enums.md#documentorigin) |  |
-| `TaskNum` | integer (int64) | Only with the `Origin` `TaskAttachment`: the task, once it is saved. It must be about this patient (422 `not_the_tasks_patient`). |
-
-### DocumentCreate
-
-Fields for a new Document.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | Description of the document |
-| `DateCreated` | string (date-time), or null | Date/time created |
-| `DocCategory` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum. The document will be located in the patient folder of this patient |
-| `FileName` | string, at most 255 characters | **required** · The name of the file. Does not include any directory info |
-| `ImgType` | [ImageType](enums.md#imagetype) | Document, Radiograph, Photo, File, Attachment |
-| `IsFlipped` | boolean | True if flipped horizontally. A vertical flip would be stored as a horizontal flip plus a 180 rotation |
-| `DegreesRotated` | number | Any positive or negative, including decimals |
-| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
-| `Note` | string | MediumText, so max length=16M for API upload base64 |
-| `SigIsTopaz` | boolean | True if the signature is in Topaz format rather than OD format |
-| `Signature` | string, at most 65,535 bytes | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
-| `CropX` | integer (int32) | Crop rectangle X. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
-| `CropY` | integer (int32) | Crop rectangle Y. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
-| `CropW` | integer (int32) | Crop rectangle Width in original image pixel scale. May be zero if no cropping. May be greater than original image width |
-| `CropH` | integer (int32) | Crop rectangle Height in original image pixel scale. May be zero if no cropping. May be greater than original image height |
-| `WindowingMin` | integer (int32) | The lower value of the "windowing" (contrast/brightness) for radiographs. Default is 0. Max is 255 |
-| `WindowingMax` | integer (int32) | The upper value of the "windowing" (contrast/brightness) for radiographs. Default is 0(no windowing). Max is 255. For 12 bit images with a max of 4096, the same max of 255 is used here, but it's just scaled proportionally (x16) |
-| `MountItemNum` | integer (int64), or null | refers to `mountitem.MountItemNum` · FK to mountitem.MountItemNum. If set, then this image will only show on a mount, not in the main tree. If set to 0, then no mount item is associated with this document |
-| `ExternalGUID` | string, at most 255 characters | The primary key associated to a document hosted on an external source |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Used for radiographs |
-| `OcrResponseData` | string, at most 65,535 bytes | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
-| `ImageCaptureType` | [EnumOcrCaptureType](enums.md#enumocrcapturetype) | 0=Miscellaneous, 1=PrimaryInsFront, 2=PrimaryInsBack, 3=SecondaryInsFront, 4=SecondaryInsBack. Only used when patient scans their insurance card from eClipboard |
-| `PrintHeading` | boolean | Set true by default for radiographs and tooth charts. When set to true, it will print additional heading text including patient name, DOB, and today's date |
 
 ### DocumentSignature
 
@@ -4027,37 +2611,6 @@ Fields for a new Document.
 | `CheckedAt` | string (date-time), or null | When that was. Null while there was none, and for `Other`. |
 | `Roots` | array of string | The store's root as clients reach it, in the practice's order of preference. Left out for a caller without `ImagingModule`. |
 | `QuarantineFolder` | string | Where quarantined imports wait, relative to the root. Left out for a caller without `ImagingModule`. |
-
-### DocumentUpdate
-
-The Document fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | Description of the document |
-| `DateCreated` | string (date-time), or null | Date/time created |
-| `DocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The document will be located in the patient folder of this patient |
-| `FileName` | string, at most 255 characters | The name of the file. Does not include any directory info |
-| `ImgType` | [ImageType](enums.md#imagetype) | Document, Radiograph, Photo, File, Attachment |
-| `IsFlipped` | boolean | True if flipped horizontally. A vertical flip would be stored as a horizontal flip plus a 180 rotation |
-| `DegreesRotated` | number | Any positive or negative, including decimals |
-| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
-| `Note` | string | MediumText, so max length=16M for API upload base64 |
-| `SigIsTopaz` | boolean | True if the signature is in Topaz format rather than OD format |
-| `Signature` | string, at most 65,535 bytes | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
-| `CropX` | integer (int32) | Crop rectangle X. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
-| `CropY` | integer (int32) | Crop rectangle Y. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
-| `CropW` | integer (int32) | Crop rectangle Width in original image pixel scale. May be zero if no cropping. May be greater than original image width |
-| `CropH` | integer (int32) | Crop rectangle Height in original image pixel scale. May be zero if no cropping. May be greater than original image height |
-| `WindowingMin` | integer (int32) | The lower value of the "windowing" (contrast/brightness) for radiographs. Default is 0. Max is 255 |
-| `WindowingMax` | integer (int32) | The upper value of the "windowing" (contrast/brightness) for radiographs. Default is 0(no windowing). Max is 255. For 12 bit images with a max of 4096, the same max of 255 is used here, but it's just scaled proportionally (x16) |
-| `MountItemNum` | integer (int64), or null | refers to `mountitem.MountItemNum` · FK to mountitem.MountItemNum. If set, then this image will only show on a mount, not in the main tree. If set to 0, then no mount item is associated with this document |
-| `ExternalGUID` | string, at most 255 characters | The primary key associated to a document hosted on an external source |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Used for radiographs |
-| `OcrResponseData` | string, at most 65,535 bytes | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
-| `ImageCaptureType` | [EnumOcrCaptureType](enums.md#enumocrcapturetype) | 0=Miscellaneous, 1=PrimaryInsFront, 2=PrimaryInsBack, 3=SecondaryInsFront, 4=SecondaryInsBack. Only used when patient scans their insurance card from eClipboard |
-| `PrintHeading` | boolean | Set true by default for radiographs and tooth charts. When set to true, it will print additional heading text including patient name, DOB, and today's date |
 
 ### DocumentView
 
@@ -4117,90 +2670,6 @@ The display filters saved for one image (gamma, sharpening, smoothing, automatic
 | `Items` | array of [Document](#document) | **required** · The new documents. A DICOM image among them needs its first window (`prepareDocumentImage`). |
 | `CountRecategorized` | integer (int32) | **required** · Documents and mounts put into the first category. |
 
-### EForm
-
-EForms is a way for patients to fill out forms. This is similar to sheets, but optimized for dynamic layout instead of fixed layout. The office sets up templates, EFormDefs, which get copied to EForms. Each EForm is linked to one patient.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EFormNum` | integer (int64) | read-only · Primary key |
-| `FormType` | [EnumEFormType](enums.md#enumeformtype) | 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
-| `PatNum` | integer (int64) | FKey to patient.PatNum |
-| `DateTimeShown` | string (date-time), or null | The date and time that show in the UI |
-| `Description` | string, at most 255 characters | The title of the EForm. Copied from EFormDef.Description |
-| `DateTEdited` | string (date-time), or null | The date and time when the EForm was lasted edited. Not editable by the user in the UI |
-| `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
-| `EFormDefNum` | integer (int64) | FKey to eformdef.EFormDefNum. This is only used alongside the eClipboardSheetDef table to determine if the patient has filled out that form yet. It's also used with the RevID to prefill fields that don't use a DbLink by pulling from a previous form. I think this also requires using the ReportableName for those fields |
-| `Status` | [EnumEFormStatus](enums.md#enumeformstatus) | 0-None, 1-ShowInEClipboard, 2-Filled, 3-Imported. In the None status, the office might be filling in the tooth number on a consent form. In the ReadyForPatientFill status, it will show in eClipboard. Sheets uses ShowInTerminal for this purpose. Once the patient has filled it, the status is changed to Filled. Sheets uses IsWebForm for this purpose. A Filled eForm will then be imported automatically and the status changed to Imported. If the import process could not match to a known patient, then this status will be UnmatchedToPatient and the PatNum will remain 0 until user matches it |
-| `RevID` | integer (int32) | Revision ID. Used to determine in conjunction with PrefillStatus for eClipboardSheetDef to determine whether to show a patient a new form or have them update their last filled out form. Must match up with EFormDef RevID to show a previously filled out form |
-| `ShowLabelsBold` | boolean | If true, then this form will show labels at 95% and slightly bold. This looks good, but some users might not want it for certain forms, so it's an option. This applies to text, date, radiobuttons, and sigBox. It does not apply to types label, checkbox, or medicationList |
-| `SpaceBelowEachField` | integer (int32) | The amount of space below each field. Overrides the global default and can be overridden by field.SpaceBelow. -1 indicates to use default. That way, 0 means 0 space |
-| `SpaceToRightEachField` | integer (int32) | The amount of space to the right of each field. Overrides the global default and can be overridden by field.SpaceToRight. -1 indicates to use default. That way, 0 means 0 space |
-| `SaveImageCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This gets set when an EForm is created from an EFormDef. 0 for none or else it's set to an image category. User can change it. It only saves during the import process or if user saves manually |
-| `DateTimeSubmitted` | string (date-time), or null | Added in Open Dental 25.4: when the patient submitted the form. MinValue when it was not submitted |
-
-### EFormCreate
-
-Fields for a new EForm.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FormType` | [EnumEFormType](enums.md#enumeformtype) | **required** · 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
-| `PatNum` | integer (int64) | **required** · FKey to patient.PatNum |
-| `DateTimeShown` | string (date-time), or null | The date and time that show in the UI |
-| `Description` | string, at most 255 characters | The title of the EForm. Copied from EFormDef.Description |
-| `DateTEdited` | string (date-time), or null | The date and time when the EForm was lasted edited. Not editable by the user in the UI |
-| `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
-| `EFormDefNum` | integer (int64) | FKey to eformdef.EFormDefNum. This is only used alongside the eClipboardSheetDef table to determine if the patient has filled out that form yet. It's also used with the RevID to prefill fields that don't use a DbLink by pulling from a previous form. I think this also requires using the ReportableName for those fields |
-| `Status` | [EnumEFormStatus](enums.md#enumeformstatus) | 0-None, 1-ShowInEClipboard, 2-Filled, 3-Imported. In the None status, the office might be filling in the tooth number on a consent form. In the ReadyForPatientFill status, it will show in eClipboard. Sheets uses ShowInTerminal for this purpose. Once the patient has filled it, the status is changed to Filled. Sheets uses IsWebForm for this purpose. A Filled eForm will then be imported automatically and the status changed to Imported. If the import process could not match to a known patient, then this status will be UnmatchedToPatient and the PatNum will remain 0 until user matches it |
-| `RevID` | integer (int32) | Revision ID. Used to determine in conjunction with PrefillStatus for eClipboardSheetDef to determine whether to show a patient a new form or have them update their last filled out form. Must match up with EFormDef RevID to show a previously filled out form |
-| `ShowLabelsBold` | boolean | If true, then this form will show labels at 95% and slightly bold. This looks good, but some users might not want it for certain forms, so it's an option. This applies to text, date, radiobuttons, and sigBox. It does not apply to types label, checkbox, or medicationList |
-| `SpaceBelowEachField` | integer (int32) | The amount of space below each field. Overrides the global default and can be overridden by field.SpaceBelow. -1 indicates to use default. That way, 0 means 0 space |
-| `SpaceToRightEachField` | integer (int32) | The amount of space to the right of each field. Overrides the global default and can be overridden by field.SpaceToRight. -1 indicates to use default. That way, 0 means 0 space |
-| `SaveImageCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This gets set when an EForm is created from an EFormDef. 0 for none or else it's set to an image category. User can change it. It only saves during the import process or if user saves manually |
-| `DateTimeSubmitted` | string (date-time), or null | Added in Open Dental 25.4: when the patient submitted the form. MinValue when it was not submitted |
-
-### EFormDef
-
-EForms are a way for patients to fill out forms. This is similar to sheets, but optimized for dynamic layout instead of fixed layout. The office sets up templates, EFormDefs, which get copied to EForms. Since this is a template EForm, it does not link to a patient. It can be freely changed without affecting any EForms. We also supply internal EFormDefs, which are hard coded as XML rather than being in any office database.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EFormDefNum` | integer (int64) | read-only · Primary key |
-| `FormType` | [EnumEFormType](enums.md#enumeformtype) | 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
-| `Description` | string, at most 255 characters | The title of the EFormDef. Set by the user |
-| `DateTCreated` | string (date-time), or null | read-only · The date and time when the EFormDef was created. Not editable by the user in the UI |
-| `IsInternalHidden` | boolean | Deprecated |
-| `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
-| `RevID` | integer (int32) | read-only · Revision ID. Gets updated any time an eForm field is added or deleted from an eFormDef (this includes any time a translation is changed). Used to determine in conjunction with PrefillStatus for eClipboardSheetDef to determine whether to show a patient a new form or have them update their last filled out form. Must match up with EForm RevID to show a previously filled out form |
-| `ShowLabelsBold` | boolean | If true, then this form will show labels at 95% and slightly bold. This looks good, but some users might not want it for certain forms, so it's an option. This applies to text, date, radiobuttons, and sigBox. It does not apply to types label, checkbox, or medicationList |
-| `SpaceBelowEachField` | integer (int32) | The amount of space below each field. Overrides the global default and can be overridden by field.SpaceBelow. -1 indicates to use default. That way, 0 means 0 space |
-| `SpaceToRightEachField` | integer (int32) | The amount of space to the right of each field. Overrides the global default and can be overridden by field.SpaceToRight. -1 indicates to use default. That way, 0 means 0 space |
-| `SaveImageCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. There is a global setting to save forms to the image category which has ItemVal set to "U". We completely ignore that and it will only work for sheets. If this is 0, it will not save to images. Copied to EForm child |
-
-### EFormDefCreate
-
-Fields for a new EFormDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FormType` | [EnumEFormType](enums.md#enumeformtype) | **required** · 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
-| `Description` | string, at most 255 characters | **required** · The title of the EFormDef. Set by the user |
-| `IsInternalHidden` | boolean | Deprecated |
-| `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
-| `ShowLabelsBold` | boolean | If true, then this form will show labels at 95% and slightly bold. This looks good, but some users might not want it for certain forms, so it's an option. This applies to text, date, radiobuttons, and sigBox. It does not apply to types label, checkbox, or medicationList |
-| `SpaceBelowEachField` | integer (int32) | The amount of space below each field. Overrides the global default and can be overridden by field.SpaceBelow. -1 indicates to use default. That way, 0 means 0 space |
-| `SpaceToRightEachField` | integer (int32) | The amount of space to the right of each field. Overrides the global default and can be overridden by field.SpaceToRight. -1 indicates to use default. That way, 0 means 0 space |
-| `SaveImageCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. There is a global setting to save forms to the image category which has ItemVal set to "U". We completely ignore that and it will only work for sheets. If this is 0, it will not save to images. Copied to EForm child |
-
-### EFormDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EFormDef](#eformdef) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### EFormDefSave
 
 | Field | Type | Notes |
@@ -4231,80 +2700,23 @@ The EFormDef fields to change; fields left out keep their value.
 | `EFormDef` | [EFormDef](#eformdef) | **required** |
 | `Fields` | array of [EFormFieldDef](#eformfielddef) and object | **required** · In `ItemOrder`. |
 
-### EFormField
+### EFormDef
 
-Individual fields for EForm. Each field generally includes a label and a value. Links to a EForm by FKey to eform.EFormNum. NOTE: If any new fields get added to this class and EFormFieldDef, make sure to add them to the methods EFormFields.FromDef and EFormFields.ToDef
-
-| Field | Type | Notes |
-|---|---|---|
-| `EFormFieldNum` | integer (int64) | read-only · Primary key |
-| `EFormNum` | integer (int64) | set on create only · FKey to eform.EFormNum |
-| `PatNum` | integer (int64) | FKey to patient.PatNum to let us quickly grab all for a patient, and then loop later |
-| `FieldType` | [EnumEFormFieldType](enums.md#enumeformfieldtype) | 0-TextField, 1-Label, 2-DateField, etc |
-| `DbLink` | string, at most 255 characters | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:..." or "problem:..." |
-| `ValueLabel` | string, at most 65,535 bytes | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: This label next to or above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
-| `ValueString` | string, at most 65,535 bytes | The data as entered by patient or pulled from the db. We do not need this in EFormFieldDef because that has no patient or db data. Used differently for different types: TextField: value in textBox. For allergiesOther, medsOther, and problemsOther, this is a comma-delimited list. Spaces by commas are ok. Like this: "Aspirin, Iodine, Latex" Label: Not used because no patient input. DateField: date in culture format, like 4/25/2024. Checkbox: "X" or blank "". RadioButton: String value chosen by patient. Pulled from PickListDb, not PickListVis. When importing, empty signifies that patient did not enter any choice, so do not import. ComboBox (not yet added): String value chosen by patient. SigBox: First char is 0 for our sigbox and 1 for Topaz. The remainder is the signature string. See OpenPmsDentalBusiness\UI\SignatureBoxWrapper.cs for details. Same format as used for all signatures in OD. Does not get imported. MedicationList: This holds a list of EFormMed objects, serialized as json |
-| `ItemOrder` | integer (int32) | 0 based |
-| `PickListVis` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
-| `PickListDb` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
-| `IsHorizStacking` | boolean | Typically false. Set to true to cause this field to get stacked horizontally compared to its previous sibling. Example might be to set State and Zip fields to true. This request will be ignored if screen is too small, like on a phone. The following types are not allowed to stack: SigBox, PageBreak, MedicationList |
-| `IsTextWrap` | boolean | Only applies when this is a TextField. Default is false, which creates a single row textbox that scrolls horizontally if text is too long. Set to true to cause text to wrap instead. This will cause the box to grow to fit the text |
-| `Width` | integer (int32) | This stores either pixel width or percentage width, depending on IsWidthPercentage. In either case, if this is blank/0, then width will be 100% of what's available. The discussion here is for fixed widths. See IsWidthPercentage for discussion of percentage widths. If fields are stacked horizontally, then they will wrap when they hit screen width. So horizontally stacked fields may end up vertically stacked on a small screen. But if a single field is still set to be wider than the current screen, it will shrink to fit the screen. This width uses WPF DIPs which are 1/96". Android phones define DIPs differently; they use 1/160" per DIP. But if you are using a language like Flutter, they are handling that conversion for you in the background. Regardless, we will be ignoring DIPs and scaling based solely on font size. The reason for this is to make fonts and boxes all look proportionally the same on both OD proper and in eClipboard. So assuming you use 14 flutter logical pixels for 100% font vs 11.5 in WPF, the conversion would look like this: Width/11.5*14. Notice that we are only converting based on font size. This makes our converted width a near perfect fit for the same text as the original. Width is only available on the field types that are h-stackable |
-| `FontScale` | integer (int32) | Applies to both the label on the field and the field itself. Never 0. Does not apply to Label types, though, since those are only handled by editing the rich text. Always has a valid value between 50 and 300. Default is 100, indicating normal size. WPF defines a DIP as 1/96". Open Dental uses 11.5 DIPs for nearly all fonts on desktop version. Old Microsoft font sizes were based on 1/72", so 11.5 converts to old 8.6. Android defines a DIP as 1/160". Typical recommended font size on Android seems to be about 16, which translates to 9.6 MS DIPs or 7.2 old Windows font. In other words, recommended phone fonts are physically slightly smaller than desktop fonts. EForms uses font sizes based on 100% being a standard normal size. 100% equates to 11.5 on desktop, probably about 16 on Android phones, and whatever our engineers come up with for tablets. By doing it this way, we do not have to explain anything complicated to users, and they also have very good control over font sizes |
-| `IsRequired` | boolean | False by default. If this is set to true, the patient will be required to fill out the field. If conditional logic causes a required field to not show, it will not enforce the requirement |
-| `ConditionalParent` | string, at most 255 characters | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
-| `ConditionalValue` | string, at most 65,535 bytes | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
-| `LabelAlign` | [EnumEFormLabelAlign](enums.md#enumeformlabelalign) | 0-TopLeft, 1-LeftLeft, 2-Right. Only used in RadioButtons for now |
-| `SpaceBelow` | integer (int32) | The amount of space below each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. If multiple fields are stacked horizontally, then only the right-most field can have this field set |
-| `ReportableName` | string, at most 255 characters | Allows reporting on fields that don't have DbLink |
-| `IsLocked` | boolean | If a field is locked, it stops a patient from editing the text when presented to them. Example is a consent form. Only available for TextField and CheckBox. This flag inherits from EFormFieldDef and there's no UI to change it once it's in EFormField. In FrmEFormFillEdit, this field has no effect because offices still need to be able to edit. So the field only has an effect when filling out by a patient on the web or in eClipboard. Patients can still use FrmEFormFillEdit, and in that case, it's assumed that office staff is watching to make sure they don't change the text |
-| `Border` | [EnumEFormBorder](enums.md#enumeformborder) | 0-none, 1-3D. Shaded borders are optional on each field. They are on by default when most fields are added. But they don't make sense in some cases, like labels and stacks of Y/N radio buttons for allergies. When a border is present, any single row textbox inside it gets shown as a single underline instead of a rectangle. If the textbox has text wrapping turned on, it will always be a rectangle |
-| `IsWidthPercentage` | boolean | False=DIPs / pixels at 96 dpi, True=Percentage. There is no mechanisms for "fill remainder" or "auto size to contents". There is no allowed mixing of fixed and percentage on the same row. Wrap won't happen until all columns have hit their MinWidth. If someone specifies percentages that add up to more than 100, that's ok. We will proportionally adapt. So in addition to expected percentages like 30-30-40, the user would get the same behavior by using 150-150-200. Let's use the example of 150-150-200 and assume MinWidths were 110-100-100. If available width was 400, then the widths would be 120-120-160. If available width was 330, then the widths would be 110-94-126, or (minWidth)-3/7-4/7. Below 310, they would start wrapping. If percentages add up to less than 100, then they might stop short of 100%. For example, 25-25-25 would come up short. They would continue to occupy 75% of available space until the space got so small that they started to hit their MinWidths. Let's assume MinWidths in that example were 50-100-100. If available width was 600, then the widths would be 150-150-150 (still 75%). If available width was 300, then the widths would be 75-100-100 (only 92%). Below 250, they would start wrapping |
-| `MinWidth` | integer (int32) | Only used with IsWidthPercentage. If left blank/0, then no minimum width. A number might be present here but will be ignored if IsWidthPercentage is false |
-| `WidthLabel` | integer (int32) | If the label is to the left of the field, this is the width of that label. Only used for RadioButtons right now because that's the only type that allows labels to the left. In RadioButtons, this is helpful to allow a stack of radioButtons to line up. Default is 0 to indicate automatic |
-| `SpaceToRight` | integer (int32) | The amount of space to the right of each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. Not used for SigBox or MedicationList which use form level instead |
-| `AutoImport` | boolean | Added in Open Dental 25.1: when set, the value is written into the patient record as soon as the patient finishes the form, without a manual import step |
-| `PrefillFromGuar` | boolean | Added in Open Dental 25.1: when the patient has no value for the linked field, prefill it from the guarantor (mainly addresses for children) |
-| `ValueLabelEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2: English copy of ValueLabel, kept when the form is translated so conditional logic can find the field in any language |
-| `PickListVisEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
-| `DateTimeSig` | string (date-time), or null | Added in Open Dental 26.1: when the signature in this field was made. MinValue when unsigned or for other field types |
-
-### EFormFieldCreate
-
-Fields for a new EFormField.
+EForms are a way for patients to fill out forms. This is similar to sheets, but optimized for dynamic layout instead of fixed layout. The office sets up templates, EFormDefs, which get copied to EForms. Since this is a template EForm, it does not link to a patient. It can be freely changed without affecting any EForms. We also supply internal EFormDefs, which are hard coded as XML rather than being in any office database.
 
 | Field | Type | Notes |
 |---|---|---|
-| `EFormNum` | integer (int64) | **required** · set on create only · FKey to eform.EFormNum |
-| `PatNum` | integer (int64) | FKey to patient.PatNum to let us quickly grab all for a patient, and then loop later |
-| `FieldType` | [EnumEFormFieldType](enums.md#enumeformfieldtype) | **required** · 0-TextField, 1-Label, 2-DateField, etc |
-| `DbLink` | string, at most 255 characters | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:..." or "problem:..." |
-| `ValueLabel` | string, at most 65,535 bytes | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: This label next to or above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
-| `ValueString` | string, at most 65,535 bytes | The data as entered by patient or pulled from the db. We do not need this in EFormFieldDef because that has no patient or db data. Used differently for different types: TextField: value in textBox. For allergiesOther, medsOther, and problemsOther, this is a comma-delimited list. Spaces by commas are ok. Like this: "Aspirin, Iodine, Latex" Label: Not used because no patient input. DateField: date in culture format, like 4/25/2024. Checkbox: "X" or blank "". RadioButton: String value chosen by patient. Pulled from PickListDb, not PickListVis. When importing, empty signifies that patient did not enter any choice, so do not import. ComboBox (not yet added): String value chosen by patient. SigBox: First char is 0 for our sigbox and 1 for Topaz. The remainder is the signature string. See OpenPmsDentalBusiness\UI\SignatureBoxWrapper.cs for details. Same format as used for all signatures in OD. Does not get imported. MedicationList: This holds a list of EFormMed objects, serialized as json |
-| `ItemOrder` | integer (int32) | 0 based |
-| `PickListVis` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
-| `PickListDb` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
-| `IsHorizStacking` | boolean | Typically false. Set to true to cause this field to get stacked horizontally compared to its previous sibling. Example might be to set State and Zip fields to true. This request will be ignored if screen is too small, like on a phone. The following types are not allowed to stack: SigBox, PageBreak, MedicationList |
-| `IsTextWrap` | boolean | Only applies when this is a TextField. Default is false, which creates a single row textbox that scrolls horizontally if text is too long. Set to true to cause text to wrap instead. This will cause the box to grow to fit the text |
-| `Width` | integer (int32) | This stores either pixel width or percentage width, depending on IsWidthPercentage. In either case, if this is blank/0, then width will be 100% of what's available. The discussion here is for fixed widths. See IsWidthPercentage for discussion of percentage widths. If fields are stacked horizontally, then they will wrap when they hit screen width. So horizontally stacked fields may end up vertically stacked on a small screen. But if a single field is still set to be wider than the current screen, it will shrink to fit the screen. This width uses WPF DIPs which are 1/96". Android phones define DIPs differently; they use 1/160" per DIP. But if you are using a language like Flutter, they are handling that conversion for you in the background. Regardless, we will be ignoring DIPs and scaling based solely on font size. The reason for this is to make fonts and boxes all look proportionally the same on both OD proper and in eClipboard. So assuming you use 14 flutter logical pixels for 100% font vs 11.5 in WPF, the conversion would look like this: Width/11.5*14. Notice that we are only converting based on font size. This makes our converted width a near perfect fit for the same text as the original. Width is only available on the field types that are h-stackable |
-| `FontScale` | integer (int32) | Applies to both the label on the field and the field itself. Never 0. Does not apply to Label types, though, since those are only handled by editing the rich text. Always has a valid value between 50 and 300. Default is 100, indicating normal size. WPF defines a DIP as 1/96". Open Dental uses 11.5 DIPs for nearly all fonts on desktop version. Old Microsoft font sizes were based on 1/72", so 11.5 converts to old 8.6. Android defines a DIP as 1/160". Typical recommended font size on Android seems to be about 16, which translates to 9.6 MS DIPs or 7.2 old Windows font. In other words, recommended phone fonts are physically slightly smaller than desktop fonts. EForms uses font sizes based on 100% being a standard normal size. 100% equates to 11.5 on desktop, probably about 16 on Android phones, and whatever our engineers come up with for tablets. By doing it this way, we do not have to explain anything complicated to users, and they also have very good control over font sizes |
-| `IsRequired` | boolean | False by default. If this is set to true, the patient will be required to fill out the field. If conditional logic causes a required field to not show, it will not enforce the requirement |
-| `ConditionalParent` | string, at most 255 characters | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
-| `ConditionalValue` | string, at most 65,535 bytes | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
-| `LabelAlign` | [EnumEFormLabelAlign](enums.md#enumeformlabelalign) | 0-TopLeft, 1-LeftLeft, 2-Right. Only used in RadioButtons for now |
-| `SpaceBelow` | integer (int32) | The amount of space below each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. If multiple fields are stacked horizontally, then only the right-most field can have this field set |
-| `ReportableName` | string, at most 255 characters | Allows reporting on fields that don't have DbLink |
-| `IsLocked` | boolean | If a field is locked, it stops a patient from editing the text when presented to them. Example is a consent form. Only available for TextField and CheckBox. This flag inherits from EFormFieldDef and there's no UI to change it once it's in EFormField. In FrmEFormFillEdit, this field has no effect because offices still need to be able to edit. So the field only has an effect when filling out by a patient on the web or in eClipboard. Patients can still use FrmEFormFillEdit, and in that case, it's assumed that office staff is watching to make sure they don't change the text |
-| `Border` | [EnumEFormBorder](enums.md#enumeformborder) | 0-none, 1-3D. Shaded borders are optional on each field. They are on by default when most fields are added. But they don't make sense in some cases, like labels and stacks of Y/N radio buttons for allergies. When a border is present, any single row textbox inside it gets shown as a single underline instead of a rectangle. If the textbox has text wrapping turned on, it will always be a rectangle |
-| `IsWidthPercentage` | boolean | False=DIPs / pixels at 96 dpi, True=Percentage. There is no mechanisms for "fill remainder" or "auto size to contents". There is no allowed mixing of fixed and percentage on the same row. Wrap won't happen until all columns have hit their MinWidth. If someone specifies percentages that add up to more than 100, that's ok. We will proportionally adapt. So in addition to expected percentages like 30-30-40, the user would get the same behavior by using 150-150-200. Let's use the example of 150-150-200 and assume MinWidths were 110-100-100. If available width was 400, then the widths would be 120-120-160. If available width was 330, then the widths would be 110-94-126, or (minWidth)-3/7-4/7. Below 310, they would start wrapping. If percentages add up to less than 100, then they might stop short of 100%. For example, 25-25-25 would come up short. They would continue to occupy 75% of available space until the space got so small that they started to hit their MinWidths. Let's assume MinWidths in that example were 50-100-100. If available width was 600, then the widths would be 150-150-150 (still 75%). If available width was 300, then the widths would be 75-100-100 (only 92%). Below 250, they would start wrapping |
-| `MinWidth` | integer (int32) | Only used with IsWidthPercentage. If left blank/0, then no minimum width. A number might be present here but will be ignored if IsWidthPercentage is false |
-| `WidthLabel` | integer (int32) | If the label is to the left of the field, this is the width of that label. Only used for RadioButtons right now because that's the only type that allows labels to the left. In RadioButtons, this is helpful to allow a stack of radioButtons to line up. Default is 0 to indicate automatic |
-| `SpaceToRight` | integer (int32) | The amount of space to the right of each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. Not used for SigBox or MedicationList which use form level instead |
-| `AutoImport` | boolean | Added in Open Dental 25.1: when set, the value is written into the patient record as soon as the patient finishes the form, without a manual import step |
-| `PrefillFromGuar` | boolean | Added in Open Dental 25.1: when the patient has no value for the linked field, prefill it from the guarantor (mainly addresses for children) |
-| `ValueLabelEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2: English copy of ValueLabel, kept when the form is translated so conditional logic can find the field in any language |
-| `PickListVisEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
-| `DateTimeSig` | string (date-time), or null | Added in Open Dental 26.1: when the signature in this field was made. MinValue when unsigned or for other field types |
+| `EFormDefNum` | integer (int64) | read-only · Primary key |
+| `FormType` | [EnumEFormType](enums.md#enumeformtype) | 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
+| `Description` | string, at most 255 characters | The title of the EFormDef. Set by the user |
+| `DateTCreated` | string (date-time), or null | read-only · The date and time when the EFormDef was created. Not editable by the user in the UI |
+| `IsInternalHidden` | boolean | Deprecated |
+| `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
+| `RevID` | integer (int32) | read-only · Revision ID. Gets updated any time an eForm field is added or deleted from an eFormDef (this includes any time a translation is changed). Used to determine in conjunction with PrefillStatus for eClipboardSheetDef to determine whether to show a patient a new form or have them update their last filled out form. Must match up with EForm RevID to show a previously filled out form |
+| `ShowLabelsBold` | boolean | If true, then this form will show labels at 95% and slightly bold. This looks good, but some users might not want it for certain forms, so it's an option. This applies to text, date, radiobuttons, and sigBox. It does not apply to types label, checkbox, or medicationList |
+| `SpaceBelowEachField` | integer (int32) | The amount of space below each field. Overrides the global default and can be overridden by field.SpaceBelow. -1 indicates to use default. That way, 0 means 0 space |
+| `SpaceToRightEachField` | integer (int32) | The amount of space to the right of each field. Overrides the global default and can be overridden by field.SpaceToRight. -1 indicates to use default. That way, 0 means 0 space |
+| `SaveImageCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. There is a global setting to save forms to the image category which has ItemVal set to "U". We completely ignore that and it will only work for sheets. If this is 0, it will not save to images. Copied to EForm child |
 
 ### EFormFieldDef
 
@@ -4338,46 +2750,6 @@ Individual fields for the EForm. Each field generally includes a label and a val
 | `SpaceToRight` | integer (int32) | The amount of space to the right of each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. Not used for SigBox or MedicationList which use form level instead |
 | `AutoImport` | boolean | Added in Open Dental 25.1: when set, fields made from this def are written into the patient record as soon as the patient finishes the form, without a manual import step |
 | `PrefillFromGuar` | boolean | Added in Open Dental 25.1: when the patient has no value for the linked field, prefill it from the guarantor |
-
-### EFormFieldDefCreate
-
-Fields for a new EFormFieldDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EFormDefNum` | integer (int64) | **required** · set on create only · FKey to eformdef.EFormDefNum |
-| `FieldType` | [EnumEFormFieldType](enums.md#enumeformfieldtype) | **required** · 0-TextField, 1-Label, 2-CheckBox, etc |
-| `DbLink` | string, at most 255 characters | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:...", "med:...", or "problem:..." |
-| `ValueLabel` | string, at most 65,535 bytes | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: The label above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
-| `ItemOrder` | integer (int32) | 0 based |
-| `PickListVis` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
-| `PickListDb` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
-| `IsHorizStacking` | boolean | Typically false. Set to true to cause this field to get stacked horizontally compared to its previous sibling. Example might be to set State and Zip fields to true. This request will be ignored if screen is too small, like on a phone. We don't allow this option for RadioButtons because they already stack horizontally, and that would be confusing. The following types are not allowed to stack: SigBox, PageBreak, MedicationList |
-| `IsTextWrap` | boolean | Only applies when this is a TextField. Default is false, which creates a single row textbox that scrolls horizontally if text is too long. Set to true to cause text to wrap instead. This will cause the box to grow to fit the text |
-| `Width` | integer (int32) | This stores either pixel width or percentage width, depending on IsWidthPercentage. In either case, if this is blank/0, then width will be 100% of what's available. The discussion here is for fixed widths. See IsWidthPercentage for discussion of percentage widths. If fields are stacked horizontally, then they will wrap when they hit screen width. So horizontally stacked fields may end up vertically stacked on a small screen. But if a single field is still set to be wider than the current screen, it will shrink to fit the screen. This width uses WPF DIPs which are 1/96". Android phones define DIPs differently; they use 1/160" per DIP. But if you are using a language like Flutter, they are handling that conversion for you in the background. Regardless, we will be ignoring DIPs and scaling based solely on font size. The reason for this is to make fonts and boxes all look proportionally the same on both OD proper and in eClipboard. So assuming you use 14 flutter logical pixels for 100% font vs 11.5 in WPF, the conversion would look like this: Width/11.5*14. Notice that we are only converting based on font size. This makes our converted width a near perfect fit for the same text as the original. Width is only available on the field types that are h-stackable |
-| `FontScale` | integer (int32) | Applies to both the label on the field and the field itself. Never 0. Does not apply to Label types, though, since those are only handled by editing the rich text. Always has a valid value between 50 and 300. Default is 100, indicating normal size. WPF defines a DIP as 1/96". Open Dental uses 11.5 DIPs for nearly all fonts on desktop version. Old Microsoft font sizes were based on 1/72", so 11.5 converts to old 8.6. Android defines a DIP as 1/160". Typical recommended font size on Android seems to be about 16, which translates to 9.6 MS DIPs or 7.2 old Windows font. In other words, recommended phone fonts are physically slightly smaller than desktop fonts. EForms uses font sizes based on 100% being a standard normal size. 100% equates to 11.5 on desktop, probably about 16 on Android phones, and whatever our engineers come up with for tablets. By doing it this way, we do not have to explain anything complicated to users, and they also have very good control over font sizes |
-| `IsRequired` | boolean | False by default. If this is set to true, the patient will be required to fill out the field. If conditional logic causes a required field to not show, it will not enforce the requirement |
-| `ConditionalParent` | string, at most 255 characters | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
-| `ConditionalValue` | string, at most 65,535 bytes | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
-| `LabelAlign` | [EnumEFormLabelAlign](enums.md#enumeformlabelalign) | 0-TopLeft, 1-LeftLeft, 2-Right. Only used in RadioButtons for now |
-| `SpaceBelow` | integer (int32) | The amount of space below each field. Overrides the form and global default. -1 indicates to use default. That way, 0 means 0 space. If multiple fields are stacked horizontally, then only the right-most field can have this field set |
-| `ReportableName` | string, at most 255 characters | Allows reporting on fields that don't have DbLink |
-| `IsLocked` | boolean | If a field is locked, it stops a patient from editing the text when presented to them. Example is a consent form. Only available for TextField and CheckBox. This flag is set here in the EFormFieldDef and then EFormField inherits it with no UI to change it later. See additional notes in EFormField |
-| `Border` | [EnumEFormBorder](enums.md#enumeformborder) | 0-none, 1-3D. Shaded borders are optional on each field. They are on by default when most fields are added. But they don't make sense in some cases, like labels and stacks of Y/N radio buttons for allergies. When a border is present, any single row textbox inside it gets shown as a single underline instead of a rectangle. If the textbox has text wrapping turned on, it will always be a rectangle |
-| `IsWidthPercentage` | boolean | False=DIPs / pixels at 96 dpi, True=Percentage. There is no mechanisms for "fill remainder" or "auto size to contents". There is no allowed mixing of fixed and percentage on the same row. Wrap won't happen until all columns have hit their MinWidth. If someone specifies percentages that add up to more than 100, that's ok. We will proportionally adapt. So in addition to expected percentages like 30-30-40, the user would get the same behavior by using 150-150-200. Let's use the example of 150-150-200 and assume MinWidths were 110-100-100. If available width was 400, then the widths would be 120-120-160. If available width was 330, then the widths would be 110-94-126, or (minWidth)-3/7-4/7. Below 310, they would start wrapping. If percentages add up to less than 100, then they might stop short of 100%. For example, 25-25-25 would come up short. They would continue to occupy 75% of available space until the space got so small that they started to hit their MinWidths. Let's assume MinWidths in that example were 50-100-100. If available width was 600, then the widths would be 150-150-150 (still 75%). If available width was 300, then the widths would be 75-100-100 (only 92%). Below 250, they would start wrapping |
-| `MinWidth` | integer (int32) | Only used with IsWidthPercentage. If left blank/0, then no minimum width. A number might be present here but will be ignored if IsWidthPercentage is false |
-| `WidthLabel` | integer (int32) | If the label is to the left of the field, this is the width of that label. Only used for RadioButtons right now because that's the only type that allows labels to the left. In RadioButtons, this is helpful to allow a stack of radioButtons to line up. Default is 0 to indicate automatic |
-| `SpaceToRight` | integer (int32) | The amount of space to the right of each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. Not used for SigBox or MedicationList which use form level instead |
-| `AutoImport` | boolean | Added in Open Dental 25.1: when set, fields made from this def are written into the patient record as soon as the patient finishes the form, without a manual import step |
-| `PrefillFromGuar` | boolean | Added in Open Dental 25.1: when the patient has no value for the linked field, prefill it from the guarantor |
-
-### EFormFieldDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EFormFieldDef](#eformfielddef) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### EFormFieldDefSave
 
@@ -4419,20 +2791,98 @@ The EFormFieldDef fields to change; fields left out keep their value.
 | `AutoImport` | boolean | Added in Open Dental 25.1: when set, fields made from this def are written into the patient record as soon as the patient finishes the form, without a manual import step |
 | `PrefillFromGuar` | boolean | Added in Open Dental 25.1: when the patient has no value for the linked field, prefill it from the guarantor |
 
-### EFormFieldList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EFormField](#eformfield) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### EFormFieldTranslation
 
 | Field | Type | Notes |
 |---|---|---|
 | `Language` | string, at most 255 characters | **required** · A three-letter ISO 639-2 code or the practice's own name for a language; each once. |
 | `Translation` | string, at most 65,000 characters | **required** |
+
+### EFormFilled
+
+| Field | Type | Notes |
+|---|---|---|
+| `EForm` | [EForm](#eform) | **required** · As a new one starts; without `EFormNum`. |
+| `Fields` | array of [EFormField](#eformfield) | **required** · In `ItemOrder`; without `EFormFieldNum` and `EFormNum`. |
+
+### EForm
+
+EForms is a way for patients to fill out forms. This is similar to sheets, but optimized for dynamic layout instead of fixed layout. The office sets up templates, EFormDefs, which get copied to EForms. Each EForm is linked to one patient.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormNum` | integer (int64) | read-only · Primary key |
+| `FormType` | [EnumEFormType](enums.md#enumeformtype) | 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
+| `PatNum` | integer (int64) | FKey to patient.PatNum |
+| `DateTimeShown` | string (date-time), or null | The date and time that show in the UI |
+| `Description` | string, at most 255 characters | The title of the EForm. Copied from EFormDef.Description |
+| `DateTEdited` | string (date-time), or null | The date and time when the EForm was lasted edited. Not editable by the user in the UI |
+| `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
+| `EFormDefNum` | integer (int64) | FKey to eformdef.EFormDefNum. This is only used alongside the eClipboardSheetDef table to determine if the patient has filled out that form yet. It's also used with the RevID to prefill fields that don't use a DbLink by pulling from a previous form. I think this also requires using the ReportableName for those fields |
+| `Status` | [EnumEFormStatus](enums.md#enumeformstatus) | 0-None, 1-ShowInEClipboard, 2-Filled, 3-Imported. In the None status, the office might be filling in the tooth number on a consent form. In the ReadyForPatientFill status, it will show in eClipboard. Sheets uses ShowInTerminal for this purpose. Once the patient has filled it, the status is changed to Filled. Sheets uses IsWebForm for this purpose. A Filled eForm will then be imported automatically and the status changed to Imported. If the import process could not match to a known patient, then this status will be UnmatchedToPatient and the PatNum will remain 0 until user matches it |
+| `RevID` | integer (int32) | Revision ID. Used to determine in conjunction with PrefillStatus for eClipboardSheetDef to determine whether to show a patient a new form or have them update their last filled out form. Must match up with EFormDef RevID to show a previously filled out form |
+| `ShowLabelsBold` | boolean | If true, then this form will show labels at 95% and slightly bold. This looks good, but some users might not want it for certain forms, so it's an option. This applies to text, date, radiobuttons, and sigBox. It does not apply to types label, checkbox, or medicationList |
+| `SpaceBelowEachField` | integer (int32) | The amount of space below each field. Overrides the global default and can be overridden by field.SpaceBelow. -1 indicates to use default. That way, 0 means 0 space |
+| `SpaceToRightEachField` | integer (int32) | The amount of space to the right of each field. Overrides the global default and can be overridden by field.SpaceToRight. -1 indicates to use default. That way, 0 means 0 space |
+| `SaveImageCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This gets set when an EForm is created from an EFormDef. 0 for none or else it's set to an image category. User can change it. It only saves during the import process or if user saves manually |
+| `DateTimeSubmitted` | string (date-time), or null | Added in Open Dental 25.4: when the patient submitted the form. MinValue when it was not submitted |
+
+### EFormField
+
+Individual fields for EForm. Each field generally includes a label and a value. Links to a EForm by FKey to eform.EFormNum. NOTE: If any new fields get added to this class and EFormFieldDef, make sure to add them to the methods EFormFields.FromDef and EFormFields.ToDef
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormFieldNum` | integer (int64) | read-only · Primary key |
+| `EFormNum` | integer (int64) | set on create only · FKey to eform.EFormNum |
+| `PatNum` | integer (int64) | FKey to patient.PatNum to let us quickly grab all for a patient, and then loop later |
+| `FieldType` | [EnumEFormFieldType](enums.md#enumeformfieldtype) | 0-TextField, 1-Label, 2-DateField, etc |
+| `DbLink` | string, at most 255 characters | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:..." or "problem:..." |
+| `ValueLabel` | string, at most 65,535 bytes | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: This label next to or above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
+| `ValueString` | string, at most 65,535 bytes | The data as entered by patient or pulled from the db. We do not need this in EFormFieldDef because that has no patient or db data. Used differently for different types: TextField: value in textBox. For allergiesOther, medsOther, and problemsOther, this is a comma-delimited list. Spaces by commas are ok. Like this: "Aspirin, Iodine, Latex" Label: Not used because no patient input. DateField: date in culture format, like 4/25/2024. Checkbox: "X" or blank "". RadioButton: String value chosen by patient. Pulled from PickListDb, not PickListVis. When importing, empty signifies that patient did not enter any choice, so do not import. ComboBox (not yet added): String value chosen by patient. SigBox: First char is 0 for our sigbox and 1 for Topaz. The remainder is the signature string. See OpenPmsDentalBusiness\UI\SignatureBoxWrapper.cs for details. Same format as used for all signatures in OD. Does not get imported. MedicationList: This holds a list of EFormMed objects, serialized as json |
+| `ItemOrder` | integer (int32) | 0 based |
+| `PickListVis` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
+| `PickListDb` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
+| `IsHorizStacking` | boolean | Typically false. Set to true to cause this field to get stacked horizontally compared to its previous sibling. Example might be to set State and Zip fields to true. This request will be ignored if screen is too small, like on a phone. The following types are not allowed to stack: SigBox, PageBreak, MedicationList |
+| `IsTextWrap` | boolean | Only applies when this is a TextField. Default is false, which creates a single row textbox that scrolls horizontally if text is too long. Set to true to cause text to wrap instead. This will cause the box to grow to fit the text |
+| `Width` | integer (int32) | This stores either pixel width or percentage width, depending on IsWidthPercentage. In either case, if this is blank/0, then width will be 100% of what's available. The discussion here is for fixed widths. See IsWidthPercentage for discussion of percentage widths. If fields are stacked horizontally, then they will wrap when they hit screen width. So horizontally stacked fields may end up vertically stacked on a small screen. But if a single field is still set to be wider than the current screen, it will shrink to fit the screen. This width uses WPF DIPs which are 1/96". Android phones define DIPs differently; they use 1/160" per DIP. But if you are using a language like Flutter, they are handling that conversion for you in the background. Regardless, we will be ignoring DIPs and scaling based solely on font size. The reason for this is to make fonts and boxes all look proportionally the same on both OD proper and in eClipboard. So assuming you use 14 flutter logical pixels for 100% font vs 11.5 in WPF, the conversion would look like this: Width/11.5*14. Notice that we are only converting based on font size. This makes our converted width a near perfect fit for the same text as the original. Width is only available on the field types that are h-stackable |
+| `FontScale` | integer (int32) | Applies to both the label on the field and the field itself. Never 0. Does not apply to Label types, though, since those are only handled by editing the rich text. Always has a valid value between 50 and 300. Default is 100, indicating normal size. WPF defines a DIP as 1/96". Open Dental uses 11.5 DIPs for nearly all fonts on desktop version. Old Microsoft font sizes were based on 1/72", so 11.5 converts to old 8.6. Android defines a DIP as 1/160". Typical recommended font size on Android seems to be about 16, which translates to 9.6 MS DIPs or 7.2 old Windows font. In other words, recommended phone fonts are physically slightly smaller than desktop fonts. EForms uses font sizes based on 100% being a standard normal size. 100% equates to 11.5 on desktop, probably about 16 on Android phones, and whatever our engineers come up with for tablets. By doing it this way, we do not have to explain anything complicated to users, and they also have very good control over font sizes |
+| `IsRequired` | boolean | False by default. If this is set to true, the patient will be required to fill out the field. If conditional logic causes a required field to not show, it will not enforce the requirement |
+| `ConditionalParent` | string, at most 255 characters | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
+| `ConditionalValue` | string, at most 65,535 bytes | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
+| `LabelAlign` | [EnumEFormLabelAlign](enums.md#enumeformlabelalign) | 0-TopLeft, 1-LeftLeft, 2-Right. Only used in RadioButtons for now |
+| `SpaceBelow` | integer (int32) | The amount of space below each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. If multiple fields are stacked horizontally, then only the right-most field can have this field set |
+| `ReportableName` | string, at most 255 characters | Allows reporting on fields that don't have DbLink |
+| `IsLocked` | boolean | If a field is locked, it stops a patient from editing the text when presented to them. Example is a consent form. Only available for TextField and CheckBox. This flag inherits from EFormFieldDef and there's no UI to change it once it's in EFormField. In FrmEFormFillEdit, this field has no effect because offices still need to be able to edit. So the field only has an effect when filling out by a patient on the web or in eClipboard. Patients can still use FrmEFormFillEdit, and in that case, it's assumed that office staff is watching to make sure they don't change the text |
+| `Border` | [EnumEFormBorder](enums.md#enumeformborder) | 0-none, 1-3D. Shaded borders are optional on each field. They are on by default when most fields are added. But they don't make sense in some cases, like labels and stacks of Y/N radio buttons for allergies. When a border is present, any single row textbox inside it gets shown as a single underline instead of a rectangle. If the textbox has text wrapping turned on, it will always be a rectangle |
+| `IsWidthPercentage` | boolean | False=DIPs / pixels at 96 dpi, True=Percentage. There is no mechanisms for "fill remainder" or "auto size to contents". There is no allowed mixing of fixed and percentage on the same row. Wrap won't happen until all columns have hit their MinWidth. If someone specifies percentages that add up to more than 100, that's ok. We will proportionally adapt. So in addition to expected percentages like 30-30-40, the user would get the same behavior by using 150-150-200. Let's use the example of 150-150-200 and assume MinWidths were 110-100-100. If available width was 400, then the widths would be 120-120-160. If available width was 330, then the widths would be 110-94-126, or (minWidth)-3/7-4/7. Below 310, they would start wrapping. If percentages add up to less than 100, then they might stop short of 100%. For example, 25-25-25 would come up short. They would continue to occupy 75% of available space until the space got so small that they started to hit their MinWidths. Let's assume MinWidths in that example were 50-100-100. If available width was 600, then the widths would be 150-150-150 (still 75%). If available width was 300, then the widths would be 75-100-100 (only 92%). Below 250, they would start wrapping |
+| `MinWidth` | integer (int32) | Only used with IsWidthPercentage. If left blank/0, then no minimum width. A number might be present here but will be ignored if IsWidthPercentage is false |
+| `WidthLabel` | integer (int32) | If the label is to the left of the field, this is the width of that label. Only used for RadioButtons right now because that's the only type that allows labels to the left. In RadioButtons, this is helpful to allow a stack of radioButtons to line up. Default is 0 to indicate automatic |
+| `SpaceToRight` | integer (int32) | The amount of space to the right of each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. Not used for SigBox or MedicationList which use form level instead |
+| `AutoImport` | boolean | Added in Open Dental 25.1: when set, the value is written into the patient record as soon as the patient finishes the form, without a manual import step |
+| `PrefillFromGuar` | boolean | Added in Open Dental 25.1: when the patient has no value for the linked field, prefill it from the guarantor (mainly addresses for children) |
+| `ValueLabelEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2: English copy of ValueLabel, kept when the form is translated so conditional logic can find the field in any language |
+| `PickListVisEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
+| `DateTimeSig` | string (date-time), or null | Added in Open Dental 26.1: when the signature in this field was made. MinValue when unsigned or for other field types |
+
+### EFormSaveWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormNum` | integer (int64), or null | Left out or `null`: a new form. |
+| `EForm` | [EFormUpdate](#eformupdate) | **required** · What is left out stays. Of an existing form the description, `DateTimeShown`, `DateTimeSubmitted`, `SaveImageCategory` and `PatNum` can change; the rest is as it was when the form was made (422 `eform_fixed`). `DateTEdited` is the server's. A new form is shown as of now, whatever is sent, and counts as submitted now when it is saved with a signature and without `DateTimeSubmitted`. |
+| `Fields` | array of [EFormFieldSaveWhole](#eformfieldsavewhole) | Required for a new form. |
+| `ClearSignatures` | boolean | The person unlocked the signed form and knows that its signatures go when an answer changes. |
+| `IsMedicationNone` | boolean | "None" is checked under the medication list. It is not kept with the form. |
+
+### EFormFieldSaveWhole
+
+All of: [EFormFieldUpdate](#eformfieldupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormFieldNum` | integer (int64), or null | Required for a field of an existing form; left out for a new one. |
+| `Signature` | [FormBoxSignature](#formboxsignature) | Of a signature box, whose own `ValueString` and `DateTimeSig` are not taken from the request. |
 
 ### EFormFieldUpdate
 
@@ -4469,40 +2919,6 @@ The EFormField fields to change; fields left out keep their value.
 | `ValueLabelEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2: English copy of ValueLabel, kept when the form is translated so conditional logic can find the field in any language |
 | `PickListVisEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
 | `DateTimeSig` | string (date-time), or null | Added in Open Dental 26.1: when the signature in this field was made. MinValue when unsigned or for other field types |
-
-### EFormFilled
-
-| Field | Type | Notes |
-|---|---|---|
-| `EForm` | [EForm](#eform) | **required** · As a new one starts; without `EFormNum`. |
-| `Fields` | array of [EFormField](#eformfield) | **required** · In `ItemOrder`; without `EFormFieldNum` and `EFormNum`. |
-
-### EFormList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EForm](#eform) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EFormSaveWhole
-
-| Field | Type | Notes |
-|---|---|---|
-| `EFormNum` | integer (int64), or null | Left out or `null`: a new form. |
-| `EForm` | [EFormUpdate](#eformupdate) | **required** · What is left out stays. Of an existing form the description, `DateTimeShown`, `DateTimeSubmitted`, `SaveImageCategory` and `PatNum` can change; the rest is as it was when the form was made (422 `eform_fixed`). `DateTEdited` is the server's. A new form is shown as of now, whatever is sent, and counts as submitted now when it is saved with a signature and without `DateTimeSubmitted`. |
-| `Fields` | array of [EFormFieldSaveWhole](#eformfieldsavewhole) | Required for a new form. |
-| `ClearSignatures` | boolean | The person unlocked the signed form and knows that its signatures go when an answer changes. |
-| `IsMedicationNone` | boolean | "None" is checked under the medication list. It is not kept with the form. |
-
-### EFormFieldSaveWhole
-
-All of: [EFormFieldUpdate](#eformfieldupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EFormFieldNum` | integer (int64), or null | Required for a field of an existing form; left out for a new one. |
-| `Signature` | [FormBoxSignature](#formboxsignature) | Of a signature box, whose own `ValueString` and `DateTimeSig` are not taken from the request. |
 
 ### EFormUpdate
 
@@ -4796,63 +3212,6 @@ A mount shows in the images module just like other images in the tree. But it is
 | `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
 | `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
 
-### MountChange
-
-The fields to change, and what the user did.
-
-All of: [MountUpdate](#mountupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Reason` | one of `MountInfo`, `Category` | For the security log. `Category`: the mount was dragged to another category; only `DocCategory` goes with it. |
-
-### MountCreate
-
-Fields for a new Mount.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `DocCategory` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
-| `DateCreated` | string (date-time), or null | The date/time at which the mount itself was created. Usually, all the images on the mount are the same date, but not always |
-| `Description` | string, at most 255 characters | Used to provide a document description in the image module tree-view |
-| `Note` | string, at most 65,535 bytes | To allow the user to enter specific information regarding the exam and tooth numbers, as well as points of interest in the xray images |
-| `Width` | integer (int32) | The width of the mount, in pixels |
-| `Height` | integer (int32) | The height of the mount, in pixels |
-| `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs. Transparency not allowed |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Used for radiographs |
-| `ColorFore` | integer (int32) | Color of drawings and text. Typically black for photos and white for radiographs |
-| `ColorTextBack` | integer (int32) | Color of drawing text background. Typically white for photos and black for radiographs. Transparent is allowed |
-| `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
-| `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
-
-### MountDef
-
-Template for each new mount. But there is no linking of the mount back to this mountDef. These can be freely deleted, renamed, moved, etc. without affecting any patient info.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MountDefNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters |  |
-| `ItemOrder` | integer (int32) | The order that the mount defs will show in various lists |
-| `Width` | integer (int32) | The width of the mount, in pixels |
-| `Height` | integer (int32) | Height of the mount, in pixels |
-| `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs |
-| `ColorFore` | integer (int32) | Color of drawings and text. Typically black for photos and white for radiographs |
-| `ColorTextBack` | integer (int32) | Color of drawing text background. Typically white for photos and black for radiographs. Transparent is allowed |
-| `ScaleValue` | string, at most 255 characters | The scale of measurements: pixels per unit, decimals and, when given, the unit, separated by spaces. |
-| `DefaultCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If set, a new mount will go into this category, regardless of which category is currently selected |
-| `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
-| `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
-
-### MountDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MountDef](#mountdef) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### MountDefSave
 
 A mount layout as it is to be. A field left out keeps its value; on a new row it takes the program's default.
@@ -4885,6 +3244,25 @@ All of: [MountDef](#mountdef), the fields below.
 | `IsPhotoMount` | boolean | Whether the layout is for photos; one with a photo slot is. |
 | `Items` | array of [MountItemDefWhole](#mountitemdefwhole) | The slots, text first, then by `ItemOrder`. |
 
+### MountDef
+
+Template for each new mount. But there is no linking of the mount back to this mountDef. These can be freely deleted, renamed, moved, etc. without affecting any patient info.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountDefNum` | integer (int64) | read-only · Primary key |
+| `Description` | string, at most 255 characters |  |
+| `ItemOrder` | integer (int32) | The order that the mount defs will show in various lists |
+| `Width` | integer (int32) | The width of the mount, in pixels |
+| `Height` | integer (int32) | Height of the mount, in pixels |
+| `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs |
+| `ColorFore` | integer (int32) | Color of drawings and text. Typically black for photos and white for radiographs |
+| `ColorTextBack` | integer (int32) | Color of drawing text background. Typically white for photos and black for radiographs. Transparent is allowed |
+| `ScaleValue` | string, at most 255 characters | The scale of measurements: pixels per unit, decimals and, when given, the unit, separated by spaces. |
+| `DefaultCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If set, a new mount will go into this category, regardless of which category is currently selected |
+| `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
+| `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
+
 ### MountImagePlace
 
 | Field | Type | Notes |
@@ -4911,23 +3289,6 @@ These are always attached to a mount. Like a mount, they cannot be edited. Docum
 |---|---|---|
 | `MountItemNum` | integer (int64) | read-only · Primary key |
 | `MountNum` | integer (int64), or null | set on create only · refers to `mount.MountNum` · FK to mount.MountNum |
-| `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
-| `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
-| `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. Any item with an ItemOrder of 0 is text, which cannot accept an image or be clicked on. Any item with an ItemOrder of -1 is unmounted and will show in the umounted area instead of on the mount |
-| `Width` | integer (int32) | The width, in pixels, of the mount item rectangle |
-| `Height` | integer (int32) | The height, in pixels, of the mount item rectangle |
-| `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
-| `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
-| `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
-
-### MountItemCreate
-
-Fields for a new MountItem.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MountNum` | integer (int64), or null | **required** · set on create only · refers to `mount.MountNum` · FK to mount.MountNum |
 | `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
 | `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
 | `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. Any item with an ItemOrder of 0 is text, which cannot accept an image or be clicked on. Any item with an ItemOrder of -1 is unmounted and will show in the umounted area instead of on the mount |
@@ -4995,38 +3356,6 @@ The photo guide of one slot of a mount layout: what to shoot, whether it is a mi
 | `IsMirror` | boolean | True when the slot takes a mirror shot |
 | `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
 
-### MountItemList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MountItem](#mountitem) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MountItemUpdate
-
-The MountItem fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
-| `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
-| `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. Any item with an ItemOrder of 0 is text, which cannot accept an image or be clicked on. Any item with an ItemOrder of -1 is unmounted and will show in the umounted area instead of on the mount |
-| `Width` | integer (int32) | The width, in pixels, of the mount item rectangle |
-| `Height` | integer (int32) | The height, in pixels, of the mount item rectangle |
-| `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
-| `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
-| `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
-
-### MountList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Mount](#mount) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### MountSave
 
 A mount as it is to be. A field left out keeps its value; on a new row it takes the program's default.
@@ -5065,26 +3394,6 @@ One row of `Items` as it is to be. A field left out keeps its value; on a new ro
 | `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
 | `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
 | `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
-
-### MountUpdate
-
-The Mount fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `DocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
-| `DateCreated` | string (date-time), or null | The date/time at which the mount itself was created. Usually, all the images on the mount are the same date, but not always |
-| `Description` | string, at most 255 characters | Used to provide a document description in the image module tree-view |
-| `Note` | string, at most 65,535 bytes | To allow the user to enter specific information regarding the exam and tooth numbers, as well as points of interest in the xray images |
-| `Width` | integer (int32) | The width of the mount, in pixels |
-| `Height` | integer (int32) | The height of the mount, in pixels |
-| `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs. Transparency not allowed |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Used for radiographs |
-| `ColorFore` | integer (int32) | Color of drawings and text. Typically black for photos and white for radiographs |
-| `ColorTextBack` | integer (int32) | Color of drawing text background. Typically white for photos and black for radiographs. Transparent is allowed |
-| `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
-| `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
 
 ### MountView
 
@@ -5301,116 +3610,6 @@ A patient as a picker shows them, from the patient table.
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
 
-### Sheet
-
-One sheet for one patient. A better name might be Form, but that name is not unique enough and has already been used by MS. Sheets allow customized layout for things like postcards and lab slips. They also support data that the user fills out for things like medical histories.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SheetNum` | integer (int64) | read-only · Primary key |
-| `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) |  |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. A saved sheet is always attached to a patient (except deposit slip). There are a few sheets that are so minor that they don't get saved, such as a Carrier label |
-| `DateTimeSheet` | string (date-time), or null | The date and time of the sheet as it will be displayed in the commlog |
-| `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
-| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
-| `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
-| `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
-| `IsLandscape` | boolean |  |
-| `InternalNote` | string, at most 65,535 bytes | An internal note for the use of the office staff regarding the sheet. Not to be printed on the sheet in any way |
-| `Description` | string, at most 255 characters | Copied from the SheetDef description |
-| `ShowInTerminal` | integer (int32) | Examples: 1, 2, etc. The order that this sheet will show in the Kiosk queue, or zero if not set. Also determines if it will show in eClipboard in addition to any eClipboardSheetDef. For eClipboard, this is just treated like a boolean and that actual order is ignored |
-| `IsWebForm` | boolean | True if this sheet was downloaded from the webforms service. EForms uses Status field instead |
-| `IsMultiPage` | boolean | Forces old single page behavior, ignoring page breaks |
-| `IsDeleted` | boolean |  |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. The SheetDef that was used to create this sheet. Will be 0 if an internal sheet or if the sheet was created before 17.2. Can be 0 for sheets that were created from web forms that were associated to web form sheet defs missing this value at HQ. The original purpose of this column was to use it in connection with RefID of the Sheet and SheetDef to automate the updating of forms such as office policies when they change significantly. It is now also used when making a copy of a sheet. Also used alongside EClipboardSheetDef to determine whether patient has already filled out a form |
-| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Referral letters are stored as PDF in the A to Z folder |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Used by webforms to limit the sheets displayed based on the currently selected clinic |
-| `DateTSheetEdited` | string (date-time), or null | The date and time the sheet was inserted or last time someone opened the sheet and clicked OK on FormSheetFillEdit. Gets updated even if no changes were made to the sheet or sheetfields, because we don't want to do the lengthy work of comparing all fields. Used when editing a sheet to warn user if the sheet has been edited by someone else |
-| `HasMobileLayout` | boolean | If true then this Sheet has been designed for mobile and will be displayed as a mobile-friendly WebForm |
-| `RevID` | integer (int32) | Revision ID. Used to determine in conjunction with PrefillMode for eClipboard to determine whether to show a patient a new form or have them update their last filled out form. Must match up with SheetDef RevID to show a previously filled out form |
-| `WebFormSheetID` | integer (int64), or null | refers to `webforms_sheet.SheetID` · Only set when this sheet was created from a Web Form. FK to webforms_sheet.SheetID within the Web Forms server. Used to determine if this particular Web Form has been retrieved before in order to avoid creating duplicate sheet entries for a single Web Form |
-| `DateTimeSubmitted` | string (date-time), or null | Added in Open Dental 25.4: when the patient submitted the sheet. MinValue when it was not submitted |
-
-### SheetCreate
-
-Fields for a new Sheet.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) | **required** |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. A saved sheet is always attached to a patient (except deposit slip). There are a few sheets that are so minor that they don't get saved, such as a Carrier label |
-| `DateTimeSheet` | string (date-time), or null | The date and time of the sheet as it will be displayed in the commlog |
-| `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
-| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
-| `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
-| `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
-| `IsLandscape` | boolean |  |
-| `InternalNote` | string, at most 65,535 bytes | An internal note for the use of the office staff regarding the sheet. Not to be printed on the sheet in any way |
-| `Description` | string, at most 255 characters | Copied from the SheetDef description |
-| `ShowInTerminal` | integer (int32) | Examples: 1, 2, etc. The order that this sheet will show in the Kiosk queue, or zero if not set. Also determines if it will show in eClipboard in addition to any eClipboardSheetDef. For eClipboard, this is just treated like a boolean and that actual order is ignored |
-| `IsWebForm` | boolean | True if this sheet was downloaded from the webforms service. EForms uses Status field instead |
-| `IsMultiPage` | boolean | Forces old single page behavior, ignoring page breaks |
-| `IsDeleted` | boolean |  |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. The SheetDef that was used to create this sheet. Will be 0 if an internal sheet or if the sheet was created before 17.2. Can be 0 for sheets that were created from web forms that were associated to web form sheet defs missing this value at HQ. The original purpose of this column was to use it in connection with RefID of the Sheet and SheetDef to automate the updating of forms such as office policies when they change significantly. It is now also used when making a copy of a sheet. Also used alongside EClipboardSheetDef to determine whether patient has already filled out a form |
-| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Referral letters are stored as PDF in the A to Z folder |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Used by webforms to limit the sheets displayed based on the currently selected clinic |
-| `DateTSheetEdited` | string (date-time), or null | The date and time the sheet was inserted or last time someone opened the sheet and clicked OK on FormSheetFillEdit. Gets updated even if no changes were made to the sheet or sheetfields, because we don't want to do the lengthy work of comparing all fields. Used when editing a sheet to warn user if the sheet has been edited by someone else |
-| `HasMobileLayout` | boolean | If true then this Sheet has been designed for mobile and will be displayed as a mobile-friendly WebForm |
-| `RevID` | integer (int32) | Revision ID. Used to determine in conjunction with PrefillMode for eClipboard to determine whether to show a patient a new form or have them update their last filled out form. Must match up with SheetDef RevID to show a previously filled out form |
-| `WebFormSheetID` | integer (int64), or null | refers to `webforms_sheet.SheetID` · Only set when this sheet was created from a Web Form. FK to webforms_sheet.SheetID within the Web Forms server. Used to determine if this particular Web Form has been retrieved before in order to avoid creating duplicate sheet entries for a single Web Form |
-| `DateTimeSubmitted` | string (date-time), or null | Added in Open Dental 25.4: when the patient submitted the sheet. MinValue when it was not submitted |
-
-### SheetDef
-
-A definition (template) for a sheet. Can be pulled from the database, or it can be internally defined.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SheetDefNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters | The description of this sheetdef |
-| `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) |  |
-| `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
-| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
-| `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
-| `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
-| `IsLandscape` | boolean | Set to true to print landscape |
-| `PageCount` | integer (int32) | Amount of editable space. Actual size when filling sheet may be different |
-| `IsMultiPage` | boolean | If false, forces old single page behavior which ignores page breaks |
-| `BypassGlobalLock` | [BypassLockStatus](enums.md#bypasslockstatus) | Specifies whether a sheet can be created before the global lock date |
-| `HasMobileLayout` | boolean | If true then this Sheet has been designed for mobile and will be displayed as a mobile-friendly WebForm |
-| `DateTCreated` | string (date-time), or null | read-only · The Date and time that SheetDef was created. Defaults to 0001-01-01 00:00:00 for existing sheets. When duplicating a custom sheet, if the original custom sheet's DateTCreated is 0001-01-01 00:00:00, the duplicate's DateTCreated will also be 0001-01-01 00:00:00. This is because this column is used for altering text fields' positions in PDFs |
-| `RevID` | integer (int32) | read-only · Revision ID. Gets updated any time a sheet field is added or deleted from a sheetdef (this includes any time a new language is added) or a static text field is changed. Used to determine in conjunction with PrefillMode for eClipboard to determine whether to show a patient a new form or have them update their last filled out form. Must match up with Sheet RevID to show a filled out form |
-| `AutoCheckSaveImage` | boolean | Indicates whether sheets created with this sheet def load with the "Save to Images" box checked |
-| `AutoCheckSaveImageDocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Used to override the category that is selected when auto saving the sheet to the imaging module. This allows users to choose the category that a sheet is saved to on a per sheet basis |
-
-### SheetDefCreate
-
-Fields for a new SheetDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | **required** · The description of this sheetdef |
-| `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) | **required** |
-| `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
-| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
-| `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
-| `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
-| `IsLandscape` | boolean | Set to true to print landscape |
-| `PageCount` | integer (int32) | Amount of editable space. Actual size when filling sheet may be different |
-| `IsMultiPage` | boolean | If false, forces old single page behavior which ignores page breaks |
-| `BypassGlobalLock` | [BypassLockStatus](enums.md#bypasslockstatus) | Specifies whether a sheet can be created before the global lock date |
-| `HasMobileLayout` | boolean | If true then this Sheet has been designed for mobile and will be displayed as a mobile-friendly WebForm |
-| `AutoCheckSaveImage` | boolean | Indicates whether sheets created with this sheet def load with the "Save to Images" box checked |
-| `AutoCheckSaveImageDocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Used to override the category that is selected when auto saving the sheet to the imaging module. This allows users to choose the category that a sheet is saved to on a per sheet basis |
-
-### SheetDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SheetDef](#sheetdef) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### SheetDefSave
 
 | Field | Type | Notes |
@@ -5448,76 +3647,28 @@ The SheetDef fields to change; fields left out keep their value.
 | `SheetDef` | [SheetDef](#sheetdef) | **required** |
 | `Fields` | array of [SheetFieldDef](#sheetfielddef) | **required** · Of every language, in the order of `SheetFieldDefNum`. |
 
-### SheetField
+### SheetDef
 
-One field on a sheet. Any language translations have already happened. See SheetFieldDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SheetFieldNum` | integer (int64) | read-only · Primary key |
-| `SheetNum` | integer (int64), or null | set on create only · refers to `sheet.SheetNum` · FK to sheet.SheetNum |
-| `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | set on create only · OutputText, InputField, StaticText,Parameter(only used for SheetField, not SheetFieldDef),Image,Drawing,Line,Rectangle,CheckBox,SigBox,PatImage |
-| `FieldName` | string, at most 255 characters | Mostly for OutputText and InputField types. Each sheet typically has a main datatable type. OutputText: FieldName is usually the string representation of the database column for the main table. For other tables, it can be of the form table.Column. There may also be extra fields available that are not strictly pulled from the database. Extra fields will start with lowercase to indicate that they are not pure database fields. The list of available fields for each type in SheetFieldsAvailable. Users can pick from that list. InputField: are internally tied to actions to persist the data. So they are also hard coded and are available in SheetFieldsAvailable. Static images: this is the full file name including extension, but without path. Static images paths are reconstructed by looking in the AtoZ folder, SheetImages folder. PatImage: Either the DefNum for the default document category or "Patient Info.gif" to indicate our baked-in patient info form. DefNum is used in SheetFiller to find a document num, this is translated in FormSheetFillEdit to a human readable name. Example: 113 (if 113 is the defnum for photos). In FormSheetFillEdit, this will display as PatImg:photos. Parameter: the FieldName stores the name of the parameter |
-| `FieldValue` | string, at most 65,535 bytes | For OutputText, this value is set before printing. This is the data obtained from the database and ready to print. For StaticText, this is copied from the sheetFieldDef, but in-line fields like [this] will have been filled. For an archived sheet retrieved from the database (all SheetField rows), this value will have been saved and will not be filled again automatically. For InputField, this is the filled value. If an an AutoNote attached, then this field will start out like AutoNoteNum:### until they click to fill out the autonote. Parameter fieldtype: this will store the value of the parameter. FKs are numbers. Two of the parameters allow multiple ProcNums, which are stored here as comma list. Drawing fieldtype: this will be the point data for the lines. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. CheckBox: it will either be an X or empty. SigBox: the first char will be 0 or 1 to indicate SigIsTopaz, and all subsequent chars will be the Signature itself. PatImage: FK to document.DocNum, or blank, or "MountNum:####" to indicate mount instead of document. ComboBox: The chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April ScreenChart: Contains a semicolon delimited list of a single number followed by groups of comma separated surfaces. The first digit represents what type of ScreenChart it is. 0 = Permanent, 1 = Primary It may look like 0;S,P,N;S,S,S;... etc |
-| `FontSize` | number | The fontSize for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontName` | string, at most 255 characters | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontIsBold` | boolean |  |
-| `XPos` | integer (int32) | In pixels |
-| `YPos` | integer (int32) | In pixels |
-| `Width` | integer (int32) | The field will be constrained horizontally to this size. Not allowed to be zero |
-| `Height` | integer (int32) | The field will be constrained vertically to this size. Not allowed to be stored as 0. It's not allowed to be zero so that it will be visible on the designer. Set to 0 in memory by SheetUtil.CalculateHeights if image is innacessible for printing |
-| `GrowthBehavior` | [GrowthBehaviorEnum](enums.md#growthbehaviorenum) |  |
-| `RadioButtonValue` | string, at most 255 characters | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
-| `RadioButtonGroup` | string, at most 255 characters | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
-| `IsRequired` | boolean | Set to true if this field is required to have a value before the sheet is closed |
-| `TabOrder` | integer (int32) | Tab stop order for all fields. Only checkboxes and input fields can have values other than 0 |
-| `ReportableName` | string, at most 255 characters | Allows reporting on misc fields |
-| `TextAlign` | one of `Left`, `Center`, `Right` | Text Alignment for text fields |
-| `IsLocked` | boolean | If a sheet field is locked, it stops a user from editing the text when presented in a sheet |
-| `ItemColor` | integer (int32) | Text color, line color, rectangle color. -16777216 is Black. 0 means Empty, which we attempt to treat as black if it happens |
-| `DateTimeSig` | string (date-time), or null | DateTime that a sheet was signed |
-| `TabOrderMobile` | integer (int32) | Tab stop order for all fields of a mobile sheet. One-based. Only mobile fields can have values other than 0. If all SheetFieldDefs for a given SheetField are 0 then assume that this sheet has no mobile-specific view |
-| `UiLabelMobile` | string, at most 65,535 bytes | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
-| `UiLabelMobileRadioButton` | string, at most 65,535 bytes | Human readable label that will be displayed for radio button item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
-| `SheetFieldDefNum` | integer (int64), or null | refers to `sheetfielddef.SheetFieldDefNum` · FK to sheetfielddef.SheetFieldDefNum. Only used in the Patient Forms window when the Prefill button is clicked |
-| `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
-| `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
-| `UserSigned` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Added in Open Dental 25.2: for signature boxes signed by a logged-in provider user, the user who signed. 0 otherwise |
-
-### SheetFieldCreate
-
-Fields for a new SheetField.
+A definition (template) for a sheet. Can be pulled from the database, or it can be internally defined.
 
 | Field | Type | Notes |
 |---|---|---|
-| `SheetNum` | integer (int64), or null | **required** · set on create only · refers to `sheet.SheetNum` · FK to sheet.SheetNum |
-| `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | **required** · set on create only · OutputText, InputField, StaticText,Parameter(only used for SheetField, not SheetFieldDef),Image,Drawing,Line,Rectangle,CheckBox,SigBox,PatImage |
-| `FieldName` | string, at most 255 characters | Mostly for OutputText and InputField types. Each sheet typically has a main datatable type. OutputText: FieldName is usually the string representation of the database column for the main table. For other tables, it can be of the form table.Column. There may also be extra fields available that are not strictly pulled from the database. Extra fields will start with lowercase to indicate that they are not pure database fields. The list of available fields for each type in SheetFieldsAvailable. Users can pick from that list. InputField: are internally tied to actions to persist the data. So they are also hard coded and are available in SheetFieldsAvailable. Static images: this is the full file name including extension, but without path. Static images paths are reconstructed by looking in the AtoZ folder, SheetImages folder. PatImage: Either the DefNum for the default document category or "Patient Info.gif" to indicate our baked-in patient info form. DefNum is used in SheetFiller to find a document num, this is translated in FormSheetFillEdit to a human readable name. Example: 113 (if 113 is the defnum for photos). In FormSheetFillEdit, this will display as PatImg:photos. Parameter: the FieldName stores the name of the parameter |
-| `FieldValue` | string, at most 65,535 bytes | For OutputText, this value is set before printing. This is the data obtained from the database and ready to print. For StaticText, this is copied from the sheetFieldDef, but in-line fields like [this] will have been filled. For an archived sheet retrieved from the database (all SheetField rows), this value will have been saved and will not be filled again automatically. For InputField, this is the filled value. If an an AutoNote attached, then this field will start out like AutoNoteNum:### until they click to fill out the autonote. Parameter fieldtype: this will store the value of the parameter. FKs are numbers. Two of the parameters allow multiple ProcNums, which are stored here as comma list. Drawing fieldtype: this will be the point data for the lines. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. CheckBox: it will either be an X or empty. SigBox: the first char will be 0 or 1 to indicate SigIsTopaz, and all subsequent chars will be the Signature itself. PatImage: FK to document.DocNum, or blank, or "MountNum:####" to indicate mount instead of document. ComboBox: The chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April ScreenChart: Contains a semicolon delimited list of a single number followed by groups of comma separated surfaces. The first digit represents what type of ScreenChart it is. 0 = Permanent, 1 = Primary It may look like 0;S,P,N;S,S,S;... etc |
-| `FontSize` | number | The fontSize for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontName` | string, at most 255 characters | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontIsBold` | boolean |  |
-| `XPos` | integer (int32) | In pixels |
-| `YPos` | integer (int32) | In pixels |
-| `Width` | integer (int32) | The field will be constrained horizontally to this size. Not allowed to be zero |
-| `Height` | integer (int32) | The field will be constrained vertically to this size. Not allowed to be stored as 0. It's not allowed to be zero so that it will be visible on the designer. Set to 0 in memory by SheetUtil.CalculateHeights if image is innacessible for printing |
-| `GrowthBehavior` | [GrowthBehaviorEnum](enums.md#growthbehaviorenum) |  |
-| `RadioButtonValue` | string, at most 255 characters | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
-| `RadioButtonGroup` | string, at most 255 characters | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
-| `IsRequired` | boolean | Set to true if this field is required to have a value before the sheet is closed |
-| `TabOrder` | integer (int32) | Tab stop order for all fields. Only checkboxes and input fields can have values other than 0 |
-| `ReportableName` | string, at most 255 characters | Allows reporting on misc fields |
-| `TextAlign` | one of `Left`, `Center`, `Right` | Text Alignment for text fields |
-| `IsLocked` | boolean | If a sheet field is locked, it stops a user from editing the text when presented in a sheet |
-| `ItemColor` | integer (int32) | Text color, line color, rectangle color. -16777216 is Black. 0 means Empty, which we attempt to treat as black if it happens |
-| `DateTimeSig` | string (date-time), or null | DateTime that a sheet was signed |
-| `TabOrderMobile` | integer (int32) | Tab stop order for all fields of a mobile sheet. One-based. Only mobile fields can have values other than 0. If all SheetFieldDefs for a given SheetField are 0 then assume that this sheet has no mobile-specific view |
-| `UiLabelMobile` | string, at most 65,535 bytes | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
-| `UiLabelMobileRadioButton` | string, at most 65,535 bytes | Human readable label that will be displayed for radio button item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
-| `SheetFieldDefNum` | integer (int64), or null | refers to `sheetfielddef.SheetFieldDefNum` · FK to sheetfielddef.SheetFieldDefNum. Only used in the Patient Forms window when the Prefill button is clicked |
-| `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
-| `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
-| `UserSigned` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Added in Open Dental 25.2: for signature boxes signed by a logged-in provider user, the user who signed. 0 otherwise |
+| `SheetDefNum` | integer (int64) | read-only · Primary key |
+| `Description` | string, at most 255 characters | The description of this sheetdef |
+| `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) |  |
+| `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
+| `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
+| `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
+| `IsLandscape` | boolean | Set to true to print landscape |
+| `PageCount` | integer (int32) | Amount of editable space. Actual size when filling sheet may be different |
+| `IsMultiPage` | boolean | If false, forces old single page behavior which ignores page breaks |
+| `BypassGlobalLock` | [BypassLockStatus](enums.md#bypasslockstatus) | Specifies whether a sheet can be created before the global lock date |
+| `HasMobileLayout` | boolean | If true then this Sheet has been designed for mobile and will be displayed as a mobile-friendly WebForm |
+| `DateTCreated` | string (date-time), or null | read-only · The Date and time that SheetDef was created. Defaults to 0001-01-01 00:00:00 for existing sheets. When duplicating a custom sheet, if the original custom sheet's DateTCreated is 0001-01-01 00:00:00, the duplicate's DateTCreated will also be 0001-01-01 00:00:00. This is because this column is used for altering text fields' positions in PDFs |
+| `RevID` | integer (int32) | read-only · Revision ID. Gets updated any time a sheet field is added or deleted from a sheetdef (this includes any time a new language is added) or a static text field is changed. Used to determine in conjunction with PrefillMode for eClipboard to determine whether to show a patient a new form or have them update their last filled out form. Must match up with Sheet RevID to show a filled out form |
+| `AutoCheckSaveImage` | boolean | Indicates whether sheets created with this sheet def load with the "Save to Images" box checked |
+| `AutoCheckSaveImageDocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Used to override the category that is selected when auto saving the sheet to the imaging module. This allows users to choose the category that a sheet is saved to on a per sheet basis |
 
 ### SheetFieldDef
 
@@ -5554,49 +3705,6 @@ One field on a sheetDef. Language translations are handled by the LanguagePat ta
 | `Language` | string, at most 255 characters | Blank by default. When set, patient.Language will attempt to match to SheetFieldDefs with a matching Language value |
 | `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
 | `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
-
-### SheetFieldDefCreate
-
-Fields for a new SheetFieldDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SheetDefNum` | integer (int64), or null | **required** · set on create only · refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
-| `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | **required** · OutputText, InputField, StaticText,Parameter(only used for SheetField, not SheetFieldDef),Image,Drawing,Line,Rectangle,CheckBox,SigBox,PatImage |
-| `FieldName` | string, at most 255 characters | FieldName is used differently for different FieldTypes. For OutputText, each sheet typically has a main datatable type. For example statements correspond to the statment table. See SheetFieldsAvailable.GetList() for available values. If the output field exactly matches a column from the main table this will be the &lt;ColumnName>. For example, "FName" on patient Forms. If the output field exactly matches a column from a different table this will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. If the output field is not a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements. For InputField, these are hardcoded to correspond to DB fields, for example "FName" corresponsds to patient.FName. See SheetFieldsAvailable.GetList() for available values. For Image, this file name with extention, for example "image1.jpg". Some image names are handled specially, for example "Patient Info.gif". Images are stored in &lt;imagefolder>\SheetImages\image1.jpg. For CheckBox, this groups checkboxes together so that only one per group can be checked. For PatImage, this is the name of the DocCategory. For Special, identifies the type of special field. Currently only ToothChart and ToothChartLegend. For Grid, this is the specific type of grid. See SheetUtil.GetDataTableForGridType() for values. For example "StatementPayPlan". For all other fieldtypes, FieldName is blank or irrelevant |
-| `FieldValue` | string, at most 65,535 bytes | For StaticText, this text can include bracketed fields, like [nameLF]. For OutputText and InputField, this will be blank. If an InputField has an AutoNote attached, then this field will be AutoNoteNum:'value'. Example AutoNoteNum:268. For CheckBoxes, either X or blank. Even if the checkbox is set to behave like a radio button. For Pat Images, this is blank. The filename of a PatImage will later be stored in SheetField.FieldValue. For ComboBoxes, the chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April For ScreenCharts, a semicolon delimited list of comma separated surfaces. It may look like S,P,N;S,S,S;... etc |
-| `FontSize` | number | The fontSize for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontName` | string, at most 255 characters | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontIsBold` | boolean |  |
-| `XPos` | integer (int32) | In pixels |
-| `YPos` | integer (int32) | In pixels |
-| `Width` | integer (int32) | The field will be constrained horizontally to this size. Not allowed to be zero. When SheetType is associated to a dynamic layout def and GrowthBehavior is set to a dynamic value this value represents the corresponding controls minimum width |
-| `Height` | integer (int32) | The field will be constrained vertically to this size. Not allowed to be 0. It's not allowed to be zero so that it will be visible on the designer. When SheetType is associated to a dynamic layout def and GrowthBehavior is set to a dynamic value this value represents the corresponding controls minimum height |
-| `GrowthBehavior` | [GrowthBehaviorEnum](enums.md#growthbehaviorenum) |  |
-| `RadioButtonValue` | string, at most 255 characters | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
-| `RadioButtonGroup` | string, at most 255 characters | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
-| `IsRequired` | boolean | Set to true if this field is required to have a value before the sheet is closed |
-| `TabOrder` | integer (int32) | Tab stop order for all fields. One-based. Only checkboxes and input fields can have values other than 0 |
-| `ReportableName` | string, at most 255 characters | Allows reporting on misc fields |
-| `TextAlign` | one of `Left`, `Center`, `Right` | Text Alignment for text fields |
-| `IsPaymentOption` | boolean | Used to determine if the field should be hidden when printing statements |
-| `IsLocked` | boolean | If a sheet field is locked, it stops a user from editing the text when presented in a sheet |
-| `ItemColor` | integer (int32) | Text color, line color, rectangle color |
-| `TabOrderMobile` | integer (int32) | Tab stop order for all fields of a mobile sheet. One-based. Only mobile fields can have values other than 0. If all SheetFieldDefs for a given SheetField are 0 then assume that this sheet has no mobile-specific view |
-| `UiLabelMobile` | string, at most 65,535 bytes | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
-| `UiLabelMobileRadioButton` | string, at most 65,535 bytes | Human readable label that will be displayed for radio button or checkbox item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
-| `LayoutMode` | [SheetFieldLayoutMode](enums.md#sheetfieldlayoutmode) | Just used in Chart module for ecw or medical. Otherwise, use SheetFieldLayoutMode.Default. TP mode in Chart module is no longer included here |
-| `Language` | string, at most 255 characters | Blank by default. When set, patient.Language will attempt to match to SheetFieldDefs with a matching Language value |
-| `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
-| `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
-
-### SheetFieldDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SheetFieldDef](#sheetfielddef) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### SheetFieldDefSave
 
@@ -5640,13 +3748,133 @@ The SheetFieldDef fields to change; fields left out keep their value.
 | `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
 | `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
 
-### SheetFieldList
+### SheetFill
+
+Which layout, and which records it is filled from.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [SheetField](#sheetfield) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `SheetDefNum` | integer (int64) |  |
+| `BuiltIn` | one of `LabelPatientMail`, `LabelPatientLFAddress`, `LabelPatientLFChartNumber`, `LabelPatientLFPatNum`, `LabelPatientRadiograph`, `LabelText`, `LabelCarrier`, `LabelReferral`, `LabelAppointment`, `ReferralSlip`, `ReferralLetter`, `Rx`, `RxMulti`, `RxInstruction`, `Consent`, `PatientLetter`, `PatientLetterTxFinder`, `PatientRegistration`, `FinancialAgreement`, `HIPAA`, `COVID19`, `RoutingSlip`, `MedicalHist`, `LabSlip`, `ExamSheet`, `Screening`, `MedLabResults` | A layout that every practice has. |
+| `PatNum` | integer (int64) |  |
+| `AptNum` | integer (int64) | Also for a letter whose texts name an appointment; for a layout whose texts name none it changes nothing. |
+| `ProcNums` | array of integer (int64) | The procedures chosen for the grids `ProcsWithFee` and `ProcsNoFee`. |
+| `TreatmentPlanProcNums` | array of integer (int64) | The planned procedures that `[treatmentPlanProcs]` and `[treatmentPlanProcsPriority]` list; of these, the ones that are planned for the patient. Left out: all planned ones. |
+| `ReferralNum` | integer (int64) |  |
+| `ProvNum` | integer (int64) | Of a referral slip the provider of the referral, in place of the patient's; of a screening who does it. |
+| `RxNums` | array of integer (int64) | In the order of the places. More than the layout has: 400 `too_many`. |
+| `LabCaseNum` | integer (int64) |  |
+| `CarrierNum` | integer (int64) |  |
+| `ScreenGroupNum` | integer (int64) |  |
+| `MedLabNum` | integer (int64) |  |
+| `Text` | string, at most 4,000 characters | The text of a text label; empty for an empty one. Left out: the patient's name and address. |
+| `ClinicNum` | integer (int64), or null | The clinic the user works in, for the texts that name it. `null`, 0 or left out: the practice. |
+| `FromSheetNum` | integer (int64) | An earlier sheet whose answers fill what the records leave empty. |
+
+### SheetFilled
+
+| Field | Type | Notes |
+|---|---|---|
+| `Sheet` | [Sheet](#sheet) | **required** · As a new one starts; without `SheetNum`. |
+| `Fields` | array of [SheetField](#sheetfield) | **required** · In the order in which `saveSheet` takes them, parameters first; without `SheetFieldNum` and `SheetNum`. |
+| `Grids` | array of [SheetGrid](#sheetgrid) | **required** |
+
+### Sheet
+
+One sheet for one patient. A better name might be Form, but that name is not unique enough and has already been used by MS. Sheets allow customized layout for things like postcards and lab slips. They also support data that the user fills out for things like medical histories.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetNum` | integer (int64) | read-only · Primary key |
+| `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) |  |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. A saved sheet is always attached to a patient (except deposit slip). There are a few sheets that are so minor that they don't get saved, such as a Carrier label |
+| `DateTimeSheet` | string (date-time), or null | The date and time of the sheet as it will be displayed in the commlog |
+| `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
+| `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
+| `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
+| `IsLandscape` | boolean |  |
+| `InternalNote` | string, at most 65,535 bytes | An internal note for the use of the office staff regarding the sheet. Not to be printed on the sheet in any way |
+| `Description` | string, at most 255 characters | Copied from the SheetDef description |
+| `ShowInTerminal` | integer (int32) | Examples: 1, 2, etc. The order that this sheet will show in the Kiosk queue, or zero if not set. Also determines if it will show in eClipboard in addition to any eClipboardSheetDef. For eClipboard, this is just treated like a boolean and that actual order is ignored |
+| `IsWebForm` | boolean | True if this sheet was downloaded from the webforms service. EForms uses Status field instead |
+| `IsMultiPage` | boolean | Forces old single page behavior, ignoring page breaks |
+| `IsDeleted` | boolean |  |
+| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. The SheetDef that was used to create this sheet. Will be 0 if an internal sheet or if the sheet was created before 17.2. Can be 0 for sheets that were created from web forms that were associated to web form sheet defs missing this value at HQ. The original purpose of this column was to use it in connection with RefID of the Sheet and SheetDef to automate the updating of forms such as office policies when they change significantly. It is now also used when making a copy of a sheet. Also used alongside EClipboardSheetDef to determine whether patient has already filled out a form |
+| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Referral letters are stored as PDF in the A to Z folder |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Used by webforms to limit the sheets displayed based on the currently selected clinic |
+| `DateTSheetEdited` | string (date-time), or null | The date and time the sheet was inserted or last time someone opened the sheet and clicked OK on FormSheetFillEdit. Gets updated even if no changes were made to the sheet or sheetfields, because we don't want to do the lengthy work of comparing all fields. Used when editing a sheet to warn user if the sheet has been edited by someone else |
+| `HasMobileLayout` | boolean | If true then this Sheet has been designed for mobile and will be displayed as a mobile-friendly WebForm |
+| `RevID` | integer (int32) | Revision ID. Used to determine in conjunction with PrefillMode for eClipboard to determine whether to show a patient a new form or have them update their last filled out form. Must match up with SheetDef RevID to show a previously filled out form |
+| `WebFormSheetID` | integer (int64), or null | refers to `webforms_sheet.SheetID` · Only set when this sheet was created from a Web Form. FK to webforms_sheet.SheetID within the Web Forms server. Used to determine if this particular Web Form has been retrieved before in order to avoid creating duplicate sheet entries for a single Web Form |
+| `DateTimeSubmitted` | string (date-time), or null | Added in Open Dental 25.4: when the patient submitted the sheet. MinValue when it was not submitted |
+
+### SheetField
+
+One field on a sheet. Any language translations have already happened. See SheetFieldDef.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetFieldNum` | integer (int64) | read-only · Primary key |
+| `SheetNum` | integer (int64), or null | set on create only · refers to `sheet.SheetNum` · FK to sheet.SheetNum |
+| `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | set on create only · OutputText, InputField, StaticText,Parameter(only used for SheetField, not SheetFieldDef),Image,Drawing,Line,Rectangle,CheckBox,SigBox,PatImage |
+| `FieldName` | string, at most 255 characters | Mostly for OutputText and InputField types. Each sheet typically has a main datatable type. OutputText: FieldName is usually the string representation of the database column for the main table. For other tables, it can be of the form table.Column. There may also be extra fields available that are not strictly pulled from the database. Extra fields will start with lowercase to indicate that they are not pure database fields. The list of available fields for each type in SheetFieldsAvailable. Users can pick from that list. InputField: are internally tied to actions to persist the data. So they are also hard coded and are available in SheetFieldsAvailable. Static images: this is the full file name including extension, but without path. Static images paths are reconstructed by looking in the AtoZ folder, SheetImages folder. PatImage: Either the DefNum for the default document category or "Patient Info.gif" to indicate our baked-in patient info form. DefNum is used in SheetFiller to find a document num, this is translated in FormSheetFillEdit to a human readable name. Example: 113 (if 113 is the defnum for photos). In FormSheetFillEdit, this will display as PatImg:photos. Parameter: the FieldName stores the name of the parameter |
+| `FieldValue` | string, at most 65,535 bytes | For OutputText, this value is set before printing. This is the data obtained from the database and ready to print. For StaticText, this is copied from the sheetFieldDef, but in-line fields like [this] will have been filled. For an archived sheet retrieved from the database (all SheetField rows), this value will have been saved and will not be filled again automatically. For InputField, this is the filled value. If an an AutoNote attached, then this field will start out like AutoNoteNum:### until they click to fill out the autonote. Parameter fieldtype: this will store the value of the parameter. FKs are numbers. Two of the parameters allow multiple ProcNums, which are stored here as comma list. Drawing fieldtype: this will be the point data for the lines. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. CheckBox: it will either be an X or empty. SigBox: the first char will be 0 or 1 to indicate SigIsTopaz, and all subsequent chars will be the Signature itself. PatImage: FK to document.DocNum, or blank, or "MountNum:####" to indicate mount instead of document. ComboBox: The chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April ScreenChart: Contains a semicolon delimited list of a single number followed by groups of comma separated surfaces. The first digit represents what type of ScreenChart it is. 0 = Permanent, 1 = Primary It may look like 0;S,P,N;S,S,S;... etc |
+| `FontSize` | number | The fontSize for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
+| `FontIsBold` | boolean |  |
+| `XPos` | integer (int32) | In pixels |
+| `YPos` | integer (int32) | In pixels |
+| `Width` | integer (int32) | The field will be constrained horizontally to this size. Not allowed to be zero |
+| `Height` | integer (int32) | The field will be constrained vertically to this size. Not allowed to be stored as 0. It's not allowed to be zero so that it will be visible on the designer. Set to 0 in memory by SheetUtil.CalculateHeights if image is innacessible for printing |
+| `GrowthBehavior` | [GrowthBehaviorEnum](enums.md#growthbehaviorenum) |  |
+| `RadioButtonValue` | string, at most 255 characters | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
+| `RadioButtonGroup` | string, at most 255 characters | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
+| `IsRequired` | boolean | Set to true if this field is required to have a value before the sheet is closed |
+| `TabOrder` | integer (int32) | Tab stop order for all fields. Only checkboxes and input fields can have values other than 0 |
+| `ReportableName` | string, at most 255 characters | Allows reporting on misc fields |
+| `TextAlign` | one of `Left`, `Center`, `Right` | Text Alignment for text fields |
+| `IsLocked` | boolean | If a sheet field is locked, it stops a user from editing the text when presented in a sheet |
+| `ItemColor` | integer (int32) | Text color, line color, rectangle color. -16777216 is Black. 0 means Empty, which we attempt to treat as black if it happens |
+| `DateTimeSig` | string (date-time), or null | DateTime that a sheet was signed |
+| `TabOrderMobile` | integer (int32) | Tab stop order for all fields of a mobile sheet. One-based. Only mobile fields can have values other than 0. If all SheetFieldDefs for a given SheetField are 0 then assume that this sheet has no mobile-specific view |
+| `UiLabelMobile` | string, at most 65,535 bytes | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
+| `UiLabelMobileRadioButton` | string, at most 65,535 bytes | Human readable label that will be displayed for radio button item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
+| `SheetFieldDefNum` | integer (int64), or null | refers to `sheetfielddef.SheetFieldDefNum` · FK to sheetfielddef.SheetFieldDefNum. Only used in the Patient Forms window when the Prefill button is clicked |
+| `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
+| `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
+| `UserSigned` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Added in Open Dental 25.2: for signature boxes signed by a logged-in provider user, the user who signed. 0 otherwise |
+
+### SheetGrid
+
+The rows of a grid of procedures. They are not kept with the sheet but read whenever it is shown.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FieldName` | one of `ProcsWithFee`, `ProcsNoFee`, `ReferralLetterProceduresCompleted` | **required** · The grid's field. |
+| `Rows` | array of object | **required** · The chosen procedures; for `ReferralLetterProceduresCompleted` those completed on the sheet's day. |
+
+### SheetSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetNum` | integer (int64), or null | Left out or `null`: a new sheet. |
+| `Sheet` | [SheetUpdate](#sheetupdate) | **required** · What is left out stays. Of an existing sheet the date, description, note, patient, submitted date, `ShowInTerminal`, the font and `IsDeleted` (`false` restores it; `deleteSheet` deletes) can change; the rest is as it was when the sheet was made (422 `sheet_fixed`). `DateTSheetEdited` is the server's. A new patient form, medical history or consent that is saved with a signature and without `DateTimeSubmitted` counts as submitted now. |
+| `Fields` | array of [SheetFieldSave](#sheetfieldsave) | Required for a new sheet; empty for one without fields. |
+| `ClearSignatures` | boolean | The person unlocked the signed sheet and knows that its signatures go when a value changes. |
+| `RequiredSkipped` | boolean | The sheet is saved to be printed, sent by e-mail, made a PDF or sent to a shared device, although something required may be missing. |
+| `ToKiosk` | boolean | Put it at the end of the patient's queue for a shared device: `ShowInTerminal` becomes the next number, at most 255. Not for a letter kept as a PDF (409 `kept_as_document`). |
+| `InKiosk` | boolean | The patient fills it on a shared device, where a staff member is signed in. `ClearSignatures` is refused then (409 `signed`), and so are an electronic signature and another signer (422 `not_in_kiosk`). |
+
+### SheetFieldSave
+
+All of: [SheetFieldUpdate](#sheetfieldupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetFieldNum` | integer (int64), or null | Left out or `null`: a new field. |
+| `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | Required for a new field; never changes. |
+| `Signature` | [FormBoxSignature](#formboxsignature) |  |
 
 ### SheetFieldUpdate
 
@@ -5680,76 +3908,6 @@ The SheetField fields to change; fields left out keep their value.
 | `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
 | `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
 | `UserSigned` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Added in Open Dental 25.2: for signature boxes signed by a logged-in provider user, the user who signed. 0 otherwise |
-
-### SheetFill
-
-Which layout, and which records it is filled from.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SheetDefNum` | integer (int64) |  |
-| `BuiltIn` | one of `LabelPatientMail`, `LabelPatientLFAddress`, `LabelPatientLFChartNumber`, `LabelPatientLFPatNum`, `LabelPatientRadiograph`, `LabelText`, `LabelCarrier`, `LabelReferral`, `LabelAppointment`, `ReferralSlip`, `ReferralLetter`, `Rx`, `RxMulti`, `RxInstruction`, `Consent`, `PatientLetter`, `PatientLetterTxFinder`, `PatientRegistration`, `FinancialAgreement`, `HIPAA`, `COVID19`, `RoutingSlip`, `MedicalHist`, `LabSlip`, `ExamSheet`, `Screening`, `MedLabResults` | A layout that every practice has. |
-| `PatNum` | integer (int64) |  |
-| `AptNum` | integer (int64) | Also for a letter whose texts name an appointment; for a layout whose texts name none it changes nothing. |
-| `ProcNums` | array of integer (int64) | The procedures chosen for the grids `ProcsWithFee` and `ProcsNoFee`. |
-| `TreatmentPlanProcNums` | array of integer (int64) | The planned procedures that `[treatmentPlanProcs]` and `[treatmentPlanProcsPriority]` list; of these, the ones that are planned for the patient. Left out: all planned ones. |
-| `ReferralNum` | integer (int64) |  |
-| `ProvNum` | integer (int64) | Of a referral slip the provider of the referral, in place of the patient's; of a screening who does it. |
-| `RxNums` | array of integer (int64) | In the order of the places. More than the layout has: 400 `too_many`. |
-| `LabCaseNum` | integer (int64) |  |
-| `CarrierNum` | integer (int64) |  |
-| `ScreenGroupNum` | integer (int64) |  |
-| `MedLabNum` | integer (int64) |  |
-| `Text` | string, at most 4,000 characters | The text of a text label; empty for an empty one. Left out: the patient's name and address. |
-| `ClinicNum` | integer (int64), or null | The clinic the user works in, for the texts that name it. `null`, 0 or left out: the practice. |
-| `FromSheetNum` | integer (int64) | An earlier sheet whose answers fill what the records leave empty. |
-
-### SheetFilled
-
-| Field | Type | Notes |
-|---|---|---|
-| `Sheet` | [Sheet](#sheet) | **required** · As a new one starts; without `SheetNum`. |
-| `Fields` | array of [SheetField](#sheetfield) | **required** · In the order in which `saveSheet` takes them, parameters first; without `SheetFieldNum` and `SheetNum`. |
-| `Grids` | array of [SheetGrid](#sheetgrid) | **required** |
-
-### SheetGrid
-
-The rows of a grid of procedures. They are not kept with the sheet but read whenever it is shown.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldName` | one of `ProcsWithFee`, `ProcsNoFee`, `ReferralLetterProceduresCompleted` | **required** · The grid's field. |
-| `Rows` | array of object | **required** · The chosen procedures; for `ReferralLetterProceduresCompleted` those completed on the sheet's day. |
-
-### SheetList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Sheet](#sheet) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SheetSave
-
-| Field | Type | Notes |
-|---|---|---|
-| `SheetNum` | integer (int64), or null | Left out or `null`: a new sheet. |
-| `Sheet` | [SheetUpdate](#sheetupdate) | **required** · What is left out stays. Of an existing sheet the date, description, note, patient, submitted date, `ShowInTerminal`, the font and `IsDeleted` (`false` restores it; `deleteSheet` deletes) can change; the rest is as it was when the sheet was made (422 `sheet_fixed`). `DateTSheetEdited` is the server's. A new patient form, medical history or consent that is saved with a signature and without `DateTimeSubmitted` counts as submitted now. |
-| `Fields` | array of [SheetFieldSave](#sheetfieldsave) | Required for a new sheet; empty for one without fields. |
-| `ClearSignatures` | boolean | The person unlocked the signed sheet and knows that its signatures go when a value changes. |
-| `RequiredSkipped` | boolean | The sheet is saved to be printed, sent by e-mail, made a PDF or sent to a shared device, although something required may be missing. |
-| `ToKiosk` | boolean | Put it at the end of the patient's queue for a shared device: `ShowInTerminal` becomes the next number, at most 255. Not for a letter kept as a PDF (409 `kept_as_document`). |
-| `InKiosk` | boolean | The patient fills it on a shared device, where a staff member is signed in. `ClearSignatures` is refused then (409 `signed`), and so are an electronic signature and another signer (422 `not_in_kiosk`). |
-
-### SheetFieldSave
-
-All of: [SheetFieldUpdate](#sheetfieldupdate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SheetFieldNum` | integer (int64), or null | Left out or `null`: a new field. |
-| `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | Required for a new field; never changes. |
-| `Signature` | [FormBoxSignature](#formboxsignature) |  |
 
 ### SheetUpdate
 

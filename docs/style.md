@@ -57,7 +57,8 @@ serves the same list.
   `Patient` → `PatientMe`, `Frontdesk`, `Auth`, `Audit`, `Payments`, `Analytics`, `Report`, `Reference`, `System`.
 - **operationId:** camelCase verb + noun, unique in the whole API: `listPatients`, `getPatient`,
   `createPatient`, `updatePatient`, `deletePatient`, `confirmAppointment`, `listCommContacts`.
-- **Tags:** one per resource group; core tags are the domain names in the catalog.
+- **Tags:** one per resource group; core tags are the domain names in the catalog. Each stands in exactly one of the subjects, `x-tagGroups` in
+  `openapi/openapi.yaml`, by which the reference is ordered; a new tag gets its place there.
 - **Enums:** string values with the enum member's name (`"Scheduled"`). A flags enum is an array of names.
 
 ## Before a new operation
@@ -68,6 +69,8 @@ The number of operations stays manageable (owner, 2026-12-29). A small question 
 2. a member, a filter or a part of an operation that exists;
 3. one read for a whole screen;
 4. one action for a whole save, or one operation with a closed list of kinds for many small acts of one sort.
+
+How somebody finds what is there: [the four steps](guide.md#finding-the-right-operation).
 
 A new operation comes only when none of these can do it, and its row in [decisions.md](decisions.md) says why.
 
@@ -111,6 +114,10 @@ A new operation comes only when none of these can do it, and its row in [decisio
 - **An update sent again** (2026-12-22): a `PUT` that lists `Idempotency-Key` (catalog `keyed_update: true`, and every list
   saved whole) answers a retry with the first response in place of a `412` for the client's own change. In these operations a
   field sent as it is served is no change: it is neither checked nor written.
+- **A simple operation** (2026-12-29): the list, get, create, update and delete that `tools/gen_core.py` makes from a catalog entry's `ops:` carry `x-simple: list` and so on; nobody writes it by hand. What
+  holds for all of them stands once in [simple-operations.md](simple-operations.md) and not at each; `tools/check.py` asks that they keep to it. A description says only what is the table's own.
+- **What a row is better saved with** (2026-12-29): `x-saved-by` on a table's schema names, for `create`, `update` and `delete`, the save that writes the row as the program's window does. The generator writes it for a
+  `tree:` and a `whole_list:`; every other pair stands in the catalog entry's `saved_by: {create: [saveDeposit], update: [saveDeposit]}`. Whoever adds a save adds its pair.
 - **Files** (2026-12-23): a file comes in as `multipart/form-data`, a JSON part and a `File` part (catalog `multipart:`), and goes out as its bytes with `ETag`
   and `Range` (catalog `file: true`). An operation that needs the file store (catalog `store: true`) answers 503 `store_unavailable` with `Retry-After` when it is away, and has written nothing.
 - **Moving rows in a list** (2026-12-22): the catalog entry's `reorder: <field>` adds `POST /<resource>/Reorder`, which sets

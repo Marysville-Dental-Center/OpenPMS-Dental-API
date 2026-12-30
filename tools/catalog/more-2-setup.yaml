@@ -392,6 +392,7 @@ domains:
       user's computer can make.
     resources:
       - path: programs
+        saved_by: {create: [saveProgramLink], update: [saveProgramLink]}
         table: Program
         key: ProgramNum
         noun: Program
@@ -1608,6 +1609,7 @@ domains:
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: languagepats
+        saved_by: {create: [setLanguagePat], update: [setLanguagePat], delete: [setLanguagePat]}
         table: LanguagePat
         key: LanguagePatNum
         noun: LanguagePat
@@ -1713,6 +1715,7 @@ domains:
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: requiredfields
+        saved_by: {create: [addRequiredFields], delete: [removeRequiredFields]}
         table: RequiredField
         key: RequiredFieldNum
         noun: RequiredField
@@ -1818,6 +1821,7 @@ domains:
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: printers
+        saved_by: {create: [setPrinter], update: [setPrinter], delete: [setPrinter]}
         table: Printer
         key: PrinterNum
         noun: Printer
@@ -1874,6 +1878,7 @@ domains:
             response: none
 
       - path: userodapptviews
+        saved_by: {create: [setUserApptView], update: [setUserApptView]}
         table: UserodApptView
         key: UserodApptViewNum
         noun: UserodApptView
@@ -1922,6 +1927,7 @@ domains:
         permissions: {read: [], create: [], delete: []}
 
       - path: providercliniclinks
+        saved_by: {create: [saveProvider], update: [saveProvider], delete: [saveProvider]}
         table: ProviderClinicLink
         key: ProviderClinicLinkNum
         noun: ProviderClinicLink
@@ -1954,6 +1960,7 @@ domains:
         permissions: {read: []}
 
       - path: provideridents
+        saved_by: {create: [saveProvider], update: [saveProvider], delete: [saveProvider]}
         table: ProviderIdent
         key: ProviderIdentNum
         noun: ProviderIdent
@@ -1973,6 +1980,7 @@ domains:
         permissions: {read: [], create: [ProviderEdit], update: [ProviderEdit], delete: [ProviderEdit]}
 
       - path: insplanpreferences
+        saved_by: {create: [setInsPlanPreferences], update: [setInsPlanPreferences], delete: [setInsPlanPreferences]}
         table: InsPlanPreference
         key: InsPlanPrefNum
         noun: InsPlanPreference

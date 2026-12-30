@@ -28,7 +28,7 @@ since by additions only; the counts below are as of 2026-12-25.
 | | |
 |---|---|
 | Paths / operations | 1,954 / 2,845 |
-| Schemas | 3,184 |
+| Schemas | 3,187 |
 | Event types | 1,021 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 
@@ -72,7 +72,9 @@ since by additions only; the counts below are as of 2026-12-25.
 | Document | For |
 |---|---|
 | [Guide](docs/guide.md) | Using the API: connecting, conventions, syncing, writing safely, errors, events, patterns by client |
-| [Reference](docs/reference/README.md) | Every operation, parameter, schema, enum and event, generated from the specification |
+| [Finding the right operation](docs/guide.md#finding-the-right-operation) | Four steps from what you want to the operation that does it |
+| [The simple operations](docs/simple-operations.md) | List, get, create, update and delete, alike for every table |
+| [Reference](docs/reference/README.md) | Every operation, parameter, schema, enum and event by subject, generated from the specification |
 | [Proposal](docs/proposal.md) | The design and why |
 | [Decisions](docs/decisions.md) | Every decision, dated (it wins where it and the proposal differ) |
 | [Coverage](docs/coverage.md) | Which Open PMS - Dental tables the API serves, and why the rest are left out |

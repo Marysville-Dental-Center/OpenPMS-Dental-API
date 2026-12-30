@@ -4,7 +4,9 @@
 
 Message text per job, step, channel and language, with the variables it may use, and a preview.
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Other operations:** [`listWorkflowTemplates`](#get-workflowtemplates) · [`createWorkflowTemplate`](#post-workflowtemplates) · [`getWorkflowTemplate`](#get-workflowtemplatestemplatenum) · [`updateWorkflowTemplate`](#put-workflowtemplatestemplatenum) · [`deleteWorkflowTemplate`](#delete-workflowtemplatestemplatenum) · [`previewWorkflowTemplate`](#post-workflowtemplatestemplatenumpreview)
 
 ## Operations
 

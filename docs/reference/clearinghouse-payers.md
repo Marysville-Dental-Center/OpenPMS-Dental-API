@@ -4,7 +4,9 @@
 
 The payers the implementation can reach, by which channels and for which transactions.
 
-[Reference index](README.md)
+[Reference index](README.md) · Insurance and claims
+
+**Other operations:** [`listClearinghousePayers`](#get-clearinghousepayers) · [`createClearinghousePayer`](#post-clearinghousepayers) · [`getClearinghousePayer`](#get-clearinghousepayerspayernum) · [`updateClearinghousePayer`](#put-clearinghousepayerspayernum) · [`getClearinghousePayerAttachmentRequirements`](#get-clearinghousepayerspayernumattachmentrequirements)
 
 ## Operations
 

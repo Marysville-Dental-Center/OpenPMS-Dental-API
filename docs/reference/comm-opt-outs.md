@@ -4,7 +4,9 @@
 
 STOP and START per phone number, and unsubscribes per email address. Every send checks them. A bulk email carries a link to the practice's unsubscribe page; the page redeems it here (`redeemEmailUnsubscribe`).
 
-[Reference index](README.md)
+[Reference index](README.md) · Messages and calls
+
+**Other operations:** [`listCommOptOuts`](#get-commoptouts) · [`createCommOptOut`](#post-commoptouts) · [`getCommOptOutStatus`](#get-commoptoutsstatus) · [`checkCommOptOut`](#post-commoptoutsstatus) · [`redeemEmailUnsubscribe`](#post-commoptoutsunsubscribe)
 
 ## Operations
 

@@ -11,6 +11,7 @@ domains:
       change insurance estimates and are billing writes.
     resources:
       - path: orthocases
+        saved_by: {create: [saveOrthoCase], update: [saveOrthoCase]}
         screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: OrthoCase
         key: OrthoCaseNum
@@ -219,6 +220,7 @@ domains:
           create: A case has at most one active link of each type (409). Linking a payment plan changes what it charges for, as `payplanlinks` does.
 
       - path: orthocharts
+        saved_by: {create: [saveOrthoChart], update: [saveOrthoChart], delete: [saveOrthoChart]}
         table: OrthoChart
         key: OrthoChartNum
         noun: OrthoChart
@@ -357,6 +359,7 @@ domains:
               Rows: {type: array, items: {$ref: '#/components/schemas/OrthoChartRowWhole'}, description: 'In the order of their dates.'}
 
       - path: orthochartrows
+        saved_by: {create: [saveOrthoChart], update: [saveOrthoChart], delete: [saveOrthoChart]}
         table: OrthoChartRow
         key: OrthoChartRowNum
         noun: OrthoChartRow
@@ -380,6 +383,7 @@ domains:
           delete: Deletes the row with its cells. `OrthoChartEditFull` with its date limit, by the row's date. Enters the security log.
 
       - path: orthocharttabs
+        saved_by: {create: [replaceOrthoChartTabs], update: [replaceOrthoChartTabs], delete: [replaceOrthoChartTabs]}
         table: OrthoChartTab
         key: OrthoChartTabNum
         noun: OrthoChartTab
@@ -503,6 +507,7 @@ domains:
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: orthohardwares
+        saved_by: {create: [addOrthoHardwares], delete: [deleteOrthoHardwares]}
         screens: {update: [getChartModule], delete: [getChartModule]}
         table: OrthoHardware
         key: OrthoHardwareNum

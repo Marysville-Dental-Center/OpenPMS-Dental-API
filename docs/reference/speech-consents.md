@@ -4,7 +4,9 @@
 
 The patient's answer, before a conversation is recorded (ambient recording): agreed or declined, when, by whom, and the version of the practice's consent text they were shown. The latest record is the answer in force; a patient whose latest answer is a decline cannot be recorded.
 
-[Reference index](README.md)
+[Reference index](README.md) · Chart and procedures
+
+**Other operations:** [`listSpeechConsents`](#get-speechconsents) · [`recordSpeechConsent`](#post-speechconsents)
 
 ## Operations
 

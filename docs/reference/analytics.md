@@ -4,7 +4,9 @@
 
 The practice's business metrics, for an internal analytics client. Each metric is a defined measure with a published definition (what it counts, from which records, how dates, providers and clinics are assigned). A client asks for a metric, a date range, a grouping and filters; there is no way to send a query. Metrics return aggregates (counts and amounts), never patients. The patients behind a number are a separate, audited drill-down with its own permission. An implementation may precompute metrics into its own tables on a schedule; each metric states how fresh its numbers are. Heavy computation never runs on the live database during clinic hours: a value outside the precomputed range is served from the last refresh, or refused with 503 and `Retry-After`. When and how far back an implementation refreshes are settings of the part `Analytics` in the settings catalog (`getSettingsCatalog`), changed with `GraphicalReportSetup`. A nightly refresh missed while the API was down is not run late after 05:00; the next night's refresh reads the missed night too, so nothing is lost (owner, 2026-12-13: "Next night").
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Other operations:** [`listAnalyticsMetrics`](#get-analyticsmetrics) · [`getAnalyticsMetricsValues`](#get-analyticsmetricsvalues) · [`getAnalyticsMetric`](#get-analyticsmetricsmetricnum) · [`getAnalyticsMetricValues`](#get-analyticsmetricsmetricnumvalues) · [`listAnalyticsMetricPatients`](#get-analyticsmetricsmetricnumpatients) · [`refreshAnalyticsMetric`](#post-analyticsmetricsmetricnumrefresh) · [`setAnalyticsMetricTarget`](#post-analyticsmetricsmetricnumtarget) · [`listAnalyticsFreshness`](#get-analyticsfreshness)
 
 ## Operations
 

@@ -4,7 +4,9 @@
 
 People who are not patients yet. A **new patient without an account** gives their details and books a time (or asks for one): the API creates a **prospective chart** and the booking or request, and files one task for staff to verify and activate the chart, because a person must. A **referral from another office** creates a prospective chart, records the referring provider (reusing a matching referral source) and the "referred from" link, and files a task for staff to contact the patient. Intake **never touches an existing chart**: possible matches are named in the task for staff to merge.  Intake operations need an intake token (`POST /auth/token` with `Scopes: [intake]`).
 
-[Reference index](README.md)
+[Reference index](README.md) · Forms and the front desk
+
+**Other operations:** [`createPatientMeIntakeNewPatient`](#post-patientintakenewpatients) · [`createPatientMeIntakeReferral`](#post-patientintakereferrals) · [`getPatientIntake`](#get-patientintakeintakenum) · [`uploadPatientIntakeImage`](#post-patientintakeintakenumimages)
 
 ## Operations
 

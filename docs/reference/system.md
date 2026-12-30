@@ -4,7 +4,11 @@
 
 What the server implements, whether it is healthy, and how clients hear about changes.
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Saves:** [`replaceReleaseKey`](#post-programreleasekey)
+
+**Other operations:** [`getHealth`](#get-health) · [`getCapabilities`](#get-capabilities) · [`getProgramStatus`](#get-programstatus) · [`getPublishedRelease`](#get-programrelease) · [`downloadReleaseFiles`](#get-programreleasefiles) · [`publishReleasePart`](#post-programreleaseparts) · [`finishReleasePublish`](#post-programreleasepublish) · [`logReleaseRefusal`](#post-programreleaserefusals) · [`getBackupStatus`](#get-backupsstatus) · [`startBackup`](#post-backupsstart) · [`logStepWithoutBackup`](#post-backupsstepswithout) · [`streamEvents`](#get-events) · [`listEventTypes`](#get-eventstypes) · [`listSubscriptions`](#get-subscriptions) · [`createSubscription`](#post-subscriptions) · [`getSubscription`](#get-subscriptionssubscriptionnum) · [`updateSubscription`](#put-subscriptionssubscriptionnum) · [`deleteSubscription`](#delete-subscriptionssubscriptionnum)
 
 ## Operations
 

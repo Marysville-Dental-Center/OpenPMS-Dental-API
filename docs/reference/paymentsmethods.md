@@ -4,7 +4,9 @@
 
 Saved payment methods, as processor tokens, kept only with the patient's consent.
 
-[Reference index](README.md)
+[Reference index](README.md) · Money
+
+**Other operations:** [`listPaymentsMethods`](#get-paymentsmethods) · [`createPaymentsMethod`](#post-paymentsmethods) · [`getPaymentsMethod`](#get-paymentsmethodspaymentmethodnum) · [`updatePaymentsMethod`](#put-paymentsmethodspaymentmethodnum) · [`deletePaymentsMethod`](#delete-paymentsmethodspaymentmethodnum)
 
 ## Operations
 

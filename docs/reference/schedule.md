@@ -4,75 +4,33 @@
 
 The practice's schedule and what it is made of: provider and employee hours, blockouts, practice notes and holidays (all `schedules`, linked to operatories through `scheduleops`); operatories, providers, clinics and appointment views; and recall, the record of when each patient is due back. Writes emit `schedule.*`, `operatory.*`, `provider.*` and the other events of each resource, which replace the workstation refresh signals.
 
-[Reference index](README.md)
+[Reference index](README.md) · Appointments and schedule
+
+**Window's reads:** [`getApptViewWhole`](#get-apptviewsapptviewnumwhole) · [`getClinicWhole`](#get-clinicsclinicnumwhole) · [`getAllOperatorys`](#get-operatoriesall) · [`listProviderOpenClaims`](#get-providersprovnumopenclaims) · [`getProviderWhole`](#get-providersprovnumwhole) · [`listRecallList`](#get-recallslist) · [`listRecallReminders`](#get-recallsreminders) · [`getScheduleMonth`](#get-schedulesperiod)
+
+**Saves:** [`saveApptView`](#post-apptviewssave) · [`saveClinic`](#post-clinicssave) · [`replaceOperatorys`](#put-operatories) · [`saveProvider`](#post-providerssave) · [`saveScheduleDay`](#post-schedulessaveday)
+
+**Other operations:** [`reorderApptViews`](#post-apptviewsreorder) · [`copyApptView`](#post-apptviewsapptviewnumcopy) · [`reorderClinics`](#post-clinicsreorder) · [`mergeOperatories`](#post-operatoriesmerge) · [`updateOperatoryAppointmentProviders`](#post-operatoriesoperatorynumupdateproviders) · [`ensureErxUnknownProvider`](#post-providersensureerxunknown) · [`mergeProviders`](#post-providersmerge) · [`reorderProviders`](#post-providersreorder) · [`setProviderColors`](#post-providerssetcolors) · [`countProviderUses`](#get-providersprovnumuses) · [`applyPatientStatusToRecalls`](#post-recallspatientstatus) · [`setRecallStatuses`](#post-recallssetstatus) · [`synchRecalls`](#post-recallssynch) · [`getRecallSynchProgress`](#get-recallssynchall) · [`synchAllRecalls`](#post-recallssynchall) · [`synchRecallsScheduled`](#post-recallssynchscheduled) · [`setRecallStatus`](#post-recallsrecallnumstatus) · [`switchRecallType`](#post-recallsrecallnumswitchtype) · [`repairRecallsWithMissingType`](#post-recalltypesrepairmissing) · [`repairRecallTriggersWithBadCode`](#post-recalltypesrepairtriggers) · [`applyRecallTypeInterval`](#post-recalltypesrecalltypenumapplyinterval) · [`deleteRecallTypeRecalls`](#post-recalltypesrecalltypenumdeleterecalls) · [`setRecallTypeTriggers`](#post-recalltypesrecalltypenumtriggers) · [`createBlockout`](#post-schedulesblockout) · [`listScheduleBlocks`](#get-schedulesblocks) · [`clearSchedules`](#post-schedulesclear) · [`clearBlockouts`](#post-schedulesclearblockouts) · [`copySchedules`](#post-schedulescopy) · [`copyBlockouts`](#post-schedulescopyblockouts) · [`getScheduleDay`](#get-schedulesday) · [`removeProvidersFromSchedule`](#post-schedulesremoveproviders) · [`getScheduleBlock`](#get-schedulesschedulenumblock) · [`updateBlockout`](#post-schedulesschedulenumblockout) · [`deleteBlockout`](#post-schedulesschedulenumdeleteblockout) · [`logBlockoutCopied`](#post-schedulesschedulenumlogblockoutcopied) · [`moveBlockout`](#post-schedulesschedulenummove) · [`setScheduleOperatories`](#post-schedulesschedulenumsetoperatories)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-schedule.md](simple-schedule.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/apptviewitems` | [list](simple-schedule.md#get-apptviewitems) | [`saveApptView`](schedule.md#post-apptviewssave) |
+| `/apptviews` | [list](simple-schedule.md#get-apptviews) · [get](simple-schedule.md#get-apptviewsapptviewnum) · [create](simple-schedule.md#post-apptviews) · [update](simple-schedule.md#put-apptviewsapptviewnum) · [delete](simple-schedule.md#delete-apptviewsapptviewnum) | [`saveApptView`](schedule.md#post-apptviewssave) |
+| `/clinics` | [list](simple-schedule.md#get-clinics) · [get](simple-schedule.md#get-clinicsclinicnum) | [`saveClinic`](schedule.md#post-clinicssave) |
+| `/operatories` | [list](simple-schedule.md#get-operatories) · [get](simple-schedule.md#get-operatoriesoperatorynum) · [create](simple-schedule.md#post-operatories) · [update](simple-schedule.md#put-operatoriesoperatorynum) | [`replaceOperatorys`](schedule.md#put-operatories) |
+| `/providerclinics` | [list](simple-schedule.md#get-providerclinics) · [get](simple-schedule.md#get-providerclinicsproviderclinicnum) | [`saveProvider`](schedule.md#post-providerssave) |
+| `/providers` | [list](simple-schedule.md#get-providers) · [get](simple-schedule.md#get-providersprovnum) | [`saveProvider`](schedule.md#post-providerssave) |
+| `/recalls` | [list](simple-schedule.md#get-recalls) · [get](simple-schedule.md#get-recallsrecallnum) · [create](simple-schedule.md#post-recalls) · [update](simple-schedule.md#put-recallsrecallnum) · [delete](simple-schedule.md#delete-recallsrecallnum) |  |
+| `/recalltriggers` | [list](simple-schedule.md#get-recalltriggers) · [get](simple-schedule.md#get-recalltriggersrecalltriggernum) · [create](simple-schedule.md#post-recalltriggers) · [delete](simple-schedule.md#delete-recalltriggersrecalltriggernum) |  |
+| `/recalltypes` | [list](simple-schedule.md#get-recalltypes) · [get](simple-schedule.md#get-recalltypesrecalltypenum) · [create](simple-schedule.md#post-recalltypes) · [update](simple-schedule.md#put-recalltypesrecalltypenum) |  |
+| `/scheduleops` | [list](simple-schedule.md#get-scheduleops) · [get](simple-schedule.md#get-scheduleopsscheduleopnum) · [create](simple-schedule.md#post-scheduleops) · [delete](simple-schedule.md#delete-scheduleopsscheduleopnum) |  |
+| `/schedules` | [list](simple-schedule.md#get-schedules) · [get](simple-schedule.md#get-schedulesschedulenum) · [create](simple-schedule.md#post-schedules) · [update](simple-schedule.md#put-schedulesschedulenum) · [delete](simple-schedule.md#delete-schedulesschedulenum) | [`saveScheduleDay`](schedule.md#post-schedulessaveday) |
 
 ## Operations
-
-### `GET /apptviewitems`
-
-**List appointment view items.**
-
-Operation: `listApptViewItems` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ApptViewNum` | query | integer (int64) | Only items whose ApptViewNum is this value. |
-| `OpNum` | query | integer (int64) | Only items whose OpNum is this value. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ApptViewItemList](#apptviewitemlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /apptviews`
-
-**List appointment views.**
-
-Operation: `listApptViews` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ApptViewList](#apptviewlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /apptviews`
-
-**Create a appointment view.**
-
-An empty view, last in its clinic's list when `ItemOrder` is not sent, with one row for each increment and the schedule scrolled to 08:00.
-
-Operation: `createApptView` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ApptViewCreate](#apptviewcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ApptView](#apptview)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /apptviews/Reorder`
 
@@ -124,73 +82,6 @@ Request body (`application/json`): [ApptViewSave](#apptviewsave)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /apptviews/{ApptViewNum}`
-
-**Get one appointment view.**
-
-Operation: `getApptView` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ApptViewNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ApptView](#apptview)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /apptviews/{ApptViewNum}`
-
-**Update a appointment view: only the fields sent change.**
-
-A view moved to another clinic is no longer the one the user's and the workstation's Appointments module opens with.
-
-Operation: `updateApptView` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ApptViewNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ApptViewUpdate](#apptviewupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ApptView](#apptview)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /apptviews/{ApptViewNum}`
-
-**Delete a appointment view.**
-
-Its items go with it. A user or workstation that opened with it opens with no view. Its rows go with it. `If-Match` is the `ETag` of `getApptViewWhole` or of the appointment view alone.
-
-Operation: `deleteApptView` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ApptViewNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `POST /apptviews/{ApptViewNum}/Copy`
 
 **Copy an appointment view with its items.**
@@ -235,53 +126,6 @@ Operation: `getApptViewWhole` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /clinics`
-
-**List clinics.**
-
-Operation: `listClinics` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `Region` | query | integer (int64) | Only items whose Region is this value. |
-| `Abbr` | query | string | Only items whose Abbr is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ClinicList](#cliniclist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /clinics`
-
-**Create a clinic.**
-
-**Deprecated** and never served: A clinic is made with everything the program's Edit Clinic window saves (`saveClinic`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createClinic` · since 1.0 · permission: `ClinicEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ClinicCreate](#cliniccreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Clinic](#clinic)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /clinics/Reorder`
@@ -355,73 +199,6 @@ Request body (`application/json`): [ClinicSaveRequest](#clinicsaverequest)
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
-### `GET /clinics/{ClinicNum}`
-
-**Get one clinic.**
-
-Operation: `getClinic` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClinicNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Clinic](#clinic)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /clinics/{ClinicNum}`
-
-**Update a clinic: only the fields sent change.**
-
-**Deprecated** and never served: A clinic is saved with its specialties and its own preferences (`saveClinic`), its place in the list with `reorderClinics`. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateClinic` · since 1.0 · permission: `ClinicEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClinicNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ClinicUpdate](#clinicupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Clinic](#clinic)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /clinics/{ClinicNum}`
-
-**Delete a clinic.**
-
-**Deprecated** and never served: No window of the program deletes a clinic, and many records name one: hide it (`saveClinic`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteClinic` · since 1.0 · permission: `ClinicEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClinicNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `GET /clinics/{ClinicNum}/Whole`
 
 **Get one clinic with everything the program's Edit Clinic window shows.**
@@ -441,57 +218,6 @@ Operation: `getClinicWhole` · since 1.0 · permission: `ClinicEdit`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /operatories`
-
-**List operatories.**
-
-Operation: `listOperatorys` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `IsHygiene` | query | boolean | Only items whose IsHygiene is this value. |
-| `IsWebSched` | query | boolean | Only items whose IsWebSched is this value. |
-| `ProvDentist` | query | integer (int64) | Only items whose ProvDentist is this value. |
-| `ProvHygienist` | query | integer (int64) | Only items whose ProvHygienist is this value. |
-| `OperatoryType` | query | integer (int64) | Only items whose OperatoryType is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [OperatoryList](#operatorylist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /operatories`
-
-**Create a operatory.**
-
-Last in the list when `ItemOrder` is not sent.
-
-Operation: `createOperatory` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [OperatoryCreate](#operatorycreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Operatory](#operatory)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `PUT /operatories`
@@ -560,51 +286,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /operatories/{OperatoryNum}`
-
-**Get one operatory.**
-
-Operation: `getOperatory` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `OperatoryNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Operatory](#operatory)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /operatories/{OperatoryNum}`
-
-**Update a operatory: only the fields sent change.**
-
-`409` `in_use` when it is to be hidden and has a future appointment that is not on the unscheduled list.
-
-Operation: `updateOperatory` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `OperatoryNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [OperatoryUpdate](#operatoryupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Operatory](#operatory)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /operatories/{OperatoryNum}/UpdateProviders`
 
 **Give the operatory's appointments from today on the providers of its schedule.**
@@ -627,173 +308,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /providerclinics`
-
-**List provider clinic details.**
-
-Operation: `listProviderClinics` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
-| `ProvNums` | query | array of integer (int64) | Only items whose ProvNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ProviderClinicList](#providercliniclist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /providerclinics`
-
-**Create a provider clinic details.**
-
-**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createProviderClinic` · since 1.0 · permission: `ProviderEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ProviderClinicCreate](#providercliniccreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ProviderClinic](#providerclinic)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /providerclinics/{ProviderClinicNum}`
-
-**Get one provider clinic details.**
-
-Operation: `getProviderClinic` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProviderClinicNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ProviderClinic](#providerclinic)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /providerclinics/{ProviderClinicNum}`
-
-**Update a provider clinic details: only the fields sent change.**
-
-**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateProviderClinic` · since 1.0 · permission: `ProviderEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProviderClinicNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ProviderClinicUpdate](#providerclinicupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ProviderClinic](#providerclinic)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /providerclinics/{ProviderClinicNum}`
-
-**Delete a provider clinic details.**
-
-**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteProviderClinic` · since 1.0 · permission: `ProviderEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProviderClinicNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /providers`
-
-**List providers.**
-
-Operation: `listProviders` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `IsNotPerson` | query | boolean | Only items whose IsNotPerson is this value. |
-| `ProvStatus` | query | [ProviderStatus](enums.md#providerstatus) | Only items whose ProvStatus is this value. |
-| `Specialty` | query | integer (int64) | Only items whose Specialty is this value. |
-| `IsHiddenReport` | query | boolean | Only items whose IsHiddenReport is this value. |
-| `IsInstructor` | query | boolean | Only items whose IsInstructor is this value. |
-| `SchoolClassNum` | query | integer (int64) | Only items whose SchoolClassNum is this value. |
-| `Abbr` | query | string | Only items whose Abbr is this value. |
-| `NationalProvID` | query | string | Only items whose NationalProvID is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ProviderList](#providerlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /providers`
-
-**Create a provider.**
-
-**Deprecated** and never served: A provider is made with everything the program's Edit Provider window saves (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createProvider` · since 1.0 · permission: `ProviderAdd`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ProviderCreate](#providercreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Provider](#provider)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -966,50 +480,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /providers/{ProvNum}`
-
-**Get one provider.**
-
-Operation: `getProvider` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProvNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Provider](#provider)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /providers/{ProvNum}`
-
-**Update a provider: only the fields sent change.**
-
-**Deprecated** and never served: A provider is saved with their numbers, clinics and supplemental IDs (`saveProvider`), their place in the list with `reorderProviders`. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateProvider` · since 1.0 · permission: `ProviderEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProvNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ProviderUpdate](#providerupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Provider](#provider)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /providers/{ProvNum}/OpenClaims`
 
 **Get the claims after a provider's last day that are not received yet.**
@@ -1081,61 +551,6 @@ Operation: `getProviderWhole` · since 1.0 · permission: `ProviderEdit` or `Adm
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /recalls`
-
-**List recalls.**
-
-Operation: `listRecalls` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `RecallTypeNum` | query | integer (int64) | Only items whose RecallTypeNum is this value. |
-| `RecallStatus` | query | integer (int64) | Only items whose RecallStatus is this value. No index: use it beside another filter. |
-| `IsDisabled` | query | boolean | Only items whose IsDisabled is this value. |
-| `Priority` | query | [RecallPriority](enums.md#recallpriority) | Only items whose Priority is this value. No index: use it beside another filter. |
-| `DateDueStart` | query | string (date) | Only recalls due on or after this date. |
-| `DateDueEnd` | query | string (date) | Only recalls due on or before this date. |
-| `IsScheduled` | query | boolean | Only recalls that have (true) or do not have (false) a scheduled appointment. |
-| `PatNums` | query | array of integer (int64) | Only recalls of these patients (at most 1000). |
-| `RecallNums` | query | array of integer (int64) | Only items whose RecallNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [RecallList](#recalllist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /recalls`
-
-**Create a recall.**
-
-Adds a recall, as the Open PMS program's Edit Recall window does. `RecallInterval` is the type's default interval when it is not sent; the dates stay blank until the patient's recalls are next synced (`synchRecalls`), which a client asks for after adding one. A type without triggers is dated by hand: its recall gets the day it is added as `DatePrevious`. Entered in the security log; emits `recall.created`.
-
-Operation: `createRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` or `getPatientAppointments` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [RecallCreate](#recallcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Recall](#recall)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /recalls/List`
@@ -1435,77 +850,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /recalls/{RecallNum}`
-
-**Get one recall.**
-
-Operation: `getRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RecallNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Recall](#recall)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /recalls/{RecallNum}`
-
-**Update a recall: only the fields sent change.**
-
-Only the fields sent change. A new `RecallInterval` moves `DateDueCalc` on from `DatePrevious`, and `DateDue` with it when it was the calculated date and is not sent. Entered in the security log when anything changed; emits `recall.updated`.
-
-Operation: `updateRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` or `listRecallList` or `getPatientAppointments` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RecallNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [RecallUpdate](#recallupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Recall](#recall)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /recalls/{RecallNum}`
-
-**Delete a recall.**
-
-Deletes the recall. Entered in the security log with its type and interval; emits `recall.deleted`. A recall that has a previous date is normally disabled instead; the program asks before deleting one.
-
-Operation: `deleteRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` or `getPatientAppointments` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RecallNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /recalls/{RecallNum}/Status`
 
 **Set a recall's status, and log the contact.**
@@ -1560,129 +904,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /recalltriggers`
-
-**List recall triggers.**
-
-Operation: `listRecallTriggers` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `RecallTypeNum` | query | integer (int64) | Only items whose RecallTypeNum is this value. |
-| `CodeNum` | query | integer (int64) | Only items whose CodeNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [RecallTriggerList](#recalltriggerlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /recalltriggers`
-
-**Create a recall trigger.**
-
-Operation: `createRecallTrigger` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [RecallTriggerCreate](#recalltriggercreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [RecallTrigger](#recalltrigger)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /recalltriggers/{RecallTriggerNum}`
-
-**Get one recall trigger.**
-
-Operation: `getRecallTrigger` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RecallTriggerNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [RecallTrigger](#recalltrigger)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /recalltriggers/{RecallTriggerNum}`
-
-**Delete a recall trigger.**
-
-Operation: `deleteRecallTrigger` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RecallTriggerNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /recalltypes`
-
-**List recall types.**
-
-Operation: `listRecallTypes` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [RecallTypeList](#recalltypelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /recalltypes`
-
-**Create a recall type.**
-
-Operation: `createRecallType` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [RecallTypeCreate](#recalltypecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [RecallType](#recalltype)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /recalltypes/RepairMissing`
 
 **Find recalls whose recall type is missing, and give them a temporary type.**
@@ -1730,48 +951,6 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /recalltypes/{RecallTypeNum}`
-
-**Get one recall type.**
-
-Operation: `getRecallType` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RecallTypeNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [RecallType](#recalltype)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /recalltypes/{RecallTypeNum}`
-
-**Update a recall type: only the fields sent change.**
-
-Operation: `updateRecallType` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RecallTypeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [RecallTypeUpdate](#recalltypeupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [RecallType](#recalltype)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -1847,143 +1026,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /scheduleops`
-
-**List schedule block operatories.**
-
-Operation: `listScheduleOps` · since 1.0 · permission: `AppointmentsModule` or `Schedules`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ScheduleNum` | query | integer (int64) | Only items whose ScheduleNum is this value. |
-| `OperatoryNum` | query | integer (int64) | Only items whose OperatoryNum is this value. |
-| `ScheduleNums` | query | array of integer (int64) | Only links of these blocks (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ScheduleOpList](#scheduleoplist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /scheduleops`
-
-**Create a schedule block operatory.**
-
-Operation: `createScheduleOp` · since 1.0 · permission: `Schedules` or `Blockouts`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ScheduleOpCreate](#scheduleopcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ScheduleOp](#scheduleop)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /scheduleops/{ScheduleOpNum}`
-
-**Get one schedule block operatory.**
-
-Operation: `getScheduleOp` · since 1.0 · permission: `AppointmentsModule` or `Schedules`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScheduleOpNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ScheduleOp](#scheduleop)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /scheduleops/{ScheduleOpNum}`
-
-**Delete a schedule block operatory.**
-
-Operation: `deleteScheduleOp` · since 1.0 · permission: `Schedules` or `Blockouts`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScheduleOpNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /schedules`
-
-**List schedule blocks.**
-
-Operation: `listSchedules` · since 1.0 · permission: `AppointmentsModule` or `Schedules`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `SchedType` | query | [ScheduleType](enums.md#scheduletype) | Only items whose SchedType is this value. No index: use it beside another filter. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `EmployeeNum` | query | integer (int64) | Only items whose EmployeeNum is this value. |
-| `BlockoutType` | query | integer (int64) | Only items whose BlockoutType is this value. |
-| `Status` | query | [SchedStatus](enums.md#schedstatus) | Only items whose Status is this value. No index: use it beside another filter. |
-| `DateStart` | query | string (date) | Only blocks on or after this date. |
-| `DateEnd` | query | string (date) | Only blocks on or before this date. |
-| `OperatoryNum` | query | integer (int64) | Only blocks linked to this operatory. |
-| `ProvNums` | query | array of integer (int64) | Only blocks of these providers. |
-| `EmployeeNums` | query | array of integer (int64) | Only blocks of these employees. |
-| `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ScheduleList](#schedulelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /schedules`
-
-**Create a schedule block.**
-
-Operation: `createSchedule` · since 1.0 · permission: `Schedules` or `Blockouts` or `BlockoutAdd`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ScheduleCreate](#schedulecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Schedule](#schedule)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -2261,69 +1303,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /schedules/{ScheduleNum}`
-
-**Get one schedule block.**
-
-Operation: `getSchedule` · since 1.0 · permission: `AppointmentsModule` or `Schedules`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScheduleNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Schedule](#schedule)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /schedules/{ScheduleNum}`
-
-**Update a schedule block: only the fields sent change.**
-
-Operation: `updateSchedule` · since 1.0 · permission: `Schedules` or `Blockouts`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScheduleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ScheduleUpdate](#scheduleupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Schedule](#schedule)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /schedules/{ScheduleNum}`
-
-**Delete a schedule block.**
-
-Operation: `deleteSchedule` · since 1.0 · permission: `Schedules` or `Blockouts` or `BlockoutDelete`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ScheduleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `GET /schedules/{ScheduleNum}/Block`
 
 **Get one schedule block with its operatories.**
@@ -2509,63 +1488,6 @@ A saved view of the appointment book: which operatories and providers it shows (
 | `OnlyScheduledProvDays` | boolean | If set to true, then the only days that will show in Week view will be days that have providers scheduled or an appointment scheduled |
 | `ShowMirroredAppts` | boolean | Added in Open Dental 25.2 (schema): whether this view draws mirrored copies of appointments (see appointment.IsMirrored) |
 
-### ApptViewCreate
-
-Fields for a new ApptView.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | **required** · Description of this view. Gets displayed in Appt module |
-| `ItemOrder` | integer (int32) | 0-based order to display in lists. This is unique per clinic. So this does allow duplicate numbers if they are in different clinics |
-| `RowsPerIncr` | integer (int32) | Number of rows per time increment. Usually 1 or 2. Programming note: Value updated to ApptDrawing.RowsPerIncr to track current state |
-| `OnlyScheduledProvs` | boolean | If set to true, then the only operatories that will show will be for providers that have schedules for the day, ops with no provs assigned |
-| `OnlySchedBeforeTime` | string (duration-hms) | If OnlyScheduledProvs is set to true, and this time is not 0:00, then only provider schedules with start or stop time before this time will be included |
-| `OnlySchedAfterTime` | string (duration-hms) | If OnlyScheduledProvs is set to true, and this time is not 0:00, then only provider schedules with start or stop time after this time will be included |
-| `StackBehavUR` | [ApptViewStackBehavior](enums.md#apptviewstackbehavior) |  |
-| `StackBehavLR` | [ApptViewStackBehavior](enums.md#apptviewstackbehavior) |  |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0=All clinics. This appointment view will only be visible when the current clinic showing is set to this clinic. Within the appointment edit window, this setting is used to filter the list of available operatories. Also used in conjunction with 'OnlyScheduledProvs' (when enabled) in order to filter the visible operatories within the Appt module |
-| `ApptTimeScrollStart` | string (duration-hms) | Time the appointment module's view will scroll to on load |
-| `IsScrollStartDynamic` | boolean | If set to true, the appointment view scrolls to the first scheduled operatory start time or the first scheduled appointment |
-| `IsApptBubblesDisabled` | boolean | If set to true, the appointment view will not show appointment bubbles |
-| `WidthOpMinimum` | integer (int32) | Zero is default and old behavior. For any larger number, appointments won't shrink past that number but they may be wider. Instead of getting narrower, a horizontal scrollbar shows up |
-| `WaitingRmName` | [EnumWaitingRmName](enums.md#enumwaitingrmname) | - Shows how patient name is displayed in the waiting room. Defaults to Last, First |
-| `OnlyScheduledProvDays` | boolean | If set to true, then the only days that will show in Week view will be days that have providers scheduled or an appointment scheduled |
-| `ShowMirroredAppts` | boolean | Added in Open Dental 25.2 (schema): whether this view draws mirrored copies of appointments (see appointment.IsMirrored) |
-
-### ApptViewItemList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ApptViewItem](#apptviewitem) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ApptViewItem
-
-One item of an appointment view: an operatory or provider it shows, or a field drawn on its appointments.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ApptViewItemNum` | integer (int64) | read-only · Primary key |
-| `ApptViewNum` | integer (int64), or null | FK to apptview |
-| `OpNum` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ElementDesc` | string, at most 255 characters | Must be one of the hard coded strings picked from the available list |
-| `ElementOrder` | integer (int32) | If this is a row Element, then this is the 0-based order within its area. For example, UR starts over with 0 ordering |
-| `ElementColor` | integer (int32) | If this is an element, then this is the color |
-| `ElementAlignment` | [ApptViewAlignment](enums.md#apptviewalignment) | If this is an element, then this is the alignment of the element within the appointment |
-| `ApptFieldDefNum` | integer (int64), or null | refers to `apptfielddef.ApptFieldDefNum` · FK to apptfielddef.ApptFieldDefNum. If this is an element, and the element is an appt field, then this tells us which one |
-| `PatFieldDefNum` | integer (int64), or null | refers to `patfielddef.PatFieldDefNum` · FK to patfielddef.PatFieldDefNum. If this is an element, and the element is an pat field, then this tells us which one |
-| `IsMobile` | boolean | Bool indicating if this ApptViewItem is for use in Mobile App appointment view |
-
-### ApptViewList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ApptView](#apptview) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### ApptViewSave
 
 A appointment view as it is to be. A field left out keeps its value; on a new row it takes the program's default.
@@ -2606,29 +1528,6 @@ One row of `Items` as it is to be. A field left out keeps its value; on a new ro
 | `ApptFieldDefNum` | integer (int64), or null | refers to `apptfielddef.ApptFieldDefNum` · FK to apptfielddef.ApptFieldDefNum. If this is an element, and the element is an appt field, then this tells us which one |
 | `PatFieldDefNum` | integer (int64), or null | refers to `patfielddef.PatFieldDefNum` · FK to patfielddef.PatFieldDefNum. If this is an element, and the element is an pat field, then this tells us which one |
 
-### ApptViewUpdate
-
-The ApptView fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | Description of this view. Gets displayed in Appt module |
-| `ItemOrder` | integer (int32) | 0-based order to display in lists. This is unique per clinic. So this does allow duplicate numbers if they are in different clinics |
-| `RowsPerIncr` | integer (int32) | Number of rows per time increment. Usually 1 or 2. Programming note: Value updated to ApptDrawing.RowsPerIncr to track current state |
-| `OnlyScheduledProvs` | boolean | If set to true, then the only operatories that will show will be for providers that have schedules for the day, ops with no provs assigned |
-| `OnlySchedBeforeTime` | string (duration-hms) | If OnlyScheduledProvs is set to true, and this time is not 0:00, then only provider schedules with start or stop time before this time will be included |
-| `OnlySchedAfterTime` | string (duration-hms) | If OnlyScheduledProvs is set to true, and this time is not 0:00, then only provider schedules with start or stop time after this time will be included |
-| `StackBehavUR` | [ApptViewStackBehavior](enums.md#apptviewstackbehavior) |  |
-| `StackBehavLR` | [ApptViewStackBehavior](enums.md#apptviewstackbehavior) |  |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0=All clinics. This appointment view will only be visible when the current clinic showing is set to this clinic. Within the appointment edit window, this setting is used to filter the list of available operatories. Also used in conjunction with 'OnlyScheduledProvs' (when enabled) in order to filter the visible operatories within the Appt module |
-| `ApptTimeScrollStart` | string (duration-hms) | Time the appointment module's view will scroll to on load |
-| `IsScrollStartDynamic` | boolean | If set to true, the appointment view scrolls to the first scheduled operatory start time or the first scheduled appointment |
-| `IsApptBubblesDisabled` | boolean | If set to true, the appointment view will not show appointment bubbles |
-| `WidthOpMinimum` | integer (int32) | Zero is default and old behavior. For any larger number, appointments won't shrink past that number but they may be wider. Instead of getting narrower, a horizontal scrollbar shows up |
-| `WaitingRmName` | [EnumWaitingRmName](enums.md#enumwaitingrmname) | - Shows how patient name is displayed in the waiting room. Defaults to Last, First |
-| `OnlyScheduledProvDays` | boolean | If set to true, then the only days that will show in Week view will be days that have providers scheduled or an appointment scheduled |
-| `ShowMirroredAppts` | boolean | Added in Open Dental 25.2 (schema): whether this view draws mirrored copies of appointments (see appointment.IsMirrored) |
-
 ### ApptViewWhole
 
 A appointment view, with the rows below it.
@@ -2639,102 +1538,23 @@ All of: [ApptView](#apptview), the fields below.
 |---|---|---|
 | `Items` | array of [ApptViewItem](#apptviewitem) | By area, place and `ApptViewItemNum`. |
 
-### Clinic
+### ApptViewItem
 
-A location of the practice. A single-location practice has none, and its records carry no `ClinicNum`. Users may be limited to some clinics (`userclinics`). A clinic is hidden rather than deleted. It is saved whole, with its specialties and its own values of three preferences (`getClinicWhole`, `saveClinic`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicNum` | integer (int64) | read-only · Primary key. Used in patient,payment,claimpayment,appointment,procedurelog, etc |
-| `Description` | string, at most 255 characters | Use Abbr for all user-facing forms. Description is required and should not be blank |
-| `Address` | string, at most 255 characters |  |
-| `Address2` | string, at most 255 characters | Second line of address |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters | 2 char in the US |
-| `Zip` | string, at most 255 characters |  |
-| `BillingAddress` | string, at most 255 characters | Overrides Address on claims if not blank |
-| `BillingAddress2` | string, at most 255 characters | Second line of billing address |
-| `BillingCity` | string, at most 255 characters | Overrides City on claims if BillingAddress is not blank |
-| `BillingState` | string, at most 255 characters | Overrides State on claims if BillingAddress is not blank |
-| `BillingZip` | string, at most 255 characters | Overrides Zip on claims if BillingAddress is not blank |
-| `PayToAddress` | string, at most 255 characters | Overrides practice PayTo address if not blank |
-| `PayToAddress2` | string, at most 255 characters | Second line of PayTo address |
-| `PayToCity` | string, at most 255 characters | Overrides practice PayToCity if PayToAddress is not blank |
-| `PayToState` | string, at most 255 characters | Overrides practice PayToState if PayToAddress is not blank |
-| `PayToZip` | string, at most 255 characters | Overrides practice PayToZip if PayToAddress is not blank |
-| `Phone` | string, at most 255 characters | Does not include any punctuation. Exactly 10 digits or blank in USA and Canada |
-| `BankNumber` | string, at most 255 characters | The account number for deposits |
-| `DefaultPlaceService` | [PlaceOfService](enums.md#placeofservice) | Usually 0 unless a mobile clinic for instance |
-| `InsBillingProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. 0=Default practice provider, -1=Treating provider |
-| `Fax` | string, at most 50 characters | Does not include any punctuation. Exactly 10 digits or empty in USA and Canada |
-| `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · FK to emailaddress.EmailAddressNum |
-| `DefaultProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Used in place of the default practice provider when making new patients |
-| `IsMedicalOnly` | boolean | True if this clinic is a medical clinic. Used to hide/change certain areas of Open Dental, like hiding the tooth chart and changing 'dentist' to 'provider' |
-| `UseBillAddrOnClaims` | boolean | True if this clinic's billing address should be used on outgoing claims |
-| `Region` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum when definition.DefCat is Regions |
-| `ItemOrder` | integer (int32) | 0 based. Clinics cache is sorted by ItemOrder if the preference ClinicListIsAlphabetical is false |
-| `IsInsVerifyExcluded` | boolean | True if this clinic should be excluded from showing up in the Insurance Verification List |
-| `Abbr` | string, at most 255 characters | Abbreviation for the Clinic's description. Sorted by Abbr if ClinicListIsAlphabetical is true. Use this for all user-facing forms. Abbr is required and should not be blank |
-| `IsConfirmEnabled` | boolean | Clinic level preference. (Better Name is "IsAutomationEnabled" but that conflicts with other definitions of what Automation means. Determines if autocomm should be sent for/from this clinic |
-| `IsHidden` | boolean | Indicates whether or not the clinic is hidden |
-| `ExternalID` | integer (int64) | Not currently used by Open Dental but is used by other software's |
-| `SchedNote` | string, at most 255 characters | Indicates if the clinic should only be scheduled in a certain way (e.g. ortho only, etc) |
-| `HasProcOnRx` | boolean | Defaults to false. If true, will require procedure be attached to controlled prescriptions written from this clinic |
-| `TimeZone` | string, at most 75 characters | Allows adding timezone info to FHIR datetimes. This does not actually change the datetime of any field |
-| `EmailAliasOverride` | string, at most 255 characters | Overrides the SenderAddress (aka Alias) for emails sent from this clinic |
-
-Never returned: `IsConfirmDefault`, `IsNewPatApptExcluded`, `MedLabAccountNum`, `SmsContractDate`, `SmsMonthlyLimit`.
-
-### ClinicCreate
-
-Fields for a new Clinic.
+One item of an appointment view: an operatory or provider it shows, or a field drawn on its appointments.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string, at most 255 characters | **required** · Use Abbr for all user-facing forms. Description is required and should not be blank |
-| `Address` | string, at most 255 characters |  |
-| `Address2` | string, at most 255 characters | Second line of address |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters | 2 char in the US |
-| `Zip` | string, at most 255 characters |  |
-| `BillingAddress` | string, at most 255 characters | Overrides Address on claims if not blank |
-| `BillingAddress2` | string, at most 255 characters | Second line of billing address |
-| `BillingCity` | string, at most 255 characters | Overrides City on claims if BillingAddress is not blank |
-| `BillingState` | string, at most 255 characters | Overrides State on claims if BillingAddress is not blank |
-| `BillingZip` | string, at most 255 characters | Overrides Zip on claims if BillingAddress is not blank |
-| `PayToAddress` | string, at most 255 characters | Overrides practice PayTo address if not blank |
-| `PayToAddress2` | string, at most 255 characters | Second line of PayTo address |
-| `PayToCity` | string, at most 255 characters | Overrides practice PayToCity if PayToAddress is not blank |
-| `PayToState` | string, at most 255 characters | Overrides practice PayToState if PayToAddress is not blank |
-| `PayToZip` | string, at most 255 characters | Overrides practice PayToZip if PayToAddress is not blank |
-| `Phone` | string, at most 255 characters | Does not include any punctuation. Exactly 10 digits or blank in USA and Canada |
-| `BankNumber` | string, at most 255 characters | The account number for deposits |
-| `DefaultPlaceService` | [PlaceOfService](enums.md#placeofservice) | Usually 0 unless a mobile clinic for instance |
-| `InsBillingProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. 0=Default practice provider, -1=Treating provider |
-| `Fax` | string, at most 50 characters | Does not include any punctuation. Exactly 10 digits or empty in USA and Canada |
-| `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · FK to emailaddress.EmailAddressNum |
-| `DefaultProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Used in place of the default practice provider when making new patients |
-| `IsMedicalOnly` | boolean | True if this clinic is a medical clinic. Used to hide/change certain areas of Open Dental, like hiding the tooth chart and changing 'dentist' to 'provider' |
-| `UseBillAddrOnClaims` | boolean | True if this clinic's billing address should be used on outgoing claims |
-| `Region` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum when definition.DefCat is Regions |
-| `ItemOrder` | integer (int32) | 0 based. Clinics cache is sorted by ItemOrder if the preference ClinicListIsAlphabetical is false |
-| `IsInsVerifyExcluded` | boolean | True if this clinic should be excluded from showing up in the Insurance Verification List |
-| `Abbr` | string, at most 255 characters | **required** · Abbreviation for the Clinic's description. Sorted by Abbr if ClinicListIsAlphabetical is true. Use this for all user-facing forms. Abbr is required and should not be blank |
-| `IsConfirmEnabled` | boolean | Clinic level preference. (Better Name is "IsAutomationEnabled" but that conflicts with other definitions of what Automation means. Determines if autocomm should be sent for/from this clinic |
-| `IsHidden` | boolean | Indicates whether or not the clinic is hidden |
-| `ExternalID` | integer (int64) | Not currently used by Open Dental but is used by other software's |
-| `SchedNote` | string, at most 255 characters | Indicates if the clinic should only be scheduled in a certain way (e.g. ortho only, etc) |
-| `HasProcOnRx` | boolean | Defaults to false. If true, will require procedure be attached to controlled prescriptions written from this clinic |
-| `TimeZone` | string, at most 75 characters | Allows adding timezone info to FHIR datetimes. This does not actually change the datetime of any field |
-| `EmailAliasOverride` | string, at most 255 characters | Overrides the SenderAddress (aka Alias) for emails sent from this clinic |
-
-### ClinicList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Clinic](#clinic) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `ApptViewItemNum` | integer (int64) | read-only · Primary key |
+| `ApptViewNum` | integer (int64), or null | FK to apptview |
+| `OpNum` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `ElementDesc` | string, at most 255 characters | Must be one of the hard coded strings picked from the available list |
+| `ElementOrder` | integer (int32) | If this is a row Element, then this is the 0-based order within its area. For example, UR starts over with 0 ordering |
+| `ElementColor` | integer (int32) | If this is an element, then this is the color |
+| `ElementAlignment` | [ApptViewAlignment](enums.md#apptviewalignment) | If this is an element, then this is the alignment of the element within the appointment |
+| `ApptFieldDefNum` | integer (int64), or null | refers to `apptfielddef.ApptFieldDefNum` · FK to apptfielddef.ApptFieldDefNum. If this is an element, and the element is an appt field, then this tells us which one |
+| `PatFieldDefNum` | integer (int64), or null | refers to `patfielddef.PatFieldDefNum` · FK to patfielddef.PatFieldDefNum. If this is an element, and the element is an pat field, then this tells us which one |
+| `IsMobile` | boolean | Bool indicating if this ApptViewItem is for use in Mobile App appointment view |
 
 ### ClinicSaveRequest
 
@@ -2804,9 +1624,51 @@ The Clinic fields to change; fields left out keep their value.
 | `IsBenefitToPatient` | boolean | **required** · Whether benefits always go to the patient here: the clinic's own `InsDefaultAssignBen`. False: as the practice has it. |
 | `AutoReceiveNoAssign` | boolean, or null | **required** · The clinic's own `InsAutoReceiveNoAssign`; null: the practice's. |
 
-### NextLink
+### Clinic
 
-The URL of the next page, or null on the last page.
+A location of the practice. A single-location practice has none, and its records carry no `ClinicNum`. Users may be limited to some clinics (`userclinics`). A clinic is hidden rather than deleted. It is saved whole, with its specialties and its own values of three preferences (`getClinicWhole`, `saveClinic`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNum` | integer (int64) | read-only · Primary key. Used in patient,payment,claimpayment,appointment,procedurelog, etc |
+| `Description` | string, at most 255 characters | Use Abbr for all user-facing forms. Description is required and should not be blank |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Second line of address |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | 2 char in the US |
+| `Zip` | string, at most 255 characters |  |
+| `BillingAddress` | string, at most 255 characters | Overrides Address on claims if not blank |
+| `BillingAddress2` | string, at most 255 characters | Second line of billing address |
+| `BillingCity` | string, at most 255 characters | Overrides City on claims if BillingAddress is not blank |
+| `BillingState` | string, at most 255 characters | Overrides State on claims if BillingAddress is not blank |
+| `BillingZip` | string, at most 255 characters | Overrides Zip on claims if BillingAddress is not blank |
+| `PayToAddress` | string, at most 255 characters | Overrides practice PayTo address if not blank |
+| `PayToAddress2` | string, at most 255 characters | Second line of PayTo address |
+| `PayToCity` | string, at most 255 characters | Overrides practice PayToCity if PayToAddress is not blank |
+| `PayToState` | string, at most 255 characters | Overrides practice PayToState if PayToAddress is not blank |
+| `PayToZip` | string, at most 255 characters | Overrides practice PayToZip if PayToAddress is not blank |
+| `Phone` | string, at most 255 characters | Does not include any punctuation. Exactly 10 digits or blank in USA and Canada |
+| `BankNumber` | string, at most 255 characters | The account number for deposits |
+| `DefaultPlaceService` | [PlaceOfService](enums.md#placeofservice) | Usually 0 unless a mobile clinic for instance |
+| `InsBillingProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. 0=Default practice provider, -1=Treating provider |
+| `Fax` | string, at most 50 characters | Does not include any punctuation. Exactly 10 digits or empty in USA and Canada |
+| `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · FK to emailaddress.EmailAddressNum |
+| `DefaultProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Used in place of the default practice provider when making new patients |
+| `IsMedicalOnly` | boolean | True if this clinic is a medical clinic. Used to hide/change certain areas of Open Dental, like hiding the tooth chart and changing 'dentist' to 'provider' |
+| `UseBillAddrOnClaims` | boolean | True if this clinic's billing address should be used on outgoing claims |
+| `Region` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum when definition.DefCat is Regions |
+| `ItemOrder` | integer (int32) | 0 based. Clinics cache is sorted by ItemOrder if the preference ClinicListIsAlphabetical is false |
+| `IsInsVerifyExcluded` | boolean | True if this clinic should be excluded from showing up in the Insurance Verification List |
+| `Abbr` | string, at most 255 characters | Abbreviation for the Clinic's description. Sorted by Abbr if ClinicListIsAlphabetical is true. Use this for all user-facing forms. Abbr is required and should not be blank |
+| `IsConfirmEnabled` | boolean | Clinic level preference. (Better Name is "IsAutomationEnabled" but that conflicts with other definitions of what Automation means. Determines if autocomm should be sent for/from this clinic |
+| `IsHidden` | boolean | Indicates whether or not the clinic is hidden |
+| `ExternalID` | integer (int64) | Not currently used by Open Dental but is used by other software's |
+| `SchedNote` | string, at most 255 characters | Indicates if the clinic should only be scheduled in a certain way (e.g. ortho only, etc) |
+| `HasProcOnRx` | boolean | Defaults to false. If true, will require procedure be attached to controlled prescriptions written from this clinic |
+| `TimeZone` | string, at most 75 characters | Allows adding timezone info to FHIR datetimes. This does not actually change the datetime of any field |
+| `EmailAliasOverride` | string, at most 255 characters | Overrides the SenderAddress (aka Alias) for emails sent from this clinic |
+
+Never returned: `IsConfirmDefault`, `IsNewPatApptExcluded`, `MedLabAccountNum`, `SmsContractDate`, `SmsMonthlyLimit`.
 
 ### OperatoriesMerged
 
@@ -2814,6 +1676,21 @@ The URL of the next page, or null on the last page.
 |---|---|---|
 | `OperatoryNum` | integer (int64) | **required** · The operatory kept. |
 | `AptNumsMoved` | array of integer (int64) | **required** |
+
+### OperatoryProvidersUpdated
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNumsChanged` | array of integer (int64) | **required** · The appointments that got another provider. |
+| `AptNumsSkipped` | array of integer (int64) | **required** · Left as they were: their provider or hygienist ends before the appointment. |
+
+### OperatoryWholeList
+
+All operatories, hidden ones too, by `ItemOrder`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Operatory](#operatory) | **required** |
 
 ### Operatory
 
@@ -2836,65 +1713,6 @@ A chair or room: a column in the appointment book, in `ItemOrder`. An operatory 
 | `OperatoryType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The type of the Operatory. This value is not normally used, but rather to just mark which type the Operatory is |
 
 Never returned: `IsNewPatAppt`.
-
-### OperatoryCreate
-
-Fields for a new Operatory.
-
-| Field | Type | Notes |
-|---|---|---|
-| `OpName` | string, at most 255 characters | **required** · The full name to show in the column |
-| `Abbrev` | string, at most 255 characters | 5 char or less. Not used much |
-| `ItemOrder` | integer (int32) | The order that this op column will show. Changing views only hides some ops; it does not change their order. Zero based |
-| `IsHidden` | boolean | Used instead of deleting to hide an op that is no longer used |
-| `ProvDentist` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The dentist assigned to this op. If more than one dentist might be assigned to an op, then create a second op and use one for each dentist. If 0, then no dentist is assigned |
-| `ProvHygienist` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The hygienist assigned to this op. If 0, then no hygienist is assigned |
-| `IsHygiene` | boolean | Set true if this is a hygiene operatory. The hygienist will then be considered the main provider for this op |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
-| `SetProspective` | boolean | If true patients put into this operatory will have status set to prospective |
-| `IsWebSched` | boolean | Operatories with IsWebSched set to true will be the ONLY operatories considered when searching for available time slots |
-| `OperatoryType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The type of the Operatory. This value is not normally used, but rather to just mark which type the Operatory is |
-
-### OperatoryList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Operatory](#operatory) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### OperatoryProvidersUpdated
-
-| Field | Type | Notes |
-|---|---|---|
-| `AptNumsChanged` | array of integer (int64) | **required** · The appointments that got another provider. |
-| `AptNumsSkipped` | array of integer (int64) | **required** · Left as they were: their provider or hygienist ends before the appointment. |
-
-### OperatoryUpdate
-
-The Operatory fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `OpName` | string, at most 255 characters | The full name to show in the column |
-| `Abbrev` | string, at most 255 characters | 5 char or less. Not used much |
-| `ItemOrder` | integer (int32) | The order that this op column will show. Changing views only hides some ops; it does not change their order. Zero based |
-| `IsHidden` | boolean | Used instead of deleting to hide an op that is no longer used |
-| `ProvDentist` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The dentist assigned to this op. If more than one dentist might be assigned to an op, then create a second op and use one for each dentist. If 0, then no dentist is assigned |
-| `ProvHygienist` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The hygienist assigned to this op. If 0, then no hygienist is assigned |
-| `IsHygiene` | boolean | Set true if this is a hygiene operatory. The hygienist will then be considered the main provider for this op |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
-| `SetProspective` | boolean | If true patients put into this operatory will have status set to prospective |
-| `IsWebSched` | boolean | Operatories with IsWebSched set to true will be the ONLY operatories considered when searching for available time slots |
-| `OperatoryType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The type of the Operatory. This value is not normally used, but rather to just mark which type the Operatory is |
-
-### OperatoryWholeList
-
-All operatories, hidden ones too, by `ItemOrder`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Operatory](#operatory) | **required** |
 
 ### OperatoryWholeListUpdate
 
@@ -2973,109 +1791,6 @@ A dentist, hygienist or other provider, or a non-person billing entity (`IsNotPe
 
 Never returned: `BlueCrossID`, `DEANum`, `EcwID`, `GlidewellAcctNum`, `StateLicense`, `StateRxID`, `StateWhereLicensed`.
 
-### ProviderClinic
-
-A provider's numbers at one clinic: DEA number, state licence and where it was issued, state prescriber ID. `ClinicNum` 0 holds the provider's defaults. Written with the provider (`saveProvider`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProviderClinicNum` | integer (int64) | read-only · Primary key |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `DEANum` | string, at most 15 characters | The DEA number for this provider and clinic. The DEA number used to be stored in provider.DEANum |
-| `StateLicense` | string, at most 50 characters | License number corresponding to the StateWhereLicensed. Can include punctuation |
-| `StateRxID` | string, at most 255 characters | Provider medical State ID |
-| `StateWhereLicensed` | string, at most 15 characters | The state abbreviation where the state license number in the StateLicense field is legally registered |
-
-Never returned: `CareCreditMerchantId`.
-
-### ProviderClinicCreate
-
-Fields for a new ProviderClinic.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `DEANum` | string, at most 15 characters | The DEA number for this provider and clinic. The DEA number used to be stored in provider.DEANum |
-| `StateLicense` | string, at most 50 characters | License number corresponding to the StateWhereLicensed. Can include punctuation |
-| `StateRxID` | string, at most 255 characters | Provider medical State ID |
-| `StateWhereLicensed` | string, at most 15 characters | The state abbreviation where the state license number in the StateLicense field is legally registered |
-
-### ProviderClinicList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ProviderClinic](#providerclinic) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ProviderClinicUpdate
-
-The ProviderClinic fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `DEANum` | string, at most 15 characters | The DEA number for this provider and clinic. The DEA number used to be stored in provider.DEANum |
-| `StateLicense` | string, at most 50 characters | License number corresponding to the StateWhereLicensed. Can include punctuation |
-| `StateRxID` | string, at most 255 characters | Provider medical State ID |
-| `StateWhereLicensed` | string, at most 15 characters | The state abbreviation where the state license number in the StateLicense field is legally registered |
-
-### ProviderCreate
-
-Fields for a new Provider.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Abbr` | string, at most 255 characters | **required** · Abbreviation. There was a limit of 5 char before version 5.4. The new limit is 255 char. This will allow more elegant solutions to various problems. Providers will no longer be referred to by FName and LName. Abbr is used as a human readable primary key |
-| `ItemOrder` | integer (int32) | Order that provider will show in lists. 0-based |
-| `LName` | string, at most 100 characters | Last name |
-| `FName` | string, at most 100 characters | First name |
-| `MI` | string, at most 100 characters | Middle inital or name |
-| `Suffix` | string, at most 100 characters | eg. DMD or DDS |
-| `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
-| `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `SSN` | string, at most 12 characters | or TIN. No punctuation |
-| `IsSecondary` | boolean | True if hygienist |
-| `ProvColor` | integer (int32) | Color that shows in appointments |
-| `IsHidden` | boolean | If true, provider will not show on any lists |
-| `UsingTIN` | boolean | True if the SSN field is actually a Tax ID Num |
-| `SigOnFile` | boolean | Signature on file |
-| `MedicaidID` | string, at most 20 characters |  |
-| `OutlineColor` | integer (int32) | Color that shows in appointments as outline when highlighted |
-| `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum Used in dental schools. Each student is a provider. This keeps track of which class they are in |
-| `NationalProvID` | string, at most 255 characters | US NPI, and Canadian CDA provider number |
-| `CanadianOfficeNum` | string, at most 100 characters | Canadian field required for e-claims. Assigned by CDA. It's OK to have multiple providers with the same OfficeNum. Max length should be 4 |
-| `AnesthProvType` | integer (int64), or null | FK to ??. Field used to set the Anesthesia Provider type. Used to filter the provider dropdowns on FormAnestheticRecord |
-| `TaxonomyCodeOverride` | string, at most 255 characters | If none of the supplied taxonomies works. This will show on claims |
-| `IsCDAnet` | boolean | For Canada. Set to true if CDA Net provider |
-| `IsNotPerson` | boolean | Default is false because most providers are persons. But some dummy providers used for practices or billing entities are not persons. This is needed on 837s |
-| `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · Not currently used. FK to emailaddress.EmailAddressNum. Optional, can be 0 |
-| `IsInstructor` | boolean | Default is false because most providers will not be instructors. Used in Dental Schools |
-| `EhrMuStage` | integer (int32) | Used to determine which stage of MU the provider is shown. 0=Global preference(Default), 1=Stage 1, 2=Stage 2, 3=Modified Stage 2 |
-| `ProvNumBillingOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CustomID` | string, at most 255 characters | Custom ID used for reports or bridges only |
-| `IsHiddenReport` | boolean | Determines whether the provider will show on standard reports |
-| `IsErxEnabled` | [ErxEnabledStatus](enums.md#erxenabledstatus) | Indicates whether or not the provider has individually agreed to accept eRx charges. Defaults to Disabled for new providers |
-| `SchedNote` | string, at most 255 characters | Indicates if the provider should only be scheduled in a certain way (e.g. Root canals only) |
-| `Birthdate` | string (date), or null | The birthdate of the provider |
-| `WebSchedDescript` | string, at most 500 characters | The description of the provider that is displayed to patients in Web Sched |
-| `WebSchedImageLocation` | string, at most 255 characters | The image of the provider that is displayed to patients in Web Sched. File name only (path not included). This should be a file name in the A to Z folder |
-| `HourlyProdGoalAmt` | number, money | The hourly production goal amount of the provider |
-| `DateTerm` | string (date), or null | The date that the provider's term ends. This can be used to prevent appointments from being scheduled, appointments from being marked complete, prescriptions from being prescribed, and claims from being sent |
-| `PreferredName` | string, at most 100 characters | The preferred name of the provider, shows what will be displayed to patients in eClipboard |
-| `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. The provider's default claim form; when set it comes before pref.DefaultClaimForm and insplan.ClaimFormNum. 0 when not set. Added by Open Dental 26.2 |
-
-### ProviderList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Provider](#provider) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### ProviderOpenClaims
 
 | Field | Type | Notes |
@@ -3094,6 +1809,10 @@ Whose data the answer shows or depends on, as the member `Covers` of a GET whose
 | Field | Type | Notes |
 |---|---|---|
 | `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
 
 ### ProviderOpenClaim
 
@@ -3262,24 +1981,6 @@ A length of time in years, months, weeks and days, as a recall interval is.
 | `Weeks` | integer |  |
 | `Days` | integer |  |
 
-### RecallCreate
-
-Fields for a new Recall.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `DateDue` | string (date), or null | This is the date that is actually used when doing reports for recall. It will usually be the same as DateDueCalc unless user has changed it. System will only update this field if it is the same as DateDueCalc. Otherwise, it will be left alone. Gets cleared along with DateDueCalc when resetting recall. When setting disabled, this field will also be cleared. This is the field to use if converting from another software |
-| `RecallInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
-| `RecallStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, or 0 for none |
-| `Note` | string, at most 65,535 bytes | An administrative note for staff use |
-| `IsDisabled` | boolean | If true, this recall type will be disabled (there's only one type right now). This is usually used rather than deleting the recall type from the patient because trigger conditions must be enforced for all patients |
-| `RecallTypeNum` | integer (int64), or null | **required** · refers to `recalltype.RecallTypeNum` · FK to recalltype.RecallTypeNum |
-| `DisableUntilBalance` | number, money | Default is 0. If a positive number is entered, then the family balance must be less in order for this recall to show in the recall list |
-| `DisableUntilDate` | string (date), or null | If a date is entered, then this recall will be disabled until that date |
-| `Priority` | [RecallPriority](enums.md#recallpriority) | Indicates if the appointment has any special priority |
-| `TimePatternOverride` | string, at most 255 characters | Default is an empty string. Used to override a RecallTypes time pattern |
-
 ### RecallList
 
 | Field | Type | Notes |
@@ -3415,6 +2116,14 @@ A run of the practice's `RecallSync` workflow job, as the Open PMS program's Rec
 | `RecallsChanged` | integer | **required** |
 | `PatientsFailed` | integer | **required** · Patients whose recalls could not be written; each is a failed item of the run. |
 
+### RecallTriggerList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [RecallTrigger](#recalltrigger) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### RecallTrigger
 
 A procedure code whose completion starts or resets a recall of the type. `setRecallTypeTriggers` replaces a type's triggers at once; recalls follow at the next sync (`synchAllRecalls`, the `RecallSync` job).
@@ -3425,85 +2134,15 @@ A procedure code whose completion starts or resets a recall of the type. `setRec
 | `RecallTypeNum` | integer (int64), or null | refers to `recalltype.RecallTypeNum` · FK to recalltype.RecallTypeNum |
 | `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
 
-### RecallTriggerCreate
+### ScheduleBlock
 
-Fields for a new RecallTrigger.
+A schedule block with the operatories it is linked to.
 
-| Field | Type | Notes |
-|---|---|---|
-| `RecallTypeNum` | integer (int64), or null | **required** · refers to `recalltype.RecallTypeNum` · FK to recalltype.RecallTypeNum |
-| `CodeNum` | integer (int64), or null | **required** · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-
-### RecallTriggerList
+All of: [Schedule](#schedule), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [RecallTrigger](#recalltrigger) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### RecallType
-
-A kind of recall, with its default interval, time pattern and procedures. The procedures that start a recall of the type are its `recalltriggers`; a type without triggers is inactive, and no recall sync adds or changes its recalls. `AppendToSpecial` adds its procedures to another type's appointment. `Description` must not be blank and `TimePattern` holds only `/` and `X` (422 `invalid_time_pattern`). Which types are the practice's Prophy, Child Prophy and Perio types are the program's preferences (`RecallTypeSpecialProphy`, `RecallTypeSpecialChildProphy`, `RecallTypeSpecialPerio`), which the API reads. Types are never deleted: `deleteRecallTypeRecalls` empties one. Each change is entered in the security log (`RecallEdit`), as the program's Recall Types window enters it. The API is the one writer of recall types and triggers (feature `RecallsArea` on `/recalls`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `RecallTypeNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters |  |
-| `DefaultInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
-| `TimePattern` | string, at most 255 characters | Stores the length of the appointment in /'s and X's. Used when scheduling the appointment. Each / or X represents one unit in regards to the global 'Time Increments' appointment view setting. This means that recall appointment lengths change along with the 'Time Increments' preference. /X/ could rep 15 mins, 30 mins, etc |
-| `Procedures` | string, at most 255 characters | What procedures to put on the recall appointment. Comma delimited set of ProcCodes. (We may change this to CodeNums) |
-| `AppendToSpecial` | boolean | Set to true if this recall type should be automatically appended to the appointment when scheduling a special recall type. This boolean only gets considered if this recall type is a "manual" or "custom" recall type. If this recall type is flagged as a special recall type then variable is ignored |
-
-### RecallTypeCreate
-
-Fields for a new RecallType.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | **required** |
-| `DefaultInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
-| `TimePattern` | string, at most 255 characters | Stores the length of the appointment in /'s and X's. Used when scheduling the appointment. Each / or X represents one unit in regards to the global 'Time Increments' appointment view setting. This means that recall appointment lengths change along with the 'Time Increments' preference. /X/ could rep 15 mins, 30 mins, etc |
-| `Procedures` | string, at most 255 characters | What procedures to put on the recall appointment. Comma delimited set of ProcCodes. (We may change this to CodeNums) |
-| `AppendToSpecial` | boolean | Set to true if this recall type should be automatically appended to the appointment when scheduling a special recall type. This boolean only gets considered if this recall type is a "manual" or "custom" recall type. If this recall type is flagged as a special recall type then variable is ignored |
-
-### RecallTypeList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [RecallType](#recalltype) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### RecallTypeUpdate
-
-The RecallType fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters |  |
-| `DefaultInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
-| `TimePattern` | string, at most 255 characters | Stores the length of the appointment in /'s and X's. Used when scheduling the appointment. Each / or X represents one unit in regards to the global 'Time Increments' appointment view setting. This means that recall appointment lengths change along with the 'Time Increments' preference. /X/ could rep 15 mins, 30 mins, etc |
-| `Procedures` | string, at most 255 characters | What procedures to put on the recall appointment. Comma delimited set of ProcCodes. (We may change this to CodeNums) |
-| `AppendToSpecial` | boolean | Set to true if this recall type should be automatically appended to the appointment when scheduling a special recall type. This boolean only gets considered if this recall type is a "manual" or "custom" recall type. If this recall type is flagged as a special recall type then variable is ignored |
-
-### RecallUpdate
-
-The Recall fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `DateDue` | string (date), or null | This is the date that is actually used when doing reports for recall. It will usually be the same as DateDueCalc unless user has changed it. System will only update this field if it is the same as DateDueCalc. Otherwise, it will be left alone. Gets cleared along with DateDueCalc when resetting recall. When setting disabled, this field will also be cleared. This is the field to use if converting from another software |
-| `RecallInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
-| `RecallStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, or 0 for none |
-| `Note` | string, at most 65,535 bytes | An administrative note for staff use |
-| `IsDisabled` | boolean | If true, this recall type will be disabled (there's only one type right now). This is usually used rather than deleting the recall type from the patient because trigger conditions must be enforced for all patients |
-| `RecallTypeNum` | integer (int64), or null | refers to `recalltype.RecallTypeNum` · FK to recalltype.RecallTypeNum |
-| `DisableUntilBalance` | number, money | Default is 0. If a positive number is entered, then the family balance must be less in order for this recall to show in the recall list |
-| `DisableUntilDate` | string (date), or null | If a date is entered, then this recall will be disabled until that date |
-| `Priority` | [RecallPriority](enums.md#recallpriority) | Indicates if the appointment has any special priority |
-| `TimePatternOverride` | string, at most 255 characters | Default is an empty string. Used to override a RecallTypes time pattern |
+| `OperatoryNums` | array of integer (int64) | **required** · The operatories the block is linked to (its `scheduleops`); empty for none. |
 
 ### Schedule
 
@@ -3524,16 +2163,6 @@ One block of time on one date. `SchedType` says what it is: a provider's hours (
 | `DateTStamp` | string (date-time), or null | read-only · Last datetime that this row was inserted or updated |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum if SchedType.Practice (holidays and practice notes) and applies to one clinic (operatories for one clinic). If SchedType.Practice and this applies to all clinics, or if any other SchedType, ClinicNum will be 0. There won't be any scheduleop rows linking this schedule to operatories when the type is SchedType.Practice. Instead, the linkage is implied based on the operatory.ClinicNum and applies to all operatories for the clinic |
 
-### ScheduleBlock
-
-A schedule block with the operatories it is linked to.
-
-All of: [Schedule](#schedule), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `OperatoryNums` | array of integer (int64) | **required** · The operatories the block is linked to (its `scheduleops`); empty for none. |
-
 ### ScheduleBlockList
 
 | Field | Type | Notes |
@@ -3553,23 +2182,6 @@ The result of a bulk schedule change.
 | `CountSkipped` | integer | How many blockouts a clear left because the user may not delete their kind. |
 | `CountHolidays` | integer | How many holidays the target dates have; they and their days are left as they are. |
 
-### ScheduleCreate
-
-Fields for a new Schedule.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SchedDate` | string (date), or null | **required** · Date for this timeblock |
-| `StartTime` | string (duration-hms) | **required** · Start time for this timeblock |
-| `StopTime` | string (duration-hms) | **required** · Stop time for this timeblock |
-| `SchedType` | [ScheduleType](enums.md#scheduletype) | **required** · 0=Practice,1=Provider,2=Blockout,3=Employee. Practice is used as a way to indicate holidays and as a way to put a note in for the entire practice for one day. But whenever type is Practice, times will be ignored. Practice notes and holidays (and those of the selected clinic) show in the upper left corner of the Appointments module, with a hover tip (Open Dental 26.2) |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum if a provider type |
-| `BlockoutType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum if blockout. eg. HighProduction, RCT Only, Emerg |
-| `Note` | string, at most 65,535 bytes | This contains various types of text entered by the user |
-| `Status` | [SchedStatus](enums.md#schedstatus) | enumeration 0=Open,1=Closed,2=Holiday. All blocks have a status of Open, but user doesn't see the status. The "closed" status was previously used to override the defaults when the last timeblock was deleted. But it's nearly phased out now. Still used by blockouts. Holidays are a special type of practice schedule item which do not have providers attached. Used to differentiate between Practice SchedType Holidays and Notes |
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum if SchedType.Practice (holidays and practice notes) and applies to one clinic (operatories for one clinic). If SchedType.Practice and this applies to all clinics, or if any other SchedType, ClinicNum will be 0. There won't be any scheduleop rows linking this schedule to operatories when the type is SchedType.Practice. Instead, the linkage is implied based on the operatory.ClinicNum and applies to all operatories for the clinic |
-
 ### ScheduleDay
 
 The hours, notes and holidays of one day.
@@ -3578,14 +2190,6 @@ The hours, notes and holidays of one day.
 |---|---|---|
 | `SchedDate` | string (date) | **required** |
 | `Items` | array of [ScheduleBlock](#scheduleblock) | **required** · By start time. |
-
-### ScheduleList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Schedule](#schedule) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ScheduleMonth
 
@@ -3609,50 +2213,6 @@ Hours or a note of one day.
 | `StartTime` | string (time) | **required** |
 | `StopTime` | string (time) | **required** |
 | `Note` | string | **required** |
-
-### ScheduleOp
-
-Links one schedule block to one operatory. Usually written with the block (`schedules/Blockout`, `SetOperatories`); a block with no links applies to no particular operatory.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ScheduleOpNum` | integer (int64) | read-only · Primary key |
-| `ScheduleNum` | integer (int64), or null | refers to `schedule.ScheduleNum` · FK to schedule.ScheduleNum |
-| `OperatoryNum` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
-
-### ScheduleOpCreate
-
-Fields for a new ScheduleOp.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ScheduleNum` | integer (int64), or null | **required** · refers to `schedule.ScheduleNum` · FK to schedule.ScheduleNum |
-| `OperatoryNum` | integer (int64), or null | **required** · refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
-
-### ScheduleOpList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ScheduleOp](#scheduleop) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ScheduleUpdate
-
-The Schedule fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SchedDate` | string (date), or null | Date for this timeblock |
-| `StartTime` | string (duration-hms) | Start time for this timeblock |
-| `StopTime` | string (duration-hms) | Stop time for this timeblock |
-| `SchedType` | [ScheduleType](enums.md#scheduletype) | 0=Practice,1=Provider,2=Blockout,3=Employee. Practice is used as a way to indicate holidays and as a way to put a note in for the entire practice for one day. But whenever type is Practice, times will be ignored. Practice notes and holidays (and those of the selected clinic) show in the upper left corner of the Appointments module, with a hover tip (Open Dental 26.2) |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum if a provider type |
-| `BlockoutType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum if blockout. eg. HighProduction, RCT Only, Emerg |
-| `Note` | string, at most 65,535 bytes | This contains various types of text entered by the user |
-| `Status` | [SchedStatus](enums.md#schedstatus) | enumeration 0=Open,1=Closed,2=Holiday. All blocks have a status of Open, but user doesn't see the status. The "closed" status was previously used to override the defaults when the last timeblock was deleted. But it's nearly phased out now. Still used by blockouts. Holidays are a special type of practice schedule item which do not have providers attached. Used to differentiate between Practice SchedType Holidays and Notes |
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum if SchedType.Practice (holidays and practice notes) and applies to one clinic (operatories for one clinic). If SchedType.Practice and this applies to all clinics, or if any other SchedType, ClinicNum will be 0. There won't be any scheduleop rows linking this schedule to operatories when the type is SchedType.Practice. Instead, the linkage is implied based on the operatory.ClinicNum and applies to all operatories for the clinic |
 
 ### ServerDateTime
 

@@ -4,58 +4,34 @@
 
 Allergies, problems and medications with their definitions, prescriptions and pharmacies, vital signs, and lab cases with their laboratories and turnaround times.
 
-[Reference index](README.md)
+[Reference index](README.md) · Chart and procedures
+
+**Window's reads:** [`getAllDiseaseDefs`](#get-diseasedefsall) · [`listLabCasesShown`](#get-labcasesbyappointment) · [`getLabCaseEdit`](#get-labcaseslabcasenumedit) · [`getLabCaseWhole`](#get-labcaseslabcasenumwhole) · [`getLaboratoryWhole`](#get-laboratorieslaboratorynumwhole) · [`getPharmacyWhole`](#get-pharmaciespharmacynumwhole) · [`getNewRxPatEdit`](#get-rxpatsneweditdata) · [`getRxPatEdit`](#get-rxpatsrxnumeditdata)
+
+**Saves:** [`replaceDiseaseDefs`](#put-diseasedefs) · [`saveLabCase`](#post-labcasessave) · [`saveLaboratory`](#post-laboratoriessave) · [`savePharmacy`](#post-pharmaciessave) · [`saveVitalsign`](#post-vitalsignssave)
+
+**Other operations:** [`reconcilePatientAllergies`](#post-allergiesreconcile) · [`convertPatientAllergy`](#post-allergiesallergynumconvert) · [`mergeAllergyDefs`](#post-allergydefsmerge) · [`fillDiseaseDefSnomedCodes`](#post-diseasedefsfillsnomedcodes) · [`mergeDiseaseDefs`](#post-diseasedefsmerge) · [`reconcilePatientProblems`](#post-diseasesreconcile) · [`convertPatientProblem`](#post-diseasesdiseasenumconvert) · [`attachLabCases`](#post-labcasesattach) · [`getLabTurnaroundDueDate`](#get-labturnaroundslabturnaroundnumduedate) · [`reconcilePatientMedications`](#post-medicationpatsreconcile) · [`findOrCreateMedication`](#post-medicationsfindorcreate) · [`importMedications`](#post-medicationsimport) · [`listMedicationsInUse`](#get-medicationsinuse) · [`mergeMedications`](#post-medicationsmerge) · [`registerErxClinic`](#post-rxpatserxclinic) · [`testErxClinic`](#post-rxpatserxclinictest) · [`shareErxMedicationHistory`](#post-rxpatserxconsent) · [`showErxCredentials`](#post-rxpatserxcredentials) · [`setErxGuids`](#post-rxpatserxguids) · [`recordErxOpened`](#post-rxpatserxopened) · [`openErxPage`](#post-rxpatserxpage) · [`setOidExternal`](#post-rxpatserxpatientid) · [`refreshErx`](#post-rxpatserxrefresh) · [`syncErxPrescriptions`](#post-rxpatserxsync) · [`recordPdmpAccess`](#post-rxpatspdmpaccess) · [`requestPdmpReport`](#post-rxpatspdmpreport) · [`openPdmpReport`](#post-rxpatspdmpreportopen) · [`printRxPats`](#post-rxpatsprint)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-clinical.md](simple-clinical.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/allergies` | [list](simple-clinical.md#get-allergies) · [get](simple-clinical.md#get-allergiesallergynum) · [create](simple-clinical.md#post-allergies) · [update](simple-clinical.md#put-allergiesallergynum) · [delete](simple-clinical.md#delete-allergiesallergynum) |  |
+| `/allergydefs` | [list](simple-clinical.md#get-allergydefs) · [get](simple-clinical.md#get-allergydefsallergydefnum) · [create](simple-clinical.md#post-allergydefs) · [update](simple-clinical.md#put-allergydefsallergydefnum) · [delete](simple-clinical.md#delete-allergydefsallergydefnum) |  |
+| `/diseasedefs` | [list](simple-clinical.md#get-diseasedefs) · [get](simple-clinical.md#get-diseasedefsdiseasedefnum) · [create](simple-clinical.md#post-diseasedefs) · [update](simple-clinical.md#put-diseasedefsdiseasedefnum) · [delete](simple-clinical.md#delete-diseasedefsdiseasedefnum) | [`replaceDiseaseDefs`](clinical.md#put-diseasedefs) |
+| `/diseases` | [list](simple-clinical.md#get-diseases) · [get](simple-clinical.md#get-diseasesdiseasenum) · [create](simple-clinical.md#post-diseases) · [update](simple-clinical.md#put-diseasesdiseasenum) · [delete](simple-clinical.md#delete-diseasesdiseasenum) |  |
+| `/labcases` | [list](simple-clinical.md#get-labcases) · [get](simple-clinical.md#get-labcaseslabcasenum) · [create](simple-clinical.md#post-labcases) · [update](simple-clinical.md#put-labcaseslabcasenum) · [delete](simple-clinical.md#delete-labcaseslabcasenum) | [`saveLabCase`](clinical.md#post-labcasessave) |
+| `/laboratories` | [list](simple-clinical.md#get-laboratories) · [get](simple-clinical.md#get-laboratorieslaboratorynum) · [create](simple-clinical.md#post-laboratories) · [update](simple-clinical.md#put-laboratorieslaboratorynum) · [delete](simple-clinical.md#delete-laboratorieslaboratorynum) | [`saveLaboratory`](clinical.md#post-laboratoriessave) |
+| `/labturnarounds` | [list](simple-clinical.md#get-labturnarounds) · [get](simple-clinical.md#get-labturnaroundslabturnaroundnum) · [create](simple-clinical.md#post-labturnarounds) · [update](simple-clinical.md#put-labturnaroundslabturnaroundnum) · [delete](simple-clinical.md#delete-labturnaroundslabturnaroundnum) | [`saveLaboratory`](clinical.md#post-laboratoriessave) |
+| `/medicationpats` | [list](simple-clinical.md#get-medicationpats) · [get](simple-clinical.md#get-medicationpatsmedicationpatnum) · [create](simple-clinical.md#post-medicationpats) · [update](simple-clinical.md#put-medicationpatsmedicationpatnum) · [delete](simple-clinical.md#delete-medicationpatsmedicationpatnum) |  |
+| `/medications` | [list](simple-clinical.md#get-medications) · [get](simple-clinical.md#get-medicationsmedicationnum) · [create](simple-clinical.md#post-medications) · [update](simple-clinical.md#put-medicationsmedicationnum) · [delete](simple-clinical.md#delete-medicationsmedicationnum) |  |
+| `/pharmacies` | [list](simple-clinical.md#get-pharmacies) · [get](simple-clinical.md#get-pharmaciespharmacynum) · [create](simple-clinical.md#post-pharmacies) · [update](simple-clinical.md#put-pharmaciespharmacynum) · [delete](simple-clinical.md#delete-pharmaciespharmacynum) | [`savePharmacy`](clinical.md#post-pharmaciessave) |
+| `/rxpats` | [list](simple-clinical.md#get-rxpats) · [get](simple-clinical.md#get-rxpatsrxnum) · [create](simple-clinical.md#post-rxpats) · [update](simple-clinical.md#put-rxpatsrxnum) · [delete](simple-clinical.md#delete-rxpatsrxnum) |  |
+| `/vitalsigns` | [list](simple-clinical.md#get-vitalsigns) · [get](simple-clinical.md#get-vitalsignsvitalsignnum) · [create](simple-clinical.md#post-vitalsigns) · [update](simple-clinical.md#put-vitalsignsvitalsignnum) · [delete](simple-clinical.md#delete-vitalsignsvitalsignnum) | [`saveVitalsign`](clinical.md#post-vitalsignssave) |
 
 ## Operations
-
-### `GET /allergies`
-
-**List allergies.**
-
-Operation: `listAllergies` · since 1.0 · permission: `ChartModule` or `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `AllergyDefNum` | query | integer (int64) | Only items whose AllergyDefNum is this value. |
-| `StatusIsActive` | query | boolean | Only items whose StatusIsActive is this value. No index: use it beside another filter. |
-| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AllergyList](#allergylist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /allergies`
-
-**Create a allergy.**
-
-`StatusIsActive` defaults to true. To record "no known allergies" use the practice's definition for it.
-
-Operation: `createAllergy` · since 1.0 · permission: `PatAllergyListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [AllergyCreate](#allergycreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Allergy](#allergy)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /allergies/Reconcile`
 
@@ -79,75 +55,6 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /allergies/{AllergyNum}`
-
-**Get one allergy.**
-
-Operation: `getAllergy` · since 1.0 · permission: `ChartModule` or `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AllergyNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Allergy](#allergy)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /allergies/{AllergyNum}`
-
-**Update a allergy: only the fields sent change.**
-
-Mark an allergy no longer active (`StatusIsActive` false) rather than deleting it, so the history stays. `AllergyDefNum` may be changed; the security log names the new definition.
-
-Operation: `updateAllergy` · since 1.0 · permission: `PatAllergyListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AllergyNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [AllergyUpdate](#allergyupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Allergy](#allergy)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /allergies/{AllergyNum}`
-
-**Delete a allergy.**
-
-Operation: `deleteAllergy` · since 1.0 · permission: `PatAllergyListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AllergyNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -180,53 +87,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /allergydefs`
-
-**List allergy definitions.**
-
-Operation: `listAllergyDefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `Description` | query | string | Only items whose Description is this value. No index: use it beside another filter. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
-| `MedicationNum` | query | integer (int64) | Only items whose MedicationNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AllergyDefList](#allergydeflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /allergydefs`
-
-**Create a allergy definition.**
-
-`Description` must not be blank. `UniiCode` is stored as it is sent; `updateAllergyDef` checks it.
-
-Operation: `createAllergyDef` · since 1.0 · permission: `AllergyDefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AllergyDefCreate](#allergydefcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AllergyDef](#allergydef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /allergydefs/Merge`
 
 **Merge allergy definitions into one.**
@@ -248,121 +108,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /allergydefs/{AllergyDefNum}`
-
-**Get one allergy definition.**
-
-Operation: `getAllergyDef` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AllergyDefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [AllergyDef](#allergydef)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /allergydefs/{AllergyDefNum}`
-
-**Update a allergy definition: only the fields sent change.**
-
-A `UniiCode` or a `MedicationNum` that changes must leave the definition with one code: a `UniiCode` is 10 characters of `A` to `Z` and `0` to `9`, and is not there beside a `MedicationNum`.
-
-Operation: `updateAllergyDef` · since 1.0 · permission: `AllergyDefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AllergyDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [AllergyDefUpdate](#allergydefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AllergyDef](#allergydef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /allergydefs/{AllergyDefNum}`
-
-**Delete a allergy definition.**
-
-Refused with 409 `in_use` while a patient's allergy, a prescription alert or the practice's "no allergies" setting uses it; hide it instead, or merge it into another.
-
-Operation: `deleteAllergyDef` · since 1.0 · permission: `AllergyDefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AllergyDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /diseasedefs`
-
-**List problem definitions.**
-
-Operation: `listDiseaseDefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `DiseaseName` | query | string | Only items whose DiseaseName is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `SnomedCode` | query | string | Only items whose SnomedCode is this value. |
-| `Icd10Code` | query | string | Only items whose Icd10Code is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [DiseaseDefList](#diseasedeflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /diseasedefs`
-
-**Create a problem definition.**
-
-`DiseaseName` must be unique (409 otherwise) unless `AllowSameName` is true: the program lets names repeat. `ItemOrder` is assigned at the end of the list. Enters the security log.
-
-Operation: `createDiseaseDef` · since 1.0 · permission: `ProblemDefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [DiseaseDefNew](#diseasedefnew)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [DiseaseDef](#diseasedef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -456,122 +201,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /diseasedefs/{DiseaseDefNum}`
-
-**Get one problem definition.**
-
-Operation: `getDiseaseDef` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DiseaseDefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [DiseaseDef](#diseasedef)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /diseasedefs/{DiseaseDefNum}`
-
-**Update a problem definition: only the fields sent change.**
-
-The name must not be blank; names may repeat, as in the program. Enters the security log.
-
-Operation: `updateDiseaseDef` · since 1.0 · permission: `ProblemDefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DiseaseDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [DiseaseDefUpdate](#diseasedefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [DiseaseDef](#diseasedef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /diseasedefs/{DiseaseDefNum}`
-
-**Delete a problem definition.**
-
-Refused with 409 `in_use` while patients, education resources, family history or the practice's "no problems" setting use it; hide it instead, or merge it into another. Enters the security log.
-
-Operation: `deleteDiseaseDef` · since 1.0 · permission: `ProblemDefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DiseaseDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /diseases`
-
-**List problems.**
-
-Operation: `listDiseases` · since 1.0 · permission: `ChartModule` or `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `DiseaseDefNum` | query | integer (int64) | Only items whose DiseaseDefNum is this value. |
-| `ProbStatus` | query | [ProblemStatus](enums.md#problemstatus) | Only items whose ProbStatus is this value. No index: use it beside another filter. |
-| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [DiseaseList](#diseaselist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /diseases`
-
-**Create a problem.**
-
-`ProbStatus` defaults to active; `DateStart` and `DateStop` are optional (`null`).
-
-Operation: `createDisease` · since 1.0 · permission: `PatProblemListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [DiseaseCreate](#diseasecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Disease](#disease)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /diseases/Reconcile`
 
 **Bring a patient's active problems in step with a reconciled list.**
@@ -594,77 +223,6 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /diseases/{DiseaseNum}`
-
-**Get one problem.**
-
-Operation: `getDisease` · since 1.0 · permission: `ChartModule` or `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DiseaseNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Disease](#disease)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /diseases/{DiseaseNum}`
-
-**Update a problem: only the fields sent change.**
-
-Mark a problem resolved or inactive (with `DateStop`) rather than deleting it. Refused with 409 `pregnancy_exams` if its new dates no longer cover a vital-sign record linked to it as a pregnancy; `Problem.PregnancyExams` counts those records and lists their dates.
-
-Operation: `updateDisease` · since 1.0 · permission: `PatProblemListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DiseaseNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [DiseaseUpdate](#diseaseupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Disease](#disease)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /diseases/{DiseaseNum}`
-
-**Delete a problem.**
-
-Refused with 409 `pregnancy_exams` while a vital-sign record links it; `Problem.PregnancyExams` counts them and lists their dates.
-
-Operation: `deleteDisease` · since 1.0 · permission: `PatProblemListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DiseaseNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -694,59 +252,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /labcases`
-
-**List lab cases.**
-
-Operation: `listLabCases` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `PatNum` | query | integer (int64) | Only items of this patient. No index: use it beside another filter. |
-| `LaboratoryNum` | query | integer (int64) | Only items whose LaboratoryNum is this value. No index: use it beside another filter. |
-| `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
-| `PlannedAptNum` | query | integer (int64) | Only items whose PlannedAptNum is this value. No index: use it beside another filter. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. No index: use it beside another filter. |
-| `DueFrom` | query | string (date-time) | Only cases due on or after this time. No index: use it beside another filter. |
-| `DueTo` | query | string (date-time) | Only cases due on or before this time. No index: use it beside another filter. |
-| `Open` | query | boolean | true: only cases not yet checked in; false: only finished ones. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [LabCaseList](#labcaselist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /labcases`
-
-**Create a lab case.**
-
-As the program's Lab Case window. `DateTimeCreated` is now when it is not sent. `AptNum` must be an appointment of the patient that is not planned, and `PlannedAptNum` a planned one. The dates record when it was sent, received and checked. `LabFee` is for information; nothing posts.
-
-Operation: `createLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `listLabCasesShown` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [LabCaseCreate](#labcasecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [LabCase](#labcase)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -845,77 +350,6 @@ Request body (`application/json`): [LabCaseSave](#labcasesave)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /labcases/{LabCaseNum}`
-
-**Get one lab case.**
-
-Operation: `getLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LabCaseNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [LabCase](#labcase)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /labcases/{LabCaseNum}`
-
-**Update a lab case: only the fields sent change.**
-
-`AptNum` or `PlannedAptNum` `null` detaches it. An appointment sent must be one of the patient's, as on create.
-
-Operation: `updateLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `listLabCasesShown` or `getLabCaseEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LabCaseNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [LabCaseUpdate](#labcaseupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [LabCase](#labcase)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /labcases/{LabCaseNum}`
-
-**Delete a lab case.**
-
-Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the laboratory electronically. Its rows go with it. `If-Match` is the `ETag` of `getLabCaseWhole` or of the lab case alone.
-
-Operation: `deleteLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `getChartModule` or `listLabCasesShown` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LabCaseNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /labcases/{LabCaseNum}/Edit`
 
 **Get a lab case with all its edit window shows.**
@@ -968,50 +402,6 @@ Operation: `getLabCaseWhole` · since 1.0 · permission: `AppointmentsModule` or
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /laboratories`
-
-**List laboratories.**
-
-Operation: `listLaboratories` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [LaboratoryList](#laboratorylist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /laboratories`
-
-**Create a laboratory.**
-
-`Slip` names the lab slip sheet definition (`null` for the built-in one).
-
-Operation: `createLaboratory` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [LaboratoryCreate](#laboratorycreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Laboratory](#laboratory)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /laboratories/Save`
 
 **Save a laboratory with its rows.**
@@ -1039,72 +429,6 @@ Request body (`application/json`): [LaboratorySave](#laboratorysave)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /laboratories/{LaboratoryNum}`
-
-**Get one laboratory.**
-
-Operation: `getLaboratory` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LaboratoryNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Laboratory](#laboratory)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /laboratories/{LaboratoryNum}`
-
-**Update a laboratory: only the fields sent change.**
-
-Operation: `updateLaboratory` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LaboratoryNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [LaboratoryUpdate](#laboratoryupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Laboratory](#laboratory)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /laboratories/{LaboratoryNum}`
-
-**Delete a laboratory.**
-
-Its turnaround times go with it. `409` `in_use` while any lab case uses it; hide it instead. Its rows go with it. `If-Match` is the `ETag` of `getLaboratoryWhole` or of the laboratory alone.
-
-Operation: `deleteLaboratory` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LaboratoryNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `GET /laboratories/{LaboratoryNum}/Whole`
 
 **Get one laboratory with its rows.**
@@ -1123,111 +447,6 @@ Operation: `getLaboratoryWhole` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /labturnarounds`
-
-**List lab turnaround times.**
-
-Operation: `listLabTurnarounds` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `LaboratoryNum` | query | integer (int64) | Only items whose LaboratoryNum is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [LabTurnaroundList](#labturnaroundlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /labturnarounds`
-
-**Create a lab turnaround time.**
-
-Operation: `createLabTurnaround` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [LabTurnaroundCreate](#labturnaroundcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [LabTurnaround](#labturnaround)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /labturnarounds/{LabTurnaroundNum}`
-
-**Get one lab turnaround time.**
-
-Operation: `getLabTurnaround` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LabTurnaroundNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [LabTurnaround](#labturnaround)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /labturnarounds/{LabTurnaroundNum}`
-
-**Update a lab turnaround time: only the fields sent change.**
-
-Operation: `updateLabTurnaround` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LabTurnaroundNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [LabTurnaroundUpdate](#labturnaroundupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [LabTurnaround](#labturnaround)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /labturnarounds/{LabTurnaroundNum}`
-
-**Delete a lab turnaround time.**
-
-Operation: `deleteLabTurnaround` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LabTurnaroundNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /labturnarounds/{LabTurnaroundNum}/DueDate`
@@ -1253,57 +472,6 @@ Operation: `getLabTurnaroundDueDate` · since 1.0 · permission: any signed-in u
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /medicationpats`
-
-**List patient medications.**
-
-Operation: `listMedicationPats` · since 1.0 · permission: `ChartModule` or `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `MedicationNum` | query | integer (int64) | Only items whose MedicationNum is this value. No index: use it beside another filter. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `RxCui` | query | integer (int64) | Only items whose RxCui is this value. |
-| `IncludeDiscontinued` | query | boolean | Include medications whose stop date has passed (left out by default). |
-| `RxCuis` | query | array of integer (int64) | Only items whose RxCui is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MedicationPatList](#medicationpatlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /medicationpats`
-
-**Create a patient medication.**
-
-Either `MedicationNum` (a medication in the list) or `MedDescript` (free text, as a patient reports it). A medication is current while `DateStop` is empty or not past.
-
-Operation: `createMedicationPat` · since 1.0 · permission: `PatMedicationListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [MedicationPatCreate](#medicationpatcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [MedicationPat](#medicationpat)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /medicationpats/Reconcile`
 
 **Bring a patient's active medications in step with a reconciled list.**
@@ -1325,123 +493,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /medicationpats/{MedicationPatNum}`
-
-**Get one patient medication.**
-
-Operation: `getMedicationPat` · since 1.0 · permission: `ChartModule` or `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MedicationPatNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [MedicationPat](#medicationpat)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /medicationpats/{MedicationPatNum}`
-
-**Update a patient medication: only the fields sent change.**
-
-Stop a medication by setting `DateStop` (yesterday for "no longer taking"); clear it to resume.
-
-Operation: `updateMedicationPat` · since 1.0 · permission: `PatMedicationListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MedicationPatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [MedicationPatUpdate](#medicationpatupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [MedicationPat](#medicationpat)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /medicationpats/{MedicationPatNum}`
-
-**Delete a patient medication.**
-
-Operation: `deleteMedicationPat` · since 1.0 · permission: `PatMedicationListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MedicationPatNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /medications`
-
-**List medications.**
-
-Operation: `listMedications` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `MedName` | query | string | Only items whose MedName is this value. |
-| `GenericNum` | query | integer (int64) | Only items whose GenericNum is this value. |
-| `RxCui` | query | integer (int64) | Only items whose RxCui is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [MedicationList](#medicationlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /medications`
-
-**Create a medication.**
-
-A brand names its generic (`GenericNum`); a medication given without one is its own generic. Notes belong on the generic: a brand's are not stored. In a practice set to the United States, an RxNorm code another medication has is refused (409 `rxnorm_in_use`).
-
-Operation: `createMedication` · since 1.0 · permission: `MedicationDefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [MedicationCreate](#medicationcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Medication](#medication)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1538,117 +589,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /medications/{MedicationNum}`
-
-**Get one medication.**
-
-Operation: `getMedication` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MedicationNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Medication](#medication)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /medications/{MedicationNum}`
-
-**Update a medication: only the fields sent change.**
-
-As `createMedication`; patients' rows of the medication take its RxNorm code. Hiding it, or showing it again, enters the security log.
-
-Operation: `updateMedication` · since 1.0 · permission: `MedicationDefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MedicationNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [MedicationUpdate](#medicationupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Medication](#medication)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /medications/{MedicationNum}`
-
-**Delete a medication.**
-
-Refused with 409 `in_use` while it is a generic with brands, or a patient's medication, an allergy definition, an education resource, a prescription alert or the practice's "no medications" setting refers to it; hide it instead.
-
-Operation: `deleteMedication` · since 1.0 · permission: `MedicationDefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MedicationNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /pharmacies`
-
-**List pharmacies.**
-
-Operation: `listPharmacies` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `StoreName` | query | string | Only items whose StoreName is this value. |
-| `Phone` | query | string | Only pharmacies with this phone or fax number (digits compared, formatting ignored). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PharmacyList](#pharmacylist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /pharmacies`
-
-**Create a pharmacy.**
-
-Operation: `createPharmacy` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [PharmacyCreate](#pharmacycreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Pharmacy](#pharmacy)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /pharmacies/Save`
 
 **Save a pharmacy with its rows.**
@@ -1676,72 +616,6 @@ Request body (`application/json`): [PharmacySave](#pharmacysave)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /pharmacies/{PharmacyNum}`
-
-**Get one pharmacy.**
-
-Operation: `getPharmacy` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PharmacyNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Pharmacy](#pharmacy)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /pharmacies/{PharmacyNum}`
-
-**Update a pharmacy: only the fields sent change.**
-
-Operation: `updatePharmacy` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PharmacyNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [PharmacyUpdate](#pharmacyupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Pharmacy](#pharmacy)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /pharmacies/{PharmacyNum}`
-
-**Delete a pharmacy.**
-
-Deletes the pharmacy with its links to clinics. Prescriptions that named it keep its number; it is then shown as unknown. Its rows go with it. `If-Match` is the `ETag` of `getPharmacyWhole` or of the pharmacy alone.
-
-Operation: `deletePharmacy` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PharmacyNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `GET /pharmacies/{PharmacyNum}/Whole`
 
 **Get one pharmacy with its rows.**
@@ -1760,61 +634,6 @@ Operation: `getPharmacyWhole` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /rxpats`
-
-**List prescriptions.**
-
-Operation: `listRxPats` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `PharmacyNum` | query | integer (int64) | Only items whose PharmacyNum is this value. No index: use it beside another filter. |
-| `SendStatus` | query | [RxSendStatus](enums.md#rxsendstatus) | Only items whose SendStatus is this value. No index: use it beside another filter. |
-| `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
-| `IsControlled` | query | boolean | Only items whose IsControlled is this value. No index: use it beside another filter. |
-| `RxType` | query | [RxTypes](enums.md#rxtypes) | Only items whose RxType is this value. No index: use it beside another filter. |
-| `RxDateFrom` | query | string (date) | Only prescriptions written on or after this date. No index: use it beside another filter. |
-| `RxDateTo` | query | string (date) | Only prescriptions written on or before this date. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [RxPatList](#rxpatlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /rxpats`
-
-**Create a prescription.**
-
-`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from a prescription template; values given override it. `RxDate` defaults to today (null is refused, 400) and `ClinicNum` to the patient's. From a template, a matching entry is added to the patient's medications, ordered by the prescriber when the user is a provider; a blank prescription adds none. 409 `taken_back` when that entry could not be written: the prescription was not saved and can be sent again. 422 `provider_term` when the provider's term date is past. Its pharmacy is linked to the clinic when it was not. When the medication can't be written, neither is the prescription, and the same request can be sent again. Enters the security log.
-
-Operation: `createRxPat` · since 1.0 · permission: `RxCreate` · can answer with `getChartModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [RxPatNew](#rxpatnew)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [RxPat](#rxpat)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /rxpats/ErxClinic`
@@ -2233,77 +1052,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /rxpats/{RxNum}`
-
-**Get one prescription.**
-
-Operation: `getRxPat` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RxNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [RxPat](#rxpat)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /rxpats/{RxNum}`
-
-**Update a prescription: only the fields sent change.**
-
-Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The provider, sent or stored, must be there and not past the term date, as on the create. `RxDate` can't be emptied (400); a prescription stored without it can still be changed while its date is left alone. A change enters the security log; a changed `SendStatus` has a line of its own. While the prescription is the user's own of today and was not sent (its `ErxGuid` is `Unsent` with a number), a changed drug, directions, date or provider is carried into the medication entry made with it.
-
-Operation: `updateRxPat` · since 1.0 · permission: `RxEdit` or `RxCreate` · can answer with `getChartModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RxNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [RxPatUpdate](#rxpatupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [RxPat](#rxpat)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /rxpats/{RxNum}`
-
-**Delete a prescription.**
-
-Enters the security log. The patient's medication entry stays. A procedure the prescription was written for does not hold it back. 409 `access_record` for the record of a monitoring report.
-
-Operation: `deleteRxPat` · since 1.0 · permission: `RxEdit` · can answer with `getChartModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RxNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /rxpats/{RxNum}/EditData`
 
 **Get a prescription with all its edit window shows.**
@@ -2330,55 +1078,6 @@ Operation: `getRxPatEdit` · since 1.0 · permission: `ChartModule`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /vitalsigns`
-
-**List vital signs.**
-
-Operation: `listVitalsigns` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `DateTakenFrom` | query | string (date) | Only records taken on or after this date. No index: use it beside another filter. |
-| `DateTakenTo` | query | string (date) | Only records taken on or before this date. No index: use it beside another filter. |
-| `EhrNotPerformedNum` | query | integer (int64) | Only items whose EhrNotPerformedNum is this value. |
-| `PregDiseaseNum` | query | integer (int64) | Only items whose PregDiseaseNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [VitalsignList](#vitalsignlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /vitalsigns`
-
-**Create a vital sign record.**
-
-Height in inches, weight in pounds, blood pressure in mmHg, pulse in beats a minute; `DateTaken` defaults to today.
-
-Operation: `createVitalsign` · since 1.0 · permission: `ChartModule` · can answer with `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [VitalsignCreate](#vitalsigncreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Vitalsign](#vitalsign)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /vitalsigns/Save`
@@ -2409,75 +1108,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /vitalsigns/{VitalsignNum}`
-
-**Get one vital sign record.**
-
-Operation: `getVitalsign` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `VitalsignNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Vitalsign](#vitalsign)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /vitalsigns/{VitalsignNum}`
-
-**Update a vital sign record: only the fields sent change.**
-
-Operation: `updateVitalsign` · since 1.0 · permission: `ChartModule` · can answer with `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `VitalsignNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [VitalsignUpdate](#vitalsignupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Vitalsign](#vitalsign)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /vitalsigns/{VitalsignNum}`
-
-**Delete a vital sign record.**
-
-What was recorded as not performed for it (`EhrNotPerformedNum`) goes with it; a pregnancy it is linked to stays. Enters the security log.
-
-Operation: `deleteVitalsign` · since 1.0 · permission: `ChartModule` · can answer with `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `VitalsignNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ## Schemas
 
 ### Allergy
@@ -2495,19 +1125,6 @@ An allergy attached to a patient and linked to an AllergyDef.
 | `DateAdverseReaction` | string (date), or null | The historical date that the patient had the adverse reaction to this agent |
 | `SnomedReaction` | string, at most 255 characters | Snomed code for reaction. Optional and independent of the Reaction text field. Not needed for reporting. Only used for CCD export/import |
 
-### AllergyCreate
-
-Fields for a new Allergy.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AllergyDefNum` | integer (int64), or null | **required** · refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Reaction` | string, at most 255 characters | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
-| `StatusIsActive` | boolean | True if still an active allergy. False helps hide it from the list of active allergies |
-| `DateAdverseReaction` | string (date), or null | The historical date that the patient had the adverse reaction to this agent |
-| `SnomedReaction` | string, at most 255 characters | Snomed code for reaction. Optional and independent of the Reaction text field. Not needed for reporting. Only used for CCD export/import |
-
 ### AllergyDef
 
 An allergy definition. Gets linked to an allergy and patient. Allergies will not show in CCD messages unless they have a valid Medication (that has an RxNorm) or UniiCode.
@@ -2521,58 +1138,6 @@ An allergy definition. Gets linked to an allergy and patient. Allergies will not
 | `SnomedType` | [SnomedAllergy](enums.md#snomedallergy) | SNOMED Allergy Type Code. Only used to create CCD in FormSummaryOfCare |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Optional, only used with CCD messages |
 | `UniiCode` | string, at most 255 characters | The Unii code for the Allergen. Optional, but there must be either a MedicationNum or a UniiCode. Used to create CCD in FormSummaryOfCare, or set during CCD allergy reconcile |
-
-### AllergyDefCreate
-
-Fields for a new AllergyDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | **required** · Name of the drug. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the Description |
-| `IsHidden` | boolean | Because user can't delete |
-| `SnomedType` | [SnomedAllergy](enums.md#snomedallergy) | SNOMED Allergy Type Code. Only used to create CCD in FormSummaryOfCare |
-| `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Optional, only used with CCD messages |
-| `UniiCode` | string, at most 255 characters | The Unii code for the Allergen. Optional, but there must be either a MedicationNum or a UniiCode. Used to create CCD in FormSummaryOfCare, or set during CCD allergy reconcile |
-
-### AllergyDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AllergyDef](#allergydef) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AllergyDefUpdate
-
-The AllergyDef fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | Name of the drug. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the Description |
-| `IsHidden` | boolean | Because user can't delete |
-| `SnomedType` | [SnomedAllergy](enums.md#snomedallergy) | SNOMED Allergy Type Code. Only used to create CCD in FormSummaryOfCare |
-| `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Optional, only used with CCD messages |
-| `UniiCode` | string, at most 255 characters | The Unii code for the Allergen. Optional, but there must be either a MedicationNum or a UniiCode. Used to create CCD in FormSummaryOfCare, or set during CCD allergy reconcile |
-
-### AllergyList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Allergy](#allergy) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AllergyUpdate
-
-The Allergy fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
-| `Reaction` | string, at most 255 characters | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
-| `StatusIsActive` | boolean | True if still an active allergy. False helps hide it from the list of active allergies |
-| `DateAdverseReaction` | string (date), or null | The historical date that the patient had the adverse reaction to this agent |
-| `SnomedReaction` | string, at most 255 characters | Snomed code for reaction. Optional and independent of the Reaction text field. Not needed for reporting. Only used for CCD export/import |
 
 ### Disease
 
@@ -2590,44 +1155,6 @@ Each row is one disease that one patient has. Now called a problem in the UI. Mu
 | `DateStop` | string (date), or null | Date that the disease was set resolved or inactive. Will be minval if still active. ProbStatus should be used to determine if it is active or not |
 | `SnomedProblemType` | string, at most 255 characters | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
 | `FunctionStatus` | [FunctionalStatus](enums.md#functionalstatus) | Used to export EHR CCD functional status and/or cognitive status information only |
-
-### DiseaseCreate
-
-Fields for a new Disease.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `DiseaseDefNum` | integer (int64), or null | **required** · set on create only · refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum. The disease description is in that table |
-| `PatNote` | string, at most 65,535 bytes | Any note about this disease that is specific to this patient. When importing from eForms, this is where the disease name goes for "Other" when there's no match |
-| `ProbStatus` | [ProblemStatus](enums.md#problemstatus) | Active=0, Resolved=1, Inactive=2 |
-| `DateStart` | string (date), or null | Date that the disease was diagnosed. Can be minval if unknown |
-| `DateStop` | string (date), or null | Date that the disease was set resolved or inactive. Will be minval if still active. ProbStatus should be used to determine if it is active or not |
-| `SnomedProblemType` | string, at most 255 characters | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
-| `FunctionStatus` | [FunctionalStatus](enums.md#functionalstatus) | Used to export EHR CCD functional status and/or cognitive status information only |
-
-### DiseaseDef
-
-A list of diseases that can be assigned to patients. Cannot be deleted if in use by any patients.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DiseaseDefNum` | integer (int64) | read-only · Primary key |
-| `DiseaseName` | string, at most 255 characters |  |
-| `ItemOrder` | integer (int32) | read-only · 0-based. The order that the diseases will show in various lists |
-| `IsHidden` | boolean | If hidden, the disease will still show on any patient that it was previously attached to, but it will not be available for future patients |
-| `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
-| `ICD9Code` | string, at most 255 characters | FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
-| `SnomedCode` | string, at most 255 characters | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
-| `Icd10Code` | string, at most 255 characters | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
-
-### DiseaseDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DiseaseDef](#diseasedef) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### DiseaseDefMergeResult
 
@@ -2648,38 +1175,6 @@ A list of diseases that can be assigned to patients. Cannot be deleted if in use
 | `CountSheetFieldDefsNamingDiscarded` | integer | Sheet fields that name the merged problem; they are left as they are. |
 | `CountEFormFieldDefsNamingDiscarded` | integer | eForm fields that name it; they are left as they are. |
 
-### DiseaseDefNew
-
-All of: [DiseaseDefCreate](#diseasedefcreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AllowSameName` | boolean | Add it although another definition has the name. |
-
-### DiseaseDefCreate
-
-Fields for a new DiseaseDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DiseaseName` | string, at most 255 characters | **required** |
-| `IsHidden` | boolean | If hidden, the disease will still show on any patient that it was previously attached to, but it will not be available for future patients |
-| `ICD9Code` | string, at most 255 characters | FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
-| `SnomedCode` | string, at most 255 characters | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
-| `Icd10Code` | string, at most 255 characters | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
-
-### DiseaseDefUpdate
-
-The DiseaseDef fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DiseaseName` | string, at most 255 characters |  |
-| `IsHidden` | boolean | If hidden, the disease will still show on any patient that it was previously attached to, but it will not be available for future patients |
-| `ICD9Code` | string, at most 255 characters | FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
-| `SnomedCode` | string, at most 255 characters | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
-| `Icd10Code` | string, at most 255 characters | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
-
 ### DiseaseDefWholeList
 
 All problem definitions, hidden ones too, by `ItemOrder`.
@@ -2687,6 +1182,21 @@ All problem definitions, hidden ones too, by `ItemOrder`.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [DiseaseDef](#diseasedef) | **required** |
+
+### DiseaseDef
+
+A list of diseases that can be assigned to patients. Cannot be deleted if in use by any patients.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DiseaseDefNum` | integer (int64) | read-only · Primary key |
+| `DiseaseName` | string, at most 255 characters |  |
+| `ItemOrder` | integer (int32) | read-only · 0-based. The order that the diseases will show in various lists |
+| `IsHidden` | boolean | If hidden, the disease will still show on any patient that it was previously attached to, but it will not be available for future patients |
+| `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
+| `ICD9Code` | string, at most 255 characters | FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
+| `SnomedCode` | string, at most 255 characters | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
+| `Icd10Code` | string, at most 255 characters | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
 
 ### DiseaseDefWholeListUpdate
 
@@ -2708,27 +1218,6 @@ One of the problem definitions in `replaceDiseaseDefs`: every field it writes, a
 | `ICD9Code` | string, at most 255 characters | **required** · FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
 | `SnomedCode` | string, at most 255 characters | **required** · FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
 | `Icd10Code` | string, at most 255 characters | **required** · FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
-
-### DiseaseList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Disease](#disease) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DiseaseUpdate
-
-The Disease fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNote` | string, at most 65,535 bytes | Any note about this disease that is specific to this patient. When importing from eForms, this is where the disease name goes for "Other" when there's no match |
-| `ProbStatus` | [ProblemStatus](enums.md#problemstatus) | Active=0, Resolved=1, Inactive=2 |
-| `DateStart` | string (date), or null | Date that the disease was diagnosed. Can be minval if unknown |
-| `DateStop` | string (date), or null | Date that the disease was set resolved or inactive. Will be minval if still active. ProbStatus should be used to determine if it is active or not |
-| `SnomedProblemType` | string, at most 255 characters | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
-| `FunctionStatus` | [FunctionalStatus](enums.md#functionalstatus) | Used to export EHR CCD functional status and/or cognitive status information only |
 
 ### ErxClinicTested
 
@@ -2781,48 +1270,6 @@ Those of the service that was asked for; the other's members are left out.
 | `DeletedRxNums` | array of integer (int64) | **required** |
 | `StoppedMedicationPatNums` | array of integer (int64) | **required** |
 
-### LabCase
-
-A lab case.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LabCaseNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `LaboratoryNum` | integer (int64), or null | refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that the case gets sent to. Required |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a scheduled appointment. Multiple labcases can be attached to any appointment. Labcase can exist without being attached to any appointments at all, making this zero |
-| `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a planned appointment in addition to the scheduled appointment |
-| `DateTimeDue` | string (date-time), or null | The due date that is put on the labslip. NOT when you really need the labcase back, which is usually a day or two later and is the date of the appointment this case is attached to |
-| `DateTimeCreated` | string (date-time), or null | When this lab case was created. User can edit |
-| `DateTimeSent` | string (date-time), or null | Time that it actually went out to the lab |
-| `DateTimeRecd` | string (date-time), or null | Date/time received back from the lab. If this is filled, then the case is considered received |
-| `DateTimeChecked` | string (date-time), or null | Date/time that quality was checked. It is now completely ready for the patient |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Instructions` | string, at most 65,535 bytes | The text instructions for this labcase |
-| `LabFee` | number, money | This is used for tracking and informational purposes only. The fee is not used in any calculation |
-| `DateTStamp` | string (date-time), or null | read-only · Automatically updated whenever a row is added or changed. Not user editable |
-| `InvoiceNum` | string, at most 255 characters | Optional invoice number |
-
-### LabCaseCreate
-
-Fields for a new LabCase.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `LaboratoryNum` | integer (int64), or null | **required** · refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that the case gets sent to. Required |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a scheduled appointment. Multiple labcases can be attached to any appointment. Labcase can exist without being attached to any appointments at all, making this zero |
-| `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a planned appointment in addition to the scheduled appointment |
-| `DateTimeDue` | string (date-time), or null | The due date that is put on the labslip. NOT when you really need the labcase back, which is usually a day or two later and is the date of the appointment this case is attached to |
-| `DateTimeCreated` | string (date-time), or null | When this lab case was created. User can edit |
-| `DateTimeSent` | string (date-time), or null | Time that it actually went out to the lab |
-| `DateTimeRecd` | string (date-time), or null | Date/time received back from the lab. If this is filled, then the case is considered received |
-| `DateTimeChecked` | string (date-time), or null | Date/time that quality was checked. It is now completely ready for the patient |
-| `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Instructions` | string, at most 65,535 bytes | The text instructions for this labcase |
-| `LabFee` | number, money | This is used for tracking and informational purposes only. The fee is not used in any calculation |
-| `InvoiceNum` | string, at most 255 characters | Optional invoice number |
-
 ### LabCaseEditWindow
 
 What the window for a lab case shows.
@@ -2854,14 +1301,6 @@ An appointment that a lab case is for.
 | `AptStatus` | [ApptStatus](enums.md#apptstatus) | **required** |
 | `AptDateTime` | string (date-time), or null | **required** · Of a planned one, only its day means anything. |
 | `ProcDescript` | string | **required** |
-
-### LabCaseList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [LabCase](#labcase) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### LabCaseSave
 
@@ -2897,12 +1336,24 @@ One row of `Products` as it is to be. A field left out keeps its value; on a new
 | `ToothRange` | string, at most 255 characters | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
 | `Notes` | string, at most 65,535 bytes | Notes about the product for the lab |
 
-### LabCaseUpdate
+### LabCaseWhole
 
-The LabCase fields to change; fields left out keep their value.
+A lab case, with the rows below it.
+
+All of: [LabCase](#labcase), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
+| `Products` | array of [LabCaseProduct](#labcaseproduct) | By `LabCaseProductNum`. |
+
+### LabCase
+
+A lab case.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LabCaseNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `LaboratoryNum` | integer (int64), or null | refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that the case gets sent to. Required |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a scheduled appointment. Multiple labcases can be attached to any appointment. Labcase can exist without being attached to any appointments at all, making this zero |
 | `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a planned appointment in addition to the scheduled appointment |
@@ -2914,17 +1365,8 @@ The LabCase fields to change; fields left out keep their value.
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Instructions` | string, at most 65,535 bytes | The text instructions for this labcase |
 | `LabFee` | number, money | This is used for tracking and informational purposes only. The fee is not used in any calculation |
+| `DateTStamp` | string (date-time), or null | read-only · Automatically updated whenever a row is added or changed. Not user editable |
 | `InvoiceNum` | string, at most 255 characters | Optional invoice number |
-
-### LabCaseWhole
-
-A lab case, with the rows below it.
-
-All of: [LabCase](#labcase), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Products` | array of [LabCaseProduct](#labcaseproduct) | By `LabCaseProductNum`. |
 
 ### LabCaseProduct
 
@@ -2979,92 +1421,6 @@ A row of the lab cases.
 | `DateTimeChecked` | string (date-time), or null | **required** |
 | `Instructions` | string | **required** |
 
-### LabTurnaround
-
-The amount of time it takes for a lab case to be processed at the lab. Used to compute due dates.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LabTurnaroundNum` | integer (int64) | read-only · Primary key |
-| `LaboratoryNum` | integer (int64), or null | set on create only · refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that this item is attached to |
-| `Description` | string, at most 255 characters | The description of the service that the lab is performing |
-| `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
-| `DaysActual` | integer (int32) | The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
-
-### LabTurnaroundCreate
-
-Fields for a new LabTurnaround.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LaboratoryNum` | integer (int64), or null | **required** · set on create only · refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that this item is attached to |
-| `Description` | string, at most 255 characters | **required** · The description of the service that the lab is performing |
-| `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
-| `DaysActual` | integer (int32) | **required** · The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
-
-### LabTurnaroundList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [LabTurnaround](#labturnaround) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### LabTurnaroundUpdate
-
-The LabTurnaround fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | The description of the service that the lab is performing |
-| `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
-| `DaysActual` | integer (int32) | The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
-
-### Laboratory
-
-A dental laboratory. Will be attached to lab cases.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LaboratoryNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters | Description of lab |
-| `Phone` | string, at most 255 characters | Freeform text includes punctuation |
-| `Notes` | string, at most 65,535 bytes | Any notes. No practical limit to amount of text |
-| `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Lab slips can be set for individual laboratories. If zero, then the default internal lab slip will be used instead of a custom lab slip |
-| `Address` | string, at most 255 characters |  |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters |  |
-| `Zip` | string, at most 255 characters |  |
-| `Email` | string, at most 255 characters |  |
-| `WirelessPhone` | string, at most 255 characters |  |
-| `IsHidden` | boolean |  |
-
-### LaboratoryCreate
-
-Fields for a new Laboratory.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | **required** · Description of lab |
-| `Phone` | string, at most 255 characters | Freeform text includes punctuation |
-| `Notes` | string, at most 65,535 bytes | Any notes. No practical limit to amount of text |
-| `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Lab slips can be set for individual laboratories. If zero, then the default internal lab slip will be used instead of a custom lab slip |
-| `Address` | string, at most 255 characters |  |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters |  |
-| `Zip` | string, at most 255 characters |  |
-| `Email` | string, at most 255 characters |  |
-| `WirelessPhone` | string, at most 255 characters |  |
-| `IsHidden` | boolean |  |
-
-### LaboratoryList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Laboratory](#laboratory) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### LaboratorySave
 
 A laboratory as it is to be. A field left out keeps its value; on a new row it takes the program's default.
@@ -3096,12 +1452,35 @@ One row of `Turnarounds` as it is to be. A field left out keeps its value; on a 
 | `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
 | `DaysActual` | integer (int32) | The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
 
-### LaboratoryUpdate
+### LaboratoryWhole
 
-The Laboratory fields to change; fields left out keep their value.
+A laboratory, with the rows below it.
+
+All of: [Laboratory](#laboratory), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
+| `Turnarounds` | array of [LabTurnaround](#labturnaround) | By `LabTurnaroundNum`. |
+
+### LabTurnaround
+
+The amount of time it takes for a lab case to be processed at the lab. Used to compute due dates.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LabTurnaroundNum` | integer (int64) | read-only · Primary key |
+| `LaboratoryNum` | integer (int64), or null | set on create only · refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that this item is attached to |
+| `Description` | string, at most 255 characters | The description of the service that the lab is performing |
+| `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
+| `DaysActual` | integer (int32) | The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
+
+### Laboratory
+
+A dental laboratory. Will be attached to lab cases.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LaboratoryNum` | integer (int64) | read-only · Primary key |
 | `Description` | string, at most 255 characters | Description of lab |
 | `Phone` | string, at most 255 characters | Freeform text includes punctuation |
 | `Notes` | string, at most 65,535 bytes | Any notes. No practical limit to amount of text |
@@ -3114,16 +1493,6 @@ The Laboratory fields to change; fields left out keep their value.
 | `WirelessPhone` | string, at most 255 characters |  |
 | `IsHidden` | boolean |  |
 
-### LaboratoryWhole
-
-A laboratory, with the rows below it.
-
-All of: [Laboratory](#laboratory), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Turnarounds` | array of [LabTurnaround](#labturnaround) | By `LabTurnaroundNum`. |
-
 ### Medication
 
 A list of medications, not attached to any particular patient. Not allowed to delete if in use by a patient. Not allowed to edit name once created due to possibility of damage to patient record.
@@ -3135,96 +1504,6 @@ A list of medications, not attached to any particular patient. Not allowed to de
 | `GenericNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Cannot be zero. If this is a generic drug, then the GenericNum will be the same as the MedicationNum. Otherwise, if this is a brand drug, then the GenericNum will be a non-zero value corresponding to another medicaiton |
 | `Notes` | string, at most 65,535 bytes | Examples: interactions, drug class, contraindications, etc. Not typically for dosage. Mg, times per days, etc. typically entered into MedicationPat.PatNote |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
-| `RxCui` | integer (int64), or null | RxNorm Code identifier. We should have used a string type. Used by EHR in CQM. But the queries should use medicationpat.RxCui, NOT this RxCui, because all medicationpats (meds and orders) coming back from NewCrop will not have a FK to this medication table. When this RxCui is modified by the user, then medicationpat.RxCui is automatically updated where medicationpat.MedicationNum matches this medication |
-| `IsHidden` | boolean | Added in Open Dental 25.1: hides the medication from selection lists without deleting it |
-
-### MedicationCreate
-
-Fields for a new Medication.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MedName` | string, at most 255 characters | **required** · Name of the medication. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the MedName |
-| `GenericNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Cannot be zero. If this is a generic drug, then the GenericNum will be the same as the MedicationNum. Otherwise, if this is a brand drug, then the GenericNum will be a non-zero value corresponding to another medicaiton |
-| `Notes` | string, at most 65,535 bytes | Examples: interactions, drug class, contraindications, etc. Not typically for dosage. Mg, times per days, etc. typically entered into MedicationPat.PatNote |
-| `RxCui` | integer (int64), or null | RxNorm Code identifier. We should have used a string type. Used by EHR in CQM. But the queries should use medicationpat.RxCui, NOT this RxCui, because all medicationpats (meds and orders) coming back from NewCrop will not have a FK to this medication table. When this RxCui is modified by the user, then medicationpat.RxCui is automatically updated where medicationpat.MedicationNum matches this medication |
-| `IsHidden` | boolean | Added in Open Dental 25.1: hides the medication from selection lists without deleting it |
-
-### MedicationList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Medication](#medication) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MedicationPat
-
-Links medications to patients. For ehr, some of these can be considered 'medication orders', but only if they contain a PatNote (instructions), a ProvNum, and a DateStart.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MedicationPatNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. If 0, implies that the medication order came from eRx. This was done to allow MU2 measures to be set by either creating a medication from the medical window, or by creating an manual prescription |
-| `PatNote` | string, at most 65,535 bytes | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
-| `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
-| `DateStart` | string (date), or null | Date that the medication was started. Can be minval if unknown |
-| `DateStop` | string (date), or null | Date that the medication was stopped. Can be minval if unknown. If minval, then the medication is not "discontinued". If prior to today, then the medication is "discontinued". If today or a future date, then not discontinued yet |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Can be 0. Gets set to the patient's primary provider when adding a new med. If adding the med from EHR, gets set to the ProvNum of the logged-in user |
-| `MedDescript` | string, at most 255 characters | Used for eRx and eForm import. In these cases, MedicationNum=0 |
-| `RxCui` | integer (int64) | For NewCrop medical orders, corresponds to the RxCui of the prescription (NewCrop only returns a value sometimes). Otherwise, this field is synched with the medication.RxCui field based on medication.MedicationNum. We should have used a string type. The only purpose of this field is so that when CCDs are created, we have structured data to put in the XML, not just plain text. Allergies exported in CCD do not look at this table, but only at the medication table. Medications require MedicationPat.RxCui or Medication.RxCui to be exported on CCD |
-| `ErxGuid` | string, at most 255 characters | read-only · Uniquely identifies the prescription corresponding to the medical order. Allows us to update existing eRx medical orders when refreshing prescriptions in the Chart (similar to how prescriptions are updated). Also used in 2-way medication synching with eRx |
-| `IsCpoe` | boolean | If eRx is used to prescribe a medication, a medication order is imported automatically into Open Dental. If a provider is logged in, then this is CPOE (Computerized Provider Order Entry), and this will be true. Or, if a provider is logged in and Rx entered through OD, it's also CPOE. If a staff person is logged in, and enters an Rx through NewCrop or OD, then this is non-CPOE, so false |
-
-### MedicationPatCreate
-
-Fields for a new MedicationPat.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. If 0, implies that the medication order came from eRx. This was done to allow MU2 measures to be set by either creating a medication from the medical window, or by creating an manual prescription |
-| `PatNote` | string, at most 65,535 bytes | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
-| `DateStart` | string (date), or null | Date that the medication was started. Can be minval if unknown |
-| `DateStop` | string (date), or null | Date that the medication was stopped. Can be minval if unknown. If minval, then the medication is not "discontinued". If prior to today, then the medication is "discontinued". If today or a future date, then not discontinued yet |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Can be 0. Gets set to the patient's primary provider when adding a new med. If adding the med from EHR, gets set to the ProvNum of the logged-in user |
-| `MedDescript` | string, at most 255 characters | Used for eRx and eForm import. In these cases, MedicationNum=0 |
-| `RxCui` | integer (int64) | For NewCrop medical orders, corresponds to the RxCui of the prescription (NewCrop only returns a value sometimes). Otherwise, this field is synched with the medication.RxCui field based on medication.MedicationNum. We should have used a string type. The only purpose of this field is so that when CCDs are created, we have structured data to put in the XML, not just plain text. Allergies exported in CCD do not look at this table, but only at the medication table. Medications require MedicationPat.RxCui or Medication.RxCui to be exported on CCD |
-| `IsCpoe` | boolean | If eRx is used to prescribe a medication, a medication order is imported automatically into Open Dental. If a provider is logged in, then this is CPOE (Computerized Provider Order Entry), and this will be true. Or, if a provider is logged in and Rx entered through OD, it's also CPOE. If a staff person is logged in, and enters an Rx through NewCrop or OD, then this is non-CPOE, so false |
-
-### MedicationPatList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MedicationPat](#medicationpat) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MedicationPatUpdate
-
-The MedicationPat fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. If 0, implies that the medication order came from eRx. This was done to allow MU2 measures to be set by either creating a medication from the medical window, or by creating an manual prescription |
-| `PatNote` | string, at most 65,535 bytes | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
-| `DateStart` | string (date), or null | Date that the medication was started. Can be minval if unknown |
-| `DateStop` | string (date), or null | Date that the medication was stopped. Can be minval if unknown. If minval, then the medication is not "discontinued". If prior to today, then the medication is "discontinued". If today or a future date, then not discontinued yet |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Can be 0. Gets set to the patient's primary provider when adding a new med. If adding the med from EHR, gets set to the ProvNum of the logged-in user |
-| `MedDescript` | string, at most 255 characters | Used for eRx and eForm import. In these cases, MedicationNum=0 |
-| `RxCui` | integer (int64) | For NewCrop medical orders, corresponds to the RxCui of the prescription (NewCrop only returns a value sometimes). Otherwise, this field is synched with the medication.RxCui field based on medication.MedicationNum. We should have used a string type. The only purpose of this field is so that when CCDs are created, we have structured data to put in the XML, not just plain text. Allergies exported in CCD do not look at this table, but only at the medication table. Medications require MedicationPat.RxCui or Medication.RxCui to be exported on CCD |
-| `IsCpoe` | boolean | If eRx is used to prescribe a medication, a medication order is imported automatically into Open Dental. If a provider is logged in, then this is CPOE (Computerized Provider Order Entry), and this will be true. Or, if a provider is logged in and Rx entered through OD, it's also CPOE. If a staff person is logged in, and enters an Rx through NewCrop or OD, then this is non-CPOE, so false |
-
-### MedicationUpdate
-
-The Medication fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MedName` | string, at most 255 characters | Name of the medication. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the MedName |
-| `GenericNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Cannot be zero. If this is a generic drug, then the GenericNum will be the same as the MedicationNum. Otherwise, if this is a brand drug, then the GenericNum will be a non-zero value corresponding to another medicaiton |
-| `Notes` | string, at most 65,535 bytes | Examples: interactions, drug class, contraindications, etc. Not typically for dosage. Mg, times per days, etc. typically entered into MedicationPat.PatNote |
 | `RxCui` | integer (int64), or null | RxNorm Code identifier. We should have used a string type. Used by EHR in CQM. But the queries should use medicationpat.RxCui, NOT this RxCui, because all medicationpats (meds and orders) coming back from NewCrop will not have a FK to this medication table. When this RxCui is modified by the user, then medicationpat.RxCui is automatically updated where medicationpat.MedicationNum matches this medication |
 | `IsHidden` | boolean | Added in Open Dental 25.1: hides the medication from selection lists without deleting it |
 
@@ -3245,50 +1524,6 @@ The URL of the next page, or null on the last page.
 | `Source` | string, or null | **required** · Bamboo Health's word for which part of its network said no, for example `PMP` or `GATEWAY`; null when it named none. |
 | `RxNum` | integer (int64), or null | **required** · The record that the report was opened; null without `Url`. |
 | `CertificateNotAfter` | string (date-time), or null | **required** · When the link's client certificate ends, if that is within 30 days: a client tells the user, so that a new one is imported in time. |
-
-### Pharmacy
-
-An individual pharmacy store.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PharmacyNum` | integer (int64) | read-only · Primary key |
-| `PharmID` | string, at most 255 characters | NCPDPID assigned by NCPDP. Not used yet |
-| `StoreName` | string, at most 255 characters | For now, it can just be a common description. Later, it might have to be an official designation |
-| `Phone` | string, at most 255 characters | Includes all punctuation |
-| `Fax` | string, at most 255 characters | Includes all punctuation |
-| `Address` | string, at most 255 characters |  |
-| `Address2` | string, at most 255 characters | Optional |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters | Two char, uppercase |
-| `Zip` | string, at most 255 characters |  |
-| `Note` | string, at most 65,535 bytes | A freeform note for any info that is needed about the pharmacy, such as hours |
-| `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
-
-### PharmacyCreate
-
-Fields for a new Pharmacy.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PharmID` | string, at most 255 characters | NCPDPID assigned by NCPDP. Not used yet |
-| `StoreName` | string, at most 255 characters | **required** · For now, it can just be a common description. Later, it might have to be an official designation |
-| `Phone` | string, at most 255 characters | Includes all punctuation |
-| `Fax` | string, at most 255 characters | Includes all punctuation |
-| `Address` | string, at most 255 characters |  |
-| `Address2` | string, at most 255 characters | Optional |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters | Two char, uppercase |
-| `Zip` | string, at most 255 characters |  |
-| `Note` | string, at most 65,535 bytes | A freeform note for any info that is needed about the pharmacy, such as hours |
-
-### PharmacyList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Pharmacy](#pharmacy) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### PharmacySave
 
@@ -3317,23 +1552,6 @@ One row of `Clinics` as it is to be. A field left out keeps its value; on a new 
 | `PharmClinicNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 
-### PharmacyUpdate
-
-The Pharmacy fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PharmID` | string, at most 255 characters | NCPDPID assigned by NCPDP. Not used yet |
-| `StoreName` | string, at most 255 characters | For now, it can just be a common description. Later, it might have to be an official designation |
-| `Phone` | string, at most 255 characters | Includes all punctuation |
-| `Fax` | string, at most 255 characters | Includes all punctuation |
-| `Address` | string, at most 255 characters |  |
-| `Address2` | string, at most 255 characters | Optional |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters | Two char, uppercase |
-| `Zip` | string, at most 255 characters |  |
-| `Note` | string, at most 65,535 bytes | A freeform note for any info that is needed about the pharmacy, such as hours |
-
 ### PharmacyWhole
 
 A pharmacy, with the rows below it.
@@ -3354,6 +1572,25 @@ Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
 | `PharmacyNum` | integer (int64), or null | refers to `pharmacy.PharmacyNum` · FK to pharmacy.PharmacyNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 
+### Pharmacy
+
+An individual pharmacy store.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PharmacyNum` | integer (int64) | read-only · Primary key |
+| `PharmID` | string, at most 255 characters | NCPDPID assigned by NCPDP. Not used yet |
+| `StoreName` | string, at most 255 characters | For now, it can just be a common description. Later, it might have to be an official designation |
+| `Phone` | string, at most 255 characters | Includes all punctuation |
+| `Fax` | string, at most 255 characters | Includes all punctuation |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Optional |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | Two char, uppercase |
+| `Zip` | string, at most 255 characters |  |
+| `Note` | string, at most 65,535 bytes | A freeform note for any info that is needed about the pharmacy, such as hours |
+| `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
+
 ### ReconciledAllergies
 
 | Field | Type | Notes |
@@ -3369,6 +1606,25 @@ Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
 | `Items` | array of [MedicationPat](#medicationpat) | **required** · The active rows as they are now. |
 | `Added` | array of integer (int64) | **required** · The keys of the rows added, in the order sent. |
 | `Stopped` | array of integer (int64) | **required** · The keys of the rows stopped. |
+
+### MedicationPat
+
+Links medications to patients. For ehr, some of these can be considered 'medication orders', but only if they contain a PatNote (instructions), a ProvNum, and a DateStart.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MedicationPatNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. If 0, implies that the medication order came from eRx. This was done to allow MU2 measures to be set by either creating a medication from the medical window, or by creating an manual prescription |
+| `PatNote` | string, at most 65,535 bytes | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
+| `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
+| `DateStart` | string (date), or null | Date that the medication was started. Can be minval if unknown |
+| `DateStop` | string (date), or null | Date that the medication was stopped. Can be minval if unknown. If minval, then the medication is not "discontinued". If prior to today, then the medication is "discontinued". If today or a future date, then not discontinued yet |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Can be 0. Gets set to the patient's primary provider when adding a new med. If adding the med from EHR, gets set to the ProvNum of the logged-in user |
+| `MedDescript` | string, at most 255 characters | Used for eRx and eForm import. In these cases, MedicationNum=0 |
+| `RxCui` | integer (int64) | For NewCrop medical orders, corresponds to the RxCui of the prescription (NewCrop only returns a value sometimes). Otherwise, this field is synched with the medication.RxCui field based on medication.MedicationNum. We should have used a string type. The only purpose of this field is so that when CCDs are created, we have structured data to put in the XML, not just plain text. Allergies exported in CCD do not look at this table, but only at the medication table. Medications require MedicationPat.RxCui or Medication.RxCui to be exported on CCD |
+| `ErxGuid` | string, at most 255 characters | read-only · Uniquely identifies the prescription corresponding to the medical order. Allows us to update existing eRx medical orders when refreshing prescriptions in the Chart (similar to how prescriptions are updated). Also used in 2-way medication synching with eRx |
+| `IsCpoe` | boolean | If eRx is used to prescribe a medication, a medication order is imported automatically into Open Dental. If a provider is logged in, then this is CPOE (Computerized Provider Order Entry), and this will be true. Or, if a provider is logged in and Rx entered through OD, it's also CPOE. If a staff person is logged in, and enters an Rx through NewCrop or OD, then this is non-CPOE, so false |
 
 ### ReconciledProblems
 
@@ -3425,48 +1681,6 @@ What the window of one prescription shows.
 | `Procedures` | array of [RxPatProcedure](#rxpatprocedure) | **required** · The patient's procedures that the prescription can be written for: the planned ones, those completed on its day or in the year before it, and the one it names, whatever its status, unless that was deleted. For a prescription without a day, and for a new one, the day is today. By the status's name, then by the day (`DateComplete` of a completed one, else `DateTP`), then by `ProcDate`. They are the same whatever `RxHasProc` says. |
 | `Covers` | [Covers](#covers) | **required** |
 
-### RxPatList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [RxPat](#rxpat) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### RxPatNew
-
-All of: [RxPatCreate](#rxpatcreate), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `RxDefNum` | integer (int64), or null | A prescription template to start from. |
-
-### RxPatCreate
-
-Fields for a new RxPat.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `RxDate` | string (date), or null | Date of Rx |
-| `Drug` | string, at most 255 characters | Drug name. Example: PenVK 500 mg capsules. Example: Percocet 5/500 tablets |
-| `Sig` | string, at most 255 characters | Directions intended for the pharmacist. Example: Take 2 tablets twice a day |
-| `Disp` | string, at most 255 characters | Amount to dispense. Example: 12 (twelve) |
-| `Refills` | string, at most 30 characters | Number of refills. Example: 3. Example: 1 per month |
-| `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Notes` | string, at most 255 characters | Notes specific to this Rx. Will not show on the printout. For staff use only |
-| `PharmacyNum` | integer (int64), or null | refers to `pharmacy.PharmacyNum` · FK to pharmacy.PharmacyNum |
-| `IsControlled` | boolean | Is a controlled substance. This will affect the way it prints |
-| `SendStatus` | [RxSendStatus](enums.md#rxsendstatus) |  |
-| `RxCui` | integer (int64) | Deprecated. RxNorm Code identifier. Was used in FormRxSend for EHR 2011, but FormRxSend has been deleted. No longer in use anywhere. Still exists in db for now |
-| `DosageCode` | string, at most 255 characters | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
-| `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
-| `ProcNum` | integer (int64) | The procedure attached to this prescription when IsProcRequired is true |
-| `DaysOfSupply` | number | The number of days this prescription is intended to last. Only used when IsProcRequired is true |
-| `PatientInstruction` | string, at most 65,535 bytes | Directions intended for the patient |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `RxType` | [RxTypes](enums.md#rxtypes) | to check what bridge is being used to access pdmp. Indexed in database |
-
 ### RxPatProcedure
 
 A procedure that a prescription can be written for.
@@ -3481,32 +1695,6 @@ A procedure that a prescription can be written for.
 | `ToothNum` | string | **required** |
 | `Surf` | string | **required** |
 | `IsInProcess` | boolean | **required** · The procedure is complete and its treatment is not. |
-
-### RxPatUpdate
-
-The RxPat fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `RxDate` | string (date), or null | Date of Rx |
-| `Drug` | string, at most 255 characters | Drug name. Example: PenVK 500 mg capsules. Example: Percocet 5/500 tablets |
-| `Sig` | string, at most 255 characters | Directions intended for the pharmacist. Example: Take 2 tablets twice a day |
-| `Disp` | string, at most 255 characters | Amount to dispense. Example: 12 (twelve) |
-| `Refills` | string, at most 30 characters | Number of refills. Example: 3. Example: 1 per month |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Notes` | string, at most 255 characters | Notes specific to this Rx. Will not show on the printout. For staff use only |
-| `PharmacyNum` | integer (int64), or null | refers to `pharmacy.PharmacyNum` · FK to pharmacy.PharmacyNum |
-| `IsControlled` | boolean | Is a controlled substance. This will affect the way it prints |
-| `SendStatus` | [RxSendStatus](enums.md#rxsendstatus) |  |
-| `RxCui` | integer (int64) | Deprecated. RxNorm Code identifier. Was used in FormRxSend for EHR 2011, but FormRxSend has been deleted. No longer in use anywhere. Still exists in db for now |
-| `DosageCode` | string, at most 255 characters | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
-| `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
-| `ProcNum` | integer (int64) | The procedure attached to this prescription when IsProcRequired is true |
-| `DaysOfSupply` | number | The number of days this prescription is intended to last. Only used when IsProcRequired is true |
-| `PatientInstruction` | string, at most 65,535 bytes | Directions intended for the patient |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `RxType` | [RxTypes](enums.md#rxtypes) | to check what bridge is being used to access pdmp. Indexed in database |
 
 ### ServerDateTime
 
@@ -3537,61 +1725,4 @@ For EHR module, one dated vital sign entry. BMI is calulated on demand based on 
 | `EhrNotPerformedNum` | integer (int64), or null | refers to `ehrnotperformed.EhrNotPerformedNum` · FK to ehrnotperformed.EhrNotPerformedNum. This will link a vitalsign to the EhrNotPerformed object where the reason not performed will be stored. The linking will allow us to display the not performed reason directly in the vital sign window and will make CQM queries easier. Will be 0 if not linked to an EhrNotPerformed object |
 | `PregDiseaseNum` | integer (int64), or null | refers to `disease.DiseaseNum` · FK to disease.DiseaseNum. This will link this vitalsign object to a pregnancy diagnosis for this patient. It will be 0 for non pregnant patients. The disease it is linked to will be inserted automatically based on the default value set. In order to change this code for this specific exam it will have to be changed in the problems list |
 | `BMIPercentile` | integer (int32) | read-only · BMI percentile of patient, based on gender and age and the calculated BMI. We will use the CDC numbers to calculate percentile found here: (http://www.cdc.gov/nchs/data/series/sr_11/sr11_246.pdf) |
-| `Pulse` | integer (int32) | Recorded pulse of the patient. Stored in beats per minute |
-
-### VitalsignCreate
-
-Fields for a new Vitalsign.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Height` | number | Height of patient in inches. Fractions might be needed some day. Allowed to be 0. Six possible LOINC codes, most applicable is 8302-2, "Body height" |
-| `Weight` | number | Lbs. Allowed to be 0. Six possible LOINC codes, most applicable is 29463-7, "Body weight" |
-| `BpSystolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8480-6 |
-| `BpDiastolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8462-4 |
-| `DateTaken` | string (date), or null | The date that the vitalsigns were taken |
-| `HasFollowupPlan` | boolean | For an abnormal BMI measurement this must be true in order to meet quality measurement. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `IsIneligible` | boolean | If a BMI was not recorded, this must be true in order to meet quality measurement. For children, this is used as an IsPregnant flag, the only valid reason for not taking BMI on children. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `Documentation` | string, at most 65,535 bytes | For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `ChildGotNutrition` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
-| `ChildGotPhysCouns` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
-| `WeightCode` | string, at most 255 characters | Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006". Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved. Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user |
-| `HeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1. We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `WeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1. We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `BMIExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only |
-| `EhrNotPerformedNum` | integer (int64), or null | refers to `ehrnotperformed.EhrNotPerformedNum` · FK to ehrnotperformed.EhrNotPerformedNum. This will link a vitalsign to the EhrNotPerformed object where the reason not performed will be stored. The linking will allow us to display the not performed reason directly in the vital sign window and will make CQM queries easier. Will be 0 if not linked to an EhrNotPerformed object |
-| `PregDiseaseNum` | integer (int64), or null | refers to `disease.DiseaseNum` · FK to disease.DiseaseNum. This will link this vitalsign object to a pregnancy diagnosis for this patient. It will be 0 for non pregnant patients. The disease it is linked to will be inserted automatically based on the default value set. In order to change this code for this specific exam it will have to be changed in the problems list |
-| `Pulse` | integer (int32) | Recorded pulse of the patient. Stored in beats per minute |
-
-### VitalsignList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Vitalsign](#vitalsign) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### VitalsignUpdate
-
-The Vitalsign fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Height` | number | Height of patient in inches. Fractions might be needed some day. Allowed to be 0. Six possible LOINC codes, most applicable is 8302-2, "Body height" |
-| `Weight` | number | Lbs. Allowed to be 0. Six possible LOINC codes, most applicable is 29463-7, "Body weight" |
-| `BpSystolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8480-6 |
-| `BpDiastolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8462-4 |
-| `DateTaken` | string (date), or null | The date that the vitalsigns were taken |
-| `HasFollowupPlan` | boolean | For an abnormal BMI measurement this must be true in order to meet quality measurement. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `IsIneligible` | boolean | If a BMI was not recorded, this must be true in order to meet quality measurement. For children, this is used as an IsPregnant flag, the only valid reason for not taking BMI on children. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `Documentation` | string, at most 65,535 bytes | For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `ChildGotNutrition` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
-| `ChildGotPhysCouns` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
-| `WeightCode` | string, at most 255 characters | Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006". Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved. Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user |
-| `HeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1. We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `WeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1. We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `BMIExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only |
-| `EhrNotPerformedNum` | integer (int64), or null | refers to `ehrnotperformed.EhrNotPerformedNum` · FK to ehrnotperformed.EhrNotPerformedNum. This will link a vitalsign to the EhrNotPerformed object where the reason not performed will be stored. The linking will allow us to display the not performed reason directly in the vital sign window and will make CQM queries easier. Will be 0 if not linked to an EhrNotPerformed object |
-| `PregDiseaseNum` | integer (int64), or null | refers to `disease.DiseaseNum` · FK to disease.DiseaseNum. This will link this vitalsign object to a pregnancy diagnosis for this patient. It will be 0 for non pregnant patients. The disease it is linked to will be inserted automatically based on the default value set. In order to change this code for this specific exam it will have to be changed in the problems list |
 | `Pulse` | integer (int32) | Recorded pulse of the patient. Stored in beats per minute |

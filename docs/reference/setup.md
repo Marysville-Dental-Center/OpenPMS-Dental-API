@@ -4,54 +4,31 @@
 
 How the practice is set up: definitions (the practice's lists of statuses, types and categories), preferences, per-clinic and per-workstation settings, workstations, sites, ZIP codes, definition links and the columns shown in the client's grids. Workstations used to load these whole and reload them on a refresh signal; with the API they read them once and follow the `definition.*`, `preference.*` and other events, or read changes with `DateTStamp` where the table has one.
 
-[Reference index](README.md)
+[Reference index](README.md) · Setup and lists
+
+**Saves:** [`savePreferences`](#post-preferencessave)
+
+**Other operations:** [`setClinicPrefs`](#post-clinicprefsset) · [`resetComputerZoom`](#post-computerprefscomputerprefnumresetzoom) · [`simplifyComputerGraphics`](#post-computerprefscomputerprefnumsimplegraphics) · [`clearComputerHeartbeats`](#post-computersclearheartbeats) · [`closeWorkstationSessions`](#post-computersclosesessions) · [`recordComputerHeartbeat`](#post-computersheartbeat) · [`getServerInfo`](#get-computersserver) · [`runSetupMaintenanceCheck`](#post-definitionsmaintenancecheck) · [`mergeDefinitions`](#post-definitionsmerge) · [`setDefinitionOrder`](#post-definitionssetorder) · [`hideDefinition`](#post-definitionsdefnumhide) · [`setImageCategoryShownForClaimAttach`](#post-definitionsdefnumshowforclaimattach) · [`setDefLinks`](#post-deflinksset) · [`getDisplayFieldsOfCategory`](#get-displayfieldscategoriescategory) · [`setDisplayFields`](#put-displayfieldscategoriescategory) · [`updateProgramSettings`](#post-preferencesupdateprogramsettings) · [`updateUserProgramSetting`](#post-preferencesupdateuserprogramsetting) · [`setReplicationRanges`](#post-replicationserverssetranges) · [`recordSshHostKey`](#post-sshhostkeysrecord) · [`acceptSshHostKey`](#post-sshhostkeyssshhostkeynumaccept)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-setup.md](simple-setup.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/clinicprefs` | [list](simple-setup.md#get-clinicprefs) · [get](simple-setup.md#get-clinicprefsclinicprefnum) | [`setClinicPrefs`](setup.md#post-clinicprefsset) |
+| `/computerprefs` | [list](simple-setup.md#get-computerprefs) · [get](simple-setup.md#get-computerprefscomputerprefnum) · [create](simple-setup.md#post-computerprefs) · [update](simple-setup.md#put-computerprefscomputerprefnum) |  |
+| `/computers` | [list](simple-setup.md#get-computers) · [get](simple-setup.md#get-computerscomputernum) · [delete](simple-setup.md#delete-computerscomputernum) |  |
+| `/definitions` | [list](simple-setup.md#get-definitions) · [get](simple-setup.md#get-definitionsdefnum) · [create](simple-setup.md#post-definitions) · [update](simple-setup.md#put-definitionsdefnum) · [delete](simple-setup.md#delete-definitionsdefnum) |  |
+| `/deflinks` | [list](simple-setup.md#get-deflinks) · [get](simple-setup.md#get-deflinksdeflinknum) · [create](simple-setup.md#post-deflinks) · [delete](simple-setup.md#delete-deflinksdeflinknum) | [`setDefLinks`](setup.md#post-deflinksset) |
+| `/displayfields` | [list](simple-setup.md#get-displayfields) · [get](simple-setup.md#get-displayfieldsdisplayfieldnum) · [create](simple-setup.md#post-displayfields) · [update](simple-setup.md#put-displayfieldsdisplayfieldnum) · [delete](simple-setup.md#delete-displayfieldsdisplayfieldnum) | [`saveChartView`](setup-lists.md#post-chartviewssave), [`setDisplayFields`](setup.md#put-displayfieldscategoriescategory) |
+| `/preferences` | [list](simple-setup.md#get-preferences) · [get](simple-setup.md#get-preferencesprefnum) | [`savePreferences`](setup.md#post-preferencessave) (update) |
+| `/replicationservers` | [list](simple-setup.md#get-replicationservers) · [get](simple-setup.md#get-replicationserversreplicationservernum) · [create](simple-setup.md#post-replicationservers) · [update](simple-setup.md#put-replicationserversreplicationservernum) · [delete](simple-setup.md#delete-replicationserversreplicationservernum) |  |
+| `/sites` | [list](simple-setup.md#get-sites) · [get](simple-setup.md#get-sitessitenum) · [create](simple-setup.md#post-sites) · [update](simple-setup.md#put-sitessitenum) · [delete](simple-setup.md#delete-sitessitenum) |  |
+| `/sshhostkeys` | [list](simple-setup.md#get-sshhostkeys) · [get](simple-setup.md#get-sshhostkeyssshhostkeynum) · [delete](simple-setup.md#delete-sshhostkeyssshhostkeynum) |  |
+| `/zipcodes` | [list](simple-setup.md#get-zipcodes) · [get](simple-setup.md#get-zipcodeszipcodenum) · [create](simple-setup.md#post-zipcodes) · [update](simple-setup.md#put-zipcodeszipcodenum) · [delete](simple-setup.md#delete-zipcodeszipcodenum) |  |
 
 ## Operations
-
-### `GET /clinicprefs`
-
-**List clinic preferences.**
-
-Operation: `listClinicPrefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `PrefName` | query | [PrefName](enums.md#prefname) | Only items whose PrefName is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ClinicPrefList](#clinicpreflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /clinicprefs`
-
-**Create a clinic preference.**
-
-**Deprecated** and never served: A clinic's own values are saved with `setClinicPrefs`, which knows the permission and the values of each. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createClinicPref` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ClinicPrefCreate](#clinicprefcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ClinicPref](#clinicpref)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /clinicprefs/Set`
 
@@ -93,160 +70,6 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /clinicprefs/{ClinicPrefNum}`
-
-**Get one clinic preference.**
-
-Operation: `getClinicPref` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClinicPrefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ClinicPref](#clinicpref)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /clinicprefs/{ClinicPrefNum}`
-
-**Update a clinic preference: only the fields sent change.**
-
-**Deprecated** and never served: A clinic's own values are saved with `setClinicPrefs`, which knows the permission and the values of each. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateClinicPref` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClinicPrefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ClinicPrefUpdate](#clinicprefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ClinicPref](#clinicpref)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /clinicprefs/{ClinicPrefNum}`
-
-**Delete a clinic preference.**
-
-**Deprecated** and never served: A clinic goes back to the practice's value with `setClinicPrefs`. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteClinicPref` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClinicPrefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /computerprefs`
-
-**List workstation settings.**
-
-Operation: `listComputerPrefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `ComputerName` | query | string | Only items whose ComputerName is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ComputerPrefList](#computerpreflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /computerprefs`
-
-**Create a workstation settings.**
-
-Operation: `createComputerPref` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ComputerPrefCreate](#computerprefcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ComputerPref](#computerpref)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-| `200` | The workstation had settings already; they are answered as they are. (application/json: [ComputerPref](#computerpref)) |
-
-### `GET /computerprefs/{ComputerPrefNum}`
-
-**Get one workstation settings.**
-
-Operation: `getComputerPref` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ComputerPrefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ComputerPref](#computerpref)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /computerprefs/{ComputerPrefNum}`
-
-**Update a workstation settings: only the fields sent change.**
-
-Operation: `updateComputerPref` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ComputerPrefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ComputerPrefUpdate](#computerprefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ComputerPref](#computerpref)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -296,26 +119,6 @@ Operation: `simplifyComputerGraphics` · since 1.0 · permission: `GraphicsEdit`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /computers`
-
-**List workstations.**
-
-Operation: `listComputers` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `CompName` | query | string | Only items whose CompName is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ComputerList](#computerlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
 ### `POST /computers/ClearHeartbeats`
@@ -414,94 +217,6 @@ Operation: `getServerInfo` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /computers/{ComputerNum}`
-
-**Get one workstation.**
-
-Operation: `getComputer` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ComputerNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Computer](#computer)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /computers/{ComputerNum}`
-
-**Delete a workstation.**
-
-Deletes the workstation with its printer choices; its settings (`computerprefs`) stay.
-
-Operation: `deleteComputer` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ComputerNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /definitions`
-
-**List definitions.**
-
-Operation: `listDefinitions` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `Category` | query | [DefCat](enums.md#defcat) | Only items whose Category is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `ItemName` | query | string | Only items whose ItemName is this value. |
-| `Categories` | query | array of [DefCat](enums.md#defcat) | Only definitions in these categories. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [DefList](#deflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /definitions`
-
-**Create a definition.**
-
-Refused (400) for a category of fixed rows, and when `ItemValue` is not one its category takes. `Supp` is only an adjustment type's default percent.
-
-Operation: `createDefinition` · since 1.0 · permission: `DefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [DefCreate](#defcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Def](#def)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /definitions/MaintenanceCheck`
 
 **Run one of the program's maintenance checks of the setup lists.**
@@ -579,76 +294,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /definitions/{DefNum}`
-
-**Get one definition.**
-
-Operation: `getDefinition` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Def](#def)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /definitions/{DefNum}`
-
-**Update a definition: only the fields sent change.**
-
-Hiding a definition (`IsHidden`) is refused as in `hideDefinition`. An adjustment type's `ItemValue` does not change. When the hidden one is the preference `TpUnearnedType`, the preference moves to the first other shown one marked `X`, else to the first shown one.
-
-Operation: `updateDefinition` · since 1.0 · permission: `DefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Confirm` | query | array of one of `definition_in_use`, `billing_type_in_use`, `task_attachment_category` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [DefUpdate](#defupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Def](#def)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /definitions/{DefNum}`
-
-**Delete a definition.**
-
-Only claim custom tracking, claim error codes, insurance payment types, supply categories, account quick charges, auto note categories, employee titles, online booking appointment types, eClipboard images, auto deposit accounts, task categories and operatory types: any other category is `409` `not_allowed_for_category`. `409` `last_one` for the last of a category that needs one, and `in_use` for one in use. The auto notes of a deleted category stay, without one, after the question `auto_notes_uncategorized`.
-
-Operation: `deleteDefinition` · since 1.0 · permission: `DefEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Confirm` | query | array of one of `auto_notes_uncategorized` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `POST /definitions/{DefNum}/Hide`
 
 **Hide a definition.**
@@ -700,51 +345,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /deflinks`
-
-**List definition links.**
-
-Operation: `listDefLinks` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `DefNum` | query | integer (int64) | Only items whose DefNum is this value. |
-| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `LinkType` | query | [DefLinkType](enums.md#deflinktype) | Only items whose LinkType is this value. No index: use it beside another filter. |
-| `FKeys` | query | array of integer (int64) | Only items whose FKey is one of these (at most 1000). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [DefLinkList](#deflinklist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /deflinks`
-
-**Create a definition link.**
-
-Operation: `createDefLink` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [DefLinkCreate](#deflinkcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [DefLink](#deflink)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /deflinks/Set`
 
 **Set the definitions linked to one record.**
@@ -766,88 +366,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /deflinks/{DefLinkNum}`
-
-**Get one definition link.**
-
-Operation: `getDefLink` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DefLinkNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [DefLink](#deflink)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /deflinks/{DefLinkNum}`
-
-**Delete a definition link.**
-
-Operation: `deleteDefLink` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DefLinkNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /displayfields`
-
-**List display fields.**
-
-Operation: `listDisplayFields` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `Category` | query | [DisplayFieldCategory](enums.md#displayfieldcategory) | Only items whose Category is this value. |
-| `ChartViewNum` | query | integer (int64) | Only items whose ChartViewNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [DisplayFieldList](#displayfieldlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /displayfields`
-
-**Create a display field.**
-
-Operation: `createDisplayField` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [DisplayFieldCreate](#displayfieldcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [DisplayField](#displayfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -899,90 +417,6 @@ Request body (`application/json`): [DisplayFieldWholeListUpdate](#displayfieldwh
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /displayfields/{DisplayFieldNum}`
-
-**Get one display field.**
-
-Operation: `getDisplayField` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DisplayFieldNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [DisplayField](#displayfield)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /displayfields/{DisplayFieldNum}`
-
-**Update a display field: only the fields sent change.**
-
-Operation: `updateDisplayField` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DisplayFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [DisplayFieldUpdate](#displayfieldupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [DisplayField](#displayfield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /displayfields/{DisplayFieldNum}`
-
-**Delete a display field.**
-
-Operation: `deleteDisplayField` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DisplayFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /preferences`
-
-**List preferences.**
-
-Operation: `listPreferences` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PrefName` | query | string | Only items whose PrefName is this value. |
-| `PrefNames` | query | array of string | Only these preferences (at most 200). |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PrefList](#preflist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
 ### `POST /preferences/Save`
@@ -1072,95 +506,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /preferences/{PrefNum}`
-
-**Get one preference.**
-
-Operation: `getPreference` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PrefNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Pref](#pref)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /preferences/{PrefNum}`
-
-**Update a preference: only the fields sent change.**
-
-**Deprecated** and never served: Settings are saved with `savePreferences`, which knows the permission and the values of each. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updatePreference` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PrefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [PrefUpdate](#prefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Pref](#pref)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /replicationservers`
-
-**List replication servers.**
-
-By `ServerId`.
-
-Operation: `listReplicationServers` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ReplicationServerList](#replicationserverlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /replicationservers`
-
-**Create a replication server.**
-
-Entered in the security log under `ReplicationSetup`.
-
-Operation: `createReplicationServer` · since 1.0 · permission: `ReplicationSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ReplicationServerCreate](#replicationservercreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ReplicationServer](#replicationserver)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /replicationservers/SetRanges`
 
 **Divide the primary keys between the servers.**
@@ -1182,203 +527,6 @@ Operation: `setReplicationRanges` · since 1.0 · permission: `ReplicationSetup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /replicationservers/{ReplicationServerNum}`
-
-**Get one replication server.**
-
-Operation: `getReplicationServer` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReplicationServerNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ReplicationServer](#replicationserver)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /replicationservers/{ReplicationServerNum}`
-
-**Update a replication server: only the fields sent change.**
-
-Needs `ReplicationSetup`; where `AtoZpath` is the only field that changes, `Setup` is enough, and that change is entered in the security log under `Setup` as "Data Path". Every other change is entered under `ReplicationSetup`. A request that changes nothing writes nothing.
-
-Operation: `updateReplicationServer` · since 1.0 · permission: `ReplicationSetup` or `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReplicationServerNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ReplicationServerUpdate](#replicationserverupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ReplicationServer](#replicationserver)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /replicationservers/{ReplicationServerNum}`
-
-**Delete a replication server.**
-
-Where it is the server for user queries, there is none from then on. Entered in the security log under `ReplicationSetup`.
-
-Operation: `deleteReplicationServer` · since 1.0 · permission: `ReplicationSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReplicationServerNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /sites`
-
-**List sites.**
-
-Operation: `listSites` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SiteList](#sitelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /sites`
-
-**Create a site.**
-
-Operation: `createSite` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SiteCreate](#sitecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Site](#site)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /sites/{SiteNum}`
-
-**Get one site.**
-
-Operation: `getSite` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SiteNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Site](#site)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /sites/{SiteNum}`
-
-**Update a site: only the fields sent change.**
-
-Operation: `updateSite` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SiteNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SiteUpdate](#siteupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Site](#site)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /sites/{SiteNum}`
-
-**Delete a site.**
-
-Refused with 409 `in_use` while a patient belongs to the site.
-
-Operation: `deleteSite` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SiteNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /sshhostkeys`
-
-**List SSH host keys.**
-
-By host, then port. `Host` is stored trimmed and in lower case.
-
-Operation: `listSshHostKeys` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `Host` | query | string | Only items whose Host is this value. |
-| `Port` | query | integer (int32) | Only items whose Port is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [SshHostKeyList](#sshhostkeylist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
 ### `POST /sshhostkeys/Record`
@@ -1415,47 +563,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /sshhostkeys/{SshHostKeyNum}`
-
-**Get one SSH host key.**
-
-Operation: `getSshHostKey` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SshHostKeyNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [SshHostKey](#sshhostkey)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /sshhostkeys/{SshHostKeyNum}`
-
-**Delete a SSH host key.**
-
-Forgets the server's key: the next connection stores the key that the server shows then. Entered in the security log under `SshHostKeys`, with the server and the key.
-
-Operation: `deleteSshHostKey` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SshHostKeyNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `POST /sshhostkeys/{SshHostKeyNum}/Accept`
 
 **Accept the changed key of a server.**
@@ -1482,169 +589,13 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /zipcodes`
-
-**List ZIP codes.**
-
-Operation: `listZipCodes` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ZipCodeDigits` | query | string | Only items whose ZipCodeDigits is this value. |
-| `IsFrequent` | query | boolean | Only items whose IsFrequent is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ZipCodeList](#zipcodelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /zipcodes`
-
-**Create a ZIP code.**
-
-Operation: `createZipCode` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ZipCodeCreate](#zipcodecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ZipCode](#zipcode)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /zipcodes/{ZipCodeNum}`
-
-**Get one ZIP code.**
-
-Operation: `getZipCode` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ZipCodeNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ZipCode](#zipcode)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /zipcodes/{ZipCodeNum}`
-
-**Update a ZIP code: only the fields sent change.**
-
-Operation: `updateZipCode` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ZipCodeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ZipCodeUpdate](#zipcodeupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ZipCode](#zipcode)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /zipcodes/{ZipCodeNum}`
-
-**Delete a ZIP code.**
-
-Operation: `deleteZipCode` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ZipCodeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ## Schemas
-
-### ClinicPref
-
-A preference's value for one clinic, overriding the practice-wide value for that clinic. A clinic without a row uses the practice-wide preference. Credentials are never stored or returned here. Written with `setClinicPrefs`, and three with the clinic (`saveClinic`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicPrefNum` | integer (int64) | read-only · Primary key |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `PrefName` | string | The preference's name as stored: one of `PrefName`, or in a row of an older or newer program version another one. |
-| `ValueString` | string, at most 65,535 bytes | The stored value |
-
-### ClinicPrefCreate
-
-Fields for a new ClinicPref.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicNum` | integer (int64), or null | **required** · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `PrefName` | [PrefName](enums.md#prefname) | **required** · Enum: |
-| `ValueString` | string, at most 65,535 bytes | **required** · The stored value |
-
-### ClinicPrefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ClinicPref](#clinicpref) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ClinicPrefUpdate
-
-The ClinicPref fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `PrefName` | [PrefName](enums.md#prefname) | Enum: |
-| `ValueString` | string, at most 65,535 bytes | The stored value |
 
 ### ClinicPrefsSaved
 
 | Field | Type | Notes |
 |---|---|---|
 | `Changed` | array of object | **required** · Every preference that this call changed, as it is stored now. |
-
-### Computer
-
-A workstation that has run the Open PMS client, with the time it last reported in (`LastHeartBeat`). Old workstations can be deleted.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ComputerNum` | integer (int64) | read-only · Primary key |
-| `CompName` | string, at most 100 characters | read-only · Name of the computer |
-| `LastHeartBeat` | string (date-time), or null | read-only · Allows us to tell which computers are running. All workstations record a heartbeat here at an interval of 3 minutes. So if the heartbeat is fairly fresh, then that's an accurate indicator of whether Open Dental is running on that computer |
 
 ### ComputerHeartbeat
 
@@ -1658,13 +609,15 @@ All of: [Computer](#computer), the fields below.
 | `SessionsToldToClose` | array of object | The sessions of this workstation whose programs were told to close (`closeWorkstationSessions`) within the last 10 minutes, the last first, each once; also those that have ended since. The sessions are those opened with this workstation's name as `SessionName`. On a remote desktop several programs run under one name: each looks for its own session. |
 | `SecondsBetween` | integer | The shortest time between two heartbeats of one program, in seconds. |
 
-### ComputerList
+### Computer
+
+A workstation that has run the Open PMS client, with the time it last reported in (`LastHeartBeat`). Old workstations can be deleted.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [Computer](#computer) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `ComputerNum` | integer (int64) | read-only · Primary key |
+| `CompName` | string, at most 100 characters | read-only · Name of the computer |
+| `LastHeartBeat` | string (date-time), or null | read-only · Allows us to tell which computers are running. All workstations record a heartbeat here at an interval of 3 minutes. So if the heartbeat is fairly fresh, then that's an accurate indicator of whether Open Dental is running on that computer |
 
 ### ComputerPref
 
@@ -1701,77 +654,6 @@ Settings for one workstation (`ComputerName`): tooth chart graphics, scanning, t
 
 Never returned: `GraphicsDoubleBuffering`, `HelpButtonXAdjustment`, `PreferredPixelFormatNum`, `RecentApptView`, `SensorBinned`, `SensorExposure`, `SensorPort`, `SensorType`.
 
-### ComputerPrefCreate
-
-Fields for a new ComputerPref.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ComputerName` | string, at most 64 characters | **required** · set on create only · The human-readable name of the computer on the network (not the IP address) |
-| `GraphicsUseHardware` | boolean | Set to true if the tooth chart is to use a hardware accelerated OpenGL window when available. Set to false to use software rendering when available. Of course, the final pixel format on the customer machine depends on the list of available formats. Best match pixel format is always used. This option only applies if GraphicsSimple is set to false. Not read since TC-8 (docs/specs/wpf-tooth-chart-plan.md): no computer starts the OpenGL chart. The column stays, as in Open Dental's schema |
-| `GraphicsSimple` | [DrawingMode](enums.md#drawingmode) | Set to 1 to use the low-quality 2D tooth chart in the chart module. Set to 0 to use a 3D DirectX based tooth chart in the chart module. This option helps the program run even when the local graphics hardware is buggy or unavailable. Open Dental's older tooth chart technology, which applies only when the computer does not use the 3D tooth chart (GraphicsUseDirectX11 and the DirectX11ToothChartUseIfAvail preference, TC-8b): of 0 (DirectX 9), 1 (Simple 2D) and 2 (OpenGL) only Simple 2D is left since TC-9a, so such a computer draws Simple 2D whatever is stored. The stored values stay 0, 1 and 2 and gain no new one. File > Graphics writes 1 on every Save that leaves the computer on Simple 2D, and 0 over a stored 1 when its choices turn it to the 3D chart (a stored 0 or 2 is kept there). Setup > Computers' "Use Simple Graphics" writes 1 (with GraphicsUseDirectX11 "Do not use", ENG-6) |
-| `AtoZpath` | string, at most 255 characters | The path of the A-Z folder for the specified computer. Overrides the officewide default. Used when multiple locations are on a single virtual database and they each want to look to the local data folder for images |
-| `TaskKeepListHidden` | boolean | If the global setting for showing the Task List is on, this controls if it should be hidden on this specified computer |
-| `TaskDock` | integer (int32) | Dock task bar on bottom (0) or right (1) |
-| `TaskX` | integer (int32) | X pos for right docked task list |
-| `TaskY` | integer (int32) | Y pos for bottom docked task list |
-| `DirectXFormat` | string, at most 255 characters | Holds a semi-colon separated list of enumeration names and values representing a DirectX format. If blank, then no format is currently set and the best theoretical format will be chosen at program startup. If this value is set to 'opengl' then this computer is using OpenGL and a DirectX format will not be picked. It holds the WPF chart's per-computer "Draw in software" switch (docs/specs/wpf-tooth-chart-plan.md, O-19 (b); TC-8b, ENG-3): 'WpfLiveView' (SparksToothChart's ToothChartWrapper.DirectXFormatWpfLiveView, the box unticked) shows the quick live view on screen; every other value, empty included, shows the renderer's smoothed picture, the default ('WpfSoftware', which TC-8 wrote, means the same). No DirectX format is chosen or read any more; File > Graphics writes 'WpfLiveView' or clears it, and keeps any other value |
-| `ScanDocSelectSource` | boolean | Show the select scanner dialog when scanning documents |
-| `ScanDocShowOptions` | boolean | Show the scanner options dialog when scanning documents |
-| `ScanDocDuplex` | boolean | Attempt to scan in duplex mode when scanning multipage documents with an ADF |
-| `ScanDocGrayscale` | boolean | Scan in gray scale when scanning documents |
-| `ScanDocResolution` | integer (int32) | Scan at the specified resolution when scanning documents. Example: 150 |
-| `ScanDocQuality` | integer (int32) | 0-100. Quality of jpeg after compression when scanning documents. 100 indicates full quality. Opposite of compression |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The most recent clinic for this computer. Determines which clinic is used when loading Open Dental |
-| `ApptViewNum` | integer (int64), or null | refers to `apptview.ApptViewNum` · FK to apptview.ApptViewNum. The most recent appt view num for this computer. Used when opening with the Appts module in conjunction with ClinicNum if this ApptViewNum is associated to the ClinicNum |
-| `PatSelectSearchMode` | [SearchMode](enums.md#searchmode) | The search mode that is used when loading the patient select window, and while typing. When 0 the patient select window will use the DB wide pref PatientSelectUsesSearchButton |
-| `NoShowLanguage` | boolean |  |
-| `NoShowDecimal` | boolean | If true, don't warn user if the region's decimal setting is not 2 |
-| `ComputerOS` | [PlatformOD](enums.md#platformod) | The current operating system platform for the computer |
-| `GraphicsUseDirectX11` | [YN](enums.md#yn) | Unknown, Yes, No. Open Dental's per-computer "DirectX 11 Tooth Chart" setting: "Use the global setting" (Unknown, the DirectX11ToothChartUseIfAvail preference), "Use if available" (Yes) or "Do not use" (No). Since TC-8b (ENG-2) it chooses the WPF 3D chart, which takes the place of Open Dental's DirectX 11 chart (Sparks3D, removed on 2026-11-01); File > Graphics shows it as "3D Tooth Chart". Owner question BIN-A 5: kept |
-| `Zoom` | integer (int32) | Default 0. Typically a bit above 100. Example 120. Below 100 is allowed but rare, like 80. In addition to normal monitor scale set in Windows. 0 is treated the same as 100, or no additional zoom |
-| `VideoRectangle` | string, at most 255 characters | This is x,y,w,h format for the desktop location of the Video window. This is saved each time the Video window closes. If the Video window is maximized, then the form will instead be like this: "100,120,600,800,Max". The rectangle here defines the RestoreBounds when user unmaximizes |
-| `CreditCardTerminalId` | string, at most 255 characters | Added in Open Dental 25.1: the card terminal last used on this workstation, so it is pre-selected next time |
-
-### ComputerPrefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ComputerPref](#computerpref) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ComputerPrefUpdate
-
-The ComputerPref fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `GraphicsUseHardware` | boolean | Set to true if the tooth chart is to use a hardware accelerated OpenGL window when available. Set to false to use software rendering when available. Of course, the final pixel format on the customer machine depends on the list of available formats. Best match pixel format is always used. This option only applies if GraphicsSimple is set to false. Not read since TC-8 (docs/specs/wpf-tooth-chart-plan.md): no computer starts the OpenGL chart. The column stays, as in Open Dental's schema |
-| `GraphicsSimple` | [DrawingMode](enums.md#drawingmode) | Set to 1 to use the low-quality 2D tooth chart in the chart module. Set to 0 to use a 3D DirectX based tooth chart in the chart module. This option helps the program run even when the local graphics hardware is buggy or unavailable. Open Dental's older tooth chart technology, which applies only when the computer does not use the 3D tooth chart (GraphicsUseDirectX11 and the DirectX11ToothChartUseIfAvail preference, TC-8b): of 0 (DirectX 9), 1 (Simple 2D) and 2 (OpenGL) only Simple 2D is left since TC-9a, so such a computer draws Simple 2D whatever is stored. The stored values stay 0, 1 and 2 and gain no new one. File > Graphics writes 1 on every Save that leaves the computer on Simple 2D, and 0 over a stored 1 when its choices turn it to the 3D chart (a stored 0 or 2 is kept there). Setup > Computers' "Use Simple Graphics" writes 1 (with GraphicsUseDirectX11 "Do not use", ENG-6) |
-| `AtoZpath` | string, at most 255 characters | The path of the A-Z folder for the specified computer. Overrides the officewide default. Used when multiple locations are on a single virtual database and they each want to look to the local data folder for images |
-| `TaskKeepListHidden` | boolean | If the global setting for showing the Task List is on, this controls if it should be hidden on this specified computer |
-| `TaskDock` | integer (int32) | Dock task bar on bottom (0) or right (1) |
-| `TaskX` | integer (int32) | X pos for right docked task list |
-| `TaskY` | integer (int32) | Y pos for bottom docked task list |
-| `DirectXFormat` | string, at most 255 characters | Holds a semi-colon separated list of enumeration names and values representing a DirectX format. If blank, then no format is currently set and the best theoretical format will be chosen at program startup. If this value is set to 'opengl' then this computer is using OpenGL and a DirectX format will not be picked. It holds the WPF chart's per-computer "Draw in software" switch (docs/specs/wpf-tooth-chart-plan.md, O-19 (b); TC-8b, ENG-3): 'WpfLiveView' (SparksToothChart's ToothChartWrapper.DirectXFormatWpfLiveView, the box unticked) shows the quick live view on screen; every other value, empty included, shows the renderer's smoothed picture, the default ('WpfSoftware', which TC-8 wrote, means the same). No DirectX format is chosen or read any more; File > Graphics writes 'WpfLiveView' or clears it, and keeps any other value |
-| `ScanDocSelectSource` | boolean | Show the select scanner dialog when scanning documents |
-| `ScanDocShowOptions` | boolean | Show the scanner options dialog when scanning documents |
-| `ScanDocDuplex` | boolean | Attempt to scan in duplex mode when scanning multipage documents with an ADF |
-| `ScanDocGrayscale` | boolean | Scan in gray scale when scanning documents |
-| `ScanDocResolution` | integer (int32) | Scan at the specified resolution when scanning documents. Example: 150 |
-| `ScanDocQuality` | integer (int32) | 0-100. Quality of jpeg after compression when scanning documents. 100 indicates full quality. Opposite of compression |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The most recent clinic for this computer. Determines which clinic is used when loading Open Dental |
-| `ApptViewNum` | integer (int64), or null | refers to `apptview.ApptViewNum` · FK to apptview.ApptViewNum. The most recent appt view num for this computer. Used when opening with the Appts module in conjunction with ClinicNum if this ApptViewNum is associated to the ClinicNum |
-| `PatSelectSearchMode` | [SearchMode](enums.md#searchmode) | The search mode that is used when loading the patient select window, and while typing. When 0 the patient select window will use the DB wide pref PatientSelectUsesSearchButton |
-| `NoShowLanguage` | boolean |  |
-| `NoShowDecimal` | boolean | If true, don't warn user if the region's decimal setting is not 2 |
-| `ComputerOS` | [PlatformOD](enums.md#platformod) | The current operating system platform for the computer |
-| `GraphicsUseDirectX11` | [YN](enums.md#yn) | Unknown, Yes, No. Open Dental's per-computer "DirectX 11 Tooth Chart" setting: "Use the global setting" (Unknown, the DirectX11ToothChartUseIfAvail preference), "Use if available" (Yes) or "Do not use" (No). Since TC-8b (ENG-2) it chooses the WPF 3D chart, which takes the place of Open Dental's DirectX 11 chart (Sparks3D, removed on 2026-11-01); File > Graphics shows it as "3D Tooth Chart". Owner question BIN-A 5: kept |
-| `Zoom` | integer (int32) | Default 0. Typically a bit above 100. Example 120. Below 100 is allowed but rare, like 80. In addition to normal monitor scale set in Windows. 0 is treated the same as 100, or no additional zoom |
-| `VideoRectangle` | string, at most 255 characters | This is x,y,w,h format for the desktop location of the Video window. This is saved each time the Video window closes. If the Video window is maximized, then the form will instead be like this: "100,120,600,800,Max". The rectangle here defines the RestoreBounds when user unmaximizes |
-| `CreditCardTerminalId` | string, at most 255 characters | Added in Open Dental 25.1: the card terminal last used on this workstation, so it is pre-selected next time |
-
 ### Def
 
 One entry of one of the practice's lists (`Category`): appointment confirmation statuses, billing types, commlog types, blockout types, image categories, task priorities, provider specialties and the others. Other records refer to a definition by `DefNum`. What `ItemValue` and `ItemColor` hold depends on the category. Definitions are hidden rather than deleted. Changes are entered in the security log. Account, progress note, appointment, miscellaneous, chart graphic and fee colors are the client's own rows: only their color changes. A question the server asks is `409` `confirm_required` with a `Reason`; the same request with that reason in `Confirm` is the answer yes.
@@ -1787,67 +669,13 @@ One entry of one of the practice's lists (`Category`): appointment confirmation 
 | `IsHidden` | boolean | If hidden, the item will not show on any list, but can still be referenced |
 | `Supp` | string, at most 255 characters | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
 
-### DefCreate
+### DisplayFieldWholeList
 
-Fields for a new Def.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Category` | [DefCat](enums.md#defcat) | **required** · set on create only · The list it belongs to; it never changes. |
-| `ItemName` | string, at most 255 characters | **required** · Each category is a little different. This field is usually the common name of the item |
-| `ItemValue` | string, at most 255 characters | This field can be used to store extra info about the item. Used extensively by ImageCategories to store single letter codes |
-| `ItemColor` | integer (int32) | Some categories include a color option |
-| `IsHidden` | boolean | If hidden, the item will not show on any list, but can still be referenced |
-| `Supp` | string, at most 255 characters | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
-
-### DefLink
-
-Links a definition to another record, by `LinkType`: for example the appointment types and operatories online booking offers for a booking definition, or a clinic's specialties.
+The display fields of one category, in order.
 
 | Field | Type | Notes |
 |---|---|---|
-| `DefLinkNum` | integer (int64) | read-only · Primary key |
-| `DefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The definition that is linked to |
-| `FKey` | integer (int64) | A foreign key to a table associated with the DefLinkType. Uses include: ClinicNum with DefLinkType ClinicSpecialty, PatNum with DefLinkType Patient |
-| `LinkType` | [DefLinkType](enums.md#deflinktype) | The type of link |
-
-### DefLinkCreate
-
-Fields for a new DefLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DefNum` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. The definition that is linked to |
-| `FKey` | integer (int64) | **required** · A foreign key to a table associated with the DefLinkType. Uses include: ClinicNum with DefLinkType ClinicSpecialty, PatNum with DefLinkType Patient |
-| `LinkType` | [DefLinkType](enums.md#deflinktype) | **required** · The type of link |
-
-### DefLinkList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DefLink](#deflink) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Def](#def) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DefUpdate
-
-The Def fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ItemName` | string, at most 255 characters | Each category is a little different. This field is usually the common name of the item |
-| `ItemValue` | string, at most 255 characters | This field can be used to store extra info about the item. Used extensively by ImageCategories to store single letter codes |
-| `ItemColor` | integer (int32) | Some categories include a color option |
-| `IsHidden` | boolean | If hidden, the item will not show on any list, but can still be referenced |
-| `Supp` | string, at most 255 characters | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
+| `Items` | array of [DisplayField](#displayfield) | **required** |
 
 ### DisplayField
 
@@ -1865,52 +693,6 @@ A column or field the practice chose to show in one of the client's grids and li
 | `PickList` | string, at most 65,535 bytes | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
 | `DescriptionOverride` | string, at most 255 characters | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
 
-### DisplayFieldCreate
-
-Fields for a new DisplayField.
-
-| Field | Type | Notes |
-|---|---|---|
-| `InternalName` | string, at most 255 characters | **required** · This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
-| `ItemOrder` | integer (int32) | Order to display in the grid or list. Every entry must have a unique itemorder |
-| `Description` | string, at most 255 characters | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
-| `ColumnWidth` | integer (int32) | For grid columns, this lets user override the column width. Especially useful for foreign languages |
-| `Category` | [DisplayFieldCategory](enums.md#displayfieldcategory) | **required** · If category is 0, then this is attached to a ChartView |
-| `ChartViewNum` | integer (int64), or null | refers to `chartview.ChartViewNum` · FK to chartview.ChartViewNum. 0 if attached to a category |
-| `PickList` | string, at most 65,535 bytes | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
-| `DescriptionOverride` | string, at most 255 characters | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
-
-### DisplayFieldList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DisplayField](#displayfield) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DisplayFieldUpdate
-
-The DisplayField fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `InternalName` | string, at most 255 characters | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
-| `ItemOrder` | integer (int32) | Order to display in the grid or list. Every entry must have a unique itemorder |
-| `Description` | string, at most 255 characters | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
-| `ColumnWidth` | integer (int32) | For grid columns, this lets user override the column width. Especially useful for foreign languages |
-| `Category` | [DisplayFieldCategory](enums.md#displayfieldcategory) | If category is 0, then this is attached to a ChartView |
-| `ChartViewNum` | integer (int64), or null | refers to `chartview.ChartViewNum` · FK to chartview.ChartViewNum. 0 if attached to a category |
-| `PickList` | string, at most 65,535 bytes | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
-| `DescriptionOverride` | string, at most 255 characters | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
-
-### DisplayFieldWholeList
-
-The display fields of one category, in order.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DisplayField](#displayfield) | **required** |
-
 ### DisplayFieldWholeListUpdate
 
 The display fields a category is to show, in order, or that it shows its default ones.
@@ -1919,37 +701,6 @@ The display fields a category is to show, in order, or that it shows its default
 |---|---|---|
 | `IsDefault` | boolean | The category shows its default columns; `Items` is then not looked at. |
 | `Items` | array of object |  |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### Pref
-
-One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`, whose format depends on the preference). Read them by name. Preferences that hold credentials (passwords, keys, tokens, account secrets) are never returned. `savePreferences` writes them: which keys, who may change each and what its value may be is in the table of keys, `docs/reference/preference-keys.md`. A preference cannot be created or deleted otherwise; the set is fixed by the program's version. `PrefNum` is only a row number.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PrefNum` | integer (int64) | read-only · Primary key. Not actually used. All queries are designed to use PrefName |
-| `PrefName` | string, at most 255 characters | read-only · The text 'key' in the key/value pairing |
-| `ValueString` | string, at most 65,535 bytes | The stored value |
-| `Comments` | string, at most 65,535 bytes | read-only · Documentation on usage and values of each pref. Mostly deprecated now in favor of using XML comments in the code |
-
-### PrefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Pref](#pref) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### PrefUpdate
-
-The Pref fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ValueString` | string, at most 65,535 bytes | The stored value |
 
 ### PreferencesSaved
 
@@ -1964,63 +715,6 @@ The Pref fields to change; fields left out keep their value.
 |---|---|---|
 | `Changed` | array of string | **required** · The names of the settings whose value changed. |
 
-### ReplicationServer
-
-A database server of a practice that replicates its database, known by its own `server_id` (`ServerId`). From the row of the server it is connected to, a client takes the folder of the images and whether an update may start there.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ReplicationServerNum` | integer (int64) | read-only · Primary key |
-| `Descript` | string, at most 65,535 bytes | The description or name of the server. Optional |
-| `ServerId` | integer (int32) | The server's own `server_id`, 1 to 2,000,000,000. |
-| `RangeStart` | integer (int64) | With `RangeEnd`, the range of primary keys this server gives out, for a practice with `RandomPrimaryKeys`. 0 in both: none. |
-| `RangeEnd` | integer (int64) | At least 999,999 more than `RangeStart`, at most 9,000,000,000,000,000,000. |
-| `AtoZpath` | string, at most 255 characters | The folder of the images for whoever is connected to this server; blank for the practice's. |
-| `UpdateBlocked` | boolean | If true, then this server cannot initiate an update. Typical for satellite servers |
-| `IsUserQueryServer` | boolean | Whether user queries that make temporary tables may run on this server (the preference `ReplicationUserQueryServer`). At most one server has it: true takes it from the other. |
-
-Never returned: `SlaveMonitor`.
-
-### ReplicationServerCreate
-
-Fields for a new ReplicationServer.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Descript` | string, at most 65,535 bytes | The description or name of the server. Optional |
-| `ServerId` | integer (int32) | **required** · The server's own `server_id`, 1 to 2,000,000,000. |
-| `RangeStart` | integer (int64) | With `RangeEnd`, the range of primary keys this server gives out, for a practice with `RandomPrimaryKeys`. 0 in both: none. |
-| `RangeEnd` | integer (int64) | At least 999,999 more than `RangeStart`, at most 9,000,000,000,000,000,000. |
-| `AtoZpath` | string, at most 255 characters | The folder of the images for whoever is connected to this server; blank for the practice's. |
-| `UpdateBlocked` | boolean | If true, then this server cannot initiate an update. Typical for satellite servers |
-| `IsUserQueryServer` | boolean | Whether user queries that make temporary tables may run on this server (the preference `ReplicationUserQueryServer`). At most one server has it: true takes it from the other. |
-
-### ReplicationServerList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ReplicationServer](#replicationserver) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ReplicationServerUpdate
-
-The ReplicationServer fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Descript` | string, at most 65,535 bytes | The description or name of the server. Optional |
-| `ServerId` | integer (int32) | The server's own `server_id`, 1 to 2,000,000,000. |
-| `RangeStart` | integer (int64) | With `RangeEnd`, the range of primary keys this server gives out, for a practice with `RandomPrimaryKeys`. 0 in both: none. |
-| `RangeEnd` | integer (int64) | At least 999,999 more than `RangeStart`, at most 9,000,000,000,000,000,000. |
-| `AtoZpath` | string, at most 255 characters | The folder of the images for whoever is connected to this server; blank for the practice's. |
-| `UpdateBlocked` | boolean | If true, then this server cannot initiate an update. Typical for satellite servers |
-| `IsUserQueryServer` | boolean | Whether user queries that make temporary tables may run on this server (the preference `ReplicationUserQueryServer`). At most one server has it: true takes it from the other. |
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.
-
 ### SetupMaintenanceCheckResult
 
 | Field | Type | Notes |
@@ -2029,63 +723,6 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · Rows found, or fixed. |
 | `Log` | string | **required** · The program's log text. |
-
-### Site
-
-A place patients are seen or belong to outside the office (a school or care home, for public health and mobile dentistry), with its default provider and place of service. Patients refer to it by `SiteNum`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SiteNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters |  |
-| `Note` | string, at most 65,535 bytes | Notes could include phone, contacts, etc |
-| `Address` | string, at most 100 characters |  |
-| `Address2` | string, at most 100 characters | Optional second address line |
-| `City` | string, at most 100 characters |  |
-| `State` | string, at most 100 characters | 2 Char in USA. Used to store province for Canadian users |
-| `Zip` | string, at most 100 characters | Postal code |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Default provider for the site |
-| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the site is located |
-
-### SiteCreate
-
-Fields for a new Site.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | **required** |
-| `Note` | string, at most 65,535 bytes | Notes could include phone, contacts, etc |
-| `Address` | string, at most 100 characters |  |
-| `Address2` | string, at most 100 characters | Optional second address line |
-| `City` | string, at most 100 characters |  |
-| `State` | string, at most 100 characters | 2 Char in USA. Used to store province for Canadian users |
-| `Zip` | string, at most 100 characters | Postal code |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Default provider for the site |
-| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the site is located |
-
-### SiteList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Site](#site) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### SiteUpdate
-
-The Site fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters |  |
-| `Note` | string, at most 65,535 bytes | Notes could include phone, contacts, etc |
-| `Address` | string, at most 100 characters |  |
-| `Address2` | string, at most 100 characters | Optional second address line |
-| `City` | string, at most 100 characters |  |
-| `State` | string, at most 100 characters | 2 Char in USA. Used to store province for Canadian users |
-| `Zip` | string, at most 100 characters | Postal code |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Default provider for the site |
-| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the site is located |
 
 ### SshHostKey
 
@@ -2105,59 +742,9 @@ The host key remembered for each SSH server that files are sent to or fetched fr
 | `RefusedFingerprintSha256` | string, at most 255 characters | read-only · The SHA-256 fingerprint of that refused key. Empty when none |
 | `DateTRefused` | string (date-time), or null | read-only · When a connection last refused the key in `RefusedFingerprintSha256`; null when none. |
 
-### SshHostKeyList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SshHostKey](#sshhostkey) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### SshHostKeyRecorded
 
 | Field | Type | Notes |
 |---|---|---|
 | `Outcome` | one of `Stored`, `Known`, `Refused` | **required** |
 | `SshHostKey` | [SshHostKey](#sshhostkey) | **required** |
-
-### ZipCode
-
-A ZIP or postal code with its city and state, offered when entering an address (`IsFrequent` ones first). Codes are copied into addresses, never linked. Any user may change the list: codes are added while a patient is entered.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ZipCodeNum` | integer (int64) | read-only · Primary key |
-| `ZipCodeDigits` | string, at most 20 characters | The actual zipcode |
-| `City` | string, at most 100 characters |  |
-| `State` | string, at most 20 characters |  |
-| `IsFrequent` | boolean | If true, then it will show in the dropdown list in the patient edit window |
-
-### ZipCodeCreate
-
-Fields for a new ZipCode.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ZipCodeDigits` | string, at most 20 characters | **required** · The actual zipcode |
-| `City` | string, at most 100 characters | **required** |
-| `State` | string, at most 20 characters | **required** |
-| `IsFrequent` | boolean | If true, then it will show in the dropdown list in the patient edit window |
-
-### ZipCodeList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ZipCode](#zipcode) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ZipCodeUpdate
-
-The ZipCode fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ZipCodeDigits` | string, at most 20 characters | The actual zipcode |
-| `City` | string, at most 100 characters |  |
-| `State` | string, at most 20 characters |  |
-| `IsFrequent` | boolean | If true, then it will show in the dropdown list in the patient edit window |

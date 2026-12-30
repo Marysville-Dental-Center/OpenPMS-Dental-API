@@ -4,7 +4,9 @@
 
 What the implementation can run. Each job type publishes a JSON Schema for its settings, so a client can draw a setup screen for a job type it has never seen.
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Other operations:** [`listWorkflowJobTypes`](#get-workflowjobtypes)
 
 ## Operations
 

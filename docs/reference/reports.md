@@ -4,7 +4,9 @@
 
 The practice's standard reports in one form: a few choices, one or more tables with typed columns, groups and sums. `runReport` runs any of them, and `listReportDefinitions` says what each one takes and answers. A client writes the headings and the words, and prints or exports.
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Other operations:** [`listReportDefinitions`](#get-reports) · [`runReport`](#post-reportsreportrun) · [`getReportRun`](#get-reportrunsrunid) · [`listReportRunRows`](#get-reportrunsrunidrows) · [`cancelReportRun`](#post-reportrunsrunidcancel) · [`resetAccountsReceivableMonths`](#post-graphsaccountsreceivablereset)
 
 ## Operations
 

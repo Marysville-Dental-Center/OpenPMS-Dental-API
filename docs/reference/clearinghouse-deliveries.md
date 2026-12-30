@@ -4,7 +4,9 @@
 
 How each claim went to its payer: electronically, by fax or by mail, part by part; what software retries by itself, by each failure's class; and what must be printed and mailed.
 
-[Reference index](README.md)
+[Reference index](README.md) · Insurance and claims
+
+**Other operations:** [`listClearinghouseDeliveries`](#get-clearinghousedeliveries) · [`getClearinghouseDelivery`](#get-clearinghousedeliveriesdeliverynum) · [`retryClearinghouseDelivery`](#post-clearinghousedeliveriesdeliverynumretry) · [`sendClearinghouseDelivery`](#post-clearinghousedeliveriesdeliverynumsend) · [`listClearinghouseMailings`](#get-clearinghousemailings) · [`printClearinghouseMailings`](#get-clearinghousemailingsprint) · [`getClearinghouseMailing`](#get-clearinghousemailingsmailingnum) · [`getClearinghouseMailingDocument`](#get-clearinghousemailingsmailingnumdocument) · [`markClearinghouseMailingPrinted`](#post-clearinghousemailingsmailingnummarkprinted) · [`markClearinghouseMailingMailed`](#post-clearinghousemailingsmailingnummarkmailed) · [`cancelClearinghouseMailing`](#post-clearinghousemailingsmailingnumcancel)
 
 ## Operations
 

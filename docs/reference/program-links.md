@@ -4,7 +4,24 @@
 
 Links from the client to other programs (imaging programs and other bridges, built in or added by the practice), their settings, the toolbar buttons that launch them, and providers' electronic prescribing enrollment. A link does nothing until the practice enables it. Settings that hold credentials are never returned with the others: `showProgramLinkCredentials` answers those of six links, for a call that only the user's computer can make.
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Window's reads:** [`getProgramWhole`](#get-programsprogramnumwhole)
+
+**Saves:** [`saveProgramLink`](#post-programssave)
+
+**Other operations:** [`getPostcards`](#get-postcards) · [`openPostcardDesign`](#post-postcardsdesigneditor) · [`listPostcardDesigns`](#get-postcardsdesigns) · [`estimatePostcards`](#post-postcardsestimate) · [`cancelPostcardOrder`](#post-postcardsordercancel) · [`resolvePostcardOrder`](#post-postcardsorderresolve) · [`listPostcardOrders`](#get-postcardsorders) · [`orderPostcards`](#post-postcardsorders) · [`getPostcardCheck`](#get-postcardsrecipientcheck) · [`checkPostcardRecipients`](#post-postcardsrecipients) · [`testPostcardAccount`](#post-postcardstest) · [`checkPostalAddress`](#post-programsaddresscheck) · [`testPostalAddressCheck`](#post-programsaddresschecktest) · [`copyProgramPropertiesToClinics`](#post-programscopytoclinics) · [`ensureProgramLinks`](#post-programsensure) · [`runProgramLinksMaintenanceCheck`](#post-programsmaintenancecheck) · [`importPdmpCertificate`](#post-programspdmpcertificate) · [`testPdmpSetup`](#post-programspdmpsetuptest) · [`showProgramLinkCredentials`](#post-programsprogramnumcredentials) · [`rotateProgramLinkSecret`](#post-programsprogramnumrotatesecret) · [`setProgramLinkHiddenClinics`](#post-programsprogramnumsethiddenclinics) · [`getProgramLinkToken`](#post-programsprogramnumtoken) · [`setProviderErxEnabled`](#post-providererxssetenabled)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-program-links.md](simple-program-links.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/programproperties` | [list](simple-program-links.md#get-programproperties) · [get](simple-program-links.md#get-programpropertiesprogrampropertynum) · [update](simple-program-links.md#put-programpropertiesprogrampropertynum) |  |
+| `/programs` | [list](simple-program-links.md#get-programs) · [get](simple-program-links.md#get-programsprogramnum) · [create](simple-program-links.md#post-programs) · [update](simple-program-links.md#put-programsprogramnum) · [delete](simple-program-links.md#delete-programsprogramnum) | [`saveProgramLink`](program-links.md#post-programssave) |
+| `/providererxs` | [list](simple-program-links.md#get-providererxs) · [get](simple-program-links.md#get-providererxsprovidererxnum) · [update](simple-program-links.md#put-providererxsprovidererxnum) |  |
+| `/toolbutitems` | [list](simple-program-links.md#get-toolbutitems) · [get](simple-program-links.md#get-toolbutitemstoolbutitemnum) · [create](simple-program-links.md#post-toolbutitems) · [update](simple-program-links.md#put-toolbutitemstoolbutitemnum) · [delete](simple-program-links.md#delete-toolbutitemstoolbutitemnum) |  |
 
 ## Operations
 
@@ -285,118 +302,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /programproperties`
-
-**List program link settings.**
-
-Operation: `listProgramProperties` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `ProgramNum` | query | integer (int64) | Only items whose ProgramNum is this value. |
-| `PropertyDesc` | query | string | Only items whose PropertyDesc is this value. |
-| `ComputerName` | query | string | Only items whose ComputerName is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ProgramPropertyList](#programpropertylist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `GET /programproperties/{ProgramPropertyNum}`
-
-**Get one program link setting.**
-
-Operation: `getProgramProperty` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProgramPropertyNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ProgramProperty](#programproperty)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /programproperties/{ProgramPropertyNum}`
-
-**Update a program link setting: only the fields sent change.**
-
-A property marked `IsHighSecurity` also needs `ManageHighSecurityProgProperties`; a masked property cannot be written (403). Entered in the security log; emits `programproperty.updated`.
-
-Operation: `updateProgramProperty` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProgramPropertyNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ProgramPropertyUpdate](#programpropertyupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ProgramProperty](#programproperty)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /programs`
-
-**List program links.**
-
-Operation: `listPrograms` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ProgName` | query | string | Only items whose ProgName is this value. |
-| `Enabled` | query | boolean | Only items whose Enabled is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ProgramList](#programlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /programs`
-
-**Create a program link.**
-
-Adds a link of the practice's own; built-in links already exist and are enabled with an update.
-
-Operation: `createProgram` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ProgramCreate](#programcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Program](#program)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /programs/AddressCheck`
 
 **Have the postal service check one address.**
@@ -613,71 +518,6 @@ Request body (`application/json`): object
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
-### `GET /programs/{ProgramNum}`
-
-**Get one program link.**
-
-Operation: `getProgram` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProgramNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Program](#program)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /programs/{ProgramNum}`
-
-**Update a program link: only the fields sent change.**
-
-Operation: `updateProgram` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProgramNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ProgramUpdate](#programupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Program](#program)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /programs/{ProgramNum}`
-
-**Delete a program link.**
-
-Deletes a link the practice added, with its toolbar buttons and settings; built-in links are disabled instead (409).
-
-Operation: `deleteProgram` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProgramNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `POST /programs/{ProgramNum}/Credentials`
 
 **Get the credentials of one program link for one call that the user's computer has to make itself.**
@@ -817,28 +657,6 @@ Operation: `getProgramWhole` · since 1.0 · permission: `Setup` or `AccountingE
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /providererxs`
-
-**List electronic prescribing enrollments.**
-
-Operation: `listProviderErxs` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `NationalProviderID` | query | string | Only items whose NationalProviderID is this value. |
-| `IsEnabled` | query | [ErxStatus](enums.md#erxstatus) | Only items whose IsEnabled is this value. |
-| `ErxType` | query | [ErxOption](enums.md#erxoption) | Only items whose ErxType is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ProviderErxList](#providererxlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
 ### `POST /providererxs/SetEnabled`
 
 **Let a provider prescribe electronically through one integration, or not.**
@@ -862,154 +680,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /providererxs/{ProviderErxNum}`
-
-**Get one electronic prescribing enrollment.**
-
-Operation: `getProviderErx` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProviderErxNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ProviderErx](#providererx)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /providererxs/{ProviderErxNum}`
-
-**Update a electronic prescribing enrollment: only the fields sent change.**
-
-Operation: `updateProviderErx` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProviderErxNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ProviderErxUpdate](#providererxupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ProviderErx](#providererx)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /toolbutitems`
-
-**List program link buttons.**
-
-Operation: `listToolButItems` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `ProgramNum` | query | integer (int64) | Only items whose ProgramNum is this value. |
-| `ToolBar` | query | [EnumToolBar](enums.md#enumtoolbar) | Only items whose ToolBar is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ToolButItemList](#toolbutitemlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /toolbutitems`
-
-**Create a program link button.**
-
-Operation: `createToolButItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [ToolButItemCreate](#toolbutitemcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ToolButItem](#toolbutitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /toolbutitems/{ToolButItemNum}`
-
-**Get one program link button.**
-
-Operation: `getToolButItem` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ToolButItemNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [ToolButItem](#toolbutitem)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /toolbutitems/{ToolButItemNum}`
-
-**Update a program link button: only the fields sent change.**
-
-Operation: `updateToolButItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ToolButItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [ToolButItemUpdate](#toolbutitemupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ToolButItem](#toolbutitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /toolbutitems/{ToolButItemNum}`
-
-**Delete a program link button.**
-
-Operation: `deleteToolButItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ToolButItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ## Schemas
@@ -1157,26 +827,6 @@ Operation: `deleteToolButItem` · since 1.0 · permission: `Setup`
 | `DefaultMailClass` | one of `FirstClass`, `Standard` | **required** |
 | `OpenOrders` | array of [PostcardOrder](#postcardorder) | **required** · This clinic's that are `Sending` or `InDoubt`, whoever ordered them, newest first. |
 
-### Program
-
-One link to another program: built in (`ProgName` names the bridge; it cannot change) or added by the practice, with whether it is enabled, the program's path and command line, a note, an optional plugin and button picture, and, for links the practice adds, a file to write before launching.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProgramNum` | integer (int64) | read-only · Primary key |
-| `ProgName` | string, at most 100 characters | read-only · The built-in bridge this row is (a fixed name); empty for a link the practice added. |
-| `ProgDesc` | string, at most 100 characters | Description that shows |
-| `Enabled` | boolean | True if enabled |
-| `Path` | string, at most 65,535 bytes | The path of the executable to run or file to open. Text since 255 is the largest VARCHAR supported and some softwares have long paths that can easily exceed 255 characters |
-| `CommandLine` | string, at most 65,535 bytes | Some programs will accept command line arguments. Text since 255 is the largest VARCHAR supported and some softwares have long command line arguments that can easily exceed 255 characters |
-| `Note` | string, at most 65,535 bytes | Notes about this program link. Peculiarities, etc |
-| `PluginDllName` | string, at most 255 characters | For a plugin, the file name of its library in the program folder. |
-| `ButtonImage` | string, at most 65,535 bytes | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
-| `FileTemplate` | string, at most 65,535 bytes | For custom program links only. Stores the template of a file to be generated when launching the program link |
-| `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
-
-Never returned: `CustErr`, `IsDisabledByHq`.
-
 ### ProgramClientCertificate
 
 | Field | Type | Notes |
@@ -1189,22 +839,6 @@ Never returned: `CustErr`, `IsDisabledByHq`.
 | `NotAfter` | string (date-time), or null | **required** · Until when it is valid. |
 | `Thumbprint` | string, or null | **required** · Upper-case hexadecimal, without spaces. |
 | `Problem` | one of `not_set`, `on_computer`, `unreadable`, `no_private_key`, `not_yet_valid`, `expired`, `not_for_client_sign_in`, `None`, or null | **required** · Why the server can't use it; null when it can. |
-
-### ProgramCreate
-
-Fields for a new Program.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProgDesc` | string, at most 100 characters | **required** · Description that shows |
-| `Enabled` | boolean | True if enabled |
-| `Path` | string, at most 65,535 bytes | The path of the executable to run or file to open. Text since 255 is the largest VARCHAR supported and some softwares have long paths that can easily exceed 255 characters |
-| `CommandLine` | string, at most 65,535 bytes | Some programs will accept command line arguments. Text since 255 is the largest VARCHAR supported and some softwares have long command line arguments that can easily exceed 255 characters |
-| `Note` | string, at most 65,535 bytes | Notes about this program link. Peculiarities, etc |
-| `PluginDllName` | string, at most 255 characters | For a plugin, the file name of its library in the program folder. |
-| `ButtonImage` | string, at most 65,535 bytes | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
-| `FileTemplate` | string, at most 65,535 bytes | For custom program links only. Stores the template of a file to be generated when launching the program link |
-| `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
 
 ### ProgramLinkCredentials
 
@@ -1244,68 +878,6 @@ Those of the link that was asked for; the members of the others are left out.
 | `NumberFound` | integer | **required** |
 | `Log` | string | **required** |
 
-### ProgramList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Program](#program) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### ProgramProperty
-
-One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always left out and cannot be written through the API. A row without a value always has `IsMasked` or `IsHighSecurity` true, from the next version of the server on also where the setting is only named or stored like a credential. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProgramPropertyNum` | integer (int64) | read-only · Primary key |
-| `ProgramNum` | integer (int64), or null | read-only · refers to `program.ProgramNum` · FK to program.ProgramNum |
-| `PropertyDesc` | string, at most 255 characters | read-only · The description or prompt for this property. Blank for workstation overrides of program path. Many bridges use this description as an "internal description". This way it can act like a FK in order to look up this particular property. Users cannot edit |
-| `PropertyValue` | string, at most 65,535 bytes | The setting's value; left out for a masked (credential) property, which the API never returns. |
-| `ComputerName` | string, at most 255 characters | The human-readable name of the computer on the network (not the IP address). Only used when overriding program path. Blank for typical Program Properties |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. This is only used by a few bridges. Set to 0 for most bridges |
-| `IsMasked` | boolean | read-only · Is true if the program property is sensitive information that would need to be masked in the UI. False by default |
-| `IsHighSecurity` | boolean | read-only · Is true if the program property is a high security property. False by default |
-| `IsSet` | boolean | read-only · Whether there is a value that is not empty, also where `PropertyValue` is left out: a button that needs a credential is shown by it. From the next version of the server on. |
-
-### ProgramPropertyList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ProgramProperty](#programproperty) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ProgramPropertyUpdate
-
-The ProgramProperty fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PropertyValue` | string, at most 65,535 bytes | The setting's value; left out for a masked (credential) property, which the API never returns. |
-| `ComputerName` | string, at most 255 characters | The human-readable name of the computer on the network (not the IP address). Only used when overriding program path. Blank for typical Program Properties |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. This is only used by a few bridges. Set to 0 for most bridges |
-
-### ProgramUpdate
-
-The Program fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProgDesc` | string, at most 100 characters | Description that shows |
-| `Enabled` | boolean | True if enabled |
-| `Path` | string, at most 65,535 bytes | The path of the executable to run or file to open. Text since 255 is the largest VARCHAR supported and some softwares have long paths that can easily exceed 255 characters |
-| `CommandLine` | string, at most 65,535 bytes | Some programs will accept command line arguments. Text since 255 is the largest VARCHAR supported and some softwares have long command line arguments that can easily exceed 255 characters |
-| `Note` | string, at most 65,535 bytes | Notes about this program link. Peculiarities, etc |
-| `PluginDllName` | string, at most 255 characters | For a plugin, the file name of its library in the program folder. |
-| `ButtonImage` | string, at most 65,535 bytes | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
-| `FileTemplate` | string, at most 65,535 bytes | For custom program links only. Stores the template of a file to be generated when launching the program link |
-| `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
-
 ### ProgramWhole
 
 All of: [Program](#program), the fields below.
@@ -1317,6 +889,26 @@ All of: [Program](#program), the fields below.
 | `PathOverrides` | array of object |  |
 | `Properties` | array of [ProgramSetting](#programsetting) |  |
 | `ClientCertificates` | array of [ProgramClientCertificate](#programclientcertificate) | Of `Bamboo` alone, else left out: the practice's and those of clinics that have settings of their own for it, by `ClinicNum`. |
+
+### Program
+
+One link to another program: built in (`ProgName` names the bridge; it cannot change) or added by the practice, with whether it is enabled, the program's path and command line, a note, an optional plugin and button picture, and, for links the practice adds, a file to write before launching.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProgramNum` | integer (int64) | read-only · Primary key |
+| `ProgName` | string, at most 100 characters | read-only · The built-in bridge this row is (a fixed name); empty for a link the practice added. |
+| `ProgDesc` | string, at most 100 characters | Description that shows |
+| `Enabled` | boolean | True if enabled |
+| `Path` | string, at most 65,535 bytes | The path of the executable to run or file to open. Text since 255 is the largest VARCHAR supported and some softwares have long paths that can easily exceed 255 characters |
+| `CommandLine` | string, at most 65,535 bytes | Some programs will accept command line arguments. Text since 255 is the largest VARCHAR supported and some softwares have long command line arguments that can easily exceed 255 characters |
+| `Note` | string, at most 65,535 bytes | Notes about this program link. Peculiarities, etc |
+| `PluginDllName` | string, at most 255 characters | For a plugin, the file name of its library in the program folder. |
+| `ButtonImage` | string, at most 65,535 bytes | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
+| `FileTemplate` | string, at most 65,535 bytes | For custom program links only. Stores the template of a file to be generated when launching the program link |
+| `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
+
+Never returned: `CustErr`, `IsDisabledByHq`.
 
 ### ProgramSetting
 
@@ -1344,64 +936,3 @@ Whether the provider with a national provider ID may prescribe electronically th
 | `ErxType` | [ErxOption](enums.md#erxoption) | read-only · Which electronic prescribing integration the enrollment is for. |
 
 Never returned: `AccountId`, `IsSentToHq`, `PatNum`, `RegistrationKeyNum`, `UserId`.
-
-### ProviderErxList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ProviderErx](#providererx) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ProviderErxUpdate
-
-The ProviderErx fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `IsEnabled` | [ErxStatus](enums.md#erxstatus) | Whether the provider with this national provider ID may prescribe electronically; pending statuses count as disabled. |
-| `IsIdentifyProofed` | boolean | Whether the provider has completed identity proofing for electronic prescribing. |
-| `IsEpcs` | boolean | Whether the provider has completed enrollment for electronic prescribing of controlled substances. |
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.
-
-### ToolButItem
-
-A button that launches a program link from one of the client's toolbars (`ToolBar`), with its text.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ToolButItemNum` | integer (int64) | read-only · Primary key |
-| `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum |
-| `ToolBar` | [EnumToolBar](enums.md#enumtoolbar) | The toolbar to show the button on |
-| `ButtonText` | string, at most 255 characters | The text to show on the toolbar button |
-
-### ToolButItemCreate
-
-Fields for a new ToolButItem.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProgramNum` | integer (int64), or null | **required** · refers to `program.ProgramNum` · FK to program.ProgramNum |
-| `ToolBar` | [EnumToolBar](enums.md#enumtoolbar) | **required** · The toolbar to show the button on |
-| `ButtonText` | string, at most 255 characters | **required** · The text to show on the toolbar button |
-
-### ToolButItemList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ToolButItem](#toolbutitem) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ToolButItemUpdate
-
-The ToolButItem fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum |
-| `ToolBar` | [EnumToolBar](enums.md#enumtoolbar) | The toolbar to show the button on |
-| `ButtonText` | string, at most 255 characters | The text to show on the toolbar button |

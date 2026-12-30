@@ -219,6 +219,7 @@ domains:
                     Reason: {type: string}
 
       - path: insplans
+        saved_by: {create: [saveInsPlanEdit], update: [saveInsPlanEdit]}
         screens: {delete: [getFamilyModule]}
         table: InsPlan
         key: PlanNum
@@ -1939,6 +1940,7 @@ domains:
 
       # ------------------------------------------------------------------ claims
       - path: claims
+        saved_by: {create: [saveClaimEdit], update: [saveClaimEdit]}
         screens: {delete: [getTreatPlanModule, getAccountModule], create: [getAccountModule], update: [getAccountModule]}
         table: Claim
         key: ClaimNum
@@ -4901,6 +4903,7 @@ domains:
               Log: {type: string, description: 'The program''s log text for the check, IDs only.'}
               References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with a name for who may see it.'}
       - path: claimprocs
+        saved_by: {create: [saveClaimProc], update: [saveClaimProc]}
         screens: {update: [getAccountModule, getClaimEdit], delete: [getAccountModule, getClaimEdit]}
         table: ClaimProc
         key: ClaimProcNum
@@ -6342,6 +6345,7 @@ domains:
             response: none
             response_description: Set.
       - path: claimtrackings
+        saved_by: {create: [assignClaimTrackings], update: [assignClaimTrackings], delete: [assignClaimTrackings]}
         screens: {create: [getClaimEdit, getClaimsToSend], update: [getClaimEdit, getClaimsToSend], delete: [getClaimEdit, getClaimsToSend]}
         table: ClaimTracking
         key: ClaimTrackingNum
@@ -7387,6 +7391,7 @@ domains:
               schema: {type: boolean, default: false}
 
       - path: eobattaches
+        saved_by: {create: [attachEob]}
         screens: {delete: [getClaimEdit, getClaimPaymentEdit]}
         table: EobAttach
         store: [delete]
@@ -7530,6 +7535,7 @@ domains:
               Items: {type: array, maxItems: 10000, items: {$ref: '#/components/schemas/PatientNames'}}
 
       - path: discountplansubs
+        saved_by: {create: [saveDiscountPlanSub], update: [saveDiscountPlanSub]}
         screens: {create: [getFamilyModule, getTreatPlanModule], update: [getFamilyModule, getTreatPlanModule], delete: [getFamilyModule, getTreatPlanModule]}
         table: DiscountPlanSub
         key: DiscountSubNum
@@ -7608,6 +7614,7 @@ domains:
             response_description: Dropped.
 
       - path: substitutionlinks
+        saved_by: {create: [saveInsPlanEdit, replaceInsPlanSubstitutionLinks], update: [saveInsPlanEdit, replaceInsPlanSubstitutionLinks], delete: [saveInsPlanEdit, replaceInsPlanSubstitutionLinks]}
         table: SubstitutionLink
         key: SubstitutionLinkNum
         noun: SubstitutionLink

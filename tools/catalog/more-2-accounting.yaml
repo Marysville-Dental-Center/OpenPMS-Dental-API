@@ -20,6 +20,7 @@ domains:
       written; only money that a card has already moved is recorded without its transaction then.
     resources:
       - path: transactions
+        saved_by: {create: [saveTransaction], update: [saveTransaction]}
         table: Transaction
         key: TransactionNum
         noun: Transaction
@@ -236,6 +237,7 @@ domains:
               InvoiceFileName: {type: [string, 'null'], description: 'The document is read with `getTransactionInvoice`.'}
 
       - path: journalentries
+        saved_by: {create: [saveTransaction], update: [saveTransaction], delete: [saveTransaction]}
         table: JournalEntry
         key: JournalEntryNum
         noun: JournalEntry
@@ -293,6 +295,7 @@ domains:
                 CheckNumber: {type: string}
 
       - path: transactioninvoices
+        saved_by: {create: [saveTransaction], update: [saveTransaction], delete: [saveTransaction]}
         table: TransactionInvoice
         key: TransactionInvoiceNum
         noun: TransactionInvoice
@@ -313,6 +316,7 @@ domains:
         permissions: {read: [Accounting], create: [AccountingEdit], delete: [AccountingEdit]}
 
       - path: reconciles
+        saved_by: {create: [saveReconcile], update: [saveReconcile]}
         table: Reconcile
         key: ReconcileNum
         noun: Reconcile
@@ -526,6 +530,7 @@ domains:
         permissions: {read: [AccountModule], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: repeatcharges
+        saved_by: {create: [saveRepeatCharge], update: [saveRepeatCharge]}
         screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: RepeatCharge
         key: RepeatChargeNum

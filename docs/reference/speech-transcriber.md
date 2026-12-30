@@ -4,7 +4,9 @@
 
 What the transcription service last said of itself (decision 2026-12-21), so a client can say before anyone speaks that the transcription computer is busy with another program or off.
 
-[Reference index](README.md)
+[Reference index](README.md) · Chart and procedures
+
+**Other operations:** [`getSpeechTranscriber`](#get-speechtranscriber) · [`postSpeechTranscriberState`](#post-speechtranscriberstate)
 
 ## Operations
 

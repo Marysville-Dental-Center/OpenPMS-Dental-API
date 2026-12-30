@@ -4,7 +4,9 @@
 
 The practice's behaviour values in one catalog, each a setting staff change, a value read from the practice's setup, or a constant.
 
-[Reference index](README.md)
+[Reference index](README.md) · Setup and lists
+
+**Other operations:** [`getSettingsCatalog`](#get-settingscatalog) · [`getSettingValues`](#get-settingsvalues) · [`updateSettingValues`](#put-settingsvalues)
 
 ## Operations
 

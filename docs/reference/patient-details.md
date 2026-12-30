@@ -4,31 +4,23 @@
 
 Patient records not shown in the Family module's main panels: payor types over time, links between merged or cloned patients, and the reactivation list's contact state.
 
-[Reference index](README.md)
+[Reference index](README.md) · Patients and family
+
+**Window's reads:** [`listReactivationList`](#get-reactivationslist)
+
+**Other operations:** [`deletePaySimpleCustomer`](#post-patientlinksdeletepaysimplecustomer) · [`setPaySimpleCustomer`](#post-patientlinkssetpaysimplecustomer) · [`setReactivationStatus`](#post-reactivationssetstatus)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-patient-details.md](simple-patient-details.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/patientlinks` | [list](simple-patient-details.md#get-patientlinks) · [get](simple-patient-details.md#get-patientlinkspatientlinknum) |  |
+| `/payortypes` | [list](simple-patient-details.md#get-payortypes) · [get](simple-patient-details.md#get-payortypespayortypenum) · [create](simple-patient-details.md#post-payortypes) · [update](simple-patient-details.md#put-payortypespayortypenum) · [delete](simple-patient-details.md#delete-payortypespayortypenum) |  |
+| `/reactivations` | [list](simple-patient-details.md#get-reactivations) · [get](simple-patient-details.md#get-reactivationsreactivationnum) · [create](simple-patient-details.md#post-reactivations) · [update](simple-patient-details.md#put-reactivationsreactivationnum) · [delete](simple-patient-details.md#delete-reactivationsreactivationnum) |  |
 
 ## Operations
-
-### `GET /patientlinks`
-
-**List patient links.**
-
-Operation: `listPatientLinks` · since 1.0 · permission: `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNumFrom` | query | integer (int64) | Only items whose PatNumFrom is this value. |
-| `PatNumTo` | query | integer (int64) | Only items whose PatNumTo is this value. |
-| `LinkType` | query | [PatientLinkType](enums.md#patientlinktype) | Only items whose LinkType is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PatientLinkList](#patientlinklist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
 
 ### `POST /patientlinks/DeletePaySimpleCustomer`
 
@@ -76,180 +68,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /patientlinks/{PatientLinkNum}`
-
-**Get one patient link.**
-
-Operation: `getPatientLink` · since 1.0 · permission: `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatientLinkNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [PatientLink](#patientlink)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /payortypes`
-
-**List payor types.**
-
-Operation: `listPayorTypes` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `SopCode` | query | string | Only items whose SopCode is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [PayorTypeList](#payortypelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /payortypes`
-
-**Create a payor type.**
-
-Operation: `createPayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PayorTypeCreate](#payortypecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [PayorType](#payortype)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /payortypes/{PayorTypeNum}`
-
-**Get one payor type.**
-
-Operation: `getPayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayorTypeNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [PayorType](#payortype)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /payortypes/{PayorTypeNum}`
-
-**Update a payor type: only the fields sent change.**
-
-Operation: `updatePayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayorTypeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PayorTypeUpdate](#payortypeupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [PayorType](#payortype)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /payortypes/{PayorTypeNum}`
-
-**Delete a payor type.**
-
-Operation: `deletePayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayorTypeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /reactivations`
-
-**List reactivation records.**
-
-Operation: `listReactivations` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ReactivationStatus` | query | integer (int64) | Only items whose ReactivationStatus is this value. |
-| `DoNotContact` | query | boolean | Only items whose DoNotContact is this value. No index: use it beside another filter. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [ReactivationList](#reactivationlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /reactivations`
-
-**Create a reactivation record.**
-
-Operation: `createReactivation` · since 1.0 · permission: any signed-in user · can answer with `listReactivationList` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [ReactivationCreate](#reactivationcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Reactivation](#reactivation)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -336,73 +154,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /reactivations/{ReactivationNum}`
-
-**Get one reactivation record.**
-
-Operation: `getReactivation` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReactivationNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Reactivation](#reactivation)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /reactivations/{ReactivationNum}`
-
-**Update a reactivation record: only the fields sent change.**
-
-Operation: `updateReactivation` · since 1.0 · permission: any signed-in user · can answer with `listReactivationList` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReactivationNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [ReactivationUpdate](#reactivationupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Reactivation](#reactivation)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /reactivations/{ReactivationNum}`
-
-**Delete a reactivation record.**
-
-Operation: `deleteReactivation` · since 1.0 · permission: any signed-in user · can answer with `listReactivationList` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReactivationNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ## Schemas
 
 ### PatientLink
@@ -417,58 +168,17 @@ Records that one patient (`PatNumFrom`) was merged into or cloned as another (`P
 | `LinkType` | [PatientLinkType](enums.md#patientlinktype) | The type of link |
 | `DateTimeLink` | string (date-time), or null | read-only · The time the link was created |
 
-### PatientLinkList
+### ReactivationList
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [PatientLink](#patientlink) | **required** |
+| `Items` | array of [Reactivation](#reactivation) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### NextLink
 
 The URL of the next page, or null on the last page.
-
-### PayorType
-
-The patient's source of payment from `DateStart` until the next payor type's start, as a Source of Payment Typology code (`sops`). Two of a patient do not start on the same day (`409` `duplicate`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `PayorTypeNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `DateStart` | string (date), or null | Date of the beginning of new payor type. End date is the DateStart of the next payor type entry |
-| `SopCode` | string, at most 255 characters | FK to sop.SopCode. Examples: 121, 3115, etc |
-| `Note` | string, at most 65,535 bytes |  |
-
-### PayorTypeCreate
-
-Fields for a new PayorType.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `DateStart` | string (date), or null | **required** · Date of the beginning of new payor type. End date is the DateStart of the next payor type entry |
-| `SopCode` | string, at most 255 characters | **required** · FK to sop.SopCode. Examples: 121, 3115, etc |
-| `Note` | string, at most 65,535 bytes |  |
-
-### PayorTypeList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PayorType](#payortype) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### PayorTypeUpdate
-
-The PayorType fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DateStart` | string (date), or null | Date of the beginning of new payor type. End date is the DateStart of the next payor type entry |
-| `SopCode` | string, at most 255 characters | FK to sop.SopCode. Examples: 121, 3115, etc |
-| `Note` | string, at most 65,535 bytes |  |
 
 ### Reactivation
 
@@ -481,25 +191,6 @@ A patient's state on the reactivation list (patients with past completed work wh
 | `ReactivationStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Uses the existing RecallUnschedStatus DefCat |
 | `ReactivationNote` | string, at most 65,535 bytes | An administrative note for staff use |
 | `DoNotContact` | boolean | The patient can set this property if they don't want to be contacted so that it won't interfere with the max attempts to contact option |
-
-### ReactivationCreate
-
-Fields for a new Reactivation.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ReactivationStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Uses the existing RecallUnschedStatus DefCat |
-| `ReactivationNote` | string, at most 65,535 bytes | An administrative note for staff use |
-| `DoNotContact` | boolean | The patient can set this property if they don't want to be contacted so that it won't interfere with the max attempts to contact option |
-
-### ReactivationList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Reactivation](#reactivation) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ReactivationListRowList
 
@@ -559,16 +250,6 @@ A row of the reactivation list.
 | `ETag` | string, or null | **required** · The `ETag` of `getReactivation`, for `If-Match` without reading it again; null without a record. |
 | `PatientAddress` | [RecallListAddress](#recalllistaddress) | Only with `Parts=Addresses`. |
 | `GuarantorAddress` | [RecallListAddress](#recalllistaddress) | Only with `Parts=Addresses`. |
-
-### ReactivationUpdate
-
-The Reactivation fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ReactivationStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Uses the existing RecallUnschedStatus DefCat |
-| `ReactivationNote` | string, at most 65,535 bytes | An administrative note for staff use |
-| `DoNotContact` | boolean | The patient can set this property if they don't want to be contacted so that it won't interfere with the max attempts to contact option |
 
 ### RecallListAddress
 

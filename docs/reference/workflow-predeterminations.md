@@ -4,7 +4,9 @@
 
 A provider's decision, per treatment-planned procedure, whether it gets a predetermination; each such procedure's state from the decision to the payer's answer; and a client's report of one it could not send, from which the server raises a workflow alert.
 
-[Reference index](README.md)
+[Reference index](README.md) · Insurance and claims
+
+**Other operations:** [`listWorkflowPredeterminations`](#get-workflowpredeterminations) · [`listDueWorkflowPredeterminations`](#get-workflowpredeterminationsdue) · [`takeWorkflowPredeterminationCatchUp`](#post-workflowpredeterminationstakecatchup) · [`releaseWorkflowPredeterminationCatchUp`](#post-workflowpredeterminationsreleasecatchup) · [`decideWorkflowPredeterminations`](#post-workflowpredeterminationsdecide) · [`reportWorkflowPredeterminationNotSent`](#post-workflowpredeterminationsreportnotsent)
 
 ## Operations
 

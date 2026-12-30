@@ -4,7 +4,9 @@
 
 Booking a slot makes a scheduled appointment the way the Open PMS client would: pattern, providers and hygiene flag from the appointment type, the appointment history row, the security log, and the appointment type's procedures added as **treatment-planned** procedures priced from the fee schedule (not a billing write). Cancelling under the rules breaks the appointment; a **late** cancellation posts the rule set's cancellation-fee procedure as treatment-planned, for staff to charge or void at the next visit; a staff task about the cancellation is filed when the rule set's `StaffTasks.Cancelled` is on (on by default).
 
-[Reference index](README.md)
+[Reference index](README.md) · Appointments and schedule
+
+**Other operations:** [`listSchedulingBookings`](#get-schedulingbookings) · [`createSchedulingBooking`](#post-schedulingbookings) · [`getSchedulingBooking`](#get-schedulingbookingsaptnum) · [`cancelSchedulingBooking`](#post-schedulingbookingsaptnumcancel) · [`moveSchedulingBooking`](#post-schedulingbookingsaptnummove) · [`confirmSchedulingBooking`](#post-schedulingbookingsaptnumconfirm) · [`requestSchedulingBookingChange`](#post-schedulingbookingsaptnumchangerequest)
 
 ## Operations
 

@@ -4,7 +4,9 @@
 
 One contact per phone number (or person): who they are, what they are to the practice (a prospect, a patient, a business, spam), who is working on them, when to follow up, and the chart they are linked to.
 
-[Reference index](README.md)
+[Reference index](README.md) · Messages and calls
+
+**Other operations:** [`listCommContacts`](#get-commcontacts) · [`createCommContact`](#post-commcontacts) · [`searchCommContacts`](#post-commcontactssearch) · [`matchCommPhoneNumber`](#get-commcontactsmatch) · [`findCommPhoneNumber`](#post-commcontactsmatch) · [`countCommContactSources`](#get-commcontactssources) · [`getCommContact`](#get-commcontactscontactnum) · [`updateCommContact`](#put-commcontactscontactnum) · [`classifyCommContact`](#post-commcontactscontactnumclassify) · [`mergeCommContacts`](#post-commcontactscontactnummerge) · [`listCommContactPatientMatches`](#get-commcontactscontactnumpatientmatches) · [`linkCommContactPatient`](#post-commcontactscontactnumlinkpatient) · [`unlinkCommContactPatient`](#post-commcontactscontactnumunlinkpatient) · [`createCommContactPatient`](#post-commcontactscontactnumcreatepatient) · [`listCommContactTimeline`](#get-commcontactscontactnumtimeline)
 
 ## Operations
 

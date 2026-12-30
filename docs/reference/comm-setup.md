@@ -4,7 +4,9 @@
 
 Phone lines, softphone settings for workstations (without credentials), and the health of each connection.
 
-[Reference index](README.md)
+[Reference index](README.md) · Messages and calls
+
+**Other operations:** [`listCommLines`](#get-commlines) · [`getCommLine`](#get-commlineslinenum) · [`updateCommLine`](#put-commlineslinenum) · [`getCommSoftphone`](#get-commsoftphonescomputernum) · [`updateCommSoftphone`](#put-commsoftphonescomputernum) · [`listCommSoftphones`](#get-commsoftphones) · [`getCommSettings`](#get-commsettings) · [`updateCommSettings`](#put-commsettings) · [`getCommStatus`](#get-commstatus)
 
 ## Operations
 

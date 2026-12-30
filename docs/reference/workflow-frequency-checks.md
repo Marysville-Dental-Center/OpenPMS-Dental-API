@@ -4,7 +4,9 @@
 
 What a payer's record of the patient's services and the plan's frequency limits mean for each scheduled appointment: the limits met, how the estimates show them, and what the patient will owe (decision 2026-12-19).
 
-[Reference index](README.md)
+[Reference index](README.md) · Insurance and claims
+
+**Other operations:** [`listWorkflowFrequencyChecks`](#get-workflowfrequencychecks) · [`readWorkflowFrequencyCheck`](#post-workflowfrequencychecksaptnumread)
 
 ## Operations
 

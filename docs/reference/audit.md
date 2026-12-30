@@ -4,7 +4,9 @@
 
 Every write and every read of patient data through the API is recorded as an audit event, with the person, the client, the device, the session and the request ID; writes also go to the Open PMS security log under the real user. This part reads both: the API's own events and the security log (which also holds what the Open PMS client and other programs recorded), so a patient's request for the history of their record can be answered from one place.  **Nothing is ever changed or deleted** through the API, and only two operations enter lines here, of what a client did that no save has a line for: `logPrinting` and `logAuditLines`. Each audit event is chained to the one before it by a hash, and security log rows keep their own hash, so tampering can be detected (`GET /audit/events/Verify`). Reading the audit trail is itself audited.
 
-[Reference index](README.md)
+[Reference index](README.md) · Staff and security
+
+**Other operations:** [`listAuditEvents`](#get-auditevents) · [`getAuditTrail`](#get-audittrail) · [`getRecordAuditTrail`](#get-audittrailrecord) · [`logPrinting`](#post-audittrailprinting) · [`logAuditLines`](#post-audittraillines) · [`verifyAuditEvents`](#get-auditeventsverify) · [`getAuditEvent`](#get-auditeventsauditeventnum) · [`listAuditExports`](#get-auditexports) · [`createAuditExport`](#post-auditexports) · [`getAuditExport`](#get-auditexportsauditexportnum) · [`getAuditExportFile`](#get-auditexportsauditexportnumfile)
 
 ## Operations
 

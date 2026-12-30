@@ -125,6 +125,9 @@ def bundle(only=None, core=None):
                 if name in out["components"][sec] and out["components"][sec][name] != c:
                     errors.append(f"{f}: components.{sec}.{name} already defined differently")
                 out["components"][sec][name] = c
+    # The tags stand in the order of the subjects (`x-tagGroups` in openapi/openapi.yaml), so every reader shows them so.
+    place = {t: i for i, t in enumerate(t for g in root.get("x-tagGroups", []) for t in g["tags"])}
+    out["tags"].sort(key=lambda t: place.get(t["name"], len(place)))
     out["components"] = {s: dict(sorted(v.items())) for s, v in out["components"].items() if v}
     if not out["webhooks"]:
         del out["webhooks"]

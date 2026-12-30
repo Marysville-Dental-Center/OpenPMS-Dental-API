@@ -4,588 +4,31 @@
 
 Lab orders and their results in the shape of the HL7 lab results interface: the order, its clinical information, notes, specimens with their conditions and reject reasons, results, the people results are copied to, and the images attached. Results usually arrive as HL7 messages and are filed by the program.
 
-[Reference index](README.md)
+[Reference index](README.md) · Health records and labs
+
+**Window's reads:** [`getEhrLabWhole`](#get-ehrlabsehrlabnumwhole)
+
+**Saves:** [`saveEhrLab`](#post-ehrlabssave)
+
+**Other operations:** [`setEhrLabImages`](#post-ehrlabsehrlabnumimages)
+
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-ehr-labs.md](simple-ehr-labs.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/ehrlabclinicalinfos` | [list](simple-ehr-labs.md#get-ehrlabclinicalinfos) · [get](simple-ehr-labs.md#get-ehrlabclinicalinfosehrlabclinicalinfonum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
+| `/ehrlabimages` | [list](simple-ehr-labs.md#get-ehrlabimages) · [get](simple-ehr-labs.md#get-ehrlabimagesehrlabimagenum) | [`setEhrLabImages`](ehr-labs.md#post-ehrlabsehrlabnumimages) |
+| `/ehrlabnotes` | [list](simple-ehr-labs.md#get-ehrlabnotes) · [get](simple-ehr-labs.md#get-ehrlabnotesehrlabnotenum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
+| `/ehrlabresults` | [list](simple-ehr-labs.md#get-ehrlabresults) · [get](simple-ehr-labs.md#get-ehrlabresultsehrlabresultnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
+| `/ehrlabresultscopytos` | [list](simple-ehr-labs.md#get-ehrlabresultscopytos) · [get](simple-ehr-labs.md#get-ehrlabresultscopytosehrlabresultscopytonum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
+| `/ehrlabs` | [list](simple-ehr-labs.md#get-ehrlabs) · [get](simple-ehr-labs.md#get-ehrlabsehrlabnum) · [delete](simple-ehr-labs.md#delete-ehrlabsehrlabnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
+| `/ehrlabspecimenconditions` | [list](simple-ehr-labs.md#get-ehrlabspecimenconditions) · [get](simple-ehr-labs.md#get-ehrlabspecimenconditionsehrlabspecimenconditionnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
+| `/ehrlabspecimenrejectreasons` | [list](simple-ehr-labs.md#get-ehrlabspecimenrejectreasons) · [get](simple-ehr-labs.md#get-ehrlabspecimenrejectreasonsehrlabspecimenrejectreasonnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
+| `/ehrlabspecimens` | [list](simple-ehr-labs.md#get-ehrlabspecimens) · [get](simple-ehr-labs.md#get-ehrlabspecimensehrlabspecimennum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
 
 ## Operations
-
-### `GET /ehrlabclinicalinfos`
-
-**List lab order clinical information.**
-
-Operation: `listEhrLabClinicalInfos` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EhrLabNum` | query | integer (int64) | Only items whose EhrLabNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EhrLabClinicalInfoList](#ehrlabclinicalinfolist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /ehrlabclinicalinfos`
-
-**Create a lab order clinical information item.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEhrLabClinicalInfo` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EhrLabClinicalInfoCreate](#ehrlabclinicalinfocreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EhrLabClinicalInfo](#ehrlabclinicalinfo)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /ehrlabclinicalinfos/{EhrLabClinicalInfoNum}`
-
-**Get one lab order clinical information item.**
-
-Operation: `getEhrLabClinicalInfo` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabClinicalInfoNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EhrLabClinicalInfo](#ehrlabclinicalinfo)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /ehrlabclinicalinfos/{EhrLabClinicalInfoNum}`
-
-**Update a lab order clinical information item: only the fields sent change.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEhrLabClinicalInfo` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabClinicalInfoNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EhrLabClinicalInfoUpdate](#ehrlabclinicalinfoupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EhrLabClinicalInfo](#ehrlabclinicalinfo)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /ehrlabclinicalinfos/{EhrLabClinicalInfoNum}`
-
-**Delete a lab order clinical information item.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEhrLabClinicalInfo` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabClinicalInfoNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /ehrlabimages`
-
-**List lab images.**
-
-Operation: `listEhrLabImages` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EhrLabNum` | query | integer (int64) | Only items whose EhrLabNum is this value. |
-| `DocNum` | query | integer (int64) | Only items whose DocNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EhrLabImageList](#ehrlabimagelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /ehrlabimages`
-
-**Create a lab image.**
-
-**Deprecated** and never served: An order's images are set together (`setEhrLabImages`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEhrLabImage` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EhrLabImageCreate](#ehrlabimagecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EhrLabImage](#ehrlabimage)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /ehrlabimages/{EhrLabImageNum}`
-
-**Get one lab image.**
-
-Operation: `getEhrLabImage` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabImageNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EhrLabImage](#ehrlabimage)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /ehrlabimages/{EhrLabImageNum}`
-
-**Delete a lab image.**
-
-**Deprecated** and never served: An order's images are set together (`setEhrLabImages`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEhrLabImage` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabImageNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /ehrlabnotes`
-
-**List lab notes.**
-
-Operation: `listEhrLabNotes` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EhrLabNum` | query | integer (int64) | Only items whose EhrLabNum is this value. |
-| `EhrLabResultNum` | query | integer (int64) | Only items whose EhrLabResultNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EhrLabNoteList](#ehrlabnotelist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /ehrlabnotes`
-
-**Create a lab note.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEhrLabNote` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EhrLabNoteCreate](#ehrlabnotecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EhrLabNote](#ehrlabnote)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /ehrlabnotes/{EhrLabNoteNum}`
-
-**Get one lab note.**
-
-Operation: `getEhrLabNote` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabNoteNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EhrLabNote](#ehrlabnote)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /ehrlabnotes/{EhrLabNoteNum}`
-
-**Update a lab note: only the fields sent change.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEhrLabNote` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabNoteNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EhrLabNoteUpdate](#ehrlabnoteupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EhrLabNote](#ehrlabnote)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /ehrlabnotes/{EhrLabNoteNum}`
-
-**Delete a lab note.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEhrLabNote` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabNoteNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /ehrlabresults`
-
-**List lab results.**
-
-Operation: `listEhrLabResults` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EhrLabNum` | query | integer (int64) | Only items whose EhrLabNum is this value. |
-| `PatNum` | query | integer (int64) | Only results of this patient's orders. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EhrLabResultList](#ehrlabresultlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /ehrlabresults`
-
-**Create a lab result.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEhrLabResult` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EhrLabResultCreate](#ehrlabresultcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EhrLabResult](#ehrlabresult)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /ehrlabresults/{EhrLabResultNum}`
-
-**Get one lab result.**
-
-Operation: `getEhrLabResult` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabResultNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EhrLabResult](#ehrlabresult)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /ehrlabresults/{EhrLabResultNum}`
-
-**Update a lab result: only the fields sent change.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEhrLabResult` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabResultNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EhrLabResultUpdate](#ehrlabresultupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EhrLabResult](#ehrlabresult)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /ehrlabresults/{EhrLabResultNum}`
-
-**Delete a lab result.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEhrLabResult` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabResultNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /ehrlabresultscopytos`
-
-**List lab result copy recipients.**
-
-Operation: `listEhrLabResultsCopyTos` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EhrLabNum` | query | integer (int64) | Only items whose EhrLabNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EhrLabResultsCopyToList](#ehrlabresultscopytolist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /ehrlabresultscopytos`
-
-**Create a lab result copy recipient.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEhrLabResultsCopyTo` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EhrLabResultsCopyToCreate](#ehrlabresultscopytocreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EhrLabResultsCopyTo](#ehrlabresultscopyto)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /ehrlabresultscopytos/{EhrLabResultsCopyToNum}`
-
-**Get one lab result copy recipient.**
-
-Operation: `getEhrLabResultsCopyTo` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabResultsCopyToNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EhrLabResultsCopyTo](#ehrlabresultscopyto)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /ehrlabresultscopytos/{EhrLabResultsCopyToNum}`
-
-**Update a lab result copy recipient: only the fields sent change.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEhrLabResultsCopyTo` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabResultsCopyToNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EhrLabResultsCopyToUpdate](#ehrlabresultscopytoupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EhrLabResultsCopyTo](#ehrlabresultscopyto)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /ehrlabresultscopytos/{EhrLabResultsCopyToNum}`
-
-**Delete a lab result copy recipient.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEhrLabResultsCopyTo` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabResultsCopyToNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /ehrlabs`
-
-**List lab orders.**
-
-Operation: `listEhrLabs` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ResultStatus` | query | [HL70123](enums.md#hl70123) or null | Only items whose ResultStatus is this value. No index: use it beside another filter. |
-| `OrderNumber` | query | string, at most 255 characters | Only orders with this placer or filler order number. Together with `OrderUniversalID`, which is the universal ID of the same number. |
-| `OrderUniversalID` | query | string, at most 255 characters | With `OrderNumber`. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EhrLabList](#ehrlablist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /ehrlabs`
-
-**Create a lab order.**
-
-**Deprecated** and never served: The order is written with everything below it (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEhrLab` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EhrLabCreate](#ehrlabcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EhrLab](#ehrlab)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /ehrlabs/Save`
 
@@ -618,73 +61,6 @@ Request body (`application/json`): [EhrLabSave](#ehrlabsave)
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /ehrlabs/{EhrLabNum}`
-
-**Get one lab order.**
-
-Operation: `getEhrLab` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EhrLab](#ehrlab)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /ehrlabs/{EhrLabNum}`
-
-**Update a lab order: only the fields sent change.**
-
-**Deprecated** and never served: The order is written with everything below it (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEhrLab` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EhrLabUpdate](#ehrlabupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EhrLab](#ehrlab)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /ehrlabs/{EhrLabNum}`
-
-**Delete a lab order.**
-
-Deletes the order and everything attached to it (clinical information, notes, specimens, results, copies, and which images are attached; the images stay with the patient). Enters the security log. Its rows go with it. `If-Match` is the `ETag` of `getEhrLabWhole` or of the lab order alone.
-
-Operation: `deleteEhrLab` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /ehrlabs/{EhrLabNum}/Images`
@@ -733,891 +109,7 @@ Operation: `getEhrLabWhole` · since 1.0 · permission: `ChartModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /ehrlabspecimenconditions`
-
-**List lab specimen conditions.**
-
-Operation: `listEhrLabSpecimenConditions` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EhrLabSpecimenNum` | query | integer (int64) | Only items whose EhrLabSpecimenNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EhrLabSpecimenConditionList](#ehrlabspecimenconditionlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /ehrlabspecimenconditions`
-
-**Create a lab specimen condition.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEhrLabSpecimenCondition` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EhrLabSpecimenConditionCreate](#ehrlabspecimenconditioncreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EhrLabSpecimenCondition](#ehrlabspecimencondition)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /ehrlabspecimenconditions/{EhrLabSpecimenConditionNum}`
-
-**Get one lab specimen condition.**
-
-Operation: `getEhrLabSpecimenCondition` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabSpecimenConditionNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EhrLabSpecimenCondition](#ehrlabspecimencondition)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /ehrlabspecimenconditions/{EhrLabSpecimenConditionNum}`
-
-**Update a lab specimen condition: only the fields sent change.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEhrLabSpecimenCondition` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabSpecimenConditionNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EhrLabSpecimenConditionUpdate](#ehrlabspecimenconditionupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EhrLabSpecimenCondition](#ehrlabspecimencondition)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /ehrlabspecimenconditions/{EhrLabSpecimenConditionNum}`
-
-**Delete a lab specimen condition.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEhrLabSpecimenCondition` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabSpecimenConditionNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /ehrlabspecimenrejectreasons`
-
-**List lab specimen reject reasons.**
-
-Operation: `listEhrLabSpecimenRejectReasons` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EhrLabSpecimenNum` | query | integer (int64) | Only items whose EhrLabSpecimenNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EhrLabSpecimenRejectReasonList](#ehrlabspecimenrejectreasonlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /ehrlabspecimenrejectreasons`
-
-**Create a lab specimen reject reason.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEhrLabSpecimenRejectReason` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EhrLabSpecimenRejectReasonCreate](#ehrlabspecimenrejectreasoncreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EhrLabSpecimenRejectReason](#ehrlabspecimenrejectreason)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /ehrlabspecimenrejectreasons/{EhrLabSpecimenRejectReasonNum}`
-
-**Get one lab specimen reject reason.**
-
-Operation: `getEhrLabSpecimenRejectReason` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabSpecimenRejectReasonNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EhrLabSpecimenRejectReason](#ehrlabspecimenrejectreason)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /ehrlabspecimenrejectreasons/{EhrLabSpecimenRejectReasonNum}`
-
-**Update a lab specimen reject reason: only the fields sent change.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEhrLabSpecimenRejectReason` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabSpecimenRejectReasonNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EhrLabSpecimenRejectReasonUpdate](#ehrlabspecimenrejectreasonupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EhrLabSpecimenRejectReason](#ehrlabspecimenrejectreason)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /ehrlabspecimenrejectreasons/{EhrLabSpecimenRejectReasonNum}`
-
-**Delete a lab specimen reject reason.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEhrLabSpecimenRejectReason` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabSpecimenRejectReasonNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /ehrlabspecimens`
-
-**List lab specimens.**
-
-Operation: `listEhrLabSpecimens` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `EhrLabNum` | query | integer (int64) | Only items whose EhrLabNum is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [EhrLabSpecimenList](#ehrlabspecimenlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /ehrlabspecimens`
-
-**Create a lab specimen.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEhrLabSpecimen` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [EhrLabSpecimenCreate](#ehrlabspecimencreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [EhrLabSpecimen](#ehrlabspecimen)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /ehrlabspecimens/{EhrLabSpecimenNum}`
-
-**Get one lab specimen.**
-
-Operation: `getEhrLabSpecimen` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabSpecimenNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [EhrLabSpecimen](#ehrlabspecimen)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /ehrlabspecimens/{EhrLabSpecimenNum}`
-
-**Update a lab specimen: only the fields sent change.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEhrLabSpecimen` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabSpecimenNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [EhrLabSpecimenUpdate](#ehrlabspecimenupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [EhrLabSpecimen](#ehrlabspecimen)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /ehrlabspecimens/{EhrLabSpecimenNum}`
-
-**Delete a lab specimen.**
-
-**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEhrLabSpecimen` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabSpecimenNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ## Schemas
-
-### EhrLab
-
-One lab order for a patient with its placer and filler order numbers, the ordering provider, the service ordered (`Usi*`), the observation and result times, the result status and the parent order of a reflex test. Times are stored as HL7 timestamps (text). Saved with everything below it (`saveEhrLab`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. PID-3.1 |
-| `OrderControlCode` | [HL70119](enums.md#hl70119) or null | Always RE unless importing from outside sources |
-| `PlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
-| `PlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
-| `PlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
-| `PlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4 |
-| `FillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.3.1 and ORC.3.1 |
-| `FillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.3.2 and ORC.3.2 |
-| `FillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.3.2 and ORC.3.3 |
-| `FillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4 |
-| `PlacerGroupNum` | string, at most 255 characters | [0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental office. ORC.4.1 |
-| `PlacerGroupNamespace` | string, at most 255 characters | [0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group Num. ORC.4.2 |
-| `PlacerGroupUniversalID` | string, at most 255 characters | [0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique. May be GUID if importing from other sources. ORC.4.3 |
-| `PlacerGroupUniversalIDType` | string, at most 255 characters | [0..1] Always "ISO", unless importing from other sources. ORC.4.4 |
-| `OrderingProviderID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority should uniquely identify the provider. ORC.12.1 |
-| `OrderingProviderLName` | string, at most 255 characters | ORC.12.2 |
-| `OrderingProviderFName` | string, at most 255 characters | ORC.12.3 |
-| `OrderingProviderMiddleNames` | string, at most 255 characters | Middle names or initials therof. ORC.12.4 |
-| `OrderingProviderSuffix` | string, at most 255 characters | Example: JR or III. ORC.12.5 |
-| `OrderingProviderPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree. ORC.12.6 |
-| `OrderingProviderAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
-| `OrderingProviderAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
-| `OrderingProviderAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. ORC.12.9.3 |
-| `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. ORC.12.10 |
-| `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
-| `SetIdOBR` | integer (int64) | Enumerates the OBR segments within a single message starting with 1. OBR.1 |
-| `UsiID` | string, at most 255 characters | OBR.4.1 |
-| `UsiText` | string, at most 255 characters | Description of UsiId. OBR.4.2 |
-| `UsiCodeSystemName` | string, at most 255 characters |  |
-| `UsiIDAlt` | string, at most 255 characters | OBR.4.4 |
-| `UsiTextAlt` | string, at most 255 characters | Description of UsiIdAlt. OBR.4.5 |
-| `UsiCodeSystemNameAlt` | string, at most 255 characters |  |
-| `UsiTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.4.9 |
-| `ObservationDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
-| `ObservationDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
-| `SpecimenActionCode` | [HL70065](enums.md#hl70065) or null | OBR.11 |
-| `ResultDateTime` | string, at most 255 characters | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
-| `ResultStatus` | [HL70123](enums.md#hl70123) or null | OBR.25 |
-| `ParentObservationID` | string, at most 255 characters | OBR.26.1.1 |
-| `ParentObservationText` | string, at most 255 characters | Description of ParentObservationId. OBR.26.1.2 |
-| `ParentObservationCodeSystemName` | string, at most 255 characters |  |
-| `ParentObservationIDAlt` | string, at most 255 characters | OBR.26.1.4 |
-| `ParentObservationTextAlt` | string, at most 255 characters | Description of ParentObservationIdAlt. OBR.26.1.5 |
-| `ParentObservationCodeSystemNameAlt` | string, at most 255 characters | CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6 |
-| `ParentObservationTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.26.1.9 |
-| `ParentObservationSubID` | string, at most 255 characters | OBR.26.2 |
-| `ParentPlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.29.1.1 |
-| `ParentPlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.29.1.2 |
-| `ParentPlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.1.3 |
-| `ParentPlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.1.4 |
-| `ParentFillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.29.2.1 |
-| `ParentFillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.29.2.2 |
-| `ParentFillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.2.3 |
-| `ParentFillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.2.4 |
-| `ListEhrLabResultsHandlingF` | boolean | "Film with patient." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
-| `ListEhrLabResultsHandlingN` | boolean | "Notify provider when ready." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
-| `TQ1SetId` | integer (int64) | Enumerates the TQ1 segments within a single message starting with 1. TQ1.1 |
-| `TQ1DateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
-| `TQ1DateTimeEnd` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
-| `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
-| `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message that the order came in, for the caller as that of a `MedLab`. Sent back as it was read, by anybody, it is no change; one that was left out is left out of the save too. |
-| `ResultCount` | integer | read-only · How many results the order has. In `listEhrLabs` and `getEhrLab`; no part of the `ETag`. |
-
-### EhrLabClinicalInfo
-
-Clinical information sent with a lab order (a coded item with its text), as in OBR-13.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabClinicalInfoNum` | integer (int64) | read-only · Primary key |
-| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `ClinicalInfoID` | string, at most 255 characters | OBR.13.*.1 |
-| `ClinicalInfoText` | string, at most 255 characters | Description of ClinicalInfoId. OBR.13.*.2 |
-| `ClinicalInfoCodeSystemName` | string, at most 255 characters |  |
-| `ClinicalInfoIDAlt` | string, at most 255 characters | OBR.13.*.4 |
-| `ClinicalInfoTextAlt` | string, at most 255 characters | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
-| `ClinicalInfoCodeSystemNameAlt` | string, at most 255 characters |  |
-| `ClinicalInfoTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
-
-### EhrLabClinicalInfoCreate
-
-Fields for a new EhrLabClinicalInfo.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `ClinicalInfoID` | string, at most 255 characters | OBR.13.*.1 |
-| `ClinicalInfoText` | string, at most 255 characters | Description of ClinicalInfoId. OBR.13.*.2 |
-| `ClinicalInfoCodeSystemName` | string, at most 255 characters |  |
-| `ClinicalInfoIDAlt` | string, at most 255 characters | OBR.13.*.4 |
-| `ClinicalInfoTextAlt` | string, at most 255 characters | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
-| `ClinicalInfoCodeSystemNameAlt` | string, at most 255 characters |  |
-| `ClinicalInfoTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
-
-### EhrLabClinicalInfoList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabClinicalInfo](#ehrlabclinicalinfo) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabClinicalInfoUpdate
-
-The EhrLabClinicalInfo fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `ClinicalInfoID` | string, at most 255 characters | OBR.13.*.1 |
-| `ClinicalInfoText` | string, at most 255 characters | Description of ClinicalInfoId. OBR.13.*.2 |
-| `ClinicalInfoCodeSystemName` | string, at most 255 characters |  |
-| `ClinicalInfoIDAlt` | string, at most 255 characters | OBR.13.*.4 |
-| `ClinicalInfoTextAlt` | string, at most 255 characters | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
-| `ClinicalInfoCodeSystemNameAlt` | string, at most 255 characters |  |
-| `ClinicalInfoTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
-
-### EhrLabCreate
-
-Fields for a new EhrLab.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum. PID-3.1 |
-| `OrderControlCode` | [HL70119](enums.md#hl70119) or null | Always RE unless importing from outside sources |
-| `PlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
-| `PlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
-| `PlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
-| `PlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4 |
-| `FillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.3.1 and ORC.3.1 |
-| `FillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.3.2 and ORC.3.2 |
-| `FillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.3.2 and ORC.3.3 |
-| `FillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4 |
-| `PlacerGroupNum` | string, at most 255 characters | [0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental office. ORC.4.1 |
-| `PlacerGroupNamespace` | string, at most 255 characters | [0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group Num. ORC.4.2 |
-| `PlacerGroupUniversalID` | string, at most 255 characters | [0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique. May be GUID if importing from other sources. ORC.4.3 |
-| `PlacerGroupUniversalIDType` | string, at most 255 characters | [0..1] Always "ISO", unless importing from other sources. ORC.4.4 |
-| `OrderingProviderID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority should uniquely identify the provider. ORC.12.1 |
-| `OrderingProviderLName` | string, at most 255 characters | ORC.12.2 |
-| `OrderingProviderFName` | string, at most 255 characters | ORC.12.3 |
-| `OrderingProviderMiddleNames` | string, at most 255 characters | Middle names or initials therof. ORC.12.4 |
-| `OrderingProviderSuffix` | string, at most 255 characters | Example: JR or III. ORC.12.5 |
-| `OrderingProviderPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree. ORC.12.6 |
-| `OrderingProviderAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
-| `OrderingProviderAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
-| `OrderingProviderAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. ORC.12.9.3 |
-| `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. ORC.12.10 |
-| `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
-| `SetIdOBR` | integer (int64) | Enumerates the OBR segments within a single message starting with 1. OBR.1 |
-| `UsiID` | string, at most 255 characters | OBR.4.1 |
-| `UsiText` | string, at most 255 characters | Description of UsiId. OBR.4.2 |
-| `UsiCodeSystemName` | string, at most 255 characters |  |
-| `UsiIDAlt` | string, at most 255 characters | OBR.4.4 |
-| `UsiTextAlt` | string, at most 255 characters | Description of UsiIdAlt. OBR.4.5 |
-| `UsiCodeSystemNameAlt` | string, at most 255 characters |  |
-| `UsiTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.4.9 |
-| `ObservationDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
-| `ObservationDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
-| `SpecimenActionCode` | [HL70065](enums.md#hl70065) or null | OBR.11 |
-| `ResultDateTime` | string, at most 255 characters | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
-| `ResultStatus` | [HL70123](enums.md#hl70123) or null | OBR.25 |
-| `ParentObservationID` | string, at most 255 characters | OBR.26.1.1 |
-| `ParentObservationText` | string, at most 255 characters | Description of ParentObservationId. OBR.26.1.2 |
-| `ParentObservationCodeSystemName` | string, at most 255 characters |  |
-| `ParentObservationIDAlt` | string, at most 255 characters | OBR.26.1.4 |
-| `ParentObservationTextAlt` | string, at most 255 characters | Description of ParentObservationIdAlt. OBR.26.1.5 |
-| `ParentObservationCodeSystemNameAlt` | string, at most 255 characters | CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6 |
-| `ParentObservationTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.26.1.9 |
-| `ParentObservationSubID` | string, at most 255 characters | OBR.26.2 |
-| `ParentPlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.29.1.1 |
-| `ParentPlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.29.1.2 |
-| `ParentPlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.1.3 |
-| `ParentPlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.1.4 |
-| `ParentFillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.29.2.1 |
-| `ParentFillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.29.2.2 |
-| `ParentFillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.2.3 |
-| `ParentFillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.2.4 |
-| `ListEhrLabResultsHandlingF` | boolean | "Film with patient." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
-| `ListEhrLabResultsHandlingN` | boolean | "Notify provider when ready." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
-| `TQ1SetId` | integer (int64) | Enumerates the TQ1 segments within a single message starting with 1. TQ1.1 |
-| `TQ1DateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
-| `TQ1DateTimeEnd` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
-| `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
-| `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message that the order came in, for the caller as that of a `MedLab`. Sent back as it was read, by anybody, it is no change; one that was left out is left out of the save too. |
-
-### EhrLabImage
-
-An image (`DocNum`) attached to a lab order. A row with `DocNum` -1 marks an order waiting for images.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabImageNum` | integer (int64) | read-only · Primary key |
-| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Will be -1 to indicate that lab is expecting image results |
-
-### EhrLabImageCreate
-
-Fields for a new EhrLabImage.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `DocNum` | integer (int64), or null | **required** · refers to `document.DocNum` · FK to document.DocNum. Will be -1 to indicate that lab is expecting image results |
-
-### EhrLabImageList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabImage](#ehrlabimage) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLab](#ehrlab) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabNote
-
-A note on a lab order or on one of its results (`EhrLabResultNum`; 0 for the order).
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNoteNum` | integer (int64) | read-only · Primary key |
-| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. Should never be zero |
-| `EhrLabResultNum` | integer (int64), or null | refers to `ehrlabresult.EhrLabResult` · FK to ehrlabresult.EhrLabResult. May be 0 if this is a Lab Note, will be valued if this is an Ehr Lab Result Note |
-| `Comments` | string, at most 65,535 bytes | Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
-
-### EhrLabNoteCreate
-
-Fields for a new EhrLabNote.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. Should never be zero |
-| `EhrLabResultNum` | integer (int64), or null | refers to `ehrlabresult.EhrLabResult` · FK to ehrlabresult.EhrLabResult. May be 0 if this is a Lab Note, will be valued if this is an Ehr Lab Result Note |
-| `Comments` | string, at most 65,535 bytes | **required** · Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
-
-### EhrLabNoteList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabNote](#ehrlabnote) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabNoteUpdate
-
-The EhrLabNote fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. Should never be zero |
-| `EhrLabResultNum` | integer (int64), or null | refers to `ehrlabresult.EhrLabResult` · FK to ehrlabresult.EhrLabResult. May be 0 if this is a Lab Note, will be valued if this is an Ehr Lab Result Note |
-| `Comments` | string, at most 65,535 bytes | Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
-
-### EhrLabResult
-
-One result of a lab order (an OBX segment): what was observed, the value (coded, numeric or text, by `ValueType`), units, reference range, abnormal flags, status, and the performing lab.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabResultNum` | integer (int64) | read-only · Primary key |
-| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
-| `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
-| `ObservationIdentifierID` | string, at most 255 characters | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
-| `ObservationIdentifierText` | string, at most 255 characters | Description of ObservationIdentifierId. OBX.3.2 |
-| `ObservationIdentifierCodeSystemName` | string, at most 255 characters |  |
-| `ObservationIdentifierIDAlt` | string, at most 255 characters | Probably a LoincCode or empty. OBX.3.4 |
-| `ObservationIdentifierTextAlt` | string, at most 255 characters | Description of ObservationIdentifierIdAlt. OBX.3.5 |
-| `ObservationIdentifierCodeSystemNameAlt` | string, at most 255 characters |  |
-| `ObservationIdentifierTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.3.7 |
-| `ObservationIdentifierSub` | string, at most 255 characters | OBX.4 |
-| `ObservationValueCodedElementID` | string, at most 255 characters | OBX.5.1 |
-| `ObservationValueCodedElementText` | string, at most 255 characters | Description of ObservationValueCodedElementId. OBX.5.2 |
-| `ObservationValueCodedElementCodeSystemName` | string, at most 255 characters |  |
-| `ObservationValueCodedElementIDAlt` | string, at most 255 characters | OBX.5.4 |
-| `ObservationValueCodedElementTextAlt` | string, at most 255 characters | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
-| `ObservationValueCodedElementCodeSystemNameAlt` | string, at most 255 characters |  |
-| `ObservationValueCodedElementTextOriginal` | string, at most 255 characters | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
-| `ObservationValueDateTime` | string, at most 255 characters | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
-| `ObservationValueTime` | string (duration-hms) | Note: this is the lab result value, not the time the test was performed. OBX.5.1 |
-| `ObservationValueComparator` | string, at most 255 characters | OBX.5.1 |
-| `ObservationValueNumber1` | number | OBX.5.2 |
-| `ObservationValueSeparatorOrSuffix` | string, at most 255 characters | OBX.5.3 |
-| `ObservationValueNumber2` | number | OBX.5.4 |
-| `ObservationValueNumeric` | number | OBX.5.1 |
-| `ObservationValueText` | string, at most 255 characters | OBX.5.1 |
-| `UnitsID` | string, at most 255 characters | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
-| `UnitsText` | string, at most 255 characters | Description of UnitsId. OBX.6.2 |
-| `UnitsCodeSystemName` | string, at most 255 characters |  |
-| `UnitsIDAlt` | string, at most 255 characters | OBX.6.4 |
-| `UnitsTextAlt` | string, at most 255 characters | Description of UnitsIdAlt. OBX.6.5 |
-| `UnitsCodeSystemNameAlt` | string, at most 255 characters |  |
-| `UnitsTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.6.7 |
-| `ReferenceRange` | string, at most 255 characters | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
-| `AbnormalFlags` | string, at most 255 characters | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
-| `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
-| `ObservationDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
-| `AnalysisDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
-| `PerformingOrganizationName` | string, at most 255 characters | OBX.23.1 |
-| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string, at most 255 characters | OBX.23.6.1 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string, at most 255 characters | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string, at most 255 characters | Should always be "ISO", unless importing. OBX.23.6.3 |
-| `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
-| `PerformingOrganizationIdentifier` | string, at most 255 characters | OBX.23.10 |
-| `PerformingOrganizationAddressStreet` | string, at most 255 characters | OBX.24.1.1 |
-| `PerformingOrganizationAddressOtherDesignation` | string, at most 255 characters | OBX.24.2 |
-| `PerformingOrganizationAddressCity` | string, at most 255 characters | OBX.24.3 |
-| `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
-| `PerformingOrganizationAddressZipOrPostalCode` | string, at most 255 characters | OBX.24.5 |
-| `PerformingOrganizationAddressCountryCode` | string, at most 255 characters | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
-| `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
-| `PerformingOrganizationAddressCountyOrParishCode` | string, at most 255 characters | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
-| `MedicalDirectorID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
-| `MedicalDirectorLName` | string, at most 255 characters | OBX.25.2 |
-| `MedicalDirectorFName` | string, at most 255 characters | OBX.25.3 |
-| `MedicalDirectorMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBX.25.4 |
-| `MedicalDirectorSuffix` | string, at most 255 characters | Example: JR or III. OBX.25.5 |
-| `MedicalDirectorPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
-| `MedicalDirectorAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
-| `MedicalDirectorAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
-| `MedicalDirectorAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBX.25.9.3 |
-| `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
-| `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
-
-### EhrLabResultCreate
-
-Fields for a new EhrLabResult.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
-| `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
-| `ObservationIdentifierID` | string, at most 255 characters | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
-| `ObservationIdentifierText` | string, at most 255 characters | Description of ObservationIdentifierId. OBX.3.2 |
-| `ObservationIdentifierCodeSystemName` | string, at most 255 characters |  |
-| `ObservationIdentifierIDAlt` | string, at most 255 characters | Probably a LoincCode or empty. OBX.3.4 |
-| `ObservationIdentifierTextAlt` | string, at most 255 characters | Description of ObservationIdentifierIdAlt. OBX.3.5 |
-| `ObservationIdentifierCodeSystemNameAlt` | string, at most 255 characters |  |
-| `ObservationIdentifierTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.3.7 |
-| `ObservationIdentifierSub` | string, at most 255 characters | OBX.4 |
-| `ObservationValueCodedElementID` | string, at most 255 characters | OBX.5.1 |
-| `ObservationValueCodedElementText` | string, at most 255 characters | Description of ObservationValueCodedElementId. OBX.5.2 |
-| `ObservationValueCodedElementCodeSystemName` | string, at most 255 characters |  |
-| `ObservationValueCodedElementIDAlt` | string, at most 255 characters | OBX.5.4 |
-| `ObservationValueCodedElementTextAlt` | string, at most 255 characters | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
-| `ObservationValueCodedElementCodeSystemNameAlt` | string, at most 255 characters |  |
-| `ObservationValueCodedElementTextOriginal` | string, at most 255 characters | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
-| `ObservationValueDateTime` | string, at most 255 characters | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
-| `ObservationValueTime` | string (duration-hms) | Note: this is the lab result value, not the time the test was performed. OBX.5.1 |
-| `ObservationValueComparator` | string, at most 255 characters | OBX.5.1 |
-| `ObservationValueNumber1` | number | OBX.5.2 |
-| `ObservationValueSeparatorOrSuffix` | string, at most 255 characters | OBX.5.3 |
-| `ObservationValueNumber2` | number | OBX.5.4 |
-| `ObservationValueNumeric` | number | OBX.5.1 |
-| `ObservationValueText` | string, at most 255 characters | OBX.5.1 |
-| `UnitsID` | string, at most 255 characters | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
-| `UnitsText` | string, at most 255 characters | Description of UnitsId. OBX.6.2 |
-| `UnitsCodeSystemName` | string, at most 255 characters |  |
-| `UnitsIDAlt` | string, at most 255 characters | OBX.6.4 |
-| `UnitsTextAlt` | string, at most 255 characters | Description of UnitsIdAlt. OBX.6.5 |
-| `UnitsCodeSystemNameAlt` | string, at most 255 characters |  |
-| `UnitsTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.6.7 |
-| `ReferenceRange` | string, at most 255 characters | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
-| `AbnormalFlags` | string, at most 255 characters | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
-| `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
-| `ObservationDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
-| `AnalysisDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
-| `PerformingOrganizationName` | string, at most 255 characters | OBX.23.1 |
-| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string, at most 255 characters | OBX.23.6.1 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string, at most 255 characters | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string, at most 255 characters | Should always be "ISO", unless importing. OBX.23.6.3 |
-| `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
-| `PerformingOrganizationIdentifier` | string, at most 255 characters | OBX.23.10 |
-| `PerformingOrganizationAddressStreet` | string, at most 255 characters | OBX.24.1.1 |
-| `PerformingOrganizationAddressOtherDesignation` | string, at most 255 characters | OBX.24.2 |
-| `PerformingOrganizationAddressCity` | string, at most 255 characters | OBX.24.3 |
-| `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
-| `PerformingOrganizationAddressZipOrPostalCode` | string, at most 255 characters | OBX.24.5 |
-| `PerformingOrganizationAddressCountryCode` | string, at most 255 characters | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
-| `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
-| `PerformingOrganizationAddressCountyOrParishCode` | string, at most 255 characters | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
-| `MedicalDirectorID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
-| `MedicalDirectorLName` | string, at most 255 characters | OBX.25.2 |
-| `MedicalDirectorFName` | string, at most 255 characters | OBX.25.3 |
-| `MedicalDirectorMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBX.25.4 |
-| `MedicalDirectorSuffix` | string, at most 255 characters | Example: JR or III. OBX.25.5 |
-| `MedicalDirectorPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
-| `MedicalDirectorAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
-| `MedicalDirectorAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
-| `MedicalDirectorAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBX.25.9.3 |
-| `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
-| `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
-
-### EhrLabResultList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabResult](#ehrlabresult) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabResultUpdate
-
-The EhrLabResult fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
-| `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
-| `ObservationIdentifierID` | string, at most 255 characters | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
-| `ObservationIdentifierText` | string, at most 255 characters | Description of ObservationIdentifierId. OBX.3.2 |
-| `ObservationIdentifierCodeSystemName` | string, at most 255 characters |  |
-| `ObservationIdentifierIDAlt` | string, at most 255 characters | Probably a LoincCode or empty. OBX.3.4 |
-| `ObservationIdentifierTextAlt` | string, at most 255 characters | Description of ObservationIdentifierIdAlt. OBX.3.5 |
-| `ObservationIdentifierCodeSystemNameAlt` | string, at most 255 characters |  |
-| `ObservationIdentifierTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.3.7 |
-| `ObservationIdentifierSub` | string, at most 255 characters | OBX.4 |
-| `ObservationValueCodedElementID` | string, at most 255 characters | OBX.5.1 |
-| `ObservationValueCodedElementText` | string, at most 255 characters | Description of ObservationValueCodedElementId. OBX.5.2 |
-| `ObservationValueCodedElementCodeSystemName` | string, at most 255 characters |  |
-| `ObservationValueCodedElementIDAlt` | string, at most 255 characters | OBX.5.4 |
-| `ObservationValueCodedElementTextAlt` | string, at most 255 characters | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
-| `ObservationValueCodedElementCodeSystemNameAlt` | string, at most 255 characters |  |
-| `ObservationValueCodedElementTextOriginal` | string, at most 255 characters | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
-| `ObservationValueDateTime` | string, at most 255 characters | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
-| `ObservationValueTime` | string (duration-hms) | Note: this is the lab result value, not the time the test was performed. OBX.5.1 |
-| `ObservationValueComparator` | string, at most 255 characters | OBX.5.1 |
-| `ObservationValueNumber1` | number | OBX.5.2 |
-| `ObservationValueSeparatorOrSuffix` | string, at most 255 characters | OBX.5.3 |
-| `ObservationValueNumber2` | number | OBX.5.4 |
-| `ObservationValueNumeric` | number | OBX.5.1 |
-| `ObservationValueText` | string, at most 255 characters | OBX.5.1 |
-| `UnitsID` | string, at most 255 characters | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
-| `UnitsText` | string, at most 255 characters | Description of UnitsId. OBX.6.2 |
-| `UnitsCodeSystemName` | string, at most 255 characters |  |
-| `UnitsIDAlt` | string, at most 255 characters | OBX.6.4 |
-| `UnitsTextAlt` | string, at most 255 characters | Description of UnitsIdAlt. OBX.6.5 |
-| `UnitsCodeSystemNameAlt` | string, at most 255 characters |  |
-| `UnitsTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.6.7 |
-| `ReferenceRange` | string, at most 255 characters | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
-| `AbnormalFlags` | string, at most 255 characters | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
-| `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
-| `ObservationDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
-| `AnalysisDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
-| `PerformingOrganizationName` | string, at most 255 characters | OBX.23.1 |
-| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string, at most 255 characters | OBX.23.6.1 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string, at most 255 characters | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string, at most 255 characters | Should always be "ISO", unless importing. OBX.23.6.3 |
-| `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
-| `PerformingOrganizationIdentifier` | string, at most 255 characters | OBX.23.10 |
-| `PerformingOrganizationAddressStreet` | string, at most 255 characters | OBX.24.1.1 |
-| `PerformingOrganizationAddressOtherDesignation` | string, at most 255 characters | OBX.24.2 |
-| `PerformingOrganizationAddressCity` | string, at most 255 characters | OBX.24.3 |
-| `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
-| `PerformingOrganizationAddressZipOrPostalCode` | string, at most 255 characters | OBX.24.5 |
-| `PerformingOrganizationAddressCountryCode` | string, at most 255 characters | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
-| `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
-| `PerformingOrganizationAddressCountyOrParishCode` | string, at most 255 characters | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
-| `MedicalDirectorID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
-| `MedicalDirectorLName` | string, at most 255 characters | OBX.25.2 |
-| `MedicalDirectorFName` | string, at most 255 characters | OBX.25.3 |
-| `MedicalDirectorMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBX.25.4 |
-| `MedicalDirectorSuffix` | string, at most 255 characters | Example: JR or III. OBX.25.5 |
-| `MedicalDirectorPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
-| `MedicalDirectorAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
-| `MedicalDirectorAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
-| `MedicalDirectorAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBX.25.9.3 |
-| `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
-| `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
-
-### EhrLabResultsCopyTo
-
-A person a lab order's results are also sent to.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabResultsCopyToNum` | integer (int64) | read-only · Primary key |
-| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `CopyToID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
-| `CopyToLName` | string, at most 255 characters | OBR.28.2 |
-| `CopyToFName` | string, at most 255 characters | OBR.28.3 |
-| `CopyToMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBR.28.4 |
-| `CopyToSuffix` | string, at most 255 characters | Example: JR or III. OBR.28.5 |
-| `CopyToPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
-| `CopyToAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
-| `CopyToAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
-| `CopyToAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBR.28.9.3 |
-| `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
-| `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
-
-### EhrLabResultsCopyToCreate
-
-Fields for a new EhrLabResultsCopyTo.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `CopyToID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
-| `CopyToLName` | string, at most 255 characters | OBR.28.2 |
-| `CopyToFName` | string, at most 255 characters | OBR.28.3 |
-| `CopyToMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBR.28.4 |
-| `CopyToSuffix` | string, at most 255 characters | Example: JR or III. OBR.28.5 |
-| `CopyToPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
-| `CopyToAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
-| `CopyToAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
-| `CopyToAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBR.28.9.3 |
-| `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
-| `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
-
-### EhrLabResultsCopyToList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabResultsCopyTo](#ehrlabresultscopyto) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabResultsCopyToUpdate
-
-The EhrLabResultsCopyTo fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `CopyToID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
-| `CopyToLName` | string, at most 255 characters | OBR.28.2 |
-| `CopyToFName` | string, at most 255 characters | OBR.28.3 |
-| `CopyToMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBR.28.4 |
-| `CopyToSuffix` | string, at most 255 characters | Example: JR or III. OBR.28.5 |
-| `CopyToPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
-| `CopyToAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
-| `CopyToAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
-| `CopyToAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBR.28.9.3 |
-| `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
-| `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
 
 ### EhrLabSave
 
@@ -1821,159 +313,6 @@ All of: [EhrLabWhole](#ehrlabwhole), the fields below.
 | `MovedFromPatNum` | integer (int64), or null | The patient the order was stored under before this save, when that was another one; `null` when it did not move. |
 | `ImagesLeftCount` | integer | How many images attached to an order that moved are documents of another patient than the new one; 0 when it did not move. |
 
-### EhrLabSpecimen
-
-A specimen of a lab order, with its type and collection times.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabSpecimenNum` | integer (int64) | read-only · Primary key |
-| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
-| `SetIdSPM` | integer (int64) | Enumerates the SPM segments within a single message starting with 1. SPM.1 |
-| `SpecimenTypeID` | string, at most 255 characters | SPM.2 |
-| `SpecimenTypeText` | string, at most 255 characters | Description of SpecimenTypeId. SPM.3 |
-| `SpecimenTypeCodeSystemName` | string, at most 255 characters |  |
-| `SpecimenTypeIDAlt` | string, at most 255 characters | SPM.5 |
-| `SpecimenTypeTextAlt` | string, at most 255 characters | Description of SpecimenTypeIdAlt. SPM.6 |
-| `SpecimenTypeCodeSystemNameAlt` | string, at most 255 characters |  |
-| `SpecimenTypeTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.8 |
-| `CollectionDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
-| `CollectionDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
-
-### EhrLabSpecimenCondition
-
-A coded condition of a lab specimen (SPM-24).
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabSpecimenConditionNum` | integer (int64) | read-only · Primary key |
-| `EhrLabSpecimenNum` | integer (int64), or null | refers to `ehrlabspecimen.EhrLabSpecimenNum` · FK to ehrlabspecimen.EhrLabSpecimenNum |
-| `SpecimenConditionID` | string, at most 255 characters | SPM.24.1 |
-| `SpecimenConditionText` | string, at most 255 characters | Description of SpecimenConditionId. SPM.24.2 |
-| `SpecimenConditionCodeSystemName` | string, at most 255 characters |  |
-| `SpecimenConditionIDAlt` | string, at most 255 characters | SPM.24.4 |
-| `SpecimenConditionTextAlt` | string, at most 255 characters | Description of SpecimenConditionIdAlt. SPM.24.5 |
-| `SpecimenConditionCodeSystemNameAlt` | string, at most 255 characters |  |
-| `SpecimenConditionTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.24.7 |
-
-### EhrLabSpecimenConditionCreate
-
-Fields for a new EhrLabSpecimenCondition.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabSpecimenNum` | integer (int64), or null | **required** · refers to `ehrlabspecimen.EhrLabSpecimenNum` · FK to ehrlabspecimen.EhrLabSpecimenNum |
-| `SpecimenConditionID` | string, at most 255 characters | SPM.24.1 |
-| `SpecimenConditionText` | string, at most 255 characters | Description of SpecimenConditionId. SPM.24.2 |
-| `SpecimenConditionCodeSystemName` | string, at most 255 characters |  |
-| `SpecimenConditionIDAlt` | string, at most 255 characters | SPM.24.4 |
-| `SpecimenConditionTextAlt` | string, at most 255 characters | Description of SpecimenConditionIdAlt. SPM.24.5 |
-| `SpecimenConditionCodeSystemNameAlt` | string, at most 255 characters |  |
-| `SpecimenConditionTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.24.7 |
-
-### EhrLabSpecimenConditionList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabSpecimenCondition](#ehrlabspecimencondition) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabSpecimenConditionUpdate
-
-The EhrLabSpecimenCondition fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabSpecimenNum` | integer (int64), or null | refers to `ehrlabspecimen.EhrLabSpecimenNum` · FK to ehrlabspecimen.EhrLabSpecimenNum |
-| `SpecimenConditionID` | string, at most 255 characters | SPM.24.1 |
-| `SpecimenConditionText` | string, at most 255 characters | Description of SpecimenConditionId. SPM.24.2 |
-| `SpecimenConditionCodeSystemName` | string, at most 255 characters |  |
-| `SpecimenConditionIDAlt` | string, at most 255 characters | SPM.24.4 |
-| `SpecimenConditionTextAlt` | string, at most 255 characters | Description of SpecimenConditionIdAlt. SPM.24.5 |
-| `SpecimenConditionCodeSystemNameAlt` | string, at most 255 characters |  |
-| `SpecimenConditionTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.24.7 |
-
-### EhrLabSpecimenCreate
-
-Fields for a new EhrLabSpecimen.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
-| `SetIdSPM` | integer (int64) | Enumerates the SPM segments within a single message starting with 1. SPM.1 |
-| `SpecimenTypeID` | string, at most 255 characters | SPM.2 |
-| `SpecimenTypeText` | string, at most 255 characters | Description of SpecimenTypeId. SPM.3 |
-| `SpecimenTypeCodeSystemName` | string, at most 255 characters |  |
-| `SpecimenTypeIDAlt` | string, at most 255 characters | SPM.5 |
-| `SpecimenTypeTextAlt` | string, at most 255 characters | Description of SpecimenTypeIdAlt. SPM.6 |
-| `SpecimenTypeCodeSystemNameAlt` | string, at most 255 characters |  |
-| `SpecimenTypeTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.8 |
-| `CollectionDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
-| `CollectionDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
-
-### EhrLabSpecimenList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabSpecimen](#ehrlabspecimen) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabSpecimenRejectReason
-
-A coded reason a lab rejected a specimen (SPM-21).
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabSpecimenRejectReasonNum` | integer (int64) | read-only · Primary key |
-| `EhrLabSpecimenNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
-| `SpecimenRejectReasonID` | string, at most 255 characters | SPM.21.1 |
-| `SpecimenRejectReasonText` | string, at most 255 characters | Description of SpecimenRejectReasonId. SPM.21.2 |
-| `SpecimenRejectReasonCodeSystemName` | string, at most 255 characters |  |
-| `SpecimenRejectReasonIDAlt` | string, at most 255 characters | SPM.21.4 |
-| `SpecimenRejectReasonTextAlt` | string, at most 255 characters | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
-| `SpecimenRejectReasonCodeSystemNameAlt` | string, at most 255 characters |  |
-| `SpecimenRejectReasonTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.21.7 |
-
-### EhrLabSpecimenRejectReasonCreate
-
-Fields for a new EhrLabSpecimenRejectReason.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabSpecimenNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
-| `SpecimenRejectReasonID` | string, at most 255 characters | SPM.21.1 |
-| `SpecimenRejectReasonText` | string, at most 255 characters | Description of SpecimenRejectReasonId. SPM.21.2 |
-| `SpecimenRejectReasonCodeSystemName` | string, at most 255 characters |  |
-| `SpecimenRejectReasonIDAlt` | string, at most 255 characters | SPM.21.4 |
-| `SpecimenRejectReasonTextAlt` | string, at most 255 characters | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
-| `SpecimenRejectReasonCodeSystemNameAlt` | string, at most 255 characters |  |
-| `SpecimenRejectReasonTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.21.7 |
-
-### EhrLabSpecimenRejectReasonList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabSpecimenRejectReason](#ehrlabspecimenrejectreason) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabSpecimenRejectReasonUpdate
-
-The EhrLabSpecimenRejectReason fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabSpecimenNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
-| `SpecimenRejectReasonID` | string, at most 255 characters | SPM.21.1 |
-| `SpecimenRejectReasonText` | string, at most 255 characters | Description of SpecimenRejectReasonId. SPM.21.2 |
-| `SpecimenRejectReasonCodeSystemName` | string, at most 255 characters |  |
-| `SpecimenRejectReasonIDAlt` | string, at most 255 characters | SPM.21.4 |
-| `SpecimenRejectReasonTextAlt` | string, at most 255 characters | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
-| `SpecimenRejectReasonCodeSystemNameAlt` | string, at most 255 characters |  |
-| `SpecimenRejectReasonTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.21.7 |
-
 ### EhrLabSpecimenSave
 
 One row of `Specimens` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
@@ -2024,30 +363,27 @@ One row of `RejectReasons` as it is to be. A field left out keeps its value; on 
 | `SpecimenRejectReasonCodeSystemNameAlt` | string, at most 255 characters |  |
 | `SpecimenRejectReasonTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.21.7 |
 
-### EhrLabSpecimenUpdate
+### EhrLabWhole
 
-The EhrLabSpecimen fields to change; fields left out keep their value.
+A lab order, with the rows below it.
 
-| Field | Type | Notes |
-|---|---|---|
-| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
-| `SetIdSPM` | integer (int64) | Enumerates the SPM segments within a single message starting with 1. SPM.1 |
-| `SpecimenTypeID` | string, at most 255 characters | SPM.2 |
-| `SpecimenTypeText` | string, at most 255 characters | Description of SpecimenTypeId. SPM.3 |
-| `SpecimenTypeCodeSystemName` | string, at most 255 characters |  |
-| `SpecimenTypeIDAlt` | string, at most 255 characters | SPM.5 |
-| `SpecimenTypeTextAlt` | string, at most 255 characters | Description of SpecimenTypeIdAlt. SPM.6 |
-| `SpecimenTypeCodeSystemNameAlt` | string, at most 255 characters |  |
-| `SpecimenTypeTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.8 |
-| `CollectionDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
-| `CollectionDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
-
-### EhrLabUpdate
-
-The EhrLab fields to change; fields left out keep their value.
+All of: [EhrLab](#ehrlab), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
+| `Notes` | array of [EhrLabNote](#ehrlabnote) | The notes on the order itself. |
+| `Results` | array of [EhrLabResultWhole](#ehrlabresultwhole) | In the order entered. |
+| `CopyTos` | array of [EhrLabResultsCopyTo](#ehrlabresultscopyto) | The people the results are copied to. |
+| `ClinicalInfos` | array of [EhrLabClinicalInfo](#ehrlabclinicalinfo) | The clinical information sent with the order. |
+| `Specimens` | array of [EhrLabSpecimenWhole](#ehrlabspecimenwhole) | In the order entered. |
+
+### EhrLab
+
+One lab order for a patient with its placer and filler order numbers, the ordering provider, the service ordered (`Usi*`), the observation and result times, the result status and the parent order of a reflex test. Times are stored as HL7 timestamps (text). Saved with everything below it (`saveEhrLab`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. PID-3.1 |
 | `OrderControlCode` | [HL70119](enums.md#hl70119) or null | Always RE unless importing from outside sources |
 | `PlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
@@ -2109,20 +445,34 @@ The EhrLab fields to change; fields left out keep their value.
 | `TQ1DateTimeEnd` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
 | `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
 | `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message that the order came in, for the caller as that of a `MedLab`. Sent back as it was read, by anybody, it is no change; one that was left out is left out of the save too. |
+| `ResultCount` | integer | read-only · How many results the order has. In `listEhrLabs` and `getEhrLab`; no part of the `ETag`. |
 
-### EhrLabWhole
+### EhrLabClinicalInfo
 
-A lab order, with the rows below it.
-
-All of: [EhrLab](#ehrlab), the fields below.
+Clinical information sent with a lab order (a coded item with its text), as in OBR-13.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Notes` | array of [EhrLabNote](#ehrlabnote) | The notes on the order itself. |
-| `Results` | array of [EhrLabResultWhole](#ehrlabresultwhole) | In the order entered. |
-| `CopyTos` | array of [EhrLabResultsCopyTo](#ehrlabresultscopyto) | The people the results are copied to. |
-| `ClinicalInfos` | array of [EhrLabClinicalInfo](#ehrlabclinicalinfo) | The clinical information sent with the order. |
-| `Specimens` | array of [EhrLabSpecimenWhole](#ehrlabspecimenwhole) | In the order entered. |
+| `EhrLabClinicalInfoNum` | integer (int64) | read-only · Primary key |
+| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
+| `ClinicalInfoID` | string, at most 255 characters | OBR.13.*.1 |
+| `ClinicalInfoText` | string, at most 255 characters | Description of ClinicalInfoId. OBR.13.*.2 |
+| `ClinicalInfoCodeSystemName` | string, at most 255 characters |  |
+| `ClinicalInfoIDAlt` | string, at most 255 characters | OBR.13.*.4 |
+| `ClinicalInfoTextAlt` | string, at most 255 characters | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
+| `ClinicalInfoCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ClinicalInfoTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
+
+### EhrLabNote
+
+A note on a lab order or on one of its results (`EhrLabResultNum`; 0 for the order).
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabNoteNum` | integer (int64) | read-only · Primary key |
+| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. Should never be zero |
+| `EhrLabResultNum` | integer (int64), or null | refers to `ehrlabresult.EhrLabResult` · FK to ehrlabresult.EhrLabResult. May be 0 if this is a Lab Note, will be valued if this is an Ehr Lab Result Note |
+| `Comments` | string, at most 65,535 bytes | Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
 
 ### EhrLabResultWhole
 
@@ -2133,6 +483,97 @@ All of: [EhrLabResult](#ehrlabresult), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Notes` | array of [EhrLabNote](#ehrlabnote) | The notes on the result. |
+
+### EhrLabResult
+
+One result of a lab order (an OBX segment): what was observed, the value (coded, numeric or text, by `ValueType`), units, reference range, abnormal flags, status, and the performing lab.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabResultNum` | integer (int64) | read-only · Primary key |
+| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
+| `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
+| `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
+| `ObservationIdentifierID` | string, at most 255 characters | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
+| `ObservationIdentifierText` | string, at most 255 characters | Description of ObservationIdentifierId. OBX.3.2 |
+| `ObservationIdentifierCodeSystemName` | string, at most 255 characters |  |
+| `ObservationIdentifierIDAlt` | string, at most 255 characters | Probably a LoincCode or empty. OBX.3.4 |
+| `ObservationIdentifierTextAlt` | string, at most 255 characters | Description of ObservationIdentifierIdAlt. OBX.3.5 |
+| `ObservationIdentifierCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ObservationIdentifierTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.3.7 |
+| `ObservationIdentifierSub` | string, at most 255 characters | OBX.4 |
+| `ObservationValueCodedElementID` | string, at most 255 characters | OBX.5.1 |
+| `ObservationValueCodedElementText` | string, at most 255 characters | Description of ObservationValueCodedElementId. OBX.5.2 |
+| `ObservationValueCodedElementCodeSystemName` | string, at most 255 characters |  |
+| `ObservationValueCodedElementIDAlt` | string, at most 255 characters | OBX.5.4 |
+| `ObservationValueCodedElementTextAlt` | string, at most 255 characters | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
+| `ObservationValueCodedElementCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ObservationValueCodedElementTextOriginal` | string, at most 255 characters | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
+| `ObservationValueDateTime` | string, at most 255 characters | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
+| `ObservationValueTime` | string (duration-hms) | Note: this is the lab result value, not the time the test was performed. OBX.5.1 |
+| `ObservationValueComparator` | string, at most 255 characters | OBX.5.1 |
+| `ObservationValueNumber1` | number | OBX.5.2 |
+| `ObservationValueSeparatorOrSuffix` | string, at most 255 characters | OBX.5.3 |
+| `ObservationValueNumber2` | number | OBX.5.4 |
+| `ObservationValueNumeric` | number | OBX.5.1 |
+| `ObservationValueText` | string, at most 255 characters | OBX.5.1 |
+| `UnitsID` | string, at most 255 characters | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
+| `UnitsText` | string, at most 255 characters | Description of UnitsId. OBX.6.2 |
+| `UnitsCodeSystemName` | string, at most 255 characters |  |
+| `UnitsIDAlt` | string, at most 255 characters | OBX.6.4 |
+| `UnitsTextAlt` | string, at most 255 characters | Description of UnitsIdAlt. OBX.6.5 |
+| `UnitsCodeSystemNameAlt` | string, at most 255 characters |  |
+| `UnitsTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.6.7 |
+| `ReferenceRange` | string, at most 255 characters | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
+| `AbnormalFlags` | string, at most 255 characters | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
+| `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
+| `ObservationDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
+| `AnalysisDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
+| `PerformingOrganizationName` | string, at most 255 characters | OBX.23.1 |
+| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string, at most 255 characters | OBX.23.6.1 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string, at most 255 characters | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string, at most 255 characters | Should always be "ISO", unless importing. OBX.23.6.3 |
+| `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
+| `PerformingOrganizationIdentifier` | string, at most 255 characters | OBX.23.10 |
+| `PerformingOrganizationAddressStreet` | string, at most 255 characters | OBX.24.1.1 |
+| `PerformingOrganizationAddressOtherDesignation` | string, at most 255 characters | OBX.24.2 |
+| `PerformingOrganizationAddressCity` | string, at most 255 characters | OBX.24.3 |
+| `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
+| `PerformingOrganizationAddressZipOrPostalCode` | string, at most 255 characters | OBX.24.5 |
+| `PerformingOrganizationAddressCountryCode` | string, at most 255 characters | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
+| `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
+| `PerformingOrganizationAddressCountyOrParishCode` | string, at most 255 characters | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
+| `MedicalDirectorID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
+| `MedicalDirectorLName` | string, at most 255 characters | OBX.25.2 |
+| `MedicalDirectorFName` | string, at most 255 characters | OBX.25.3 |
+| `MedicalDirectorMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBX.25.4 |
+| `MedicalDirectorSuffix` | string, at most 255 characters | Example: JR or III. OBX.25.5 |
+| `MedicalDirectorPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
+| `MedicalDirectorAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
+| `MedicalDirectorAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
+| `MedicalDirectorAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBX.25.9.3 |
+| `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
+| `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
+
+### EhrLabResultsCopyTo
+
+A person a lab order's results are also sent to.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabResultsCopyToNum` | integer (int64) | read-only · Primary key |
+| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
+| `CopyToID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
+| `CopyToLName` | string, at most 255 characters | OBR.28.2 |
+| `CopyToFName` | string, at most 255 characters | OBR.28.3 |
+| `CopyToMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBR.28.4 |
+| `CopyToSuffix` | string, at most 255 characters | Example: JR or III. OBR.28.5 |
+| `CopyToPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
+| `CopyToAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
+| `CopyToAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
+| `CopyToAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBR.28.9.3 |
+| `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
+| `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
 
 ### EhrLabSpecimenWhole
 
@@ -2145,10 +586,53 @@ All of: [EhrLabSpecimen](#ehrlabspecimen), the fields below.
 | `Conditions` | array of [EhrLabSpecimenCondition](#ehrlabspecimencondition) | The specimen's conditions. |
 | `RejectReasons` | array of [EhrLabSpecimenRejectReason](#ehrlabspecimenrejectreason) | Why the lab rejected it. |
 
-### NextLink
+### EhrLabSpecimen
 
-The URL of the next page, or null on the last page.
+A specimen of a lab order, with its type and collection times.
 
-### ServerDateTime
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabSpecimenNum` | integer (int64) | read-only · Primary key |
+| `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
+| `SetIdSPM` | integer (int64) | Enumerates the SPM segments within a single message starting with 1. SPM.1 |
+| `SpecimenTypeID` | string, at most 255 characters | SPM.2 |
+| `SpecimenTypeText` | string, at most 255 characters | Description of SpecimenTypeId. SPM.3 |
+| `SpecimenTypeCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenTypeIDAlt` | string, at most 255 characters | SPM.5 |
+| `SpecimenTypeTextAlt` | string, at most 255 characters | Description of SpecimenTypeIdAlt. SPM.6 |
+| `SpecimenTypeCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenTypeTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.8 |
+| `CollectionDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
+| `CollectionDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
 
-The server's time when the response was produced; use it as the next `DateTStamp`.
+### EhrLabSpecimenCondition
+
+A coded condition of a lab specimen (SPM-24).
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabSpecimenConditionNum` | integer (int64) | read-only · Primary key |
+| `EhrLabSpecimenNum` | integer (int64), or null | refers to `ehrlabspecimen.EhrLabSpecimenNum` · FK to ehrlabspecimen.EhrLabSpecimenNum |
+| `SpecimenConditionID` | string, at most 255 characters | SPM.24.1 |
+| `SpecimenConditionText` | string, at most 255 characters | Description of SpecimenConditionId. SPM.24.2 |
+| `SpecimenConditionCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenConditionIDAlt` | string, at most 255 characters | SPM.24.4 |
+| `SpecimenConditionTextAlt` | string, at most 255 characters | Description of SpecimenConditionIdAlt. SPM.24.5 |
+| `SpecimenConditionCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenConditionTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.24.7 |
+
+### EhrLabSpecimenRejectReason
+
+A coded reason a lab rejected a specimen (SPM-21).
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabSpecimenRejectReasonNum` | integer (int64) | read-only · Primary key |
+| `EhrLabSpecimenNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
+| `SpecimenRejectReasonID` | string, at most 255 characters | SPM.21.1 |
+| `SpecimenRejectReasonText` | string, at most 255 characters | Description of SpecimenRejectReasonId. SPM.21.2 |
+| `SpecimenRejectReasonCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenRejectReasonIDAlt` | string, at most 255 characters | SPM.21.4 |
+| `SpecimenRejectReasonTextAlt` | string, at most 255 characters | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
+| `SpecimenRejectReasonCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenRejectReasonTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.21.7 |

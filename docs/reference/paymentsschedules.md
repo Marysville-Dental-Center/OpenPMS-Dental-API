@@ -4,7 +4,9 @@
 
 Recurring charges for payment plans and discount (membership) plans, with their next dates and outcomes.
 
-[Reference index](README.md)
+[Reference index](README.md) · Money
+
+**Other operations:** [`listPaymentsSchedules`](#get-paymentsschedules) · [`createPaymentsSchedule`](#post-paymentsschedules) · [`getPaymentsSchedule`](#get-paymentsschedulesschedulenum) · [`updatePaymentsSchedule`](#put-paymentsschedulesschedulenum) · [`deletePaymentsSchedule`](#delete-paymentsschedulesschedulenum)
 
 ## Operations
 

@@ -4,7 +4,11 @@
 
 The practice's setup lists for a client that keeps them in memory, all in one call, each with a version. Which changed since the client asked last is told without sending them again. And the names of records that a text names by number.
 
-[Reference index](README.md)
+[Reference index](README.md) · Setup and lists
+
+**Window's reads:** [`getReferenceData`](#get-referencedata)
+
+**Other operations:** [`getRecordNames`](#post-recordsnames)
 
 ## Operations
 

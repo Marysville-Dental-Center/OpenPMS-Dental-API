@@ -4,7 +4,9 @@
 
 What each run did, and why, item by item; and everything workflow did for one patient.
 
-[Reference index](README.md)
+[Reference index](README.md) · Reports and the service itself
+
+**Other operations:** [`listWorkflowRuns`](#get-workflowruns) · [`getWorkflowRun`](#get-workflowrunsrunnum) · [`cancelWorkflowRun`](#post-workflowrunsrunnumcancel) · [`listWorkflowRunItems`](#get-workflowrunsrunnumitems) · [`listWorkflowHistory`](#get-workflowhistory)
 
 ## Operations
 

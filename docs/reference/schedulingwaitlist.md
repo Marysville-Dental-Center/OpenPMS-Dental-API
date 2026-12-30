@@ -4,7 +4,9 @@
 
 Patients who want an earlier time. Joining flags their next appointment as ASAP (the client's ASAP list); leaving clears only the flags the waitlist set.
 
-[Reference index](README.md)
+[Reference index](README.md) · Appointments and schedule
+
+**Other operations:** [`listSchedulingWaitlist`](#get-schedulingwaitlist) · [`joinSchedulingWaitlist`](#post-schedulingwaitlist) · [`getSchedulingWaitlistEntry`](#get-schedulingwaitlistwaitlistnum) · [`leaveSchedulingWaitlist`](#post-schedulingwaitlistwaitlistnumleave)
 
 ## Operations
 

@@ -4,7 +4,9 @@
 
 Finding today's appointment from what the patient enters, marking arrival, and handing the device to a patient at the chair.
 
-[Reference index](README.md)
+[Reference index](README.md) · Forms and the front desk
+
+**Other operations:** [`checkInFrontdesk`](#post-frontdeskcheckins) · [`handoffFrontdesk`](#post-frontdeskcheckinshandoff)
 
 ## Operations
 
