@@ -52900,8 +52900,15 @@ paths:
         \ refused\n  like it with `422` `format_not_made`, or `claims_invalid` when the practice can't be its sender; the\
         \ claim's missing data is not judged, for the\n  clearinghouse is asked about it. A repeat with the same `Idempotency-Key`\
         \ answers the same text while the request is `Waiting`.\n  What is said there of keeping the text holds here too,\
-        \ with the request in the send's place.\n- `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`,\
-        \ `PlanNum` and `InsSubNum` are required. Its\n  `etrans` (`BenefitInquiry270`) is written now."
+        \ with the request in the send's place.\n  With `NeedsBatchNumber` false and `WithFiles` the text in `Files` is the\
+        \ JSON that XConnect checks (its Claim Validation), made of\n  the claim as it is then, with the settings of its own\
+        \ clinic; the program adds the sign-in and sends it. Refused, with nothing recorded: `422`\n  `format_not_made` for\
+        \ a connection that isn't ClaimConnect's, the only one with XConnect, and `claims_invalid`, in the program's words,\
+        \ for a claim whose\n  plan the patient no longer has, for a carrier without a payer ID, for a claim that is not primary,\
+        \ secondary or tertiary, and for one with a deleted procedure or a provider or subscriber that is gone\n  (added 2026-12-29\
+        \ within `v1`; a server before the version that serves `getTreatPlanModule` refuses `WithFiles` there with `400`).\n\
+        - `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`, `PlanNum` and `InsSubNum` are required.\
+        \ Its\n  `etrans` (`BenefitInquiry270`) is written now."
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -52958,8 +52965,9 @@ paths:
                 WithFiles:
                   type: boolean
                   default: false
-                  description: 'For `ClaimValidation` with a batch number, else `400`: the answer has the finished 837 (`Files`).
-                    Only where `/claims` lists the feature `ClaimsLegacyFiles`. Added 2026-12-28 within `v1`.'
+                  description: 'For `ClaimValidation`, else `400`: the answer has the finished text to be checked (`Files`),
+                    the 837 with a batch number and XConnect''s JSON without one. Only where `/claims` lists the feature `ClaimsLegacyFiles`.
+                    Added 2026-12-28 within `v1`.'
       responses:
         '200':
           description: The result.
@@ -52992,12 +53000,13 @@ paths:
       description: "Feature `ClaimsLegacySending`. The rows the program wrote:\n- `ClaimValidation` through ClaimConnect:\
         \ the answer alone, an `etrans` of the claim (`DXCAttachments`) with\n  `ResponseText`. Through XConnect (`RequestType`\
         \ `XConnect`): the request (`Claim_XConnect`) with `MessageText` and, when an answer\n  came, the answer (`ClaimAck_XConnect`)\
-        \ it points to; without one, the request's note says \"No response from\n  DentalXChange.\".\n- `Eligibility270`:\
-        \ `MessageText` is the 270 and `ResponseText` its answer, recorded as `requestEligibility` records\n  them: the answer's\
-        \ row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some\n\
-        \  connections give beside the 271 (an `etrans` `HTML` the answer points to).\n\n`Failed`, or an answer to a 270 that\
-        \ is not X12: the 270's row is removed, as the program removes it, and `Error` holds the reason. Repeated for a request\
-        \ already finished, it answers what was written. The limits of `finishLegacyClaimSend` hold for each text. Emits `etrans.created`."
+        \ it points to; a `MessageText` left out is the text that the begin answered (`WithFiles`). Without an answer, the\
+        \ request's note says \"No response from\n  DentalXChange.\".\n- `Eligibility270`: `MessageText` is the 270 and `ResponseText`\
+        \ its answer, recorded as `requestEligibility` records\n  them: the answer's row by what it is (271, 997, 999, 277,\
+        \ 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some\n  connections give beside the 271 (an `etrans`\
+        \ `HTML` the answer points to).\n\n`Failed`, or an answer to a 270 that is not X12: the 270's row is removed, as the\
+        \ program removes it, and `Error` holds the reason. Repeated for a request already finished, it answers what was written.\
+        \ The limits of `finishLegacyClaimSend` hold for each text. Emits `etrans.created`."
       x-billing-write: true
       parameters:
       - name: LegacyRequestNum
@@ -175652,7 +175661,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LegacyClaimFile'
-          description: 'Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked.'
+          description: 'Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked,
+            or XConnect''s JSON, which names its `ClaimNum`.'
       x-core: true
     LegacyRequestKind:
       type: string

@@ -3735,6 +3735,11 @@ Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `be
   like it with `422` `format_not_made`, or `claims_invalid` when the practice can't be its sender; the claim's missing data is not judged, for the
   clearinghouse is asked about it. A repeat with the same `Idempotency-Key` answers the same text while the request is `Waiting`.
   What is said there of keeping the text holds here too, with the request in the send's place.
+  With `NeedsBatchNumber` false and `WithFiles` the text in `Files` is the JSON that XConnect checks (its Claim Validation), made of
+  the claim as it is then, with the settings of its own clinic; the program adds the sign-in and sends it. Refused, with nothing recorded: `422`
+  `format_not_made` for a connection that isn't ClaimConnect's, the only one with XConnect, and `claims_invalid`, in the program's words, for a claim whose
+  plan the patient no longer has, for a carrier without a payer ID, for a claim that is not primary, secondary or tertiary, and for one with a deleted procedure or a provider or subscriber that is gone
+  (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses `WithFiles` there with `400`).
 - `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`, `PlanNum` and `InsSubNum` are required. Its
   `etrans` (`BenefitInquiry270`) is written now.
 
@@ -3764,7 +3769,7 @@ Request body (`application/json`): object
 Feature `ClaimsLegacySending`. The rows the program wrote:
 - `ClaimValidation` through ClaimConnect: the answer alone, an `etrans` of the claim (`DXCAttachments`) with
   `ResponseText`. Through XConnect (`RequestType` `XConnect`): the request (`Claim_XConnect`) with `MessageText` and, when an answer
-  came, the answer (`ClaimAck_XConnect`) it points to; without one, the request's note says "No response from
+  came, the answer (`ClaimAck_XConnect`) it points to; a `MessageText` left out is the text that the begin answered (`WithFiles`). Without an answer, the request's note says "No response from
   DentalXChange.".
 - `Eligibility270`: `MessageText` is the 270 and `ResponseText` its answer, recorded as `requestEligibility` records
   them: the answer's row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some
@@ -8556,7 +8561,7 @@ A request of one of the program's own connections, and what was recorded of it. 
 | `AckEtype` | string, or null | What the answer is, an `etrans` `Etype`. |
 | `Note` | string, or null | The request's note, as recorded. |
 | `Error` | string, or null | What the program shows as the error; null for a good answer. |
-| `Files` | array of [LegacyClaimFile](#legacyclaimfile) | Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked. |
+| `Files` | array of [LegacyClaimFile](#legacyclaimfile) | Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked, or XConnect's JSON, which names its `ClaimNum`. |
 
 ### NewClaimProcEditData
 
