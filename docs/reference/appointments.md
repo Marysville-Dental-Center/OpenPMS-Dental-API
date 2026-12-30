@@ -718,6 +718,40 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /appointments/SearchOpenings`
+
+**Search the schedule for times at which an appointment fits.**
+
+The search of the program's Advanced Appointment Search and of the one beside the schedule. It takes the length and the time pattern of the appointment `AptNum`, whatever its status, and looks day by day from `DateFrom` for a time to begin, at every five minutes of the day. An appointment ends on the day on which it begins. Nothing is held or written: an opening may be taken a moment later.
+
+**How many.** For each day only its first opening counts, or with `BlockoutTypes` the first in each of these types; a day without one has no row. The search ends with the day that is the `MaxResults`th with an opening, with `DateTo`, or after some seconds. `DateSearchedTo` is the last day that was looked at, and `HasMore` says whether days up to `DateTo` are left: the next ones are the same request with `DateFrom` on the day after `DateSearchedTo`. A long search can end before it has found anything, so go by `HasMore` and not by the rows.
+
+**When a provider is free.** Their hours of the day cover the whole appointment, and at the times of the pattern that are the provider's (`X`) no other appointment has them: one of theirs as provider, or as hygienist when it is a hygiene appointment, at its own `X`. The appointments that count, here and below, are those that are neither broken nor planned nor on the unscheduled list, whatever clinic they name; one that goes on past midnight counts until then. Hours count when they are for one of the operatories searched, or for none in particular when the provider is the provider or hygienist of one of these operatories. The providers are asked in the order of `ProvNums`, and the first who is free at a time is named.
+
+**The preference `AppointmentSearchBehavior`** says what else counts:
+
+- `ProviderTime`: nothing. The answer names no operatory. At least one provider is needed.
+- `ProviderTimeOperatory`: an operatory must be free too, for the whole length: without an appointment and without a blockout of a type that is marked "Do Not Schedule". The provider must be on duty in it for the whole length: by hours that are for this operatory, or for none in particular; and an operatory that has a provider or hygienist of its own takes only these. One that has neither is left out when none of the hours from `DateFrom` to `DateTo` are for an operatory. The operatories are asked in their order. At least one provider or blockout type is needed.
+
+**Blockout types.** With `BlockoutTypes` alone an opening is a time inside a blockout of the type, or inside several that follow each other in the same operatory. With providers as well one of them must be free at that time too, in the same operatory. The rows of a day are in the order of their times, then of the types in their definition list. `ByAppointmentType` is for the search beside the schedule: it takes the types that the appointment's own type is meant for (`AppointmentType.BlockoutTypes`), and a day has one row. When the type names none, it is a search for the providers.
+
+**Where.** The operatories that aren't hidden of `ClinicNums`, or those of the appointment view `ApptViewNum`: one of the two is needed where clinics are used, and only one can be sent. Elsewhere all count and neither is looked at. Only providers who work in the clinics of these operatories count. A user who is limited to clinics gets no opening in an operatory that isn't open to them, as in `getAppointmentPeriod`; a clinic in `ClinicNums` that isn't theirs is refused: 403 `clinic_not_allowed`. With no operatory left there is no opening, which is no error.
+
+A field that is missing or can't be taken is refused (400), and so is an `AptNum` that is no appointment (`not_found`).
+
+Operation: `searchAppointmentOpenings` · since 1.0 · permission: `AppointmentsModule` · only reads, so it may be sent again
+
+Request body (`application/json`): [AppointmentOpeningSearch](#appointmentopeningsearch)
+
+| Response | Meaning |
+|---|---|
+| `200` | The openings found, by day. (application/json: [AppointmentOpenings](#appointmentopenings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /appointments/SetPriority`
 
 **Put appointments on the ASAP list, or take them off.**
@@ -2168,6 +2202,40 @@ The appointment an HL7 message saved.
 | `Items` | array of [Appointment](#appointment) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AppointmentOpeningSearch
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64) | **required** · The appointment to find a time for. |
+| `DateFrom` | string (date) | **required** · The first day to look at. |
+| `DateTo` | string (date) | **required** · The last day, at most 1,100 days after the first. |
+| `ProvNums` | array of integer (int64) | The providers, any of whom will do. The first ones are preferred at the same time. |
+| `BlockoutTypes` | array of integer (int64) | Definitions of the category BlockoutTypes. One that is marked "Do Not Schedule" has no opening. Not with `ByAppointmentType`. |
+| `ByAppointmentType` | boolean | Look in the blockout types that the type of the appointment is meant for. Needs `ProvNums`. |
+| `ForRecall` | boolean | For Make Recall: the hours of the providers count whatever operatories they are for, and for none in particular whoever the operatories belong to. With `ProviderTimeOperatory` they must still be for the operatory of the opening, or for none. |
+| `ClinicNums` | array of integer (int64) | The clinics whose operatories are searched; 0 is those of no clinic. |
+| `ApptViewNum` | integer (int64), or null | The appointment view whose operatories are searched. |
+| `StartsBefore` | string, or null | The latest time to begin, itself included. Left out, null or `00:00`: any. |
+| `StartsAfter` | string, or null | The earliest time to begin, itself included. |
+| `MaxResults` | integer | After how many days with an opening the search ends. With several blockout types a day can have several rows. |
+
+### AppointmentOpenings
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AppointmentOpening](#appointmentopening) | **required** |
+| `DateSearchedTo` | string (date) | **required** · The last day that was looked at. |
+| `HasMore` | boolean | **required** · Whether days up to `DateTo` were not looked at. |
+
+### AppointmentOpening
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateTimeAvail` | string (date-time) | **required** · When the appointment can begin. |
+| `ProvNum` | integer (int64), or null | **required** · Who is free then; null for an opening in a blockout alone. |
+| `OperatoryNum` | integer (int64), or null | **required** · The operatory; null with the preference `ProviderTime`. |
+| `BlockoutType` | integer (int64), or null | **required** · With `BlockoutTypes`: which of them the opening is in. Null otherwise. |
 
 ### AppointmentPeriod
 

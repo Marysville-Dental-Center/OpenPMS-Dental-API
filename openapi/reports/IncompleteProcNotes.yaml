@@ -25,8 +25,8 @@ Tables:
       - {Key: PatNum, Kind: Patient, Description: The patient.}
       - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
       - {Key: ProcCount, Kind: Count, Description: How many procedures the row is of.}
-      - {Key: ProcCode, Kind: Text, Description: 'The procedure code, or null when the row is of several procedures.'}
-      - {Key: Descript, Kind: Text, Description: 'The code''s description, or null when the row is of several procedures.'}
+      - {Key: ProcCode, Kind: Text, Description: 'The procedure code, or null when the row is of several procedures. An empty text for a procedure whose code isn''t in the database.'}
+      - {Key: Descript, Kind: Text, Description: 'The code''s description, or null when the row is of several procedures. An empty text for a procedure whose code isn''t in the database.'}
       - {Key: ToothNum, Kind: Text, Description: 'The tooth as it is stored, `1` to `32` or `A` to `T`; null for none and when the row is of several procedures.'}
       - {Key: Surf, Kind: Text, Description: 'The surfaces, or the area of the mouth; null for none and when the row is of several procedures.'}
       - {Key: IsIncomplete, Kind: YesNo, Description: 'Whether the last note, of one of the procedures, has an empty pair of quotes or an unanswered prompt.'}
