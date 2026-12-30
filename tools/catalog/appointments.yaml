@@ -253,7 +253,9 @@ domains:
               **The preference `AppointmentSearchBehavior`** says what else counts:
 
 
-              - `ProviderTime`: nothing. The answer names no operatory. At least one provider is needed.
+              - `ProviderTime`: no operatory needs to be free of appointments, and the answer names none. But at each time of the appointment one of the operatories in which the provider can be must be open: not closed by a
+              holiday, not in a blockout of a type that is marked "Do Not Schedule", and with blockout types in a blockout of the type. The provider can be in those of the operatories searched that the hours are for; with hours
+              for none of them, in those that have them as provider or hygienist, and in all when none has. At least one provider is needed.
 
               - `ProviderTimeOperatory`: an operatory must be free too, for the whole length: without another appointment and without a blockout of a type that is marked "Do Not Schedule". The provider must
               be on duty in it for the whole length: by hours that are for this operatory, or for none in particular; and an operatory that has a provider or hygienist of its own takes only these. One that has
@@ -263,7 +265,7 @@ domains:
               **Blockout types.** With `BlockoutTypes` alone an opening is a time inside a blockout of the type, or inside several that follow each other in the same operatory. With providers as well one of them must be free at that time too, in the same operatory. The
               rows of a day are in the order of their times, then of the types in their definition list. `ByAppointmentType` is for the search beside the schedule: it takes the types that the appointment's own type is
               meant for (`AppointmentType.BlockoutTypes`), looks in them in the same way, together with the providers, and lists
-              the first opening of the day in any of them. When the type names none, it is a search for the providers.
+              the first opening of the day; a blockout of any of them will do. When the type names none, it is a search for the providers.
 
 
               **Where.** The operatories that aren't hidden of `ClinicNums`, or those of the appointment view `ApptViewNum`: one of the two is needed where clinics are used, and only one can be sent. Elsewhere all count and
