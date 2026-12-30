@@ -13,9 +13,6 @@ domains:
         label_one: evaluation form
         description: An evaluation form for a course, with its title and grading scale; its rows are `evaluationcriteriondefs`.
         ops: [list, get, delete]
-        retired:
-          create: "The record is written with its rows (`saveEvaluationDef`)."
-          update: "The record is written with its rows (`saveEvaluationDef`)."
         filters: [SchoolCourseNum]
         create_required: [SchoolCourseNum, GradingScaleNum]
         exclude: [SchoolCourseDefNum]
@@ -47,10 +44,7 @@ domains:
         label_one: evaluation form row
         description: One row of an evaluation form, a graded item or a category heading (`IsCategoryName`), with its grading scale and the most points possible. Written with its form (`saveEvaluationDef`).
         ops: [list, get]
-        retired:
-          create: "The rows are written with the record they belong to (`saveEvaluationDef`)."
-          update: "The rows are written with the record they belong to (`saveEvaluationDef`)."
-          delete: "The rows are written with the record they belong to (`saveEvaluationDef`)."
+        also_emits: [created, updated, deleted]
         filters: [EvaluationDefNum]
         create_required: [CriterionDescript, GradingScaleNum]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
@@ -64,9 +58,6 @@ domains:
           copied from a form, with the overall grade, as shown and as a number. For users with `AdminDentalEvaluations`, who see
           every evaluation, and for instructors (a user whose provider has `IsInstructor`), who without it see and write their own only.
         ops: [list, get, delete]
-        retired:
-          create: "The record is written with its rows (`saveEvaluation`)."
-          update: "The record is written with its rows (`saveEvaluation`)."
         filters:
           - StudentNum
           - InstructNum
@@ -106,10 +97,7 @@ domains:
         label_one: evaluation row
         description: One graded row of a student's evaluation, with the grade (as shown and as a number), the points possible and notes. Read as its evaluation is, and written with it (`saveEvaluation`).
         ops: [list, get]
-        retired:
-          create: "The rows are written with the record they belong to (`saveEvaluation`)."
-          update: "The rows are written with the record they belong to (`saveEvaluation`)."
-          delete: "The rows are written with the record they belong to (`saveEvaluation`)."
+        also_emits: [created, updated, deleted]
         filters: [EvaluationNum]
         create_required: [CriterionDescript, GradingScaleNum]
         permissions: {read: [], create: [AdminDentalEvaluations], update: [AdminDentalEvaluations], delete: [AdminDentalEvaluations]}
@@ -120,9 +108,6 @@ domains:
         label_one: grading scale
         description: A grading scale (`ScaleType`), which is a percentage, points, or a pick list of grades (its `gradingscaleitems`).
         ops: [list, get, delete]
-        retired:
-          create: "The record is written with its rows (`saveGradingScale`)."
-          update: "The record is written with its rows (`saveGradingScale`)."
         create_required: [Description, ScaleType]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
@@ -147,10 +132,7 @@ domains:
         label_one: grading scale grade
         description: One grade of a pick-list grading scale, as shown (`GradeShowing`) and as a number, copied into evaluations when used. Written with its scale (`saveGradingScale`).
         ops: [list, get]
-        retired:
-          create: "The rows are written with the record they belong to (`saveGradingScale`)."
-          update: "The rows are written with the record they belong to (`saveGradingScale`)."
-          delete: "The rows are written with the record they belong to (`saveGradingScale`)."
+        also_emits: [created, updated, deleted]
         filters: [GradingScaleNum]
         create_required: [GradeNumber]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}

@@ -1,0 +1,260 @@
+# Operations that were described here and taken out before any release served them (docs/decisions.md, 2026-12-29). Until the first version of the
+# program that uses the whole API is released, such an operation may be taken out; afterwards none, ever, and none that a release serves. Each has its line,
+# with the reason: `never served`, with what does the work instead, or `planned` (docs/guide.md, "Planned, not described here"). tools/check.py asks that
+# none of these names comes back or is named by a text of the specification.
+# operationId	method	path	reason	instead
+acceptPatientMeTreatmentPlan	POST	/patient/me/treatmentplan/Accept	never served	signPatientMeTreatmentPlan
+addClearinghouseAttachmentImage	POST	/clearinghouse/attachments/{AttachmentNum}/images	planned	
+cancelPaymentsIntent	POST	/payments/intents/{IntentNum}/Cancel	planned	
+changePatientMeEmail	POST	/patient/me/ChangeEmail	planned	
+closePayPlan	POST	/payplans/{PayPlanNum}/Close	never served	saveStaticPayPlan, saveDynamicPayPlan (Close)
+completeProcedure	POST	/procedurelogs/{ProcNum}/Complete	never served	changeProcedureStatuses
+confirmPaymentsIntent	POST	/payments/intents/{IntentNum}/Confirm	planned	
+createAccountingAutoPay	POST	/accountingautopays	never served	saveAccountingSetup
+createAlertCategory	POST	/alertcategories	never served	saveAlertCategory
+createAuditExport	POST	/audit/exports	planned	
+createCDSPermission	POST	/cdspermissions	never served	saveCdsPermissions
+createClearinghouseAttachment	POST	/clearinghouse/attachments	planned	
+createClinic	POST	/clinics	never served	saveClinic
+createClinicPref	POST	/clinicprefs	never served	setClinicPrefs
+createClockEvent	POST	/clockevents	never served	punchClockEvent
+createDocumentAdjust	POST	/documentadjusts	never served	saveImageAdjustments
+createEForm	POST	/eforms	never served	saveEForm
+createEFormDef	POST	/eformdefs	never served	createEFormDefs, saveEFormDef
+createEFormField	POST	/eformfields	never served	saveEForm
+createEFormFieldDef	POST	/eformfielddefs	never served	saveEFormDef
+createEFormImportRule	POST	/eformimportrules	never served	nothing reads these rules
+createEhrLab	POST	/ehrlabs	never served	saveEhrLab
+createEhrLabClinicalInfo	POST	/ehrlabclinicalinfos	never served	saveEhrLab
+createEhrLabImage	POST	/ehrlabimages	never served	setEhrLabImages
+createEhrLabNote	POST	/ehrlabnotes	never served	saveEhrLab
+createEhrLabResult	POST	/ehrlabresults	never served	saveEhrLab
+createEhrLabResultsCopyTo	POST	/ehrlabresultscopytos	never served	saveEhrLab
+createEhrLabSpecimen	POST	/ehrlabspecimens	never served	saveEhrLab
+createEhrLabSpecimenCondition	POST	/ehrlabspecimenconditions	never served	saveEhrLab
+createEhrLabSpecimenRejectReason	POST	/ehrlabspecimenrejectreasons	never served	saveEhrLab
+createEobAttach	POST	/eobattaches	never served	attachEob
+createEvaluation	POST	/evaluations	never served	saveEvaluation
+createEvaluationCriterion	POST	/evaluationcriterions	never served	saveEvaluation
+createEvaluationCriterionDef	POST	/evaluationcriteriondefs	never served	saveEvaluationDef
+createEvaluationDef	POST	/evaluationdefs	never served	saveEvaluationDef
+createGradingScale	POST	/gradingscales	never served	saveGradingScale
+createGradingScaleItem	POST	/gradingscaleitems	never served	saveGradingScale
+createHL7Msg	POST	/hl7msgs	never served	the HL7 service writes its messages itself
+createHL7ProcAttach	POST	/hl7procattaches	never served	the HL7 service writes them itself
+createJournalEntry	POST	/journalentries	never served	saveTransaction
+createMount	POST	/mounts	never served	createMountFromDef
+createMountItem	POST	/mountitems	never served	saveMount
+createOrthoCase	POST	/orthocases	never served	saveOrthoCase
+createOrthoChart	POST	/orthocharts	never served	saveOrthoChart
+createOrthoChartRow	POST	/orthochartrows	never served	saveOrthoChart
+createOrthoPlanLink	POST	/orthoplanlinks	never served	saveOrthoCase
+createOrthoProcLink	POST	/orthoproclinks	never served	saveOrthoCase
+createPatientMeIntakeReferral	POST	/patient/intake/referrals	planned	
+createPayPlanLink	POST	/payplanlinks	never served	saveDynamicPayPlan
+createPaymentsIntent	POST	/payments/intents	planned	
+createPaymentsMethod	POST	/payments/methods	planned	
+createPaymentsSchedule	POST	/payments/schedules	planned	
+createProcedureInsuranceHistory	POST	/procedurelogs/InsuranceHistory	never served	saveProcedureInsuranceHistory
+createProvider	POST	/providers	never served	saveProvider
+createProviderClinic	POST	/providerclinics	never served	saveProvider
+createProviderClinicLink	POST	/providercliniclinks	never served	saveProvider
+createProviderIdent	POST	/provideridents	never served	saveProvider
+createReconcile	POST	/reconciles	never served	saveReconcile
+createScreenGroup	POST	/screengroups	never served	saveScreenGroup
+createScreenPat	POST	/screenpats	never served	saveScreenGroup
+createSheet	POST	/sheets	never served	createSheets, saveSheet
+createSheetDef	POST	/sheetdefs	never served	saveSheetDef
+createSheetField	POST	/sheetfields	never served	saveSheet
+createSheetFieldDef	POST	/sheetfielddefs	never served	saveSheetDef
+createSubscription	POST	/subscriptions	planned	
+createSupply	POST	/supplies	never served	saveSupply
+createSupplyCount	POST	/supplycounts	never served	saveSupplyCountLine
+createSupplyCountLine	POST	/supplycountlines	never served	saveSupplyCountLine
+createSupplyOrderItem	POST	/supplyorderitems	never served	addSupplyOrderItems
+createSupplyProcCode	POST	/supplyproccodes	never served	replaceSupplyProcCodes
+createSupplySetting	POST	/supplysettings	never served	saveSupply
+createTransaction	POST	/transactions	never served	saveTransaction
+createTransactionInvoice	POST	/transactioninvoices	never served	saveTransaction
+createTreatPlanAttach	POST	/treatplanattaches	never served	saveTreatPlanEdit
+createUserClinic	POST	/userclinics	never served	saveUserod
+createUserGroupAttach	POST	/usergroupattaches	never served	saveUserod
+createUserOdPref	POST	/userodprefs	never served	setUserOdPrefs
+createUserod	POST	/userods	never served	saveUserod
+createUserodApptView	POST	/userodapptviews	never served	setUserApptView
+createVaccineObs	POST	/vaccineobses	never served	saveVaccinePat
+createVaccinePat	POST	/vaccinepats	never served	saveVaccinePat
+deleteAccountingAutoPay	DELETE	/accountingautopays/{AccountingAutoPayNum}	never served	saveAccountingSetup
+deleteAlertItem	DELETE	/alertitems/{AlertItemNum}	never served	deleteAlertItems
+deleteClaim	DELETE	/claims/{ClaimNum}	never served	deleteClaimWithProcedures
+deleteClearinghouseAttachment	DELETE	/clearinghouse/attachments/{AttachmentNum}	planned	
+deleteClearinghouseAttachmentImage	DELETE	/clearinghouse/attachments/{AttachmentNum}/images/{ImageNum}	planned	
+deleteClinic	DELETE	/clinics/{ClinicNum}	never served	saveClinic
+deleteClinicPref	DELETE	/clinicprefs/{ClinicPrefNum}	never served	setClinicPrefs
+deleteDocumentAdjust	DELETE	/documentadjusts/{DocumentAdjustNum}	never served	saveImageAdjustments
+deleteEFormField	DELETE	/eformfields/{EFormFieldNum}	never served	saveEForm
+deleteEFormFieldDef	DELETE	/eformfielddefs/{EFormFieldDefNum}	never served	saveEFormDef
+deleteEFormImportRule	DELETE	/eformimportrules/{EFormImportRuleNum}	never served	nothing reads these rules
+deleteEhrLabClinicalInfo	DELETE	/ehrlabclinicalinfos/{EhrLabClinicalInfoNum}	never served	saveEhrLab
+deleteEhrLabImage	DELETE	/ehrlabimages/{EhrLabImageNum}	never served	setEhrLabImages
+deleteEhrLabNote	DELETE	/ehrlabnotes/{EhrLabNoteNum}	never served	saveEhrLab
+deleteEhrLabResult	DELETE	/ehrlabresults/{EhrLabResultNum}	never served	saveEhrLab
+deleteEhrLabResultsCopyTo	DELETE	/ehrlabresultscopytos/{EhrLabResultsCopyToNum}	never served	saveEhrLab
+deleteEhrLabSpecimen	DELETE	/ehrlabspecimens/{EhrLabSpecimenNum}	never served	saveEhrLab
+deleteEhrLabSpecimenCondition	DELETE	/ehrlabspecimenconditions/{EhrLabSpecimenConditionNum}	never served	saveEhrLab
+deleteEhrLabSpecimenRejectReason	DELETE	/ehrlabspecimenrejectreasons/{EhrLabSpecimenRejectReasonNum}	never served	saveEhrLab
+deleteEvaluationCriterion	DELETE	/evaluationcriterions/{EvaluationCriterionNum}	never served	saveEvaluation
+deleteEvaluationCriterionDef	DELETE	/evaluationcriteriondefs/{EvaluationCriterionDefNum}	never served	saveEvaluationDef
+deleteGradingScaleItem	DELETE	/gradingscaleitems/{GradingScaleItemNum}	never served	saveGradingScale
+deleteHL7ProcAttach	DELETE	/hl7procattaches/{HL7ProcAttachNum}	never served	the HL7 service writes them itself
+deleteJournalEntry	DELETE	/journalentries/{JournalEntryNum}	never served	saveTransaction
+deleteMountItem	DELETE	/mountitems/{MountItemNum}	never served	saveMount
+deleteOrthoChart	DELETE	/orthocharts/{OrthoChartNum}	never served	saveOrthoChart
+deleteOrthoChartRow	DELETE	/orthochartrows/{OrthoChartRowNum}	never served	saveOrthoChart
+deleteOrthoPlanLink	DELETE	/orthoplanlinks/{OrthoPlanLinkNum}	never served	saveOrthoCase
+deleteOrthoProcLink	DELETE	/orthoproclinks/{OrthoProcLinkNum}	never served	saveOrthoCase
+deletePayPlanCharge	DELETE	/payplancharges/{PayPlanChargeNum}	never served	saveStaticPayPlan
+deletePayPlanLink	DELETE	/payplanlinks/{PayPlanLinkNum}	never served	saveDynamicPayPlan
+deletePaymentsMethod	DELETE	/payments/methods/{PaymentMethodNum}	planned	
+deletePaymentsSchedule	DELETE	/payments/schedules/{ScheduleNum}	planned	
+deleteProviderClinic	DELETE	/providerclinics/{ProviderClinicNum}	never served	saveProvider
+deleteProviderClinicLink	DELETE	/providercliniclinks/{ProviderClinicLinkNum}	never served	saveProvider
+deleteProviderIdent	DELETE	/provideridents/{ProviderIdentNum}	never served	saveProvider
+deleteScreenPat	DELETE	/screenpats/{ScreenPatNum}	never served	saveScreenGroup
+deleteSheetField	DELETE	/sheetfields/{SheetFieldNum}	never served	saveSheet
+deleteSheetFieldDef	DELETE	/sheetfielddefs/{SheetFieldDefNum}	never served	saveSheetDef
+deleteSubscription	DELETE	/subscriptions/{SubscriptionNum}	planned	
+deleteSupplyProcCode	DELETE	/supplyproccodes/{SupplyProcCodeNum}	never served	replaceSupplyProcCodes
+deleteSupplySetting	DELETE	/supplysettings/{SupplySettingNum}	never served	saveSupply
+deleteTransactionInvoice	DELETE	/transactioninvoices/{TransactionInvoiceNum}	never served	saveTransaction
+deleteTreatPlanAttach	DELETE	/treatplanattaches/{TreatPlanAttachNum}	never served	saveTreatPlanEdit
+deleteUserClinic	DELETE	/userclinics/{UserClinicNum}	never served	saveUserod
+deleteUserGroupAttach	DELETE	/usergroupattaches/{UserGroupAttachNum}	never served	saveUserod
+deleteUserOdPref	DELETE	/userodprefs/{UserOdPrefNum}	never served	setUserOdPrefs
+deleteUserodApptView	DELETE	/userodapptviews/{UserodApptViewNum}	never served	setUserApptView
+deleteVaccineObs	DELETE	/vaccineobses/{VaccineObsNum}	never served	saveVaccinePat
+getAccountPatientBalances	GET	/accountmodules/{PatNum}/PatientBalances	never served	getAccountModule
+getAccountServiceDateView	GET	/accountmodules/{PatNum}/ServiceDateView	never served	getAccountModule
+getAgingReport	GET	/reports/Aging	never served	runReport (AgingAR)
+getAuditEvent	GET	/audit/events/{AuditEventNum}	planned	
+getAuditExport	GET	/audit/exports/{AuditExportNum}	planned	
+getAuditExportFile	GET	/audit/exports/{AuditExportNum}/file	planned	
+getChartPatientInfo	GET	/chartmodules/{PatNum}/PatientInfo	never served	getChartModule
+getChartPlannedAppts	GET	/chartmodules/{PatNum}/PlannedAppts	never served	getChartModule
+getChartProgressNotes	GET	/chartmodules/{PatNum}/ProgNotes	never served	getChartModule
+getClearinghouseAttachment	GET	/clearinghouse/attachments/{AttachmentNum}	planned	
+getClearinghouseAttachmentImage	GET	/clearinghouse/attachments/{AttachmentNum}/images/{ImageNum}	planned	
+getClearinghouseClaimStatus	GET	/clearinghouse/claimstatus/{InquiryNum}	planned	
+getClearinghouseClaimStatusX12	GET	/clearinghouse/claimstatus/{InquiryNum}/x12	planned	
+getFamilyModuleInsurance	GET	/familymodules/{PatNum}/Insurance	never served	getFamilyModule
+getFrontdeskTimeclockStatus	GET	/frontdesk/timeclock/status	never served	punchClockEvent
+getPatientMeTreatmentPlan	GET	/patient/me/treatmentplan	never served	listPatientMeTreatmentPlans
+getPaymentsIntent	GET	/payments/intents/{IntentNum}	planned	
+getPaymentsMethod	GET	/payments/methods/{PaymentMethodNum}	planned	
+getPaymentsSchedule	GET	/payments/schedules/{ScheduleNum}	planned	
+getPaymentsTransaction	GET	/payments/transactions/{TransactionNum}	planned	
+getPaymentsTransactionReceipt	GET	/payments/transactions/{TransactionNum}/receipt	planned	
+getPerioExamWhole	GET	/perioexams/{PerioExamNum}/Whole	never served	savePerioExam
+getProcedureInsuranceHistory	GET	/procedurelogs/InsuranceHistory	never served	getProcedureInsuranceHistoryEdit
+getSubscription	GET	/subscriptions/{SubscriptionNum}	planned	
+listAsapAppointments	GET	/appointments/ASAP	never served	listAppointmentWorklist
+listAuditEvents	GET	/audit/events	planned	
+listAuditExports	GET	/audit/exports	planned	
+listClearinghouseAttachments	GET	/clearinghouse/attachments	planned	
+listClearinghouseClaimStatus	GET	/clearinghouse/claimstatus	planned	
+listDueTaskReminders	GET	/tasks/Reminders	never served	getMyTasks
+listFrontdeskTimeclockEmployees	GET	/frontdesk/timeclock/employees	never served	punchClockEvent
+listPaymentsIntents	GET	/payments/intents	planned	
+listPaymentsMethods	GET	/payments/methods	planned	
+listPaymentsProcessors	GET	/payments/processors	planned	
+listPaymentsSchedules	GET	/payments/schedules	planned	
+listPaymentsTerminals	GET	/payments/terminals	planned	
+listPaymentsToPost	GET	/payments/topost	planned	
+listPaymentsTransactions	GET	/payments/transactions	planned	
+listProceduresNotBilled	GET	/procedurelogs/NotBilled	never served	runReport (ProcsNotBilled)
+listSubscriptions	GET	/subscriptions	planned	
+listUnreadTasks	GET	/tasks/Unread	never served	getMyTasks
+markPaymentsTransactionPosted	POST	/payments/transactions/{TransactionNum}/MarkPosted	planned	
+openFrontdeskEmployeeSession	POST	/frontdesk/sessions/Employee	never served	punchClockEvent
+postPaymentsTransaction	POST	/payments/transactions/{TransactionNum}/Post	planned	
+punchFrontdeskTimeclock	POST	/frontdesk/timeclock/Punch	never served	punchClockEvent
+reallocatePayment	POST	/payments/{PayNum}/Reallocate	never served	savePayment
+refundPaymentsTransaction	POST	/payments/transactions/{TransactionNum}/Refund	planned	
+replaceTransactionEntries	POST	/transactions/{TransactionNum}/Entries	never served	saveTransaction
+requestClearinghouseClaimStatus	POST	/clearinghouse/claimstatus	planned	
+requestPatientMeIdentityChange	POST	/patient/me/IdentityChange	planned	
+searchPatientsSimple	GET	/patients/Simple	never served	searchPatients
+setReconcileEntries	POST	/reconciles/{ReconcileNum}/Entries	never served	saveReconcile
+submitClearinghouseAttachment	POST	/clearinghouse/attachments/{AttachmentNum}/Submit	planned	
+updateAccountingAutoPay	PUT	/accountingautopays/{AccountingAutoPayNum}	never served	saveAccountingSetup
+updateAlertCategory	PUT	/alertcategories/{AlertCategoryNum}	never served	saveAlertCategory
+updateAlertItem	PUT	/alertitems/{AlertItemNum}	never served	markAlertItemsRead
+updateCDSPermission	PUT	/cdspermissions/{CDSPermissionNum}	never served	saveCdsPermissions
+updateClaim	PUT	/claims/{ClaimNum}	never served	saveClaimEdit
+updateClearinghouseAttachment	PUT	/clearinghouse/attachments/{AttachmentNum}	planned	
+updateClinic	PUT	/clinics/{ClinicNum}	never served	saveClinic
+updateClinicPref	PUT	/clinicprefs/{ClinicPrefNum}	never served	setClinicPrefs
+updateDocumentAdjust	PUT	/documentadjusts/{DocumentAdjustNum}	never served	saveImageAdjustments
+updateEForm	PUT	/eforms/{EFormNum}	never served	saveEForm
+updateEFormDef	PUT	/eformdefs/{EFormDefNum}	never served	saveEFormDef
+updateEFormField	PUT	/eformfields/{EFormFieldNum}	never served	saveEForm
+updateEFormFieldDef	PUT	/eformfielddefs/{EFormFieldDefNum}	never served	saveEFormDef
+updateEFormImportRule	PUT	/eformimportrules/{EFormImportRuleNum}	never served	nothing reads these rules
+updateEhrLab	PUT	/ehrlabs/{EhrLabNum}	never served	saveEhrLab
+updateEhrLabClinicalInfo	PUT	/ehrlabclinicalinfos/{EhrLabClinicalInfoNum}	never served	saveEhrLab
+updateEhrLabNote	PUT	/ehrlabnotes/{EhrLabNoteNum}	never served	saveEhrLab
+updateEhrLabResult	PUT	/ehrlabresults/{EhrLabResultNum}	never served	saveEhrLab
+updateEhrLabResultsCopyTo	PUT	/ehrlabresultscopytos/{EhrLabResultsCopyToNum}	never served	saveEhrLab
+updateEhrLabSpecimen	PUT	/ehrlabspecimens/{EhrLabSpecimenNum}	never served	saveEhrLab
+updateEhrLabSpecimenCondition	PUT	/ehrlabspecimenconditions/{EhrLabSpecimenConditionNum}	never served	saveEhrLab
+updateEhrLabSpecimenRejectReason	PUT	/ehrlabspecimenrejectreasons/{EhrLabSpecimenRejectReasonNum}	never served	saveEhrLab
+updateEhrMeasure	PUT	/ehrmeasures/{EhrMeasureNum}	never served	only read: no window changes a measure
+updateEvaluation	PUT	/evaluations/{EvaluationNum}	never served	saveEvaluation
+updateEvaluationCriterion	PUT	/evaluationcriterions/{EvaluationCriterionNum}	never served	saveEvaluation
+updateEvaluationCriterionDef	PUT	/evaluationcriteriondefs/{EvaluationCriterionDefNum}	never served	saveEvaluationDef
+updateEvaluationDef	PUT	/evaluationdefs/{EvaluationDefNum}	never served	saveEvaluationDef
+updateGradingScale	PUT	/gradingscales/{GradingScaleNum}	never served	saveGradingScale
+updateGradingScaleItem	PUT	/gradingscaleitems/{GradingScaleItemNum}	never served	saveGradingScale
+updateHL7Msg	PUT	/hl7msgs/{HL7MsgNum}	never served	setHL7MsgNote
+updateJournalEntry	PUT	/journalentries/{JournalEntryNum}	never served	saveTransaction
+updateMountItem	PUT	/mountitems/{MountItemNum}	never served	saveMount
+updateOIDInternal	PUT	/oidinternals/{OIDInternalNum}	never served	saveOidInternals
+updateOrthoCase	PUT	/orthocases/{OrthoCaseNum}	never served	saveOrthoCase
+updateOrthoChart	PUT	/orthocharts/{OrthoChartNum}	never served	saveOrthoChart
+updateOrthoChartRow	PUT	/orthochartrows/{OrthoChartRowNum}	never served	saveOrthoChart
+updateOrthoPlanLink	PUT	/orthoplanlinks/{OrthoPlanLinkNum}	never served	saveOrthoCase
+updateOrthoSchedule	PUT	/orthoschedules/{OrthoScheduleNum}	never served	saveOrthoCase
+updatePatientMe	PUT	/patient/me	planned	
+updatePayPlan	PUT	/payplans/{PayPlanNum}	never served	saveStaticPayPlan, saveDynamicPayPlan
+updatePayPlanLink	PUT	/payplanlinks/{PayPlanLinkNum}	never served	saveDynamicPayPlan
+updatePaySplit	PUT	/paysplits/{SplitNum}	never served	savePayment
+updatePaymentsMethod	PUT	/payments/methods/{PaymentMethodNum}	planned	
+updatePaymentsSchedule	PUT	/payments/schedules/{ScheduleNum}	planned	
+updatePlannedAppt	PUT	/plannedappts/{PlannedApptNum}	never served	reorderPlannedAppointments
+updatePreference	PUT	/preferences/{PrefNum}	never served	savePreferences
+updateProvider	PUT	/providers/{ProvNum}	never served	saveProvider
+updateProviderClinic	PUT	/providerclinics/{ProviderClinicNum}	never served	saveProvider
+updateProviderIdent	PUT	/provideridents/{ProviderIdentNum}	never served	saveProvider
+updateReconcile	PUT	/reconciles/{ReconcileNum}	never served	saveReconcile
+updateRepeatCharge	PUT	/repeatcharges/{RepeatChargeNum}	never served	saveRepeatCharge
+updateScreenGroup	PUT	/screengroups/{ScreenGroupNum}	never served	saveScreenGroup
+updateScreenPat	PUT	/screenpats/{ScreenPatNum}	never served	saveScreenGroup
+updateSheet	PUT	/sheets/{SheetNum}	never served	saveSheet
+updateSheetDef	PUT	/sheetdefs/{SheetDefNum}	never served	saveSheetDef
+updateSheetField	PUT	/sheetfields/{SheetFieldNum}	never served	saveSheet
+updateSheetFieldDef	PUT	/sheetfielddefs/{SheetFieldDefNum}	never served	saveSheetDef
+updateSubscription	PUT	/subscriptions/{SubscriptionNum}	planned	
+updateSupplyCountLine	PUT	/supplycountlines/{SupplyCountLineNum}	never served	saveSupplyCountLine
+updateSupplyProcCode	PUT	/supplyproccodes/{SupplyProcCodeNum}	never served	replaceSupplyProcCodes
+updateSupplySetting	PUT	/supplysettings/{SupplySettingNum}	never served	saveSupply
+updateTransaction	PUT	/transactions/{TransactionNum}	never served	saveTransaction
+updateTreatPlanAttach	PUT	/treatplanattaches/{TreatPlanAttachNum}	never served	saveTreatPlanEdit
+updateUcum	PUT	/ucums/{UcumNum}	never served	only read: the list comes from its publisher
+updateUserOdPref	PUT	/userodprefs/{UserOdPrefNum}	never served	setUserOdPrefs
+updateUserod	PUT	/userods/{UserNum}	never served	saveUserod
+updateUserodApptView	PUT	/userodapptviews/{UserodApptViewNum}	never served	setUserApptView
+updateVaccineObs	PUT	/vaccineobses/{VaccineObsNum}	never served	saveVaccinePat
+updateVaccinePat	PUT	/vaccinepats/{VaccinePatNum}	never served	saveVaccinePat
+uploadPatientIntakeImage	POST	/patient/intake/{IntakeNum}/images	planned	
+verifyAuditEvents	GET	/audit/events/Verify	planned	
+voidPaymentsTransaction	POST	/payments/transactions/{TransactionNum}/Void	planned	

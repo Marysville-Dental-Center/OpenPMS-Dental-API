@@ -345,58 +345,6 @@ domains:
             request: PatientEditSave
             response: PatientEdit
             response_description: The parts after the save, with `MembersChanged` and `OptOutText`.
-          - name: Simple
-            scope: collection
-            method: GET
-            operationId: searchPatientsSimple
-            permission: [PatientEdit]
-            summary: Search patients quickly by name, phone, birth date or chart number, for a patient picker.
-            description: >-
-              A client uses `searchPatients` instead: here what is searched for stands in the URL, which is kept in logs, and it finds by less.
-
-
-              The patient select window's search, as short rows. Names match from the start of the name and ignore
-              case; `Phone` matches any of the three phone numbers on its digits. Deleted patients are never returned;
-              inactive, archived and non-patients only when asked. Results are ordered by last name, first name.
-            query:
-              - name: LName
-                description: Last name, or its beginning.
-                schema: {type: string, maxLength: 100}
-              - name: FName
-                description: First or preferred name, or its beginning.
-                schema: {type: string, maxLength: 100}
-              - name: Phone
-                description: Any phone number of the patient (digits are compared, punctuation ignored).
-                schema: {type: string, maxLength: 30}
-              - name: Birthdate
-                description: Exact birth date.
-                schema: {type: string, format: date}
-              - name: ChartNumber
-                description: Chart number, or its beginning.
-                schema: {type: string, maxLength: 100}
-              - name: Email
-                description: A part of the email address.
-                schema: {type: string, maxLength: 100}
-              - name: SubscriberID
-                description: An insurance subscriber ID of a plan the patient is on, or its beginning.
-                schema: {type: string, maxLength: 255}
-              - name: ClinicNum
-                description: Only patients of this clinic (0 for none).
-                schema: {type: integer, format: int64, minimum: 0}
-              - name: IncludeInactive
-                description: Also return inactive patients and non-patients.
-                schema: {type: boolean, default: false}
-              - name: IncludeArchived
-                description: Also return archived and deceased patients.
-                schema: {type: boolean, default: false}
-              - name: GuarantorsOnly
-                description: Return only heads of household.
-                schema: {type: boolean, default: false}
-              - name: Limit
-                description: Maximum number of rows.
-                schema: {type: integer, minimum: 1, maximum: 100, default: 30}
-            response: PatientSimpleList
-            response_description: The matching patients, best match first.
           - name: Search
             scope: collection
             method: POST
@@ -2859,15 +2807,6 @@ domains:
               Items: {type: array, items: {$ref: '#/components/schemas/PatientSearchRow'}}
               HasMore: {type: boolean, description: 'More patients match after these.'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
-          PatientSimpleList:
-            type: object
-            required: [Items, Next, ServerDateTime]
-            properties:
-              Items:
-                type: array
-                items: {$ref: '#/components/schemas/PatientSimple'}
-              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
-              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           PatientsChanged:
             type: object
             x-table: patient
@@ -3448,18 +3387,6 @@ domains:
               Preferences: [InsHistPerioScalingCode, PatientDOBMasked, PatientSSNMasked, TitleBarShowSpecialty]
             response: FamilyModule
             response_description: The family screen's data.
-          - name: Insurance
-            scope: item
-            method: GET
-            operationId: getFamilyModuleInsurance
-            summary: Get the patient's insurance coverage, as the family screen shows it.
-            description: >-
-              One row per plan the patient is on, in ordinal order: the patient plan, the subscription and its
-              subscriber, the plan, its carrier and employer. Each part is changed through its own resource
-              (`patplans`, `inssubs`, `insplans`, `carriers`); remaining benefits are in `patplans/Summary`.
-            permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule]
-            response: FamilyModuleInsurance
-            response_description: The patient's coverage.
         schemas:
           FamilyModulePart:
             type: string

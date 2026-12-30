@@ -565,7 +565,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 | `HasNotes` | query | boolean | Only tasks with (true) or without (false) task notes. |
 | `TaskNums` | query | array of integer (int64) | Only items whose TaskNum is one of these (at most 1000). |
 
-Answer: [TaskPage](tasks-and-notes.md#taskpage)
+Answer: [TaskPage](#taskpage)
 
 ### `GET /tasks/{TaskNum}`
 
@@ -1236,6 +1236,14 @@ The TaskNote fields to change; fields left out keep their value.
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
 | `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+
+### TaskPage
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Task](tasks-and-notes.md#task) | **required** |
+| `Next` | [NextLink](tasks-and-notes.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](tasks-and-notes.md#serverdatetime) | **required** |
 
 ### TaskSubscription
 

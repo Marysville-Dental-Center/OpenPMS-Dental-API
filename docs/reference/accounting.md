@@ -8,9 +8,9 @@ The practice's general ledger, kept in the client's Accounting window: transacti
 
 **Window's reads:** [`getReconcileEdit`](#get-reconcilesedit) · [`listReconcilesShown`](#get-reconcilesshown) · [`getReconcileWhole`](#get-reconcilesreconcilenumwhole) · [`getTransactionEdit`](#get-transactionstransactionnumedit) · [`getTransactionWhole`](#get-transactionstransactionnumwhole)
 
-**Saves:** [`saveReconcile`](#post-reconcilessave) · [`saveTransaction`](#post-transactionssave) · [`replaceTransactionEntries`](#post-transactionstransactionnumentries)
+**Saves:** [`saveReconcile`](#post-reconcilessave) · [`saveTransaction`](#post-transactionssave)
 
-**Other operations:** [`getNextCheckNumber`](#get-journalentriesnextchecknumber) · [`setReconcileEntries`](#post-reconcilesreconcilenumentries) · [`setAccountingLockDate`](#post-transactionslockdate)
+**Other operations:** [`getNextCheckNumber`](#get-journalentriesnextchecknumber) · [`setAccountingLockDate`](#post-transactionslockdate)
 
 ## Simple operations
 
@@ -144,32 +144,6 @@ Operation: `listReconcilesShown` · since 1.0 · permission: `Accounting`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `POST /reconciles/{ReconcileNum}/Entries`
-
-**Set which journal entries a reconciliation clears.**
-
-**Deprecated** and never served: `saveReconcile` saves the entries with their reconciliation. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `setReconcileEntries` · since 1.0 · permission: `AccountingEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReconcileNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [Reconcile](#reconcile)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /reconciles/{ReconcileNum}/Whole`
 
 **Get one bank reconciliation with the entries it clears.**
@@ -290,32 +264,6 @@ Operation: `getTransactionEdit` · since 1.0 · permission: `Accounting`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `POST /transactions/{TransactionNum}/Entries`
-
-**Replace all journal entries of a transaction.**
-
-**Deprecated** and never served: `saveTransaction` saves the entries with their transaction. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `replaceTransactionEntries` · since 1.0 · permission: `AccountingEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [JournalEntryList](#journalentrylist)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /transactions/{TransactionNum}/Whole`
 
 **Get one accounting transaction with its entries.**
@@ -339,13 +287,30 @@ Operation: `getTransactionWhole` · since 1.0 · permission: `Accounting`
 
 ## Schemas
 
-### JournalEntryList
+### ReconcileEditWindow
 
 | Field | Type | Notes |
 |---|---|---|
+| `Reconcile` | [Reconcile](#reconcile) or null | **required** · `null` for a new one. |
+| `WholeETag` | string, or null | **required** · The `ETag` of `getReconcileWhole`; `null` for a new one. |
+| `Account` | [Account](#account) | **required** |
 | `Items` | array of [JournalEntry](#journalentry) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
 | `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### Account
+
+One account in the practice's chart of accounts (asset, liability, equity, income or expense), used by journal entries and deposits. Not related to patient accounts. Inactive accounts are kept for history and not offered for new entries. One equity account is the retained earnings account: it can't be deleted or made inactive, its type is fixed, and there is no other. Any signed-in user reads the list, because deposits and payments offer accounts from it; changing it needs `AccountingEdit`, whose date limit and the accounting lock date do not count here.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AccountNum` | integer (int64) | read-only · Primary key |
+| `Description` | string, at most 255 characters |  |
+| `AcctType` | [AccountType](enums.md#accounttype) | Asset, Liability, Equity,Revenue, Expense |
+| `BankNumber` | string, at most 255 characters | For an asset account, the bank account number on deposit slips. |
+| `Inactive` | boolean | Set to true to not normally view this account in the list |
+| `AccountColor` | integer (int32) |  |
+| `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
 
 ### JournalEntry
 
@@ -388,31 +353,6 @@ One reconciliation of one account against a bank statement: the starting and end
 | `DateReconcile` | string (date), or null | The date that the reconcile was performed |
 | `IsLocked` | boolean | If StartingBal + sum of entries selected = EndingBal, then user can lock. Unlock requires special permission, which nobody will have by default |
 
-### ReconcileEditWindow
-
-| Field | Type | Notes |
-|---|---|---|
-| `Reconcile` | [Reconcile](#reconcile) or null | **required** · `null` for a new one. |
-| `WholeETag` | string, or null | **required** · The `ETag` of `getReconcileWhole`; `null` for a new one. |
-| `Account` | [Account](#account) | **required** |
-| `Items` | array of [JournalEntry](#journalentry) | **required** |
-| `Count` | integer | **required** · How many rows all pages have. |
-| `Next` | [NextLink](#nextlink) | **required** |
-
-### Account
-
-One account in the practice's chart of accounts (asset, liability, equity, income or expense), used by journal entries and deposits. Not related to patient accounts. Inactive accounts are kept for history and not offered for new entries. One equity account is the retained earnings account: it can't be deleted or made inactive, its type is fixed, and there is no other. Any signed-in user reads the list, because deposits and payments offer accounts from it; changing it needs `AccountingEdit`, whose date limit and the accounting lock date do not count here.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AccountNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters |  |
-| `AcctType` | [AccountType](enums.md#accounttype) | Asset, Liability, Equity,Revenue, Expense |
-| `BankNumber` | string, at most 255 characters | For an asset account, the bank account number on deposit slips. |
-| `Inactive` | boolean | Set to true to not normally view this account in the list |
-| `AccountColor` | integer (int32) |  |
-| `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
-
 ### ReconcileSave
 
 | Field | Type | Notes |
@@ -441,10 +381,6 @@ One account in the practice's chart of accounts (asset, liability, equity, incom
 | `Count` | integer | **required** · How many rows all pages have. |
 | `Offset` | integer | **required** · How many rows come before the first of `Items`. |
 | `Next` | [NextLink](#nextlink) | **required** |
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.
 
 ### TransactionEditWindow
 

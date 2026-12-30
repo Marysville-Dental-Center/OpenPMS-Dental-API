@@ -240,7 +240,7 @@ Answer: [Etrans835](claim-details.md#etrans835)
 
 ### ClaimAttach
 
-One image file attached to a claim: its name in the practice's file store (`ActualFileName`) and the name shown (`DisplayedFileName`). Attachments sent electronically go through `clearinghouse/attachments`, which gives the ID put in the claim.
+One image file attached to a claim: its name in the practice's file store (`ActualFileName`) and the name shown (`DisplayedFileName`).
 
 | Field | Type | Notes |
 |---|---|---|

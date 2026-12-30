@@ -6,7 +6,7 @@ A patient's own details, family, preferences, checklist, registration, health hi
 
 [Reference index](README.md) · The patient's own access
 
-**Other operations:** [`getPatientMe`](#get-patientme) · [`updatePatientMe`](#put-patientme) · [`changePatientMeEmail`](#post-patientmechangeemail) · [`requestPatientMeIdentityChange`](#post-patientmeidentitychange) · [`listPatientMeFamily`](#get-patientmefamily) · [`getPatientMePreferences`](#get-patientmepreferences) · [`updatePatientMePreferences`](#put-patientmepreferences) · [`getPatientMeChecklist`](#get-patientmechecklist) · [`getPatientMeRegistration`](#get-patientmeregistration) · [`submitPatientMeRegistration`](#post-patientmeregistration) · [`listPatientMeInsurance`](#get-patientmeinsurance) · [`submitPatientMeInsurance`](#post-patientmeinsurance) · [`getPatientMeHealthHistory`](#get-patientmehealthhistory) · [`updatePatientMeHealthHistory`](#put-patientmehealthhistory) · [`getPatientMeHealthHistoryCatalog`](#get-patientmehealthhistorycatalog) · [`listPatientMeTreatmentPlans`](#get-patientmetreatmentplans) · [`listPatientMeSignedTreatmentPlans`](#get-patientmetreatmentplanssigned) · [`listPatientMeCompletedProcedures`](#get-patientmeprocedurescompleted) · [`signPatientMeTreatmentPlan`](#post-patientmetreatmentplanstreatplannumsign) · [`getPatientMeTreatmentPlan`](#get-patientmetreatmentplan) · [`acceptPatientMeTreatmentPlan`](#post-patientmetreatmentplanaccept) · [`listPatientMeVisits`](#get-patientmevisits) · [`getPatientMeVisit`](#get-patientmevisitsaptnum) · [`submitPatientMeVisitFeedback`](#post-patientmevisitsaptnumfeedback) · [`listPatientMeRecalls`](#get-patientmerecalls) · [`getPatientMeToothChart`](#get-patientmetoothchart) · [`getPatientMeAccount`](#get-patientmeaccount) · [`listPatientMeLedger`](#get-patientmeaccountledger) · [`listPatientMeStatements`](#get-patientmeaccountstatements) · [`getPatientMeStatementFile`](#get-patientmeaccountstatementsstatementnumfile) · [`listPatientMeImages`](#get-patientmeimages) · [`uploadPatientMeImage`](#post-patientmeimages) · [`getPatientMeImageFile`](#get-patientmeimagesdocnumfile) · [`getPatientMeSettings`](#get-patientsettings) · [`updatePatientMeSettings`](#put-patientsettings)
+**Other operations:** [`getPatientMe`](#get-patientme) · [`listPatientMeFamily`](#get-patientmefamily) · [`getPatientMePreferences`](#get-patientmepreferences) · [`updatePatientMePreferences`](#put-patientmepreferences) · [`getPatientMeChecklist`](#get-patientmechecklist) · [`getPatientMeRegistration`](#get-patientmeregistration) · [`submitPatientMeRegistration`](#post-patientmeregistration) · [`listPatientMeInsurance`](#get-patientmeinsurance) · [`submitPatientMeInsurance`](#post-patientmeinsurance) · [`getPatientMeHealthHistory`](#get-patientmehealthhistory) · [`updatePatientMeHealthHistory`](#put-patientmehealthhistory) · [`getPatientMeHealthHistoryCatalog`](#get-patientmehealthhistorycatalog) · [`listPatientMeTreatmentPlans`](#get-patientmetreatmentplans) · [`listPatientMeSignedTreatmentPlans`](#get-patientmetreatmentplanssigned) · [`listPatientMeCompletedProcedures`](#get-patientmeprocedurescompleted) · [`signPatientMeTreatmentPlan`](#post-patientmetreatmentplanstreatplannumsign) · [`listPatientMeVisits`](#get-patientmevisits) · [`getPatientMeVisit`](#get-patientmevisitsaptnum) · [`submitPatientMeVisitFeedback`](#post-patientmevisitsaptnumfeedback) · [`listPatientMeRecalls`](#get-patientmerecalls) · [`getPatientMeToothChart`](#get-patientmetoothchart) · [`getPatientMeAccount`](#get-patientmeaccount) · [`listPatientMeLedger`](#get-patientmeaccountledger) · [`listPatientMeStatements`](#get-patientmeaccountstatements) · [`getPatientMeStatementFile`](#get-patientmeaccountstatementsstatementnumfile) · [`listPatientMeImages`](#get-patientmeimages) · [`uploadPatientMeImage`](#post-patientmeimages) · [`getPatientMeImageFile`](#get-patientmeimagesdocnumfile) · [`getPatientMeSettings`](#get-patientsettings) · [`updatePatientMeSettings`](#put-patientsettings)
 
 ## Operations
 
@@ -27,85 +27,6 @@ Operation: `getPatientMe` · since 1.0 · permission: any signed-in user · pati
 | `200` | The patient. (application/json: [PatientMe](#patientme)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
-### `PUT /patient/me`
-
-**Change the patient's own contact details.**
-
-Scope `write`. Address, phones (stored formatted, 10 digits), preferred name and the emergency contact. On a prospective chart, also the legal name, middle initial, birth date, gender and marital status; on an active chart those go through `IdentityChange`. Email goes through `ChangeEmail`. Writes the security log under the patient-facing application's user with the patient named, and emits `patient.me.updated`.
-
-Operation: `updatePatientMe` · since 1.0 · permission: any signed-in user · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [PatientMeUpdate](#patientmeupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated patient. (application/json: [PatientMe](#patientme)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `429` | Rate limited. |
-| `default` | An error. |
-
-### `POST /patient/me/ChangeEmail`
-
-**Change the patient's email, after the application has confirmed it.**
-
-Scope `write`. The patient-facing application confirms the change with the patient first (a link to
-the current address, or to the new one when there is none) and then calls this with how it was
-confirmed. The address must not be on another active or prospective chart (409 `email_in_use`).
-With `Stage: Requested` nothing changes yet: the request is recorded (`PendingEmailChange`), so the
-application can show it and withdraw it with `Stage: Cancelled`; `Stage: Confirmed` applies it.
-The application should then end the patient's other sessions it holds.
-
-Operation: `changePatientMeEmail` · since 1.0 · permission: any signed-in user · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | The patient, with the change applied or pending. (application/json: [PatientMe](#patientme)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `429` | Rate limited. |
-| `default` | An error. |
-
-### `POST /patient/me/IdentityChange`
-
-**Ask staff to change the legal name, birth date or gender on an active chart.**
-
-Scope `write`. Nothing on the chart changes; a task lists the current and requested values for staff to check against an ID, because a person must. At least one field (400). The SSN is never taken here.
-
-Operation: `requestPatientMeIdentityChange` · since 1.0 · permission: any signed-in user · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `201` | Filed. (application/json: object) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `429` | Rate limited. |
 | `default` | An error. |
 
 ### `GET /patient/me/family`
@@ -522,71 +443,6 @@ Request body (`application/json`): [PatientMeTreatmentPlanSign](#patientmetreatm
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `429` | Rate limited. |
-| `default` | An error. |
-
-### `GET /patient/me/treatmentplan`
-
-**Get the treatment plan with estimates and what needs consent.**
-
-**Deprecated** (2026-12-10): a patient sees and signs only the treatment plans the practice saved (`listPatientMeTreatmentPlans`, `signPatientMeTreatmentPlan`). A server does not implement it or list it in its capabilities; it stays in `v1` because `v1` changes only by addition. Scope `read`. The patient's treatment-planned procedures (without procedures a booking added for its own visit or cancellation fees), each with its fee (times units), insurance estimate, write-off, discount and patient portion as the client computed them (portion = fee minus insurance, write-off and discount, never below 0), the totals, whether insurance is verified, the practice's estimate disclaimer, and the consents the procedures require. `Revision` changes whenever any amount does. A minor's plan without staff present is refused (403 `guardian_required`).
-
-Operation: `getPatientMeTreatmentPlan` · since 1.0 · permission: any signed-in user · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-
-| Response | Meaning |
-|---|---|
-| `200` | The plan. (application/json: [PatientMeTreatmentPlan](#patientmetreatmentplan)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
-### `POST /patient/me/treatmentplan/Accept`
-
-**Accept and sign the treatment plan (all or chosen procedures).**
-
-**Deprecated** (2026-12-10): a patient sees and signs only the treatment plans the practice saved
-(`listPatientMeTreatmentPlans`, `signPatientMeTreatmentPlan`). A server does not implement it or list it
-in its capabilities; it stays in `v1` because `v1` changes only by addition.
-
-Scope `forms`. Checks that every procedure is still treatment-planned for the patient and that the
-patient portion the patient saw (`ExpectedPatPortion`) is within 0.005 of the current one, else 409
-`plan_changed` (the client shows the plan again). A minor needs a guardian signing, as for forms
-(`SignerRelationship`; the guarantor becomes the responsible party).
-
-In one transaction it saves a treatment plan the way the client does: a saved plan dated today, with
-the active plan's heading, the disclaimer as its note, the responsible party, the presenting staff
-member when a staff member opened the session, the discount-plan type when the patient has one, and
-a snapshot of each procedure with its amounts; the signature (pen strokes, scaled to the client's
-treatment-plan signature box) and the signer's name are stored as Open PMS stores treatment-plan
-signatures, bound to the plan's text and amounts. A one-page PDF is archived in the
-treatment-plan image category (the forms settings' `ImageCategories.TreatmentPlan`). Emits `patient.treatmentplan.accepted`; the answer lists the consents
-now due for the accepted procedures.
-
-Signing is what a self-schedule release waits for (`/scheduling/releases`): in the same transaction every
-release of the patient waiting only on the signature opens (`scheduling.release.opened`), and the rule
-set's automatic release rules (`Releases.AutoRules`) run on the accepted procedures. The answer lists the
-releases now open (`OpenReleaseNums`), so the application can go straight to booking them.
-
-Operation: `acceptPatientMeTreatmentPlan` · since 1.0 · permission: any signed-in user · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [PatientMeTreatmentPlanAccept](#patientmetreatmentplanaccept)
-
-| Response | Meaning |
-|---|---|
-| `201` | Accepted and signed. (application/json: [PatientMeTreatmentPlanAccepted](#patientmetreatmentplanaccepted)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `429` | Rate limited. |
 | `default` | An error. |
@@ -1165,19 +1021,20 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `HealthHistory` | object | How a patient's health-history answers are charted. |
 | `DateTimeModified` | string (date-time), or null | read-only |
 
-### PatientMeTreatmentPlan
+### PatientMeTreatmentPlanAccepted
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64) | **required** |
-| `Heading` | string, or null |  |
+| `TreatPlanNum` | integer (int64) | **required** |
+| `DateTSigned` | string (date-time) | **required** |
+| `DocNum` | integer (int64), or null |  |
 | `Items` | array of [PatientMePlanItem](#patientmeplanitem) | **required** |
 | `Totals` | [PatientMePlanTotals](#patientmeplantotals) | **required** |
-| `Insurance` | object |  |
-| `Disclaimer` | string, or null | The practice's treatment-plan note. |
 | `ConsentsRequired` | array of [PatientMeConsentRequired](#patientmeconsentrequired) |  |
-| `Revision` | string | **required** · Changes whenever an amount or a procedure changes. |
-| `LastSigned` | string (date-time), or null |  |
+| `OpenReleaseNums` | array of integer (int64) | The scheduling releases (`/scheduling/releases`) open after this signature, made by it or waiting on it. |
+| `DeclinedTreatPlanNums` | array of integer (int64) | The patient's other open options, now recorded as declined. |
+| `ChangedTreatPlanNums` | array of integer (int64) | Options the patient had chosen earlier in this decision, now declined for this one; they keep their signatures. |
+| `ActiveTreatPlanNum` | integer (int64), or null | The plan this option was saved from, now the Active plan; null when no single plan holds its procedures, and the Active plan was left as it was. |
 
 ### PatientMeConsentRequired
 
@@ -1217,32 +1074,6 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `WriteOff` | number, money |  |
 | `PatPortion` | number, money | **required** |
 
-### PatientMeTreatmentPlanAccept
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProcNums` | array of integer (int64) | **required** |
-| `SignerName` | string, at most 120 characters | **required** |
-| `SignerRelationship` | string, at most 60 characters, or null | Required for a minor. |
-| `Signature` | [Signature](#signature) | **required** |
-| `ExpectedPatPortion` | number, money, or null | The patient portion shown, to detect a changed plan. |
-| `Revision` | string, or null | The plan's `Revision` as shown. |
-
-### PatientMeTreatmentPlanAccepted
-
-| Field | Type | Notes |
-|---|---|---|
-| `TreatPlanNum` | integer (int64) | **required** |
-| `DateTSigned` | string (date-time) | **required** |
-| `DocNum` | integer (int64), or null |  |
-| `Items` | array of [PatientMePlanItem](#patientmeplanitem) | **required** |
-| `Totals` | [PatientMePlanTotals](#patientmeplantotals) | **required** |
-| `ConsentsRequired` | array of [PatientMeConsentRequired](#patientmeconsentrequired) |  |
-| `OpenReleaseNums` | array of integer (int64) | The scheduling releases (`/scheduling/releases`) open after this signature, made by it or waiting on it. |
-| `DeclinedTreatPlanNums` | array of integer (int64) | The patient's other open options, now recorded as declined. |
-| `ChangedTreatPlanNums` | array of integer (int64) | Options the patient had chosen earlier in this decision, now declined for this one; they keep their signatures. |
-| `ActiveTreatPlanNum` | integer (int64), or null | The plan this option was saved from, now the Active plan; null when no single plan holds its procedures, and the Active plan was left as it was. |
-
 ### PatientMeTreatmentPlanList
 
 | Field | Type | Notes |
@@ -1280,28 +1111,6 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `Signature` | [Signature](#signature) | **required** |
 | `ExpectedPatPortion` | number, money, or null | The patient portion shown, to detect a different plan. |
 | `Revision` | string, or null | The plan's `Revision` as shown. |
-
-### PatientMeUpdate
-
-| Field | Type | Notes |
-|---|---|---|
-| `Preferred` | string, at most 100 characters |  |
-| `WirelessPhone` | string, at most 30 characters |  |
-| `HmPhone` | string, at most 30 characters |  |
-| `WkPhone` | string, at most 30 characters |  |
-| `Address` | string, at most 100 characters |  |
-| `Address2` | string, at most 100 characters |  |
-| `City` | string, at most 100 characters |  |
-| `State` | string, at most 100 characters |  |
-| `Zip` | string, at most 100 characters |  |
-| `ICEName` | string, at most 255 characters |  |
-| `ICEPhone` | string, at most 30 characters |  |
-| `FName` | string, at most 100 characters | Prospective charts only. |
-| `LName` | string, at most 100 characters | Prospective charts only. |
-| `MiddleI` | string, at most 100 characters | Prospective charts only. |
-| `Birthdate` | string (date) | Prospective charts only. |
-| `Gender` | [PatientMeGender](enums.md#patientmegender) |  |
-| `Position` | one of `Single`, `Married`, `Child`, `Widowed`, `Divorced` |  |
 
 ### PatientMeVisit
 

@@ -10,7 +10,7 @@ Appointments and their life cycle: scheduled, unscheduled (on the unscheduled li
 
 **Saves:** [`saveAppointmentEdit`](#post-appointmentssaveedit) · [`replaceAppointmentTypes`](#put-appointmenttypes) · [`replaceApptFieldDefs`](#put-apptfielddefs)
 
-**Other operations:** [`listAsapAppointments`](#get-appointmentsasap) · [`cancelUnsavedAppointment`](#post-appointmentscancelunsaved) · [`confirmAppointments`](#post-appointmentsconfirmmany) · [`importHl7Appointment`](#post-appointmentsimportmessage) · [`lockAllAppointmentTimes`](#post-appointmentslocktimes) · [`logScheduleCopyUse`](#post-appointmentslogschedulecopyuse) · [`runAppointmentsMaintenanceCheck`](#post-appointmentsmaintenancecheck) · [`createPlannedAppointment`](#post-appointmentsplanned) · [`setPlannedAppointmentsDone`](#post-appointmentsplanneddone) · [`reorderPlannedAppointments`](#post-appointmentsplannedreorder) · [`createRecallAppointment`](#post-appointmentsrecall) · [`createFamilyRecallAppointments`](#post-appointmentsrecallfamily) · [`refreshAppointmentDescriptions`](#post-appointmentsrefreshdescriptions) · [`deleteAppointments`](#post-appointmentsremove) · [`searchAppointmentOpenings`](#post-appointmentssearchopenings) · [`setAppointmentsPriority`](#post-appointmentssetpriority) · [`syncAppointmentInsPlans`](#post-appointmentssyncinsplans) · [`arriveAppointment`](#post-appointmentsaptnumarrive) · [`breakAppointment`](#post-appointmentsaptnumbreak) · [`cancelNewAppointment`](#post-appointmentsaptnumcancelnew) · [`changeAppointmentProvider`](#post-appointmentsaptnumchangeprovider) · [`completeAppointment`](#post-appointmentsaptnumcomplete) · [`confirmAppointment`](#post-appointmentsaptnumconfirm) · [`dismissAppointment`](#post-appointmentsaptnumdismiss) · [`moveAppointment`](#post-appointmentsaptnummove) · [`appendAppointmentNote`](#post-appointmentsaptnumnote) · [`resizeAppointment`](#post-appointmentsaptnumresize) · [`schedulePlannedAppointment`](#post-appointmentsaptnumscheduleplanned) · [`seatAppointment`](#post-appointmentsaptnumseat) · [`setAppointmentField`](#post-appointmentsaptnumsetfield) · [`setAppointmentType`](#post-appointmentsaptnumsettype) · [`unscheduleAppointment`](#post-appointmentsaptnumunschedule) · [`reorderApptFieldDefs`](#post-apptfielddefsreorder)
+**Other operations:** [`cancelUnsavedAppointment`](#post-appointmentscancelunsaved) · [`confirmAppointments`](#post-appointmentsconfirmmany) · [`importHl7Appointment`](#post-appointmentsimportmessage) · [`lockAllAppointmentTimes`](#post-appointmentslocktimes) · [`logScheduleCopyUse`](#post-appointmentslogschedulecopyuse) · [`runAppointmentsMaintenanceCheck`](#post-appointmentsmaintenancecheck) · [`createPlannedAppointment`](#post-appointmentsplanned) · [`setPlannedAppointmentsDone`](#post-appointmentsplanneddone) · [`reorderPlannedAppointments`](#post-appointmentsplannedreorder) · [`createRecallAppointment`](#post-appointmentsrecall) · [`createFamilyRecallAppointments`](#post-appointmentsrecallfamily) · [`refreshAppointmentDescriptions`](#post-appointmentsrefreshdescriptions) · [`deleteAppointments`](#post-appointmentsremove) · [`searchAppointmentOpenings`](#post-appointmentssearchopenings) · [`setAppointmentsPriority`](#post-appointmentssetpriority) · [`syncAppointmentInsPlans`](#post-appointmentssyncinsplans) · [`arriveAppointment`](#post-appointmentsaptnumarrive) · [`breakAppointment`](#post-appointmentsaptnumbreak) · [`cancelNewAppointment`](#post-appointmentsaptnumcancelnew) · [`changeAppointmentProvider`](#post-appointmentsaptnumchangeprovider) · [`completeAppointment`](#post-appointmentsaptnumcomplete) · [`confirmAppointment`](#post-appointmentsaptnumconfirm) · [`dismissAppointment`](#post-appointmentsaptnumdismiss) · [`moveAppointment`](#post-appointmentsaptnummove) · [`appendAppointmentNote`](#post-appointmentsaptnumnote) · [`resizeAppointment`](#post-appointmentsaptnumresize) · [`schedulePlannedAppointment`](#post-appointmentsaptnumscheduleplanned) · [`seatAppointment`](#post-appointmentsaptnumseat) · [`setAppointmentField`](#post-appointmentsaptnumsetfield) · [`setAppointmentType`](#post-appointmentsaptnumsettype) · [`unscheduleAppointment`](#post-appointmentsaptnumunschedule) · [`reorderApptFieldDefs`](#post-apptfielddefsreorder)
 
 ## Simple operations
 
@@ -27,31 +27,6 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/histappointments` | [list](simple-appointments.md#get-histappointments) · [get](simple-appointments.md#get-histappointmentshistapptnum) |  |
 
 ## Operations
-
-### `GET /appointments/ASAP`
-
-**List the ASAP list, the appointments patients want moved earlier.**
-
-Scheduled and unscheduled appointments with `Priority` ASAP, soonest first, for filling openings. Recalls marked ASAP are listed by `recalls` with `Priority=ASAP`.
-
-Operation: `listAsapAppointments` · since 1.0 · permission: `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `ClinicNum` | query | integer (int64) | Only appointments of this clinic (0 for none). |
-| `DateStart` | query | string (date) | Only appointments on or after this date. |
-| `DateEnd` | query | string (date) | Only appointments on or before this date. |
-| `AptStatuses` | query | array of [ApptStatus](enums.md#apptstatus) | Only these statuses (default Scheduled and UnschedList). |
-
-| Response | Meaning |
-|---|---|
-| `200` | The ASAP list. (application/json: [AppointmentList](#appointmentlist)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
 
 ### `POST /appointments/CancelUnsaved`
 
@@ -687,7 +662,7 @@ What the program's Unscheduled List, Planned Appointment Tracker and ASAP List s
 
 - `Unscheduled`: those with `AptStatus` UnschedList, with `IncludeBroken` also Broken, of patients with `PatStatus` Patient or Prospective.
 - `Planned`: planned ones that no other appointment has as `NextAptNum` yet, of patients with `PatStatus` Patient.
-- `Asap`: those with `Priority` ASAP that are Scheduled, UnschedList, Broken or Planned, or have one of `AptStatuses`; a planned one only while no other appointment has it as `NextAptNum`. Of any patient. (`listAsapAppointments` gives the rows of scheduled and unscheduled ones alone.)
+- `Asap`: those with `Priority` ASAP that are Scheduled, UnschedList, Broken or Planned, or have one of `AptStatuses`; a planned one only while no other appointment has it as `NextAptNum`. Of any patient.
 
 **The order** is fixed, so that no row is lost or stands twice between two pages. `Status`: by the name of `UnschedStatus`, none first, then by time. `Name`: by last name, first name. `Date`: by time. Each then by number. With `HasOpenRelease`, before all that, those whose options are all taken come first, then those that wait, then the open ones. `Count` is the number of rows on all pages.
 
@@ -1475,14 +1450,6 @@ The appointment an HL7 message saved.
 | `IsNew` | boolean | **required** |
 | `ProcNumsScheduled` | array of integer (int64) | **required** · The procedures made for the plan's amounts per visit. |
 
-### AppointmentList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Appointment](#appointment) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### AppointmentOpeningSearch
 
 | Field | Type | Notes |
@@ -2021,10 +1988,6 @@ One block of time on one date. `SchedType` says what it is: a provider's hours (
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
 | `DateTStamp` | string (date-time), or null | read-only · Last datetime that this row was inserted or updated |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum if SchedType.Practice (holidays and practice notes) and applies to one clinic (operatories for one clinic). If SchedType.Practice and this applies to all clinics, or if any other SchedType, ClinicNum will be 0. There won't be any scheduleop rows linking this schedule to operatories when the type is SchedType.Practice. Instead, the linkage is implied based on the operatory.ClinicNum and applies to all operatories for the clinic |
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.
 
 ### WaitingPatient
 

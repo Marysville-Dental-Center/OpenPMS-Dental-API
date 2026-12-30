@@ -343,7 +343,7 @@ Better saved with [`saveClaimEdit`](insurance.md#post-claimsclaimnumsave).
 
 Claims, pre-authorizations and other claim types, by `DateService`. `Outstanding=true` with `DateSentBefore` gives the follow-up list of claims sent and not paid.
 **The claims area moves to the API whole** (feature `ClaimsArea` on `/claims`, decision 2026-12-16). With the feature listed and the program's setting Legacy Open Dental claims (`forksetting`) off (`getClaimsOwner`), the API is the one writer of `claim`, `claimproc` (every status: estimates included), `claimattach`, `claimattachkind`, `claimtracking`, `claimvalcodelog`, `claimcondcodelog`, `claimsnapshot`, `claimpayment` (its deposit link only), the claims' `etrans` and message texts, `etrans835`, `etrans835attach` and the clearinghouse's batch number: claims are made, validated, sent, resent, retried, printed, edited, split, deleted, tracked and paid through these operations, each the program's own logic step for step (`recomputeClaimEstimates`, `createClaimsFromProcedures`, `validateClaims`, `sendClaims`, `resendClaim`, `retryClaim`, `markClaimsPrinted`, `saveClaimEdit`, `deleteClaimWithProcedures`, `splitClaim`, `saveClaimProc`, `receiveClaimPayment`, `createSupplementalClaimProc`, `setPendingSupplementalClaimProc`, `createClaimPaymentBatch`, `attachClaimsToClaimPayment`, `detachClaimsFromClaimPayment`, `fixInsurancePayments`, `zeroOutClaims`, `updateClaimsCustomTracking`, `assignClaimTrackings`, `attachEraClaim`, `detachEraClaim`, `receiveEraClaim`, `autoProcessEra`, `finalizeEraPayment`, `acknowledgeEras`; and the writers the program's design found besides, added so the area moves whole: `updateEtransNote`, `deleteEra`, `addMissingEraSummaries`, `undoClaimSends`, `updateMultiVisitClaims`, `deleteProcedureClaimProcs`, `saveInsuranceHistoryClaimProcs`, `reassignClaimReferences`, `cancelNewClaim`, `setClaimPaymentRowOrder`, `transferClaimsPayAsTotal`, `transferInsuranceOverpayments`, `detachClaimProcsFromPayPlan`, `runClaimsMaintenanceCheck`, `finalizeClaimPaymentDates`, `splitEraClaim` and `applyNextInsuranceClaims`), and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program's windows keep their screens and save through them; estimates the windows show before saving come from `previewClaimEstimates`, so there is one estimate rule, the API's, and the ERA claim payment window's rows from `previewEraClaim`. The API's automatic writes skip a claim another user holds open in Edit Claim (the program's record lock) and take it up at the next run. With the program owning the area, each answers `409` `claims_owned_by_program`. The program's claims code for its other connections stays the program's (the legacy path).
-**The program sends, the API does the rest** (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23). The setting Legacy Open Dental claims then says only who sends claims and fetches reports: with it on, and the second row `ClaimsLegacySendingOnly` = `1` in `forksetting` (every program on the database leaves the area to the API), the API is the one writer of the area as above, and the program sends through its own connections with two calls: `beginLegacyClaimSend` before it builds the file, `finishLegacyClaimSend` after. `sendClaims` and `resendClaim` then answer `409` `claims_sent_by_program`; `retryClaim`, `markClaimsPrinted`, `markClaimSent` and `requestEligibility` serve as before. Without the row nothing changes: the setting on is the program's area. With the setting off nothing changes either, and the operations of the program's sends answer `409` `claims_sent_by_api`. **A claim being sent,** or of which nobody knows whether it went (`LegacySend` `State` `Sending` or `Unknown`), is not sent, changed or deleted: `409` `claim_being_sent`, naming the claims, from `beginLegacyClaimSend`, `saveClaimEdit`, `updateClaim`, `deleteClaim`, `splitClaim`, `deleteClaimWithProcedures`, `cancelNewClaim`, `undoClaimSends`, `markClaimsPrinted`, `markClaimSent`, `retryClaim`, `releaseClaimSeatHold` and from the delete of its clearinghouse. `updateMultiVisitClaims` leaves such a claim as it is, and `runClaimsMaintenanceCheck` skips and names one its fix would delete or change in status or rows. Payments, ERAs, tracking, notes, estimates and the merges of patients, plans, providers and referrals are not refused; a payment or an ERA of the claim proves that it went. **An older program:** with the setting on and the row there, the area answers `409` `older_program_running`, naming the computers in `detail`, while a computer runs a program that does not know the row (`recordComputerHeartbeat`).
+**The program sends, the API does the rest** (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23). The setting Legacy Open Dental claims then says only who sends claims and fetches reports: with it on, and the second row `ClaimsLegacySendingOnly` = `1` in `forksetting` (every program on the database leaves the area to the API), the API is the one writer of the area as above, and the program sends through its own connections with two calls: `beginLegacyClaimSend` before it builds the file, `finishLegacyClaimSend` after. `sendClaims` and `resendClaim` then answer `409` `claims_sent_by_program`; `retryClaim`, `markClaimsPrinted`, `markClaimSent` and `requestEligibility` serve as before. Without the row nothing changes: the setting on is the program's area. With the setting off nothing changes either, and the operations of the program's sends answer `409` `claims_sent_by_api`. **A claim being sent,** or of which nobody knows whether it went (`LegacySend` `State` `Sending` or `Unknown`), is not sent, changed or deleted: `409` `claim_being_sent`, naming the claims, from `beginLegacyClaimSend`, `saveClaimEdit`, `splitClaim`, `deleteClaimWithProcedures`, `cancelNewClaim`, `undoClaimSends`, `markClaimsPrinted`, `markClaimSent`, `retryClaim`, `releaseClaimSeatHold` and from the delete of its clearinghouse. `updateMultiVisitClaims` leaves such a claim as it is, and `runClaimsMaintenanceCheck` skips and names one its fix would delete or change in status or rows. Payments, ERAs, tracking, notes, estimates and the merges of patients, plans, providers and referrals are not refused; a payment or an ERA of the claim proves that it went. **An older program:** with the setting on and the row there, the area answers `409` `older_program_running`, naming the computers in `detail`, while a computer runs a program that does not know the row (`recordComputerHeartbeat`).
 
 Operation: `listClaims` · since 1.0 · permission: `ClaimView`
 
@@ -389,35 +389,6 @@ Operation: `createClaim` · since 1.0 · permission: `ClaimEdit` · can answer w
 Request body (`application/json`): [ClaimWithProcs](#claimwithprocs)
 
 Answer: [Claim](insurance.md#claim)
-
-### `PUT /claims/{ClaimNum}`
-
-Totals are computed from the claim's procedures and cannot be set. Changing a claim that was sent needs `ClaimSentEdit` within its date limit. `ClaimStatus` may be set to `U`, `H`, `W`, `S` or `R`; setting `R` (received) is what a finished insurance payment needs. A received claim's procedures are left as they are. `409` `claim_being_sent` for a claim the program is sending (`LegacySend`).
-
-Operation: `updateClaim` · since 1.0 · permission: `ClaimEdit` or `ClaimSentEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [ClaimUpdate](insurance.md#claimupdate)
-
-Answer: [Claim](insurance.md#claim)
-
-### `DELETE /claims/{ClaimNum}`
-
-Refused with 409 while insurance payments or a check are attached or the claim is received. Its procedures go back to estimates, and electronic transaction records that referred to it are detached. `409` `claim_being_sent` for a claim the program is sending (`LegacySend`).
-
-Operation: `deleteClaim` · since 1.0 · permission: `ClaimDelete` · can answer with `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
 
 ## `/claimtrackings`
 
@@ -687,16 +658,6 @@ Answer: [EobAttachList](#eobattachlist)
 ### `GET /eobattaches/{EobAttachNum}`
 
 Operation: `getEobAttach` · since 1.0 · permission: `ClaimView`
-
-Answer: [EobAttach](insurance.md#eobattach)
-
-### `POST /eobattaches`
-
-**Deprecated** and never served: An EOB is recorded together with its file (`attachEob`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEobAttach` · since 1.0 · permission: `InsPayEdit`
-
-Request body (`application/json`): [EobAttachCreate](#eobattachcreate)
 
 Answer: [EobAttach](insurance.md#eobattach)
 
@@ -1555,16 +1516,6 @@ The DiscountPlan fields to change; fields left out keep their value.
 | `LimitedExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `PAFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `AnnualMax` | number, money | The most the plan discounts in a year; -1 for no maximum. |
-
-### EobAttachCreate
-
-Fields for a new EobAttach.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClaimPaymentNum` | integer (int64), or null | **required** · refers to `claimpayment.ClaimPaymentNum` · FK to claimpayment.ClaimPaymentNum |
-| `DateTCreated` | string (date-time), or null | Date/time created |
-| `ClaimNumPreAuth` | integer (int64), or null | refers to `claim.ClaimNum` · FK to claim.ClaimNum. Added in Open Dental 25.2: the preauthorization this EOB is attached to instead of a claim payment. 0 for ordinary EOBs |
 
 ### EobAttachList
 

@@ -133,8 +133,7 @@ domains:
           number, price, bar code, the stock level an order fills up to (`LevelDesired`) and, with inventory
           tracking on, the quantity on hand.
         ops: [list, get, update, delete]
-        retired:
-          create: '`saveSupply` adds a supply, with its opening stock, its tracking settings and its place in the list.'
+        also_emits: [created]
         filters:
           - SupplierNum
           - Category
@@ -481,10 +480,7 @@ domains:
           no alert), whether it is tracked by lot, and whether it is an implant (whose lot must be recorded when
           used). A supply without a row has the defaults. They are saved with their supply (`saveSupply`).
         ops: [list, get]
-        retired:
-          create: '`saveSupply` saves the settings with their supply.'
-          update: '`saveSupply` saves the settings with their supply.'
-          delete: '`saveSupply` saves the settings with their supply, and they go with it.'
+        also_emits: [created, updated, deleted]
         filters: [SupplyNum, IsLotTracked, IsImplant, SupplyNums]
         create_required: [SupplyNum]
         read_only: [SupplyNum]
@@ -593,8 +589,7 @@ domains:
           One stock count. At most one count is open or posting at a time; its lines are saved as they are
           counted, so nothing is lost when a window closes, and any user goes on with it. The first line starts it (`saveSupplyCountLine`). Posting adjusts stock to the counted quantities. A closed count stays, with its lines.
         ops: [list, get]
-        retired:
-          create: '`saveSupplyCountLine` starts the count with its first line, so that there is never an empty one.'
+        also_emits: [created]
         filters: [CountStatus, UserNum, CountStatuses]
         read_only: [CountStatus, UserNum, DateTimeEntry, UserNumClosed, DateTimeClosed]
         permissions: {read: [], create: []}
@@ -718,9 +713,7 @@ domains:
           One counted line of a stock count: a supply and lot, the quantity the program had when it was counted
           and the counted quantity. A supply and lot counted again replaces its line. The lot number and the expiry date of a lot the practice has are those of the lot.
         ops: [list, get, delete]
-        retired:
-          create: '`saveSupplyCountLine` saves a line, and starts the count when none is open.'
-          update: '`saveSupplyCountLine` counts a line again.'
+        also_emits: [created]
         filters: [SupplyCountNum, SupplyNum, SupplyLotNum]
         create_required: [SupplyCountNum, SupplyNum, QtyCounted]
         read_only: [SupplyCountNum, QtyProgram, QtyPosted, UserNum, DateTimeEntry]
@@ -948,8 +941,7 @@ domains:
         event: supplyorderitem
         description: One supply on one order, with the quantity and price. Changing items updates the order's total.
         ops: [list, get, update, delete]
-        retired:
-          create: '`addSupplyOrderItems` adds supplies to an order.'
+        also_emits: [created]
         filters: [SupplyOrderNum, SupplyNum]
         create_required: [SupplyOrderNum, SupplyNum, Qty]
         read_only: [SupplyOrderNum, SupplyNum]
@@ -972,10 +964,7 @@ domains:
           A default material of a procedure code: the supply and the quantity a procedure with the code usually
           uses, offered when such a procedure is completed.
         ops: [list, get]
-        retired:
-          create: '`replaceSupplyProcCodes` saves the materials of a code together.'
-          update: '`replaceSupplyProcCodes` saves the materials of a code together.'
-          delete: '`replaceSupplyProcCodes` saves the materials of a code together.'
+        also_emits: [created, deleted]
         filters: [CodeNum, SupplyNum, CodeNums]
         create_required: [CodeNum, SupplyNum, Quantity]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}

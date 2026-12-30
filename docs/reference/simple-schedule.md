@@ -89,32 +89,6 @@ Operation: `getClinic` · since 1.0 · permission: any signed-in user
 
 Answer: [Clinic](schedule.md#clinic)
 
-### `POST /clinics`
-
-**Deprecated** and never served: A clinic is made with everything the program's Edit Clinic window saves (`saveClinic`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createClinic` · since 1.0 · permission: `ClinicEdit`
-
-Request body (`application/json`): [ClinicCreate](#cliniccreate)
-
-Answer: [Clinic](schedule.md#clinic)
-
-### `PUT /clinics/{ClinicNum}`
-
-**Deprecated** and never served: A clinic is saved with its specialties and its own preferences (`saveClinic`), its place in the list with `reorderClinics`. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateClinic` · since 1.0 · permission: `ClinicEdit`
-
-Request body (`application/json`): [ClinicUpdate](schedule.md#clinicupdate)
-
-Answer: [Clinic](schedule.md#clinic)
-
-### `DELETE /clinics/{ClinicNum}`
-
-**Deprecated** and never served: No window of the program deletes a clinic, and many records name one: hide it (`saveClinic`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteClinic` · since 1.0 · permission: `ClinicEdit`
-
 ## `/operatories`
 
 Better saved with [`replaceOperatorys`](schedule.md#put-operatories).
@@ -185,32 +159,6 @@ Operation: `getProviderClinic` · since 1.0 · permission: any signed-in user
 
 Answer: [ProviderClinic](#providerclinic)
 
-### `POST /providerclinics`
-
-**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createProviderClinic` · since 1.0 · permission: `ProviderEdit`
-
-Request body (`application/json`): [ProviderClinicCreate](#providercliniccreate)
-
-Answer: [ProviderClinic](#providerclinic)
-
-### `PUT /providerclinics/{ProviderClinicNum}`
-
-**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateProviderClinic` · since 1.0 · permission: `ProviderEdit`
-
-Request body (`application/json`): [ProviderClinicUpdate](#providerclinicupdate)
-
-Answer: [ProviderClinic](#providerclinic)
-
-### `DELETE /providerclinics/{ProviderClinicNum}`
-
-**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteProviderClinic` · since 1.0 · permission: `ProviderEdit`
-
 ## `/providers`
 
 Better saved with [`saveProvider`](schedule.md#post-providerssave).
@@ -237,26 +185,6 @@ Answer: [ProviderList](#providerlist)
 ### `GET /providers/{ProvNum}`
 
 Operation: `getProvider` · since 1.0 · permission: any signed-in user
-
-Answer: [Provider](schedule.md#provider)
-
-### `POST /providers`
-
-**Deprecated** and never served: A provider is made with everything the program's Edit Provider window saves (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createProvider` · since 1.0 · permission: `ProviderAdd`
-
-Request body (`application/json`): [ProviderCreate](#providercreate)
-
-Answer: [Provider](schedule.md#provider)
-
-### `PUT /providers/{ProvNum}`
-
-**Deprecated** and never served: A provider is saved with their numbers, clinics and supplemental IDs (`saveProvider`), their place in the list with `reorderProviders`. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateProvider` · since 1.0 · permission: `ProviderEdit`
-
-Request body (`application/json`): [ProviderUpdate](schedule.md#providerupdate)
 
 Answer: [Provider](schedule.md#provider)
 
@@ -540,49 +468,6 @@ The ApptView fields to change; fields left out keep their value.
 | `OnlyScheduledProvDays` | boolean | If set to true, then the only days that will show in Week view will be days that have providers scheduled or an appointment scheduled |
 | `ShowMirroredAppts` | boolean | Added in Open Dental 25.2 (schema): whether this view draws mirrored copies of appointments (see appointment.IsMirrored) |
 
-### ClinicCreate
-
-Fields for a new Clinic.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | **required** · Use Abbr for all user-facing forms. Description is required and should not be blank |
-| `Address` | string, at most 255 characters |  |
-| `Address2` | string, at most 255 characters | Second line of address |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters | 2 char in the US |
-| `Zip` | string, at most 255 characters |  |
-| `BillingAddress` | string, at most 255 characters | Overrides Address on claims if not blank |
-| `BillingAddress2` | string, at most 255 characters | Second line of billing address |
-| `BillingCity` | string, at most 255 characters | Overrides City on claims if BillingAddress is not blank |
-| `BillingState` | string, at most 255 characters | Overrides State on claims if BillingAddress is not blank |
-| `BillingZip` | string, at most 255 characters | Overrides Zip on claims if BillingAddress is not blank |
-| `PayToAddress` | string, at most 255 characters | Overrides practice PayTo address if not blank |
-| `PayToAddress2` | string, at most 255 characters | Second line of PayTo address |
-| `PayToCity` | string, at most 255 characters | Overrides practice PayToCity if PayToAddress is not blank |
-| `PayToState` | string, at most 255 characters | Overrides practice PayToState if PayToAddress is not blank |
-| `PayToZip` | string, at most 255 characters | Overrides practice PayToZip if PayToAddress is not blank |
-| `Phone` | string, at most 255 characters | Does not include any punctuation. Exactly 10 digits or blank in USA and Canada |
-| `BankNumber` | string, at most 255 characters | The account number for deposits |
-| `DefaultPlaceService` | [PlaceOfService](enums.md#placeofservice) | Usually 0 unless a mobile clinic for instance |
-| `InsBillingProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. 0=Default practice provider, -1=Treating provider |
-| `Fax` | string, at most 50 characters | Does not include any punctuation. Exactly 10 digits or empty in USA and Canada |
-| `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · FK to emailaddress.EmailAddressNum |
-| `DefaultProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Used in place of the default practice provider when making new patients |
-| `IsMedicalOnly` | boolean | True if this clinic is a medical clinic. Used to hide/change certain areas of Open Dental, like hiding the tooth chart and changing 'dentist' to 'provider' |
-| `UseBillAddrOnClaims` | boolean | True if this clinic's billing address should be used on outgoing claims |
-| `Region` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum when definition.DefCat is Regions |
-| `ItemOrder` | integer (int32) | 0 based. Clinics cache is sorted by ItemOrder if the preference ClinicListIsAlphabetical is false |
-| `IsInsVerifyExcluded` | boolean | True if this clinic should be excluded from showing up in the Insurance Verification List |
-| `Abbr` | string, at most 255 characters | **required** · Abbreviation for the Clinic's description. Sorted by Abbr if ClinicListIsAlphabetical is true. Use this for all user-facing forms. Abbr is required and should not be blank |
-| `IsConfirmEnabled` | boolean | Clinic level preference. (Better Name is "IsAutomationEnabled" but that conflicts with other definitions of what Automation means. Determines if autocomm should be sent for/from this clinic |
-| `IsHidden` | boolean | Indicates whether or not the clinic is hidden |
-| `ExternalID` | integer (int64) | Not currently used by Open Dental but is used by other software's |
-| `SchedNote` | string, at most 255 characters | Indicates if the clinic should only be scheduled in a certain way (e.g. ortho only, etc) |
-| `HasProcOnRx` | boolean | Defaults to false. If true, will require procedure be attached to controlled prescriptions written from this clinic |
-| `TimeZone` | string, at most 75 characters | Allows adding timezone info to FHIR datetimes. This does not actually change the datetime of any field |
-| `EmailAliasOverride` | string, at most 255 characters | Overrides the SenderAddress (aka Alias) for emails sent from this clinic |
-
 ### ClinicList
 
 | Field | Type | Notes |
@@ -651,19 +536,6 @@ A provider's numbers at one clinic: DEA number, state licence and where it was i
 
 Never returned: `CareCreditMerchantId`.
 
-### ProviderClinicCreate
-
-Fields for a new ProviderClinic.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `DEANum` | string, at most 15 characters | The DEA number for this provider and clinic. The DEA number used to be stored in provider.DEANum |
-| `StateLicense` | string, at most 50 characters | License number corresponding to the StateWhereLicensed. Can include punctuation |
-| `StateRxID` | string, at most 255 characters | Provider medical State ID |
-| `StateWhereLicensed` | string, at most 15 characters | The state abbreviation where the state license number in the StateLicense field is legally registered |
-
 ### ProviderClinicList
 
 | Field | Type | Notes |
@@ -671,64 +543,6 @@ Fields for a new ProviderClinic.
 | `Items` | array of [ProviderClinic](#providerclinic) | **required** |
 | `Next` | [NextLink](schedule.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](schedule.md#serverdatetime) | **required** |
-
-### ProviderClinicUpdate
-
-The ProviderClinic fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `DEANum` | string, at most 15 characters | The DEA number for this provider and clinic. The DEA number used to be stored in provider.DEANum |
-| `StateLicense` | string, at most 50 characters | License number corresponding to the StateWhereLicensed. Can include punctuation |
-| `StateRxID` | string, at most 255 characters | Provider medical State ID |
-| `StateWhereLicensed` | string, at most 15 characters | The state abbreviation where the state license number in the StateLicense field is legally registered |
-
-### ProviderCreate
-
-Fields for a new Provider.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Abbr` | string, at most 255 characters | **required** · Abbreviation. There was a limit of 5 char before version 5.4. The new limit is 255 char. This will allow more elegant solutions to various problems. Providers will no longer be referred to by FName and LName. Abbr is used as a human readable primary key |
-| `ItemOrder` | integer (int32) | Order that provider will show in lists. 0-based |
-| `LName` | string, at most 100 characters | Last name |
-| `FName` | string, at most 100 characters | First name |
-| `MI` | string, at most 100 characters | Middle inital or name |
-| `Suffix` | string, at most 100 characters | eg. DMD or DDS |
-| `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
-| `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `SSN` | string, at most 12 characters | or TIN. No punctuation |
-| `IsSecondary` | boolean | True if hygienist |
-| `ProvColor` | integer (int32) | Color that shows in appointments |
-| `IsHidden` | boolean | If true, provider will not show on any lists |
-| `UsingTIN` | boolean | True if the SSN field is actually a Tax ID Num |
-| `SigOnFile` | boolean | Signature on file |
-| `MedicaidID` | string, at most 20 characters |  |
-| `OutlineColor` | integer (int32) | Color that shows in appointments as outline when highlighted |
-| `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum Used in dental schools. Each student is a provider. This keeps track of which class they are in |
-| `NationalProvID` | string, at most 255 characters | US NPI, and Canadian CDA provider number |
-| `CanadianOfficeNum` | string, at most 100 characters | Canadian field required for e-claims. Assigned by CDA. It's OK to have multiple providers with the same OfficeNum. Max length should be 4 |
-| `AnesthProvType` | integer (int64), or null | FK to ??. Field used to set the Anesthesia Provider type. Used to filter the provider dropdowns on FormAnestheticRecord |
-| `TaxonomyCodeOverride` | string, at most 255 characters | If none of the supplied taxonomies works. This will show on claims |
-| `IsCDAnet` | boolean | For Canada. Set to true if CDA Net provider |
-| `IsNotPerson` | boolean | Default is false because most providers are persons. But some dummy providers used for practices or billing entities are not persons. This is needed on 837s |
-| `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · Not currently used. FK to emailaddress.EmailAddressNum. Optional, can be 0 |
-| `IsInstructor` | boolean | Default is false because most providers will not be instructors. Used in Dental Schools |
-| `EhrMuStage` | integer (int32) | Used to determine which stage of MU the provider is shown. 0=Global preference(Default), 1=Stage 1, 2=Stage 2, 3=Modified Stage 2 |
-| `ProvNumBillingOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CustomID` | string, at most 255 characters | Custom ID used for reports or bridges only |
-| `IsHiddenReport` | boolean | Determines whether the provider will show on standard reports |
-| `IsErxEnabled` | [ErxEnabledStatus](enums.md#erxenabledstatus) | Indicates whether or not the provider has individually agreed to accept eRx charges. Defaults to Disabled for new providers |
-| `SchedNote` | string, at most 255 characters | Indicates if the provider should only be scheduled in a certain way (e.g. Root canals only) |
-| `Birthdate` | string (date), or null | The birthdate of the provider |
-| `WebSchedDescript` | string, at most 500 characters | The description of the provider that is displayed to patients in Web Sched |
-| `WebSchedImageLocation` | string, at most 255 characters | The image of the provider that is displayed to patients in Web Sched. File name only (path not included). This should be a file name in the A to Z folder |
-| `HourlyProdGoalAmt` | number, money | The hourly production goal amount of the provider |
-| `DateTerm` | string (date), or null | The date that the provider's term ends. This can be used to prevent appointments from being scheduled, appointments from being marked complete, prescriptions from being prescribed, and claims from being sent |
-| `PreferredName` | string, at most 100 characters | The preferred name of the provider, shows what will be displayed to patients in eClipboard |
-| `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. The provider's default claim form; when set it comes before pref.DefaultClaimForm and insplan.ClaimFormNum. 0 when not set. Added by Open Dental 26.2 |
 
 ### ProviderList
 

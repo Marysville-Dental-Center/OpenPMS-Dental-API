@@ -15,7 +15,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | Table | Operations | Better saved with |
 |---|---|---|
 | `/labcaseproducts` | [list](simple-chart-records.md#get-labcaseproducts) · [get](simple-chart-records.md#get-labcaseproductslabcaseproductnum) · [create](simple-chart-records.md#post-labcaseproducts) · [update](simple-chart-records.md#put-labcaseproductslabcaseproductnum) · [delete](simple-chart-records.md#delete-labcaseproductslabcaseproductnum) | [`saveLabCase`](clinical.md#post-labcasessave) |
-| `/plannedappts` | [list](simple-chart-records.md#get-plannedappts) · [get](simple-chart-records.md#get-plannedapptsplannedapptnum) · [update](simple-chart-records.md#put-plannedapptsplannedapptnum) |  |
+| `/plannedappts` | [list](simple-chart-records.md#get-plannedappts) · [get](simple-chart-records.md#get-plannedapptsplannedapptnum) |  |
 | `/procgroupitems` | [list](simple-chart-records.md#get-procgroupitems) · [get](simple-chart-records.md#get-procgroupitemsprocgroupitemnum) · [create](simple-chart-records.md#post-procgroupitems) · [delete](simple-chart-records.md#delete-procgroupitemsprocgroupitemnum) |  |
 | `/procmultivisits` | [list](simple-chart-records.md#get-procmultivisits) · [get](simple-chart-records.md#get-procmultivisitsprocmultivisitnum) · [delete](simple-chart-records.md#delete-procmultivisitsprocmultivisitnum) |  |
 | `/questions` | [list](simple-chart-records.md#get-questions) · [get](simple-chart-records.md#get-questionsquestionnum) · [update](simple-chart-records.md#put-questionsquestionnum) |  |

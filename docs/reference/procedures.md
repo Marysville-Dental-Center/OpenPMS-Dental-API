@@ -6,11 +6,11 @@ Procedures (planned, completed, existing, referred, conditions), procedure codes
 
 [Reference index](README.md) · Chart and procedures
 
-**Window's reads:** [`getChartModule`](#get-chartmodulespatnum) · [`getMedicalHistory`](#get-chartmodulespatnummedicalhistory) · [`getAllCodeGroups`](#get-codegroupsall) · [`getPerioExamWhole`](#get-perioexamsperioexamnumwhole) · [`getProcedureCodeWhole`](#get-procedurecodescodenumwhole) · [`getProcedureInsuranceHistoryEdit`](#get-procedurelogsinsurancehistoryedit) · [`listRadiologyOrders`](#get-procedurelogsradiologyorders) · [`getProcedureEditData`](#get-procedurelogsprocnumeditdata) · [`getProcedureGroupNote`](#get-procedurelogsprocnumgroupnote) · [`getTreatPlanModule`](#get-treatplanmodulespatnum)
+**Window's reads:** [`getChartModule`](#get-chartmodulespatnum) · [`getMedicalHistory`](#get-chartmodulespatnummedicalhistory) · [`getAllCodeGroups`](#get-codegroupsall) · [`getProcedureCodeWhole`](#get-procedurecodescodenumwhole) · [`getProcedureInsuranceHistoryEdit`](#get-procedurelogsinsurancehistoryedit) · [`listRadiologyOrders`](#get-procedurelogsradiologyorders) · [`getProcedureEditData`](#get-procedurelogsprocnumeditdata) · [`getProcedureGroupNote`](#get-procedurelogsprocnumgroupnote) · [`getTreatPlanModule`](#get-treatplanmodulespatnum)
 
 **Saves:** [`saveMedicalHistory`](#post-chartmodulespatnummedicalhistory) · [`replaceCodeGroups`](#put-codegroups) · [`savePerioExam`](#put-perioexamsperioexamnummeasures) · [`saveProcedureInsuranceHistory`](#post-procedurelogsinsurancehistorysave) · [`saveProcedureNote`](#post-procedurelogsprocnumnote) · [`saveProcedure`](#post-procedurelogsprocnumsave) · [`replaceTreatPlanNotes`](#post-treatplansreplacenotes) · [`saveTreatPlanEdit`](#post-treatplanstreatplannumedit) · [`saveTreatPlan`](#post-treatplanstreatplannumsave)
 
-**Other operations:** [`runClinicalMaintenanceCheck`](#post-chartmodulesmaintenancecheck) · [`getChartHealthHistory`](#get-chartmodulespatnumhealthhistory) · [`importHealthHistory`](#post-chartmodulespatnumhealthhistoryimport) · [`getChartPatientInfo`](#get-chartmodulespatnumpatientinfo) · [`getChartPlannedAppts`](#get-chartmodulespatnumplannedappts) · [`getChartProgressNotes`](#get-chartmodulespatnumprognotes) · [`getCodeGroupsReset`](#get-codegroupsreset) · [`resetCodeGroups`](#post-codegroupsreset) · [`setPerioExamSkippedTeeth`](#put-perioexamsperioexamnumskippedteeth) · [`applyProcedureCodeImport`](#post-procedurecodesapplyimport) · [`clearTCodes`](#post-procedurecodescleartcodes) · [`getProcedureAmounts`](#get-procedurelogsamounts) · [`createProcedures`](#post-procedurelogsbatch) · [`changeProcedureStatuses`](#post-procedurelogschangestatus) · [`setProceduresCpoe`](#post-procedurelogscpoe) · [`discountProcedures`](#post-procedurelogsdiscount) · [`updateProcedures`](#post-procedurelogseditall) · [`createProcedureGroupNote`](#post-procedurelogsgroupnote) · [`listProcedureGroupNotes`](#get-procedurelogsgroupnotes) · [`getProcedureInsuranceHistory`](#get-procedurelogsinsurancehistory) · [`createProcedureInsuranceHistory`](#post-procedurelogsinsurancehistory) · [`lockProcedures`](#post-procedurelogslock) · [`runProceduresMaintenanceCheck`](#post-procedurelogsmaintenancecheck) · [`listProceduresNotBilled`](#get-procedurelogsnotbilled) · [`deleteProcedures`](#post-procedurelogsremove) · [`signProcedureNotes`](#post-procedurelogssignnotes) · [`updateTreatPlanFees`](#post-procedurelogsupdatefees) · [`getAppendedNoteSignatureKey`](#post-procedurelogsprocnumappendsignaturekey) · [`attachProcedureLab`](#post-procedurelogsprocnumattachlab) · [`getProcedureAttachments`](#get-procedurelogsprocnumattachments) · [`putProcedureAttachments`](#put-procedurelogsprocnumattachments) · [`completeProcedureAttachments`](#post-procedurelogsprocnumattachmentscomplete) · [`cancelNewProcedure`](#post-procedurelogsprocnumcancelnew) · [`completeProcedure`](#post-procedurelogsprocnumcomplete) · [`detachProcedureLab`](#post-procedurelogsprocnumdetachlab) · [`updateProcedureGroupNote`](#post-procedurelogsprocnumgroupnote) · [`deleteProcedureGroupNote`](#delete-procedurelogsprocnumgroupnote) · [`invalidateProcedure`](#post-procedurelogsprocnuminvalidate) · [`getProcedureNoteSignatureKey`](#get-procedurelogsprocnumsignaturekey) · [`clearToothMovements`](#post-toothinitialsclearmovements) · [`setToothMarks`](#post-toothinitialssetmarks) · [`runTreatPlansMaintenanceCheck`](#post-treatplansmaintenancecheck) · [`setTreatPlanPriorities`](#post-treatplanspriorities) · [`synchronizeTreatPlans`](#post-treatplanssynchronize) · [`signTreatPlan`](#post-treatplanstreatplannumsign)
+**Other operations:** [`runClinicalMaintenanceCheck`](#post-chartmodulesmaintenancecheck) · [`getChartHealthHistory`](#get-chartmodulespatnumhealthhistory) · [`importHealthHistory`](#post-chartmodulespatnumhealthhistoryimport) · [`getCodeGroupsReset`](#get-codegroupsreset) · [`resetCodeGroups`](#post-codegroupsreset) · [`setPerioExamSkippedTeeth`](#put-perioexamsperioexamnumskippedteeth) · [`applyProcedureCodeImport`](#post-procedurecodesapplyimport) · [`clearTCodes`](#post-procedurecodescleartcodes) · [`getProcedureAmounts`](#get-procedurelogsamounts) · [`createProcedures`](#post-procedurelogsbatch) · [`changeProcedureStatuses`](#post-procedurelogschangestatus) · [`setProceduresCpoe`](#post-procedurelogscpoe) · [`discountProcedures`](#post-procedurelogsdiscount) · [`updateProcedures`](#post-procedurelogseditall) · [`createProcedureGroupNote`](#post-procedurelogsgroupnote) · [`listProcedureGroupNotes`](#get-procedurelogsgroupnotes) · [`lockProcedures`](#post-procedurelogslock) · [`runProceduresMaintenanceCheck`](#post-procedurelogsmaintenancecheck) · [`deleteProcedures`](#post-procedurelogsremove) · [`signProcedureNotes`](#post-procedurelogssignnotes) · [`updateTreatPlanFees`](#post-procedurelogsupdatefees) · [`getAppendedNoteSignatureKey`](#post-procedurelogsprocnumappendsignaturekey) · [`attachProcedureLab`](#post-procedurelogsprocnumattachlab) · [`getProcedureAttachments`](#get-procedurelogsprocnumattachments) · [`putProcedureAttachments`](#put-procedurelogsprocnumattachments) · [`completeProcedureAttachments`](#post-procedurelogsprocnumattachmentscomplete) · [`cancelNewProcedure`](#post-procedurelogsprocnumcancelnew) · [`detachProcedureLab`](#post-procedurelogsprocnumdetachlab) · [`updateProcedureGroupNote`](#post-procedurelogsprocnumgroupnote) · [`deleteProcedureGroupNote`](#delete-procedurelogsprocnumgroupnote) · [`invalidateProcedure`](#post-procedurelogsprocnuminvalidate) · [`getProcedureNoteSignatureKey`](#get-procedurelogsprocnumsignaturekey) · [`clearToothMovements`](#post-toothinitialsclearmovements) · [`setToothMarks`](#post-toothinitialssetmarks) · [`runTreatPlansMaintenanceCheck`](#post-treatplansmaintenancecheck) · [`setTreatPlanPriorities`](#post-treatplanspriorities) · [`synchronizeTreatPlans`](#post-treatplanssynchronize) · [`signTreatPlan`](#post-treatplanstreatplannumsign)
 
 ## Simple operations
 
@@ -26,7 +26,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/procnotes` | [list](simple-procedures.md#get-procnotes) · [get](simple-procedures.md#get-procnotesprocnotenum) |  |
 | `/proctps` | [list](simple-procedures.md#get-proctps) · [get](simple-procedures.md#get-proctpsproctpnum) · [create](simple-procedures.md#post-proctps) · [update](simple-procedures.md#put-proctpsproctpnum) · [delete](simple-procedures.md#delete-proctpsproctpnum) |  |
 | `/toothinitials` | [list](simple-procedures.md#get-toothinitials) · [get](simple-procedures.md#get-toothinitialstoothinitialnum) · [create](simple-procedures.md#post-toothinitials) · [update](simple-procedures.md#put-toothinitialstoothinitialnum) · [delete](simple-procedures.md#delete-toothinitialstoothinitialnum) | [`setToothMarks`](procedures.md#post-toothinitialssetmarks) |
-| `/treatplanattaches` | [list](simple-procedures.md#get-treatplanattaches) · [get](simple-procedures.md#get-treatplanattachestreatplanattachnum) · [create](simple-procedures.md#post-treatplanattaches) · [update](simple-procedures.md#put-treatplanattachestreatplanattachnum) · [delete](simple-procedures.md#delete-treatplanattachestreatplanattachnum) |  |
+| `/treatplanattaches` | [list](simple-procedures.md#get-treatplanattaches) · [get](simple-procedures.md#get-treatplanattachestreatplanattachnum) |  |
 | `/treatplans` | [list](simple-procedures.md#get-treatplans) · [get](simple-procedures.md#get-treatplanstreatplannum) · [create](simple-procedures.md#post-treatplans) · [update](simple-procedures.md#put-treatplanstreatplannum) · [delete](simple-procedures.md#delete-treatplanstreatplannum) | [`saveTreatPlanEdit`](procedures.md#post-treatplanstreatplannumedit) (update) |
 
 ## Operations
@@ -209,75 +209,6 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /chartmodules/{PatNum}/PatientInfo`
-
-**Get the chart's patient information panel.**
-
-Label and value pairs as the chart shows them: age, billing type, referral, first visit, providers, insurance, premedication, problems, urgent medical note, medical summary, service notes, medications, allergies and appointment restrictions.
-
-Operation: `getChartPatientInfo` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [ChartModulePatientInfo](#chartmodulepatientinfo)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /chartmodules/{PatNum}/PlannedAppts`
-
-**Get the patient's planned appointments.**
-
-Planned appointments in order, with their procedures, length, note and whether each is scheduled yet.
-
-Operation: `getChartPlannedAppts` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [ChartModulePlannedAppts](#chartmoduleplannedappts)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /chartmodules/{PatNum}/ProgNotes`
-
-**Get the progress notes, a page at a time.**
-
-The chart's progress notes: procedures with their current notes, and the patient's appointments, communication log entries, tasks, emails, lab cases, prescriptions, sheets and forms, in date order with group notes placed after the procedures they cover. Deleted procedures appear only in `Audit` mode (which also returns every version of each note).
-
-Operation: `getChartProgressNotes` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-| `Types` | query | array of [ChartModuleProgNoteType](enums.md#chartmoduleprognotetype) | Only these kinds of entries. |
-| `DateFrom` | query | string (date) | Only entries on or after this date. |
-| `DateTo` | query | string (date) | Only entries on or before this date. |
-| `Audit` | query | boolean | Include deleted procedures and every note version. |
-| `Offset` | query | integer | Number of entries to skip. |
-| `Limit` | query | integer | Maximum number of entries to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [ChartModuleProgNotes](#chartmoduleprognotes)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
 ### `PUT /codegroups`
 
 **Save the procedure code groups as a whole.**
@@ -417,27 +348,6 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /perioexams/{PerioExamNum}/Whole`
-
-**Get one perio exam with its measurements.**
-
-The exam and all its measurements, skipped teeth too; its `ETag` is what `savePerioExam` takes.
-
-Operation: `getPerioExamWhole` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PerioExamNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The exam. (application/json: [PerioExamWhole](#perioexamwhole)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /procedurecodes/ApplyImport`
@@ -717,60 +627,13 @@ Operation: `listProcedureGroupNotes` · since 1.0 · permission: `ChartModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `GET /procedurelogs/InsuranceHistory`
-
-**Get the dates of the last frequency-limited services for a coverage.**
-
-For each insurance-history category (bitewings, panoramic or full series, exams, prophylaxis, each perio quadrant, perio maintenance, debridement): the date of the latest such procedure, done here or recorded as history, that counts for the subscriber's plan. Used to tell a payer, or to check frequency limits, before treatment. A category's codes are those of the code groups marked Show In History that belong to it (a quadrant's by the procedure's quadrant), as the Insurance History window shows them; when none belongs to it, of those whose History Proc Code is one of the codes of the category's own group, as an eligibility answer finds them (the groups set up for the history belong to no category); `InsSubNum` is a coverage of the patient.
-
-Operation: `getProcedureInsuranceHistory` · since 1.0 · permission: `ChartModule` or `TPModule` or `ClaimView`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | query | integer (int64) | **required** · The patient. |
-| `InsSubNum` | query | integer (int64) | **required** · The subscriber (coverage) whose plan counts. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [ProcedureInsuranceHistory](#procedureinsurancehistory)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `POST /procedurelogs/InsuranceHistory`
-
-**Record a service done elsewhere, for frequency limits.**
-
-Records that a frequency-limited service in a category was done on a date (at another office, or before the practice's records): an existing-other procedure with the category's first code and a history row for the coverage, so estimates honour the limit. It posts nothing to the ledger and is not a billing write. The code is the History Proc Code of the category's first code group (a quadrant's row, with that quadrant); `422` `no_history_code` when there is none, and `422` `same_dates` when the window shows that date for it already. The recalls follow.
-
-Operation: `createProcedureInsuranceHistory` · since 1.0 · permission: `ProcExistingEdit` or `InsPlanEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [Procedure](#procedure)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /procedurelogs/InsuranceHistory/Edit`
 
 **Get what the Insurance History window of a coverage shows.**
 
 Everything the program's window Insurance History shows, in one answer, to save it with `saveProcedureInsuranceHistory`: a row for each code group marked Show In History, in the order of the code groups, retired ones too, and for one kept by perio quadrants four rows (`UL`, `UR`, `LL`, `LR`); a row without a date is there too. `CodeGroupNum` and `Quadrant` name the row in the save, `ProcNum` a date of it. No row at all means that no code group is marked.
 
-**Which dates:** those of the patient's completed and existing-other procedures that are insurance history of the coverage or received on it (`ClaimProcs`), and whose code is one of the row's code group or its History Proc Code; for a quadrant's row the procedure's surface has the quadrant too. Of these a row has the last two: the latest day first, of one day a completed procedure before an existing-other one, and then the higher `ProcNum`. One without a valid date (none, or a year before 1880) comes last and takes one of the two places. Older ones are not shown, and history on another coverage isn't either. One procedure can stand in two rows. `getProcedureInsuranceHistory` goes by the same procedures in the same order, so both say the same latest date.
+**Which dates:** those of the patient's completed and existing-other procedures that are insurance history of the coverage or received on it (`ClaimProcs`), and whose code is one of the row's code group or its History Proc Code; for a quadrant's row the procedure's surface has the quadrant too. Of these a row has the last two: the latest day first, of one day a completed procedure before an existing-other one, and then the higher `ProcNum`. One without a valid date (none, or a year before 1880) comes last and takes one of the two places. Older ones are not shown, and history on another coverage isn't either. One procedure can stand in two rows.
 
 **What can be changed:** a completed procedure is changed in the Chart, never here. `MayChange` and `MayRemove` say it for this user and today, with the date limits of `ProcExistingEdit` and `ProcDelete`; the save checks them again. A procedure that can't be deleted for another reason, such as a claim it is on, is named by the save. A new date can be saved in every row that has `HasValidHistProcCode`; in another one the dates it has can still be changed and removed.
 
@@ -875,30 +738,6 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /procedurelogs/NotBilled`
-
-**List completed procedures not yet billed to insurance.**
-
-Completed procedures in the date range whose estimates are still unbilled for a coverage that should be billed, grouped by patient and date: the work list for making claims.
-
-Operation: `listProceduresNotBilled` · since 1.0 · permission: `ClaimView` or `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DateFrom` | query | string (date) | **required** · First procedure date. |
-| `DateTo` | query | string (date) | Last procedure date; today if left out. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `ProvNum` | query | integer (int64) | Only this provider's procedures. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [ProcedureNotBilled](#procedurenotbilled)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /procedurelogs/RadiologyOrders`
@@ -1149,33 +988,6 @@ Operation: `cancelNewProcedure` · since 1.0 · permission: `ChartModule` or `TP
 |---|---|
 | `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Done. |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `POST /procedurelogs/{ProcNum}/Complete`
-
-**Set a procedure complete.**
-
-As `changeProcedureStatuses` with `C` for one procedure, dated by its appointment, else `ProcDate` (today unless given), with `ProvNum` its provider. A whole appointment is completed with `appointments/{AptNum}/Complete`.
-
-Operation: `completeProcedure` · since 1.0 · permission: `ProcComplCreate` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [Procedure](#procedure)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1856,12 +1668,6 @@ Corresponds to the benefit table in the database which replaces the old covpat t
 | `Medical` | string | The medical summary note. |
 | `LastReviewed` | string (date-time), or null | When the health history was last reviewed or updated. |
 
-### ChartModulePatientInfo
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of object | **required** |
-
 ### ChartModulePlanned
 
 | Field | Type | Notes |
@@ -1874,42 +1680,6 @@ Corresponds to the benefit table in the database which replaces the old covpat t
 | `Procs` | array of object | **required** |
 | `Scheduled` | object | The appointment made from it; of several the one with the lowest `AptStatus`. |
 | `Release` | object | Its release for scheduling, the newest that is open, else the newest that is booked or expired. Left out where there is none. |
-
-### ChartModulePlannedAppts
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of object | **required** |
-
-### ChartModuleProgNotes
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ChartModuleProgNote](#chartmoduleprognote) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ChartModuleProgNote
-
-| Field | Type | Notes |
-|---|---|---|
-| `ObjectType` | [ChartModuleProgNoteType](enums.md#chartmoduleprognotetype) | **required** |
-| `PrimaryKey` | integer (int64) | **required** · The key in the entry's own resource. |
-| `DateTime` | string (date-time) | **required** |
-| `ToothNum` | string, or null |  |
-| `Surf` | string, or null |  |
-| `IsLingualClassV` | boolean | As the procedure's: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database does not keep it. |
-| `Dx` | string, or null |  |
-| `ProcCode` | string, or null |  |
-| `Description` | string |  |
-| `Note` | string, or null |  |
-| `ProcStatus` | string, or null | For procedures, the status. |
-| `ProvNum` | integer (int64), or null |  |
-| `ClinicNum` | integer (int64), or null |  |
-| `Amount` | number, money, or null |  |
-| `UserNum` | integer (int64), or null |  |
-| `IsSigned` | boolean |  |
-| `Length` | string (duration-hms), or null |  |
 
 ### ChartModuleRow
 
@@ -2224,10 +1994,6 @@ Links medications to patients. For ehr, some of these can be considered 'medicat
 | `RxCui` | integer (int64) | For NewCrop medical orders, corresponds to the RxCui of the prescription (NewCrop only returns a value sometimes). Otherwise, this field is synched with the medication.RxCui field based on medication.MedicationNum. We should have used a string type. The only purpose of this field is so that when CCDs are created, we have structured data to put in the XML, not just plain text. Allergies exported in CCD do not look at this table, but only at the medication table. Medications require MedicationPat.RxCui or Medication.RxCui to be exported on CCD |
 | `ErxGuid` | string, at most 255 characters | read-only · Uniquely identifies the prescription corresponding to the medical order. Allows us to update existing eRx medical orders when refreshing prescriptions in the Chart (similar to how prescriptions are updated). Also used in 2-way medication synching with eRx |
 | `IsCpoe` | boolean | If eRx is used to prescribe a medication, a medication order is imported automatically into Open Dental. If a provider is logged in, then this is CPOE (Computerized Provider Order Entry), and this will be true. Or, if a provider is logged in and Rx entered through OD, it's also CPOE. If a staff person is logged in, and enters an Rx through NewCrop or OD, then this is non-CPOE, so false |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
 
 ### OrthoChartRow
 
@@ -3372,14 +3138,6 @@ All of: [ProcedureGroupNote](#proceduregroupnote), the fields below.
 | `Signed2` | [ProcedureNoteSigned](#procedurenotesigned) or null | **required** · The second. |
 | `Covers` | [Covers](#covers) | **required** |
 
-### ProcedureInsuranceHistory
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64) | **required** |
-| `InsSubNum` | integer (int64) | **required** |
-| `Items` | array of object | **required** |
-
 ### ProcedureInsuranceHistoryEdit
 
 What the Insurance History window of a coverage shows.
@@ -3431,12 +3189,6 @@ One of the visits of a treatment that takes several.
 |---|---|---|
 | `GroupProcMultiVisitNum` | integer (int64) | **required** |
 | `IsInProcess` | boolean | **required** · The procedure is complete and its treatment is not. |
-
-### ProcedureNotBilled
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of object | **required** |
 
 ### ProcedureNoteSigned
 

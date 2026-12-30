@@ -8,7 +8,7 @@ What the server implements, whether it is healthy, and how clients hear about ch
 
 **Saves:** [`replaceReleaseKey`](#post-programreleasekey)
 
-**Other operations:** [`getHealth`](#get-health) · [`getCapabilities`](#get-capabilities) · [`getProgramStatus`](#get-programstatus) · [`getPublishedRelease`](#get-programrelease) · [`downloadReleaseFiles`](#get-programreleasefiles) · [`publishReleasePart`](#post-programreleaseparts) · [`finishReleasePublish`](#post-programreleasepublish) · [`logReleaseRefusal`](#post-programreleaserefusals) · [`getBackupStatus`](#get-backupsstatus) · [`startBackup`](#post-backupsstart) · [`logStepWithoutBackup`](#post-backupsstepswithout) · [`streamEvents`](#get-events) · [`listEventTypes`](#get-eventstypes) · [`listSubscriptions`](#get-subscriptions) · [`createSubscription`](#post-subscriptions) · [`getSubscription`](#get-subscriptionssubscriptionnum) · [`updateSubscription`](#put-subscriptionssubscriptionnum) · [`deleteSubscription`](#delete-subscriptionssubscriptionnum)
+**Other operations:** [`getHealth`](#get-health) · [`getCapabilities`](#get-capabilities) · [`getProgramStatus`](#get-programstatus) · [`getPublishedRelease`](#get-programrelease) · [`downloadReleaseFiles`](#get-programreleasefiles) · [`publishReleasePart`](#post-programreleaseparts) · [`finishReleasePublish`](#post-programreleasepublish) · [`logReleaseRefusal`](#post-programreleaserefusals) · [`getBackupStatus`](#get-backupsstatus) · [`startBackup`](#post-backupsstart) · [`logStepWithoutBackup`](#post-backupsstepswithout) · [`streamEvents`](#get-events) · [`listEventTypes`](#get-eventstypes)
 
 ## Operations
 
@@ -428,108 +428,6 @@ Operation: `listEventTypes` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `default` | An error. |
 
-### `GET /subscriptions`
-
-**List webhook subscriptions.**
-
-Operation: `listSubscriptions` · since 1.0 · permission: `ApiSubscription`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of subscriptions. (application/json: [SystemSubscriptionList](#systemsubscriptionlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
-### `POST /subscriptions`
-
-**Subscribe an endpoint on the practice network to events.**
-
-The server delivers each matching event to `EndpointUrl` by `POST`, signed (see the `systemEventDelivered` webhook). Delivery is retried with backoff for 3 days; after that the subscription is marked failing and a workflow alert is raised. The endpoint must be on the practice network.
-
-Operation: `createSubscription` · since 1.0 · permission: `ApiSubscription`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [SystemSubscriptionCreate](#systemsubscriptioncreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. The signing secret is returned once, here, and never again. (application/json: [SystemSubscriptionCreated](#systemsubscriptioncreated)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /subscriptions/{SubscriptionNum}`
-
-**Get one webhook subscription, with its delivery state.**
-
-Operation: `getSubscription` · since 1.0 · permission: `ApiSubscription`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SubscriptionNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The subscription. (application/json: [SystemSubscription](#systemsubscription)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /subscriptions/{SubscriptionNum}`
-
-**Change a subscription's types, endpoint or state (pause, resume).**
-
-Operation: `updateSubscription` · since 1.0 · permission: `ApiSubscription`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SubscriptionNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [SystemSubscriptionUpdate](#systemsubscriptionupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated subscription. (application/json: [SystemSubscription](#systemsubscription)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `DELETE /subscriptions/{SubscriptionNum}`
-
-**Delete a subscription.**
-
-Operation: `deleteSubscription` · since 1.0 · permission: `ApiSubscription`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SubscriptionNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ## Schemas
 
 ### SystemBackupStatus
@@ -666,56 +564,3 @@ The published release. The texts are base64 of the exact bytes that the publishe
 | Field | Type | Notes |
 |---|---|---|
 | `Step` | one of `DatabaseMaintenance`, `FamilyBalancer`, `RemoveOldData`, `HideUnusedFeeSchedules` | **required** · What is begun. `HideUnusedFeeSchedules`: Hide Unused in Fee Schedules. |
-
-### SystemSubscription
-
-| Field | Type | Notes |
-|---|---|---|
-| `SubscriptionNum` | integer (int64) | **required** · read-only |
-| `EndpointUrl` | string (uri) | **required** |
-| `Types` | array of string | **required** |
-| `ClinicNum` | integer (int64), or null |  |
-| `Note` | string |  |
-| `State` | one of `Active`, `Paused`, `Failing` | **required** |
-| `LastDeliveredAt` | string (date-time), or null | read-only |
-| `LastFailure` | string, or null | read-only · Why the last delivery failed, without the response body. |
-| `DateTimeCreated` | string (date-time) | read-only |
-
-### SystemSubscriptionCreate
-
-| Field | Type | Notes |
-|---|---|---|
-| `EndpointUrl` | string (uri) | **required** |
-| `Types` | array of string | **required** |
-| `ClinicNum` | integer (int64), or null |  |
-| `Note` | string |  |
-
-### SystemSubscriptionCreated
-
-All of: [SystemSubscription](#systemsubscription), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SigningSecret` | string | **required** · The HMAC key for verifying deliveries. Shown once. |
-
-### SystemSubscriptionList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SystemSubscription](#systemsubscription) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### SystemSubscriptionUpdate
-
-| Field | Type | Notes |
-|---|---|---|
-| `EndpointUrl` | string (uri) |  |
-| `Types` | array of string |  |
-| `ClinicNum` | integer (int64), or null |  |
-| `Note` | string |  |
-| `State` | one of `Active`, `Paused` |  |

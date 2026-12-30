@@ -171,10 +171,7 @@ domains:
           separated by commas) offered when a payment of that type is entered, so the matching journal entry is
           made at the same time. The lists are saved together with the rest of the accounting setup (`saveAccountingSetup`).
         ops: [list, get]
-        retired:
-          create: '`saveAccountingSetup` saves the lists of all payment types together.'
-          update: '`saveAccountingSetup` saves the lists of all payment types together.'
-          delete: '`saveAccountingSetup` saves the lists of all payment types together.'
+        also_emits: [created, deleted]
         filters: [PayType]
         create_required: [PayType, PickList]
         field_descriptions:

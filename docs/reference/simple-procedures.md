@@ -469,47 +469,6 @@ Operation: `getTreatPlanAttach` · since 1.0 · permission: `TPModule`
 
 Answer: [TreatPlanAttach](#treatplanattach)
 
-### `POST /treatplanattaches`
-
-Puts a planned procedure on an active or inactive plan, with its priority (a treatment-priority definition). A procedure on only inactive plans becomes inactive-planned (`TPi`). The program saves a plan's procedures together (`saveTreatPlanEdit`).
-
-Operation: `createTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit` · can answer with `getTreatPlanModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [TreatPlanAttachCreate](#treatplanattachcreate)
-
-Answer: [TreatPlanAttach](#treatplanattach)
-
-### `PUT /treatplanattaches/{TreatPlanAttachNum}`
-
-Changes the priority only (several at once with `setTreatPlanPriorities`).
-
-Operation: `updateTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit` · can answer with `getTreatPlanModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [TreatPlanAttachUpdate](#treatplanattachupdate)
-
-Answer: [TreatPlanAttach](#treatplanattach)
-
-### `DELETE /treatplanattaches/{TreatPlanAttachNum}`
-
-Operation: `deleteTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit` · can answer with `getTreatPlanModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-
 ## `/treatplans`
 
 Better saved with [`saveTreatPlanEdit`](procedures.md#post-treatplanstreatplannumedit) (update).
@@ -606,7 +565,7 @@ Fields for a new CodeGroup.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [CodeGroup](procedures.md#codegroup) | **required** |
-| `Next` | [NextLink](procedures.md#nextlink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
 
 ### CodeGroupUpdate
@@ -627,12 +586,16 @@ The CodeGroup fields to change; fields left out keep their value.
 | `HistProcCode` | string, at most 255 characters | Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
 | `IsPerioFourQuads` | boolean | Added in Open Dental 26.1: whether this code group shows four times in the Insurance History window, once per quadrant (perio codes) |
 
+### NextLink
+
+The URL of the next page, or null on the last page.
+
 ### PerioExamList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [PerioExam](procedures.md#perioexam) | **required** |
-| `Next` | [NextLink](procedures.md#nextlink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
 
 ### PerioExamNew
@@ -709,7 +672,7 @@ Fields for a new PerioMeasure.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [PerioMeasure](#periomeasure) | **required** |
-| `Next` | [NextLink](procedures.md#nextlink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
 
 ### PerioMeasureUpdate
@@ -731,7 +694,7 @@ The PerioMeasure fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [ProcNote](procedures.md#procnote) | **required** |
-| `Next` | [NextLink](procedures.md#nextlink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
 
 ### ProcTPCreate
@@ -762,7 +725,7 @@ Fields for a new ProcTP.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [ProcTP](procedures.md#proctp) | **required** |
-| `Next` | [NextLink](procedures.md#nextlink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
 
 ### ProcTPUpdate
@@ -833,7 +796,7 @@ Fields for a new ProcedureCode.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [ProcedureCode](procedures.md#procedurecode) | **required** |
-| `Next` | [NextLink](procedures.md#nextlink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
 
 ### ProcedureCodeUpdate
@@ -882,7 +845,7 @@ The ProcedureCode fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [Procedure](procedures.md#procedure) | **required** |
-| `Next` | [NextLink](procedures.md#nextlink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
 
 ### ProcedureNew
@@ -1043,7 +1006,7 @@ Fields for a new ToothInitial.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [ToothInitial](procedures.md#toothinitial) | **required** |
-| `Next` | [NextLink](procedures.md#nextlink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
 
 ### ToothInitialUpdate
@@ -1071,31 +1034,13 @@ Links active and inactive treatment plans to procedurelog rows. When the treatme
 | `ProcNum` | integer (int64), or null | set on create only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority. Identical to Procedure.Priority but used to allow different priorities for the same procedure depending on which TP it is a part of |
 
-### TreatPlanAttachCreate
-
-Fields for a new TreatPlanAttach.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TreatPlanNum` | integer (int64), or null | **required** · set on create only · refers to `treatplan.TreatPlanNum` · FK to treatplan.TreatPlanNum |
-| `ProcNum` | integer (int64), or null | **required** · set on create only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
-| `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority. Identical to Procedure.Priority but used to allow different priorities for the same procedure depending on which TP it is a part of |
-
 ### TreatPlanAttachList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [TreatPlanAttach](#treatplanattach) | **required** |
-| `Next` | [NextLink](procedures.md#nextlink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
-
-### TreatPlanAttachUpdate
-
-The TreatPlanAttach fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority. Identical to Procedure.Priority but used to allow different priorities for the same procedure depending on which TP it is a part of |
 
 ### TreatPlanChange
 
@@ -1110,7 +1055,7 @@ All of: [TreatPlanUpdate](#treatplanupdate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [TreatPlan](procedures.md#treatplan) | **required** |
-| `Next` | [NextLink](procedures.md#nextlink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
 
 ### TreatPlanNew

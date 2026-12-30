@@ -22,8 +22,8 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/hl7defmessages` | [list](simple-hl7-interface.md#get-hl7defmessages) · [get](simple-hl7-interface.md#get-hl7defmessageshl7defmessagenum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
 | `/hl7defs` | [list](simple-hl7-interface.md#get-hl7defs) · [get](simple-hl7-interface.md#get-hl7defshl7defnum) · [delete](simple-hl7-interface.md#delete-hl7defshl7defnum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
 | `/hl7defsegments` | [list](simple-hl7-interface.md#get-hl7defsegments) · [get](simple-hl7-interface.md#get-hl7defsegmentshl7defsegmentnum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
-| `/hl7msgs` | [list](simple-hl7-interface.md#get-hl7msgs) · [get](simple-hl7-interface.md#get-hl7msgshl7msgnum) · [create](simple-hl7-interface.md#post-hl7msgs) · [update](simple-hl7-interface.md#put-hl7msgshl7msgnum) |  |
-| `/hl7procattaches` | [list](simple-hl7-interface.md#get-hl7procattaches) · [get](simple-hl7-interface.md#get-hl7procattacheshl7procattachnum) · [create](simple-hl7-interface.md#post-hl7procattaches) · [delete](simple-hl7-interface.md#delete-hl7procattacheshl7procattachnum) |  |
+| `/hl7msgs` | [list](simple-hl7-interface.md#get-hl7msgs) · [get](simple-hl7-interface.md#get-hl7msgshl7msgnum) |  |
+| `/hl7procattaches` | [list](simple-hl7-interface.md#get-hl7procattaches) · [get](simple-hl7-interface.md#get-hl7procattacheshl7procattachnum) |  |
 
 ## Operations
 

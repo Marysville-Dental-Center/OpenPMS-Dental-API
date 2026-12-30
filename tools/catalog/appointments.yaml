@@ -101,31 +101,6 @@ domains:
             fields; records a `Deleted` history row. A completed appointment also needs
             `AppointmentCompleteDelete`. Emits `appointment.deleted`.
         actions:
-          - name: ASAP
-            scope: collection
-            method: GET
-            operationId: listAsapAppointments
-            summary: List the ASAP list, the appointments patients want moved earlier.
-            description: >-
-              Scheduled and unscheduled appointments with `Priority` ASAP, soonest first, for filling openings.
-              Recalls marked ASAP are listed by `recalls` with `Priority=ASAP`.
-            permission: [AppointmentsModule]
-            query:
-              - ProvNum
-              - name: ClinicNum
-                description: Only appointments of this clinic (0 for none).
-                schema: {type: integer, format: int64, minimum: 0}
-              - name: DateStart
-                description: Only appointments on or after this date.
-                schema: {type: string, format: date}
-              - name: DateEnd
-                description: Only appointments on or before this date.
-                schema: {type: string, format: date}
-              - name: AptStatuses
-                description: Only these statuses (default Scheduled and UnschedList).
-                schema: {type: array, items: {$ref: '#/components/schemas/ApptStatus'}}
-            response: list
-            response_description: The ASAP list.
           - name: Period
             scope: collection
             method: GET
@@ -420,7 +395,7 @@ domains:
               - `Planned`: planned ones that no other appointment has as `NextAptNum` yet, of patients with `PatStatus` Patient.
 
               - `Asap`: those with `Priority` ASAP that are Scheduled, UnschedList, Broken or Planned, or have one of `AptStatuses`; a planned one only while no other
-              appointment has it as `NextAptNum`. Of any patient. (`listAsapAppointments` gives the rows of scheduled and unscheduled ones alone.)
+              appointment has it as `NextAptNum`. Of any patient.
 
 
               **The order** is fixed, so that no row is lost or stands twice between two pages. `Status`: by the name of `UnschedStatus`, none first, then by time. `Name`: by last name, first

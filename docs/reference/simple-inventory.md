@@ -70,16 +70,6 @@ Operation: `getSupply` · since 1.0 · permission: any signed-in user
 
 Answer: [Supply](inventory.md#supply)
 
-### `POST /supplies`
-
-**Deprecated** and never served: `saveSupply` adds a supply, with its opening stock, its tracking settings and its place in the list. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupply` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [SupplyCreate](#supplycreate)
-
-Answer: [Supply](inventory.md#supply)
-
 ### `PUT /supplies/{SupplyNum}`
 
 Changes the fields sent and nothing of the stock, for example `OrderQty` from the ordering list. A description must stay (422 `description_required`), and a supply keeps its supplier (400 for another). A new category or place moves the others there. The window that edits a supply saves with `saveSupply`.
@@ -131,26 +121,6 @@ Operation: `getSupplyCountLine` · since 1.0 · permission: any signed-in user
 
 Answer: [SupplyCountLine](inventory.md#supplycountline)
 
-### `POST /supplycountlines`
-
-**Deprecated** and never served: `saveSupplyCountLine` saves a line, and starts the count when none is open. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupplyCountLine` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [SupplyCountLineCreate](#supplycountlinecreate)
-
-Answer: [SupplyCountLine](inventory.md#supplycountline)
-
-### `PUT /supplycountlines/{SupplyCountLineNum}`
-
-**Deprecated** and never served: `saveSupplyCountLine` counts a line again. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateSupplyCountLine` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [SupplyCountLineUpdate](#supplycountlineupdate)
-
-Answer: [SupplyCountLine](inventory.md#supplycountline)
-
 ### `DELETE /supplycountlines/{SupplyCountLineNum}`
 
 Takes a line out of an open count (409 `count_not_open` for another). A line that is gone already is 404, which a client takes as done.
@@ -185,16 +155,6 @@ Answer: [SupplyCountList](#supplycountlist)
 ### `GET /supplycounts/{SupplyCountNum}`
 
 Operation: `getSupplyCount` · since 1.0 · permission: any signed-in user
-
-Answer: [SupplyCount](inventory.md#supplycount)
-
-### `POST /supplycounts`
-
-**Deprecated** and never served: `saveSupplyCountLine` starts the count with its first line, so that there is never an empty one. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupplyCount` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [SupplyCountCreate](#supplycountcreate)
 
 Answer: [SupplyCount](inventory.md#supplycount)
 
@@ -337,16 +297,6 @@ Operation: `getSupplyOrderItem` · since 1.0 · permission: any signed-in user
 
 Answer: [SupplyOrderItem](#supplyorderitem)
 
-### `POST /supplyorderitems`
-
-**Deprecated** and never served: `addSupplyOrderItems` adds supplies to an order. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupplyOrderItem` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [SupplyOrderItemCreate](#supplyorderitemcreate)
-
-Answer: [SupplyOrderItem](#supplyorderitem)
-
 ### `PUT /supplyorderitems/{SupplyOrderItemNum}`
 
 `DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date. The order's total follows. A stop between the two leaves the old total, which the same request, or the next change of an item, puts right.
@@ -447,32 +397,6 @@ Operation: `getSupplyProcCode` · since 1.0 · permission: any signed-in user
 
 Answer: [SupplyProcCode](inventory.md#supplyproccode)
 
-### `POST /supplyproccodes`
-
-**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupplyProcCode` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [SupplyProcCodeCreate](#supplyproccodecreate)
-
-Answer: [SupplyProcCode](inventory.md#supplyproccode)
-
-### `PUT /supplyproccodes/{SupplyProcCodeNum}`
-
-**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateSupplyProcCode` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [SupplyProcCodeUpdate](#supplyproccodeupdate)
-
-Answer: [SupplyProcCode](inventory.md#supplyproccode)
-
-### `DELETE /supplyproccodes/{SupplyProcCodeNum}`
-
-**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteSupplyProcCode` · since 1.0 · permission: `Setup`
-
 ## `/supplyprocpendings`
 
 ### `GET /supplyprocpendings`
@@ -516,32 +440,6 @@ Answer: [SupplySettingList](#supplysettinglist)
 Operation: `getSupplySetting` · since 1.0 · permission: any signed-in user
 
 Answer: [SupplySetting](inventory.md#supplysetting)
-
-### `POST /supplysettings`
-
-**Deprecated** and never served: `saveSupply` saves the settings with their supply. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createSupplySetting` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [SupplySettingCreate](#supplysettingcreate)
-
-Answer: [SupplySetting](inventory.md#supplysetting)
-
-### `PUT /supplysettings/{SupplySettingNum}`
-
-**Deprecated** and never served: `saveSupply` saves the settings with their supply. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateSupplySetting` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [SupplySettingUpdate](#supplysettingupdate)
-
-Answer: [SupplySetting](inventory.md#supplysetting)
-
-### `DELETE /supplysettings/{SupplySettingNum}`
-
-**Deprecated** and never served: `saveSupply` saves the settings with their supply, and they go with it. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteSupplySetting` · since 1.0 · permission: any signed-in user
 
 ## Schemas
 
@@ -595,27 +493,6 @@ The Supplier fields to change; fields left out keep their value.
 | `Website` | string, at most 65,535 bytes | The supplier's website address. |
 | `Note` | string, at most 65,535 bytes | Any note regarding supplier. Could hold address, CC info, etc |
 
-### SupplyCountCreate
-
-Fields for a new SupplyCount.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Reason` | string, at most 255 characters | The reason the count was posted with, which its CountAdjust ledger rows also carry. Blank while it is open and for a discarded count |
-
-### SupplyCountLineCreate
-
-Fields for a new SupplyCountLine.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyCountNum` | integer (int64), or null | **required** · set on create only · refers to `supplycount.SupplyCountNum` · FK to supplycount.SupplyCountNum |
-| `SupplyNum` | integer (int64), or null | **required** · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `SupplyLotNum` | integer (int64), or null | refers to `supplylot.SupplyLotNum` · FK to supplylot.SupplyLotNum. 0 for stock without a lot, or for a lot found in the count (LotNumber set), which the post creates |
-| `LotNumber` | string, at most 255 characters | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
-| `DateExpiry` | string (date), or null | The expiry date of a lot found in the count. MinValue for none; saved as MinValue for an existing lot and filled in from supplylot, like LotNumber |
-| `QtyCounted` | number | **required** · The counted quantity |
-
 ### SupplyCountLineList
 
 | Field | Type | Notes |
@@ -624,18 +501,6 @@ Fields for a new SupplyCountLine.
 | `Next` | [NextLink](inventory.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](inventory.md#serverdatetime) | **required** |
 
-### SupplyCountLineUpdate
-
-The SupplyCountLine fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyNum` | integer (int64), or null | refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `SupplyLotNum` | integer (int64), or null | refers to `supplylot.SupplyLotNum` · FK to supplylot.SupplyLotNum. 0 for stock without a lot, or for a lot found in the count (LotNumber set), which the post creates |
-| `LotNumber` | string, at most 255 characters | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
-| `DateExpiry` | string (date), or null | The expiry date of a lot found in the count. MinValue for none; saved as MinValue for an existing lot and filled in from supplylot, like LotNumber |
-| `QtyCounted` | number | The counted quantity |
-
 ### SupplyCountList
 
 | Field | Type | Notes |
@@ -643,26 +508,6 @@ The SupplyCountLine fields to change; fields left out keep their value.
 | `Items` | array of [SupplyCount](inventory.md#supplycount) | **required** |
 | `Next` | [NextLink](inventory.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](inventory.md#serverdatetime) | **required** |
-
-### SupplyCreate
-
-Fields for a new Supply.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplierNum` | integer (int64), or null | **required** · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
-| `CatalogNumber` | string, at most 255 characters | The catalog item number that the supplier uses to identify the supply |
-| `Descript` | string, at most 255 characters | **required** · The description can be similar to the catalog, but not required. Typically includes qty per box/case, etc |
-| `Category` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. User can define their own categories for supplies |
-| `ItemOrder` | integer (int32) | Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write. |
-| `LevelDesired` | number | Aka Stock Level. The level that a fresh order should bring item back up to. Can include fractions. If this is 0, then it will be displayed as having this field blank rather than showing 0. This simply gives a cleaner look |
-| `IsHidden` | boolean | If hidden, then this supply item won't normally show in the main list |
-| `Price` | number, money | The price per unit that the supplier charges for this supply. If this is 0.00, then no price will be displayed |
-| `BarCodeOrID` | string, at most 255 characters | Scanned code from a reader. A barcode scan in receiving, stock counts and the Materials used panel is matched against it |
-| `DispDefaultQuant` | number | Only used for dental schools. This is the typical quantity dispensed at the window |
-| `DispUnitsCount` | integer (int32) | Only used in dental schools. For example, 20 capsules composite per container |
-| `DispUnitDesc` | string, at most 255 characters | Only used in dental schools. Description of the units when dispensing for use. For example: Capsule, cartridge, carpule, glove, or needle |
-| `OrderQty` | integer (int32) | The quantity to order on the next order, set by the client's ordering list. |
 
 ### SupplyList
 
@@ -750,18 +595,6 @@ One supply on one order, with the quantity and price. Changing items updates the
 | `Price` | number, money | Price per unit on this order |
 | `DateReceived` | string (date), or null | Optional. The order itself already has this field. But if a partial order comes in, and if the user wants to track item dates separately, then they can do it here |
 
-### SupplyOrderItemCreate
-
-Fields for a new SupplyOrderItem.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyOrderNum` | integer (int64), or null | **required** · set on create only · refers to `supplyorder.supplyOrderNum` · FK to supplyorder.supplyOrderNum |
-| `SupplyNum` | integer (int64), or null | **required** · set on create only · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `Qty` | integer (int32) | **required** · How many were ordered |
-| `Price` | number, money | Price per unit on this order |
-| `DateReceived` | string (date), or null | Optional. The order itself already has this field. But if a partial order comes in, and if the user wants to track item dates separately, then they can do it here |
-
 ### SupplyOrderItemList
 
 | Field | Type | Notes |
@@ -800,17 +633,6 @@ The SupplyOrder fields to change; fields left out keep their value.
 | `ShippingCharge` | number, money | The order's shipping charge |
 | `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
 
-### SupplyProcCodeCreate
-
-Fields for a new SupplyProcCode.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CodeNum` | integer (int64), or null | **required** · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `SupplyNum` | integer (int64), or null | **required** · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `Quantity` | number | **required** · The default quantity, in the supply's units |
-| `ItemOrder` | integer (int32) | Zero-based order of the material within the code |
-
 ### SupplyProcCodeList
 
 | Field | Type | Notes |
@@ -818,17 +640,6 @@ Fields for a new SupplyProcCode.
 | `Items` | array of [SupplyProcCode](inventory.md#supplyproccode) | **required** |
 | `Next` | [NextLink](inventory.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](inventory.md#serverdatetime) | **required** |
-
-### SupplyProcCodeUpdate
-
-The SupplyProcCode fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `SupplyNum` | integer (int64), or null | refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `Quantity` | number | The default quantity, in the supply's units |
-| `ItemOrder` | integer (int32) | Zero-based order of the material within the code |
 
 ### SupplyProcPendingList
 
@@ -838,17 +649,6 @@ The SupplyProcCode fields to change; fields left out keep their value.
 | `Next` | [NextLink](inventory.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](inventory.md#serverdatetime) | **required** |
 
-### SupplySettingCreate
-
-Fields for a new SupplySetting.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyNum` | integer (int64), or null | **required** · set on create only · refers to `supply.SupplyNum` · FK to supply.SupplyNum. Unique |
-| `ReorderLevel` | number | A low-stock alert is raised when the supply's on hand is at or below this level. 0 means no low-stock alert |
-| `IsLotTracked` | boolean | True when the supply's stock is kept per lot, with lot numbers and expiry dates |
-| `IsImplant` | boolean | True for implant-type items: the lot used is recorded with the patient's procedure for traceability. Implies IsLotTracked |
-
 ### SupplySettingList
 
 | Field | Type | Notes |
@@ -856,13 +656,3 @@ Fields for a new SupplySetting.
 | `Items` | array of [SupplySetting](inventory.md#supplysetting) | **required** |
 | `Next` | [NextLink](inventory.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](inventory.md#serverdatetime) | **required** |
-
-### SupplySettingUpdate
-
-The SupplySetting fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ReorderLevel` | number | A low-stock alert is raised when the supply's on hand is at or below this level. 0 means no low-stock alert |
-| `IsLotTracked` | boolean | True when the supply's stock is kept per lot, with lot numbers and expiry dates |
-| `IsImplant` | boolean | True for implant-type items: the lot used is recorded with the patient's procedure for traceability. Implies IsLotTracked |

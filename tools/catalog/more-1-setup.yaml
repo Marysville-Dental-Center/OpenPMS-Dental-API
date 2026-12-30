@@ -19,7 +19,8 @@ domains:
           A named group of alert types that users subscribe to as one. The built-in categories
           (`IsHQCategory`) come with the program and cannot be changed or deleted (409); the practice copies one
           to make its own.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        also_emits: [created]
         create_required: [Description]
         read_only: [IsHQCategory]
         field_descriptions:
@@ -78,7 +79,8 @@ domains:
           One alert shown in the client's main window, for one clinic (`ClinicNum` -1: every clinic; `null`: the headquarters) or one user
           (`UserNum`), with what the user can do with it (`Actions`) and the window it opens (`FormToOpen`,
           `FKey`). Two alerts that are the same in every field but the key are shown as one, and read and deleted together.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create]
+        also_emits: [deleted]
         filters:
           - Type
           - UserNum
@@ -92,7 +94,6 @@ domains:
               are addressed to everyone or to this user.
             schema: {type: integer, format: int64, minimum: 1}
         create_required: [Type, Description]
-        screens: {delete: [getMyAlertItems]}
         read_only: [SecDateTEntry]
         field_descriptions:
           ClinicNum: The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics).
@@ -101,7 +102,6 @@ domains:
           create: >-
             Raises an alert. Any signed-in user may, as the client does when it notices something staff must see. One that is there already is raised again, and shown with it as one.
             Emits `alertitem.created`, on which clients show it to subscribed users.
-          delete: Dismisses the alert for everyone, with its read marks. Emits `alertitem.deleted`.
         actions:
           - name: Mine
             scope: collection
@@ -520,10 +520,7 @@ domains:
           record in one situation (`Situation`, such as a new patient, or a changed or an empty value): import
           it, review it, or ignore it. A rule for a field wins over the rule for every field. No import reads these rules any more, so they are not written.
         ops: [list, get]
-        retired:
-          create: "No import reads these rules."
-          update: "No import reads these rules."
-          delete: "No import reads these rules."
+        also_emits: [created, updated, deleted]
         filters: [FieldName, Situation]
         create_required: [Situation, Action]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}

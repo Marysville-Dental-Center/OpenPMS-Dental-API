@@ -24,32 +24,6 @@ Operation: `getEvaluationCriterionDef` · since 1.0 · permission: any signed-in
 
 Answer: [EvaluationCriterionDef](dental-school-evaluations.md#evaluationcriteriondef)
 
-### `POST /evaluationcriteriondefs`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluationDef`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEvaluationCriterionDef` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [EvaluationCriterionDefCreate](#evaluationcriteriondefcreate)
-
-Answer: [EvaluationCriterionDef](dental-school-evaluations.md#evaluationcriteriondef)
-
-### `PUT /evaluationcriteriondefs/{EvaluationCriterionDefNum}`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluationDef`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEvaluationCriterionDef` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [EvaluationCriterionDefUpdate](#evaluationcriteriondefupdate)
-
-Answer: [EvaluationCriterionDef](dental-school-evaluations.md#evaluationcriteriondef)
-
-### `DELETE /evaluationcriteriondefs/{EvaluationCriterionDefNum}`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluationDef`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEvaluationCriterionDef` · since 1.0 · permission: `Setup`
-
 ## `/evaluationcriterions`
 
 Better saved with [`saveEvaluation`](dental-school-evaluations.md#post-evaluationssave).
@@ -70,32 +44,6 @@ Operation: `getEvaluationCriterion` · since 1.0 · permission: any signed-in us
 
 Answer: [EvaluationCriterion](dental-school-evaluations.md#evaluationcriterion)
 
-### `POST /evaluationcriterions`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluation`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEvaluationCriterion` · since 1.0 · permission: `AdminDentalEvaluations`
-
-Request body (`application/json`): [EvaluationCriterionCreate](#evaluationcriterioncreate)
-
-Answer: [EvaluationCriterion](dental-school-evaluations.md#evaluationcriterion)
-
-### `PUT /evaluationcriterions/{EvaluationCriterionNum}`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluation`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEvaluationCriterion` · since 1.0 · permission: `AdminDentalEvaluations`
-
-Request body (`application/json`): [EvaluationCriterionUpdate](#evaluationcriterionupdate)
-
-Answer: [EvaluationCriterion](dental-school-evaluations.md#evaluationcriterion)
-
-### `DELETE /evaluationcriterions/{EvaluationCriterionNum}`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluation`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEvaluationCriterion` · since 1.0 · permission: `AdminDentalEvaluations`
-
 ## `/evaluationdefs`
 
 Better saved with [`saveEvaluationDef`](dental-school-evaluations.md#post-evaluationdefssave).
@@ -113,26 +61,6 @@ Answer: [EvaluationDefList](#evaluationdeflist)
 ### `GET /evaluationdefs/{EvaluationDefNum}`
 
 Operation: `getEvaluationDef` · since 1.0 · permission: any signed-in user
-
-Answer: [EvaluationDef](dental-school-evaluations.md#evaluationdef)
-
-### `POST /evaluationdefs`
-
-**Deprecated** and never served: The record is written with its rows (`saveEvaluationDef`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEvaluationDef` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [EvaluationDefCreate](#evaluationdefcreate)
-
-Answer: [EvaluationDef](dental-school-evaluations.md#evaluationdef)
-
-### `PUT /evaluationdefs/{EvaluationDefNum}`
-
-**Deprecated** and never served: The record is written with its rows (`saveEvaluationDef`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEvaluationDef` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [EvaluationDefUpdate](#evaluationdefupdate)
 
 Answer: [EvaluationDef](dental-school-evaluations.md#evaluationdef)
 
@@ -168,26 +96,6 @@ Operation: `getEvaluation` · since 1.0 · permission: any signed-in user
 
 Answer: [Evaluation](dental-school-evaluations.md#evaluation)
 
-### `POST /evaluations`
-
-**Deprecated** and never served: The record is written with its rows (`saveEvaluation`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEvaluation` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [EvaluationCreate](#evaluationcreate)
-
-Answer: [Evaluation](dental-school-evaluations.md#evaluation)
-
-### `PUT /evaluations/{EvaluationNum}`
-
-**Deprecated** and never served: The record is written with its rows (`saveEvaluation`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEvaluation` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [EvaluationUpdate](#evaluationupdate)
-
-Answer: [Evaluation](dental-school-evaluations.md#evaluation)
-
 ### `DELETE /evaluations/{EvaluationNum}`
 
 Deletes the evaluation and its rows. Its rows go with it. `If-Match` is the `ETag` of `getEvaluationWhole` or of the evaluation alone.
@@ -214,32 +122,6 @@ Operation: `getGradingScaleItem` · since 1.0 · permission: any signed-in user
 
 Answer: [GradingScaleItem](dental-school-evaluations.md#gradingscaleitem)
 
-### `POST /gradingscaleitems`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveGradingScale`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createGradingScaleItem` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [GradingScaleItemCreate](#gradingscaleitemcreate)
-
-Answer: [GradingScaleItem](dental-school-evaluations.md#gradingscaleitem)
-
-### `PUT /gradingscaleitems/{GradingScaleItemNum}`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveGradingScale`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateGradingScaleItem` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [GradingScaleItemUpdate](#gradingscaleitemupdate)
-
-Answer: [GradingScaleItem](dental-school-evaluations.md#gradingscaleitem)
-
-### `DELETE /gradingscaleitems/{GradingScaleItemNum}`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveGradingScale`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteGradingScaleItem` · since 1.0 · permission: `Setup`
-
 ## `/gradingscales`
 
 Better saved with [`saveGradingScale`](dental-school-evaluations.md#post-gradingscalessave).
@@ -256,26 +138,6 @@ Operation: `getGradingScale` · since 1.0 · permission: any signed-in user
 
 Answer: [GradingScale](dental-school-evaluations.md#gradingscale)
 
-### `POST /gradingscales`
-
-**Deprecated** and never served: The record is written with its rows (`saveGradingScale`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createGradingScale` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [GradingScaleCreate](#gradingscalecreate)
-
-Answer: [GradingScale](dental-school-evaluations.md#gradingscale)
-
-### `PUT /gradingscales/{GradingScaleNum}`
-
-**Deprecated** and never served: The record is written with its rows (`saveGradingScale`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateGradingScale` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [GradingScaleUpdate](#gradingscaleupdate)
-
-Answer: [GradingScale](dental-school-evaluations.md#gradingscale)
-
 ### `DELETE /gradingscales/{GradingScaleNum}`
 
 Refused with 409 `in_use` while an evaluation or form, or a row of one, uses the scale. The problem's `UsedBy` has every kind of use that there is: `EvaluationDef`, `EvaluationCriterionDef`, `Evaluation`, `EvaluationCriterion`; `count` is of them all. Deletes its grades. Its rows go with it. `If-Match` is the `ETag` of `getGradingScaleWhole` or of the grading scale alone.
@@ -283,51 +145,6 @@ Refused with 409 `in_use` while an evaluation or form, or a row of one, uses the
 Operation: `deleteGradingScale` · since 1.0 · permission: `Setup`
 
 ## Schemas
-
-### EvaluationCreate
-
-Fields for a new Evaluation.
-
-| Field | Type | Notes |
-|---|---|---|
-| `InstructNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `StudentNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `SchoolCourseNum` | integer (int64), or null | **required** · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string, at most 255 characters | Copied from evaluation def. Not editable |
-| `DateEval` | string (date), or null | **required** · Date of the evaluation |
-| `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The overall grading scale for this evaluation. Copied from EvaluationDef. Criteria will not all necessarily have the same scale |
-| `OverallGradeShowing` | string, at most 255 characters | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
-| `OverallGradeNumber` | number | Always recalculated as each individual criterion is changed, so no risk of getting out of synch. Only considers criteria on the evaluation that use the same grading scale as the evaluation itself. It's an average of all those criteria. When averaging, the result will almost never exactly equal one of the numbers in the scale, so the nearest one must be found and used here. For example, if the average is 3.6 on a 4 point scale, this will show 4. Percentages will be rounded to the nearest whole number. This is the value that will be returned in reports and also used in calculations of the student's grade for the term |
-| `Notes` | string, at most 65,535 bytes | Any note that the instructor wishes to place at the bottom of this evaluation |
-
-### EvaluationCriterionCreate
-
-Fields for a new EvaluationCriterion.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EvaluationNum` | integer (int64), or null | refers to `evaluation.EvaluationNum` · FK to evaluation.EvaluationNum |
-| `CriterionDescript` | string, at most 255 characters | **required** · Description that is displayed for the criterion |
-| `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
-| `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. Having this here allows the instructor to edit saved grades and also allows the evaluation overall grade to consider whether to include this criterion in the calculation |
-| `GradeShowing` | string, at most 255 characters | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
-| `GradeNumber` | number | Copied from gradingscaleitem.GradeNumber. Required. For example A=4, A-=3.8, pass=1, percentages stored as 89, etc. Except for percentages, must come from pick list |
-| `Notes` | string, at most 65,535 bytes | A note about why this student received this particular grade on this criterion |
-| `ItemOrder` | integer (int32) | Copied from item order of def. Defines the order that all the criteria show on the evaluation. User not allowed to change here, only in the def |
-| `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
-
-### EvaluationCriterionDefCreate
-
-Fields for a new EvaluationCriterionDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EvaluationDefNum` | integer (int64), or null | refers to `evaluationdef.EvaluationDefNum` · FK to evaluationdef.EvaluationDefNum |
-| `CriterionDescript` | string, at most 255 characters | **required** · Description that is displayed for the criterion |
-| `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
-| `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. As a user builds an evaluationDef, each criterion should default to the GradingScaleNum of the EvaluationDef, and then the user can change if needed. The individual criteria do not have to be the same scale as the evaluation |
-| `ItemOrder` | integer (int32) | Defines the order that all the criteria show on the evaluation. Copied to ItemOrder of actual criterion |
-| `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
 
 ### EvaluationCriterionDefList
 
@@ -337,19 +154,6 @@ Fields for a new EvaluationCriterionDef.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### EvaluationCriterionDefUpdate
-
-The EvaluationCriterionDef fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EvaluationDefNum` | integer (int64), or null | refers to `evaluationdef.EvaluationDefNum` · FK to evaluationdef.EvaluationDefNum |
-| `CriterionDescript` | string, at most 255 characters | Description that is displayed for the criterion |
-| `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
-| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. As a user builds an evaluationDef, each criterion should default to the GradingScaleNum of the EvaluationDef, and then the user can change if needed. The individual criteria do not have to be the same scale as the evaluation |
-| `ItemOrder` | integer (int32) | Defines the order that all the criteria show on the evaluation. Copied to ItemOrder of actual criterion |
-| `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
-
 ### EvaluationCriterionList
 
 | Field | Type | Notes |
@@ -357,32 +161,6 @@ The EvaluationCriterionDef fields to change; fields left out keep their value.
 | `Items` | array of [EvaluationCriterion](dental-school-evaluations.md#evaluationcriterion) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EvaluationCriterionUpdate
-
-The EvaluationCriterion fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EvaluationNum` | integer (int64), or null | refers to `evaluation.EvaluationNum` · FK to evaluation.EvaluationNum |
-| `CriterionDescript` | string, at most 255 characters | Description that is displayed for the criterion |
-| `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
-| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. Having this here allows the instructor to edit saved grades and also allows the evaluation overall grade to consider whether to include this criterion in the calculation |
-| `GradeShowing` | string, at most 255 characters | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
-| `GradeNumber` | number | Copied from gradingscaleitem.GradeNumber. Required. For example A=4, A-=3.8, pass=1, percentages stored as 89, etc. Except for percentages, must come from pick list |
-| `Notes` | string, at most 65,535 bytes | A note about why this student received this particular grade on this criterion |
-| `ItemOrder` | integer (int32) | Copied from item order of def. Defines the order that all the criteria show on the evaluation. User not allowed to change here, only in the def |
-| `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
-
-### EvaluationDefCreate
-
-Fields for a new EvaluationDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SchoolCourseNum` | integer (int64), or null | **required** · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string, at most 255 characters | Description of this evaluation form |
-| `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will typically use the same scale, but that is not required |
 
 ### EvaluationDefList
 
@@ -392,16 +170,6 @@ Fields for a new EvaluationDef.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### EvaluationDefUpdate
-
-The EvaluationDef fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string, at most 255 characters | Description of this evaluation form |
-| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will typically use the same scale, but that is not required |
-
 ### EvaluationList
 
 | Field | Type | Notes |
@@ -409,42 +177,6 @@ The EvaluationDef fields to change; fields left out keep their value.
 | `Items` | array of [Evaluation](dental-school-evaluations.md#evaluation) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EvaluationUpdate
-
-The Evaluation fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `InstructNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `StudentNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string, at most 255 characters | Copied from evaluation def. Not editable |
-| `DateEval` | string (date), or null | Date of the evaluation |
-| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The overall grading scale for this evaluation. Copied from EvaluationDef. Criteria will not all necessarily have the same scale |
-| `OverallGradeShowing` | string, at most 255 characters | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
-| `OverallGradeNumber` | number | Always recalculated as each individual criterion is changed, so no risk of getting out of synch. Only considers criteria on the evaluation that use the same grading scale as the evaluation itself. It's an average of all those criteria. When averaging, the result will almost never exactly equal one of the numbers in the scale, so the nearest one must be found and used here. For example, if the average is 3.6 on a 4 point scale, this will show 4. Percentages will be rounded to the nearest whole number. This is the value that will be returned in reports and also used in calculations of the student's grade for the term |
-| `Notes` | string, at most 65,535 bytes | Any note that the instructor wishes to place at the bottom of this evaluation |
-
-### GradingScaleCreate
-
-Fields for a new GradingScale.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ScaleType` | [EnumScaleType](enums.md#enumscaletype) | **required** · Used to determine method of assigning grades. PickList will be the only type that has GradingScaleItems |
-| `Description` | string, at most 255 characters | **required** · For example, A-F or Pass/Fail |
-
-### GradingScaleItemCreate
-
-Fields for a new GradingScaleItem.
-
-| Field | Type | Notes |
-|---|---|---|
-| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum |
-| `GradeShowing` | string, at most 255 characters | For example A, B, C, D, F. Optional. If not specified, it shows the number |
-| `GradeNumber` | number | **required** · For example A=4, A-=3.8, pass=1, etc. Required. Enforced to be equal to or less than GradingScale.MaxPointsPoss |
-| `Description` | string, at most 255 characters | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
 
 ### GradingScaleItemList
 
@@ -454,17 +186,6 @@ Fields for a new GradingScaleItem.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### GradingScaleItemUpdate
-
-The GradingScaleItem fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum |
-| `GradeShowing` | string, at most 255 characters | For example A, B, C, D, F. Optional. If not specified, it shows the number |
-| `GradeNumber` | number | For example A=4, A-=3.8, pass=1, etc. Required. Enforced to be equal to or less than GradingScale.MaxPointsPoss |
-| `Description` | string, at most 255 characters | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
-
 ### GradingScaleList
 
 | Field | Type | Notes |
@@ -472,15 +193,6 @@ The GradingScaleItem fields to change; fields left out keep their value.
 | `Items` | array of [GradingScale](dental-school-evaluations.md#gradingscale) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### GradingScaleUpdate
-
-The GradingScale fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ScaleType` | [EnumScaleType](enums.md#enumscaletype) | Used to determine method of assigning grades. PickList will be the only type that has GradingScaleItems |
-| `Description` | string, at most 255 characters | For example, A-F or Pass/Fail |
 
 ### NextLink
 

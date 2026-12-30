@@ -157,22 +157,6 @@ Operation: `getProviderClinicLink` · since 1.0 · permission: any signed-in use
 
 Answer: [ProviderClinicLink](#providercliniclink)
 
-### `POST /providercliniclinks`
-
-**Deprecated** and never served: The clinics are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createProviderClinicLink` · since 1.0 · permission: `ProviderEdit`
-
-Request body (`application/json`): [ProviderClinicLinkCreate](#providercliniclinkcreate)
-
-Answer: [ProviderClinicLink](#providercliniclink)
-
-### `DELETE /providercliniclinks/{ProviderClinicLinkNum}`
-
-**Deprecated** and never served: The clinics are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteProviderClinicLink` · since 1.0 · permission: `ProviderEdit`
-
 ## `/provideridents`
 
 Better saved with [`saveProvider`](schedule.md#post-providerssave).
@@ -194,32 +178,6 @@ Answer: [ProviderIdentList](#provideridentlist)
 Operation: `getProviderIdent` · since 1.0 · permission: any signed-in user
 
 Answer: [ProviderIdent](#providerident)
-
-### `POST /provideridents`
-
-**Deprecated** and never served: The IDs are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createProviderIdent` · since 1.0 · permission: `ProviderEdit`
-
-Request body (`application/json`): [ProviderIdentCreate](#provideridentcreate)
-
-Answer: [ProviderIdent](#providerident)
-
-### `PUT /provideridents/{ProviderIdentNum}`
-
-**Deprecated** and never served: The IDs are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateProviderIdent` · since 1.0 · permission: `ProviderEdit`
-
-Request body (`application/json`): [ProviderIdentUpdate](#provideridentupdate)
-
-Answer: [ProviderIdent](#providerident)
-
-### `DELETE /provideridents/{ProviderIdentNum}`
-
-**Deprecated** and never served: The IDs are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteProviderIdent` · since 1.0 · permission: `ProviderEdit`
 
 ## `/referralcliniclinks`
 
@@ -412,28 +370,6 @@ Operation: `getUserodApptView` · since 1.0 · permission: any signed-in user
 
 Answer: [UserodApptView](practice-lists.md#userodapptview)
 
-### `POST /userodapptviews`
-
-A user may set only their own (403 otherwise, unless they have `SecurityAdmin`); one per user and clinic (409).
-
-Operation: `createUserodApptView` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [UserodApptViewCreate](#userodapptviewcreate)
-
-Answer: [UserodApptView](practice-lists.md#userodapptview)
-
-### `PUT /userodapptviews/{UserodApptViewNum}`
-
-Operation: `updateUserodApptView` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [UserodApptViewUpdate](#userodapptviewupdate)
-
-Answer: [UserodApptView](practice-lists.md#userodapptview)
-
-### `DELETE /userodapptviews/{UserodApptViewNum}`
-
-Operation: `deleteUserodApptView` · since 1.0 · permission: any signed-in user
-
 ## `/userqueries`
 
 ### `GET /userqueries`
@@ -601,15 +537,6 @@ Limits a provider to the clinics linked here; a provider with no links works in 
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. An entry of -1 means the provider is associated to no clinics |
 
-### ProviderClinicLinkCreate
-
-Fields for a new ProviderClinicLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ClinicNum` | integer (int64), or null | **required** · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. An entry of -1 means the provider is associated to no clinics |
-
 ### ProviderClinicLinkList
 
 | Field | Type | Notes |
@@ -630,17 +557,6 @@ A supplemental ID number a payer requires for a provider (`SuppIDType`), for cla
 | `SuppIDType` | [ProviderSupplementalID](enums.md#providersupplementalid) |  |
 | `IDNumber` | string, at most 255 characters | The number assigned by the ins carrier |
 
-### ProviderIdentCreate
-
-Fields for a new ProviderIdent.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum. An ID only applies to one provider |
-| `PayorID` | string, at most 255 characters | FK to carrier.ElectID aka Electronic ID. An ID only applies to one insurance carrier |
-| `SuppIDType` | [ProviderSupplementalID](enums.md#providersupplementalid) | **required** |
-| `IDNumber` | string, at most 255 characters | **required** · The number assigned by the ins carrier |
-
 ### ProviderIdentList
 
 | Field | Type | Notes |
@@ -648,17 +564,6 @@ Fields for a new ProviderIdent.
 | `Items` | array of [ProviderIdent](#providerident) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ProviderIdentUpdate
-
-The ProviderIdent fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. An ID only applies to one provider |
-| `PayorID` | string, at most 255 characters | FK to carrier.ElectID aka Electronic ID. An ID only applies to one insurance carrier |
-| `SuppIDType` | [ProviderSupplementalID](enums.md#providersupplementalid) |  |
-| `IDNumber` | string, at most 255 characters | The number assigned by the ins carrier |
 
 ### ReferralClinicLink
 
@@ -880,16 +785,6 @@ The UserQuery fields to change; fields left out keep their value.
 | `IsPromptSetup` | boolean | Determines whether the Query Favorites window should prompt for query values via FormQueryParser/'SET Fields' popup when running query |
 | `DefaultFormatRaw` | boolean | Determines whether the UserQuery window loads with the 'Raw' format radio button pre-selected. For a new userquery, this is set based on pref.UserQueryDefaultRaw |
 
-### UserodApptViewCreate
-
-Fields for a new UserodApptView.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · set on create only · refers to `userod.UserNum` · FK to userod.UserNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if clinics is not being used or if the user has not been assigned a clinic |
-| `ApptViewNum` | integer (int64), or null | **required** · refers to `apptview.ApptViewNum` · FK to apptview.ApptViewNum |
-
 ### UserodApptViewList
 
 | Field | Type | Notes |
@@ -897,12 +792,3 @@ Fields for a new UserodApptView.
 | `Items` | array of [UserodApptView](practice-lists.md#userodapptview) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### UserodApptViewUpdate
-
-The UserodApptView fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if clinics is not being used or if the user has not been assigned a clinic |
-| `ApptViewNum` | integer (int64), or null | refers to `apptview.ApptViewNum` · FK to apptview.ApptViewNum |
