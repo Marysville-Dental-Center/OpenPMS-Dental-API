@@ -1189,7 +1189,7 @@ domains:
                 - {Types: [insplan.*, carrier.*, procedurecode.*, definition.*, program.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PayPlanItemDateShowProc, PayPlansVersion, DynamicPayPlanPrepaymentUnearnedType, PrepaymentUnearnedType, AllowPrepayProvider, SalesTaxDoAutomate, SalesTaxPercentage]
+              Preferences: [PayPlanItemDateShowProc, PayPlansVersion, DynamicPayPlanPrepaymentUnearnedType, PrepaymentUnearnedType, AllowPrepayProvider, SalesTaxDoAutomate, SalesTaxPercentage, UseInternationalToothNumbers]
             response: PayPlanEditWindow
             response_description: The plan's window.
           - name: NewEdit
@@ -1707,7 +1707,7 @@ domains:
               CodeNum: {type: [integer, 'null'], format: int64, description: 'Of a procedure.'}
               ProcStatus: {oneOf: [{$ref: '#/components/schemas/ProcStatOfRow'}, {type: 'null'}], description: 'Of a procedure; `null` for an adjustment. A plan with `DynamicPayPlanTPOption` `AwaitComplete` charges nothing but a down payment for a procedure that is still planned.'}
               ToothNum: {type: string, description: 'Of a procedure; empty for an adjustment.'}
-              Descript: {type: string, description: 'The procedure''s description; empty for an adjustment, which is told by its type.'}
+              Descript: {type: string, description: 'What the window calls the procedure: its tooth and surfaces, quadrant, sextant or arch by the code''s treatment area, in the practice''s tooth numbering, and the code''s short name, as in `#14-MO filling`. Without a place it begins with a space; a range of teeth isn''t named. The code and the status that the window writes around it are `CodeNum` and `ProcStatus`. Empty for an adjustment, which is told by its type.'}
               AdjType: {type: [integer, 'null'], format: int64, description: 'Of an adjustment.'}
               Amount: {type: number, x-money: true, description: 'What of it could be on the plan.'}
               AmountOverride: {type: [number, 'null'], x-money: true, description: 'Only this much of it is; `null` for all of it.'}
@@ -3986,7 +3986,7 @@ domains:
                   CodeNum: {type: integer, format: int64}
                   ToothNum: {type: string}
                   Surf: {type: string}
-                  Descript: {type: string}
+                  Descript: {type: string, description: 'The code''s own description. Where a window names the procedure with its place and short name, a client has them from `ToothNum`, `Surf` and the code.'}
                   Fee: {type: number, x-money: true, description: 'Its fee times its units.'}
                   Tax: {type: number, x-money: true, description: 'Of a planned procedure it is estimated and in no other amount; of a completed one it is an adjustment.'}
                   WriteOff: {type: number, x-money: true}

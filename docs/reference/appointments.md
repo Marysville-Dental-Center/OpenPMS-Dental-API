@@ -312,13 +312,13 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 |---|---|
 | `appointment.*`, `schedule.*`, `scheduleop.*` | of a day asked for |
 | `appointment.*`, `patient.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `apptfield.*`, `patfield.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `guardian.*`, `recall.*`, `refattache.*`, `disease.*`, `allergy.*`, `insverify.*`, `patrestriction.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted` | of a patient in `Covers.PatNums` |
-| `labcase.*`, `laboratory.*`, `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `provider.*`, `operatory.*`, `apptview.*`, `apptfielddef.*`, `patfielddef.*`, `clinic.*`, `employee.*`, `providercliniclink.*`, `userod.*`, `userclinic.*`, `referencedata.forksettings.changed` | any |
+| `labcase.*`, `laboratory.*`, `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `recalltrigger.*`, `provider.*`, `operatory.*`, `apptview.*`, `apptfielddef.*`, `patfielddef.*`, `clinic.*`, `employee.*`, `providercliniclink.*`, `userod.*`, `userclinic.*`, `referencedata.forksettings.changed` | any |
 | `document.*` | of a patient in `Covers.PatNums`, only with `Parts` |
 | `definition.*`, `allergydef.*`, `diseasedef.*` | any, only with `Parts` |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `AllergiesIndicateNone`, `ApptExclamationShowForUnsentIns`, `ApptModuleAdjustmentsInProd`, `ApptModuleProductionUsesOps`, `EasyNoClinics`, `InsVerifyBenefitEligibilityDays`, `InsVerifyBenefitEligibilityDaysMedicaid`, `InsVerifyExcludePatVerify`, `InsVerifyMedicaidFilingCodes`, `InsVerifyPatientEnrollmentDays`, `InsVerifyPatientEnrollmentDaysMedicaid`, `LanguageAndRegion`, `ProblemsIndicateNone`, `RecallTypeSpecialPerio`, `RecallTypeSpecialProphy` |
+| without an event of its own | a preference changed: `AllergiesIndicateNone`, `ApptExclamationShowForUnsentIns`, `ApptModuleAdjustmentsInProd`, `ApptModuleProductionUsesOps`, `EasyNoClinics`, `InsVerifyBenefitEligibilityDays`, `InsVerifyBenefitEligibilityDaysMedicaid`, `InsVerifyExcludePatVerify`, `InsVerifyMedicaidFilingCodes`, `InsVerifyPatientEnrollmentDays`, `InsVerifyPatientEnrollmentDaysMedicaid`, `LanguageAndRegion`, `ProblemsIndicateNone`, `RecallTypeSpecialPerio`, `RecallTypeSpecialProphy`, `RecallTypesShowingInList`, `UnscheduledListNoRecalls` |
 
 | Response | Meaning |
 |---|---|
@@ -928,13 +928,13 @@ Operation: `getAppointmentEdit` · since 1.0 · permission: `AppointmentsModule`
 
 | May have changed after | Which |
 |---|---|
-| `appointment.*`, `apptfield.*`, `procedure.*`, `procnote.*`, `claimproc.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `adjustment.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patient.*`, `commlog.*`, `emailmessage.*`, `labcase.*`, `reqstudent.*`, `hl7msg.*` | of a patient in `Covers.PatNums` |
-| `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `laboratory.*`, `apptfielddef.*`, `fielddeflink.*` | any |
+| `appointment.*`, `apptfield.*`, `procedure.*`, `procnote.*`, `claimproc.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `adjustment.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patient.*`, `recall.*`, `commlog.*`, `emailmessage.*`, `labcase.*`, `reqstudent.*`, `hl7msg.*` | of a patient in `Covers.PatNums` |
+| `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `recalltrigger.*`, `laboratory.*`, `apptfielddef.*`, `fielddeflink.*` | any |
 | `paysplit.*` | of a patient in `Covers.PatNums`, only with `Parts` |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked`, `PrePayAllowedForTpProcs` |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked`, `PrePayAllowedForTpProcs`, `RecallTypesShowingInList`, `UnscheduledListNoRecalls` |
 
 | Response | Meaning |
 |---|---|
@@ -1524,6 +1524,7 @@ All of: [Appointment](#appointment), the fields below.
 | `ApptFields` | array of [AppointmentPeriodField](#appointmentperiodfield) | **required** · Its custom fields. |
 | `IsProphyOrPerioPastDue` | boolean | **required** · A cleaning or periodontal recall of the patient was due before today, and it is not scheduled or only on a later day than this appointment's. One that was disabled counts too, as in the program. |
 | `IsRecallPastDue` | boolean | **required** · The same for a recall of another type. |
+| `IsRecallAppointment` | boolean, or null | **required** · With the preference `UnscheduledListNoRecalls`: whether it is a recall appointment, one that the practice deletes instead of sending it to the Unscheduled List. A recall of the patient that isn't disabled, of a type in `RecallTypesShowingInList` (every type when that is empty), is scheduled for its day, and one of its procedures triggers the type (`recalltriggers`). `null` while the preference is off. |
 | `IsInsuranceToVerify` | boolean | With `VerifyInsurance` only. The benefits of `InsPlan1` or `InsPlan2`, or the patient's enrollment in any of their coverages, were last verified longer ago than the practice's preferences allow (`InsVerifyBenefitEligibilityDays`, `InsVerifyPatientEnrollmentDays`, those for Medicaid's filing codes). What has no record of a verification makes no mark. The benefits of a plan marked not to be verified never count; the enrollment in it does, unless the preference `InsVerifyExcludePatVerify` is on. |
 | `PreAuths` | array of object | **required** · Its treatment-planned procedures that may need a preauthorization and have none yet, sent or not: one line for each plan of the patient whose carrier lists the code, and for the primary plan, the one with the lowest `Ordinal`, also when the practice's own list has it. By the plan's place, then by `ProcNum`. No line for an estimate marked not to be billed to the plan, nor for a Canadian lab procedure; two subscriptions of one plan make one line. What a provider decided about them is `listWorkflowPredeterminations`'s. |
 
