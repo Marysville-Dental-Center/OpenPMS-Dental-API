@@ -2,7 +2,7 @@
 
 # Reference data
 
-The practice's setup lists for a client that keeps them in memory, all in one call, each with a version. Which changed since the client asked last is told without sending them again.
+The practice's setup lists for a client that keeps them in memory, all in one call, each with a version. Which changed since the client asked last is told without sending them again. And the names of records that a text names by number.
 
 [Reference index](README.md)
 
@@ -181,6 +181,36 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `POST /records/Names`
+
+**Name records that stored texts name by number, up to 500 at once.**
+
+Texts of the practice name a record by its kind and number: "claim #456" in a task, a note, the Audit Trail or the description of an image. This answers such records of any kinds as `RecordReference`s, each
+named as in every other answer that has references. A client uses it for texts whose own read answers no references.
+
+**The answer** has one reference for each record, in the order in which they were asked for; a record that is asked for twice is answered once, at its first place. `Text` is the form in which stored
+texts name it (`claim #456`).
+
+**What a caller may not see** has `Withheld`, as everywhere: by the permission of the record's kind, by its clinic, and everything for a shared device's own token. A patient's token is refused (403). A record that
+isn't there has `IsGone`.
+
+**When to ask again.** A name is made from the record as it is at that moment. This answer has no events of its own: a screen asks again when it reads its texts again.
+
+More than 500 records are refused: `422` `too_many_records`. A client asks for the rest in a second request.
+
+Operation: `getRecordNames` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
+
+Request body (`application/json`): [ReferenceRecordNameRequest](#referencerecordnamerequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | The records, named for the caller. (application/json: [ReferenceRecordNames](#referencerecordnames)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ## Schemas
@@ -1692,6 +1722,34 @@ One of the settings that the Open PMS program keeps for itself, beside Open Dent
 |---|---|---|
 | `SettingKey` | string | **required** · The setting's name, for example `InventoryTrackingEnabled`. Unique without regard to case. |
 | `SettingValue` | string | **required** · The value as it is stored. |
+
+### ReferenceRecordNameRequest
+
+| Field | Type | Notes |
+|---|---|---|
+| `Records` | array of object | **required** · The records to name. |
+
+### ReferenceRecordNames
+
+| Field | Type | Notes |
+|---|---|---|
+| `References` | array of [RecordReference](#recordreference) | **required** · Each record once, in the order asked for. |
+
+### RecordReference
+
+A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the record the way staff know it in place of every whole occurrence of `Text`, and keeps the number for support; the text itself keeps numbers only and no patient data. An implementation adds a reference wherever it puts a record's number into a text that carries references.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | [RecordKind](enums.md#recordkind) | **required** |
+| `Num` | integer (int64) | **required** |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
+| `Short` | string, at most 400 characters | The name for a narrow place, such as a cell of a list (added 2026-12-29 within `v1`, from the version that serves `getTreatPlanModule`, as the next three members): a claim without which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits"), a delivery or mailing with its claim's short name, a payment plan without its amount; for every other kind the same as `Name`. `Short` and `Subject` come with `Name` and are absent where it is. |
+| `Subject` | string, at most 400 characters | `Short` without its leading words, for a place that says already what the record is, such as a list's row behind its title: "Sampleton, Alex, 06/10/2026, Example Dental Benefits" of a claim or of its delivery, "Sampleton, Alex, 12/21/2026 10:00 AM" of an appointment, "Bitewing, 12/01/2026" of an image. A preauthorization keeps the word ("preauthorization Sampleton, Alex, ..."). Where a name has no leading words it is the same as `Short`. |
+| `PatNum` | integer (int64) | The patient of the record, so that a client can open it, or see that a text names this patient already. A patient's is their own number, a delivery's or mailing's that of its claim, a task's the patient it is about. Only beside `Name`; absent when the record is no patient's, or gone. |
+| `IsGone` | boolean | True when the record isn't there; `Name` then says so by its kind ("a deleted claim"). Left out when it is there, and never given with `Withheld`. |
 
 ### ReferenceUpdateHistory
 
