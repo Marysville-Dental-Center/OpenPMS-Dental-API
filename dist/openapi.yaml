@@ -39066,7 +39066,10 @@ paths:
 
 
         **Checks, all before the first write.** The patient is there, and not deleted or merged into another (409 `patient_deleted`,
-        `patient_merged`); the
+        `patient_merged`; the
+
+        second names in `references` the patient whose chart was kept, over every further merge: a client gives the files
+        for that patient and files the image there, without asking first); the
 
         mount is this patient''s (409 `mount_of_other_patient`; 404 when it is gone) and the slot is one of its slots for
         pictures (422 `not_a_slot`);
