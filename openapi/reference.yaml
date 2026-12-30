@@ -4,7 +4,7 @@ x-tags:
   - name: Reference data
     description: >-
       The practice's setup lists for a client that keeps them in memory, all in one call, each with a version. Which changed since the
-      client asked last is told without sending them again.
+      client asked last is told without sending them again. And the names of records that a text names by number.
 x-events:
   - {Type: referencedata.carriers.changed, Resource: /referencedata, Description: 'The carriers changed. The event names no row: ask for the list `Carriers` again.', Permission: []}
   - {Type: referencedata.ebills.changed, Resource: /referencedata, Description: 'The accounts for sending statements changed. The event names no row: ask for the list `Ebills` again.', Permission: []}
@@ -216,8 +216,73 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /records/Names:
+    post:
+      operationId: getRecordNames
+      summary: Name records that stored texts name by number, up to 500 at once.
+      description: |
+        Texts of the practice name a record by its kind and number: "claim #456" in a task, a note, the Audit Trail or the description of an image. This answers such records of any kinds as `RecordReference`s, each
+        named as in every other answer that has references. A client uses it for texts whose own read answers no references.
+
+        **The answer** has one reference for each record, in the order in which they were asked for; a record that is asked for twice is answered once, at its first place. `Text` is the form in which stored
+        texts name it (`claim #456`).
+
+        **What a caller may not see** has `Withheld`, as everywhere: by the permission of the record's kind, by its clinic, and everything for a shared device's own token. A patient's token is refused (403). A record that
+        isn't there has `IsGone`.
+
+        **When to ask again.** A name is made from the record as it is at that moment. This answer has no events of its own: a screen asks again when it reads its texts again.
+
+        More than 500 records are refused: `422` `too_many_records`. A client asks for the rest in a second request.
+      tags: [Reference data]
+      x-since: "1.0"
+      x-permission: []
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReferenceRecordNameRequest'}
+            example: {Records: [{Kind: Claim, Num: 456}, {Kind: Mount, Num: 40}, {Kind: Task, Num: 88}]}
+      responses:
+        "200":
+          description: The records, named for the caller.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReferenceRecordNames'}
+              example:
+                References:
+                  - {Kind: Claim, Num: 456, Text: 'claim #456', Name: 'the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026', Short: 'the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits', Subject: 'Sampleton, Alex, 06/10/2026, Example Dental Benefits', PatNum: 2}
+                  - {Kind: Mount, Num: 40, Text: 'mount #40', Withheld: true}
+                  - {Kind: Task, Num: 88, Text: 'task #88', Name: a deleted task, Short: a deleted task, Subject: a deleted task, IsGone: true}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
 components:
   schemas:
+    ReferenceRecordNameRequest:
+      type: object
+      required: [Records]
+      properties:
+        Records:
+          type: array
+          maxItems: 500
+          description: The records to name.
+          items:
+            type: object
+            required: [Kind, Num]
+            properties:
+              Kind: {$ref: 'common.yaml#/components/schemas/RecordKind'}
+              Num: {type: integer, format: int64, minimum: 1, description: The record's number.}
+    ReferenceRecordNames:
+      type: object
+      required: [References]
+      properties:
+        References:
+          type: array
+          description: Each record once, in the order asked for.
+          items: {$ref: 'common.yaml#/components/schemas/RecordReference'}
     ReferenceListName:
       type: string
       description: A list of `getReferenceData`. What it holds is in that operation's table of lists.
