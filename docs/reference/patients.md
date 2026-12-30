@@ -1693,7 +1693,7 @@ Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `Appointme
 
 Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit` alone is enough for one change: `BillingType`, sent by itself, as the plan of the patient's primary coverage added in the last day names it, where the practice wants that (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken. When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may get one text that confirms it: `OptOutText` of the answer says what became of it.
 
-Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `PatientBillingEdit` · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
+Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `PatientBillingEdit` · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1766,6 +1766,43 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /patients/{PatNum}/AppointmentsShown`
+
+**Get all appointments of a patient, with what the window of them shows of the patient and the family.**
+
+What the program's Other Appointments window and the appointments of its dashboard show, in one answer. Facts, not words: a name that stands in a list of `getReferenceData` (providers, clinics, operatories) is its number here, and a client puts the planned ones behind the others.
+
+**Which:** every appointment of the patient, whatever its status and its clinic, so that whoever books sees a visit elsewhere. Left out is only one on the unscheduled list that never had a date. They come by `AptDateTime`, then by number.
+
+Before a button of the window a client asks for nothing: `IsScheduleRestricted`, `MergedInto` and `HasCompletedProcedures` are here, and a save refuses what has changed since.
+
+It changes nothing, and is no opening of the patient's record. 404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`); a deleted or merged one is answered.
+
+Operation: `getPatientAppointments` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `WithOpenTasks` | query | boolean | With `HasOpenTask` of each appointment, for a task that an appointment is to be attached to. |
+
+| May have changed after | Which |
+|---|---|
+| `appointment.*`, `procedure.*`, `recall.*`, `patient.*`, `patientlink.*`, `patrestriction.*` | of a patient in `Covers.PatNums` |
+| `task.created`, `task.updated`, `task.deleted` | any, only with `WithOpenTasks` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `RecallTypeSpecialProphy`, `RecallTypeSpecialPerio` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The appointments, the patient and the family. (application/json: [PatientAppointments](#patientappointments)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /patients/{PatNum}/BreakClones`
@@ -2780,7 +2817,7 @@ Operation: `listPatRestrictions` · since 1.0 · permission: `FamilyModule` or `
 
 **Create a patient restriction.**
 
-Operation: `createPatRestriction` · since 1.0 · permission: `PatientApptRestrict` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
+Operation: `createPatRestriction` · since 1.0 · permission: `PatientApptRestrict` · can answer with `getFamilyModule` or `getChartModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2822,7 +2859,7 @@ Operation: `getPatRestriction` · since 1.0 · permission: `FamilyModule` or `Ap
 
 **Delete a patient restriction.**
 
-Operation: `deletePatRestriction` · since 1.0 · permission: `PatientApptRestrict` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
+Operation: `deletePatRestriction` · since 1.0 · permission: `PatientApptRestrict` · can answer with `getFamilyModule` or `getChartModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3554,6 +3591,79 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `ShortCodeOptIn` | [YN](enums.md#yn) | Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts |
 
 Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `SecurityHash`.
+
+### PatientAppointments
+
+A patient's appointments, and what their window shows beside them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PatientAppointmentShown](#patientappointmentshown) | **required** · By `AptDateTime`, then by number. |
+| `Patient` | [PatientAppointmentsPatient](#patientappointmentspatient) | **required** |
+| `Family` | array of [PatientAppointmentsMember](#patientappointmentsmember) | **required** · The guarantor, then the others by birth date, those without one first. Without the patients who were merged into another. |
+| `FamFinUrgNote` | string | **required** · The family's urgent financial note. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### PatientAppointmentShown
+
+One appointment of the patient.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · The `ETag` that `getAppointment` answers with, for `If-Match` without reading it again. |
+| `AptStatus` | [ApptStatus](enums.md#apptstatus) | **required** |
+| `AptDateTime` | string (date-time), or null | **required** |
+| `Pattern` | string | **required** · Its length: 5 minutes for each character. |
+| `ProvNum` | integer (int64), or null | **required** |
+| `ProvHyg` | integer (int64), or null | **required** |
+| `IsHygiene` | boolean | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `Op` | integer (int64), or null | **required** |
+| `NextAptNum` | integer (int64), or null | **required** · The planned appointment it was made from. |
+| `ItemOrderPlanned` | integer | **required** · Of a planned one, its place among them. |
+| `ProcDescript` | string | **required** |
+| `Note` | string | **required** |
+| `Procedures` | array of object | Only of a planned one: the procedures planned on it, by number. When there are some and all are complete, the program shows it as done. |
+| `HasOpenTask` | boolean | Only with `WithOpenTasks`: a task that is not done is attached to it. |
+
+### PatientAppointmentsMember
+
+A member of the family.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `Position` | [PatientPosition](enums.md#patientposition) | **required** |
+| `Gender` | [PatientGender](enums.md#patientgender) | **required** |
+| `AgeYears` | integer, or null | **required** · Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day. |
+| `Recall` | object or null | **required** · The recall for prophylaxis or perio, of several the last by number; `null` without one. |
+
+### PatientAppointmentsPatient
+
+What the window shows of the patient, and what it asks about before an appointment is made.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `PatStatus` | [PatientStatus](enums.md#patientstatus) | **required** |
+| `ApptModNote` | string | **required** |
+| `PlannedIsDone` | boolean | **required** |
+| `AskToArriveEarly` | integer | **required** · Minutes before the appointment's time the patient is asked to come; 0 for none. |
+| `PriProv` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `DateFirstVisit` | string (date), or null | **required** |
+| `HasCompletedProcedures` | boolean | **required** · Any completed procedure; `D9986` and `D9987` don't count. |
+| `IsScheduleRestricted` | boolean | **required** · No appointment may be made for the patient (`patrestrictions`, `ApptSchedule`). |
+| `MergedInto` | array of object | **required** · Only of a patient who was merged into another: whom with, by number. The program offers those who are `Patient` or `Inactive`. Empty for everybody else. |
 
 ### PatientChange
 

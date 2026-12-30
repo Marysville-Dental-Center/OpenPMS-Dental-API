@@ -8688,6 +8688,7 @@ paths:
         or deceased); with `422` `two_days`. Records a `Created` history row; emits `appointment.created`.'
       x-screens:
       - getAppointmentPeriod
+      - getPatientAppointments
   /appointments/ASAP:
     get:
       operationId: listAsapAppointments
@@ -9728,6 +9729,7 @@ paths:
       x-screens:
       - getChartModule
       - getTreatPlanModule
+      - getPatientAppointments
   /appointments/Planned/Done:
     post:
       operationId: setPlannedAppointmentsDone
@@ -9791,6 +9793,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getChartModule
+      - getPatientAppointments
   /appointments/Planned/Reorder:
     post:
       operationId: reorderPlannedAppointments
@@ -9848,6 +9851,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getChartModule
+      - getPatientAppointments
   /appointments/Recall:
     post:
       operationId: createRecallAppointment
@@ -9923,6 +9927,7 @@ paths:
       x-screens:
       - getAppointmentPeriod
       - listRecallList
+      - getPatientAppointments
   /appointments/RecallFamily:
     post:
       operationId: createFamilyRecallAppointments
@@ -9982,6 +9987,7 @@ paths:
       x-screens:
       - getAppointmentPeriod
       - listRecallList
+      - getPatientAppointments
   /appointments/RefreshDescriptions:
     post:
       operationId: refreshAppointmentDescriptions
@@ -10136,6 +10142,7 @@ paths:
       - getAppointmentPeriod
       - getChartModule
       - listAppointmentWorklist
+      - getPatientAppointments
   /appointments/SaveEdit:
     post:
       operationId: saveAppointmentEdit
@@ -10297,6 +10304,7 @@ paths:
       - getTreatPlanModule
       - listConfirmations
       - listAppointmentWorklist
+      - getPatientAppointments
   /appointments/SetPriority:
     post:
       operationId: setAppointmentsPriority
@@ -10793,6 +10801,7 @@ paths:
       x-screens:
       - getAppointmentPeriod
       - getChartModule
+      - getPatientAppointments
     parameters:
     - name: AptNum
       in: path
@@ -10941,6 +10950,7 @@ paths:
       x-screens:
       - getAppointmentPeriod
       - getChartModule
+      - getPatientAppointments
   /appointments/{AptNum}/CancelNew:
     post:
       operationId: cancelNewAppointment
@@ -10988,6 +10998,7 @@ paths:
       - getAppointmentPeriod
       - getChartModule
       - getTreatPlanModule
+      - getPatientAppointments
   /appointments/{AptNum}/ChangeProvider:
     post:
       operationId: changeAppointmentProvider
@@ -11134,6 +11145,7 @@ paths:
       x-screens:
       - getAppointmentPeriod
       - getChartModule
+      - getPatientAppointments
   /appointments/{AptNum}/Confirm:
     post:
       operationId: confirmAppointment
@@ -11303,7 +11315,7 @@ paths:
       - name: Parts
         in: query
         description: What the answer has of the parts that a window may hide. Left out, all but `Requirements`, which only
-          a dental school has.
+          a dental school has, and `Prepaid`, which only the question about a broken appointment needs.
         schema:
           type: array
           items:
@@ -11314,6 +11326,7 @@ paths:
             - Requirements
             - Balances
             - EstPatientPortion
+            - Prepaid
         style: form
         explode: false
       responses:
@@ -11366,6 +11379,11 @@ paths:
           - fielddeflink.*
           By: All
         - Types:
+          - paysplit.*
+          By: PatNum
+          When:
+          - Parts
+        - Types:
           - system.screens_changed
           By: PatNum
         Also:
@@ -11375,6 +11393,7 @@ paths:
         Preferences:
         - LanguageAndRegion
         - PatientDOBMasked
+        - PrePayAllowedForTpProcs
   /appointments/{AptNum}/Move:
     post:
       operationId: moveAppointment
@@ -11497,6 +11516,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAppointmentPeriod
+      - getPatientAppointments
   /appointments/{AptNum}/Note:
     post:
       operationId: appendAppointmentNote
@@ -11716,6 +11736,7 @@ paths:
       x-screens:
       - getAppointmentPeriod
       - getChartModule
+      - getPatientAppointments
   /appointments/{AptNum}/Seat:
     post:
       operationId: seatAppointment
@@ -11975,6 +11996,7 @@ paths:
       x-screens:
       - getAppointmentPeriod
       - getChartModule
+      - getPatientAppointments
   /appointmenttypes:
     get:
       operationId: listAppointmentTypes
@@ -66660,6 +66682,7 @@ paths:
       - getAppointmentEdit
       - getChartModule
       - listLabCasesShown
+      - getLabCaseEdit
   /labcases/{LabCaseNum}:
     get:
       operationId: getLabCase
@@ -66731,6 +66754,7 @@ paths:
       x-screens:
       - getAppointmentEdit
       - listLabCasesShown
+      - getLabCaseEdit
     delete:
       operationId: deleteLabCase
       summary: Delete a lab case.
@@ -66777,6 +66801,69 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /labcases/{LabCaseNum}/Edit:
+    get:
+      operationId: getLabCaseEdit
+      summary: Get a lab case with all its edit window shows.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - ChartModule
+      - TPModule
+      description: 'What the program''s Edit Lab Case window shows, in one answer: the lab case with its products, the patient,
+        its appointment and its planned one, and whether there is a lab slip. The laboratories and their turnaround times
+        are `listLaboratories` and `listLabTurnarounds`.
+
+
+        **`LabCase`** has the `ETag` of `getLabCaseWhole`, so a client sends it as `If-Match` with `saveLabCase` or `deleteLabCase`
+        without reading again. The answer''s own `ETag` is the whole window''s.
+
+
+        A patient or an appointment that is gone is `null`; without its patient the program only shows and deletes the case.
+        It changes nothing, and is no opening of the patient''s record.'
+      parameters:
+      - name: LabCaseNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The lab case's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabCaseEditWindow'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - labcase.*
+          By: Key
+        - Types:
+          - appointment.*
+          - patient.updated
+          - patient.deleted
+          - sheet.*
+          By: PatNum
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
   /labcases/{LabCaseNum}/Whole:
     get:
       operationId: getLabCaseWhole
@@ -81712,6 +81799,7 @@ paths:
       - getFamilyModule
       - getChartModule
       - getAccountModule
+      - getPatientAppointments
     delete:
       operationId: deletePatient
       summary: Delete a patient.
@@ -81826,6 +81914,95 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+  /patients/{PatNum}/AppointmentsShown:
+    get:
+      operationId: getPatientAppointments
+      summary: Get all appointments of a patient, with what the window of them shows of the patient and the family.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - FamilyModule
+      - AccountModule
+      - TPModule
+      - ChartModule
+      - ImagingModule
+      - ManageModule
+      description: 'What the program''s Other Appointments window and the appointments of its dashboard show, in one answer.
+        Facts, not words: a name that stands in a list of `getReferenceData` (providers, clinics, operatories) is its number
+        here, and a client puts the planned ones behind the others.
+
+
+        **Which:** every appointment of the patient, whatever its status and its clinic, so that whoever books sees a visit
+        elsewhere. Left out is only one on the unscheduled list that never had a date. They come by `AptDateTime`, then by
+        number.
+
+
+        Before a button of the window a client asks for nothing: `IsScheduleRestricted`, `MergedInto` and `HasCompletedProcedures`
+        are here, and a save refuses what has changed since.
+
+
+        It changes nothing, and is no opening of the patient''s record. 404 for a number that is no patient. An archived patient
+        is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`); a deleted or merged one is answered.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: WithOpenTasks
+        in: query
+        description: With `HasOpenTask` of each appointment, for a task that an appointment is to be attached to.
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: The appointments, the patient and the family.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientAppointments'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - appointment.*
+          - procedure.*
+          - recall.*
+          - patient.*
+          - patientlink.*
+          - patrestriction.*
+          By: PatNum
+        - Types:
+          - task.created
+          - task.updated
+          - task.deleted
+          By: All
+          When:
+          - WithOpenTasks
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - RecallTypeSpecialProphy
+        - RecallTypeSpecialPerio
   /patients/{PatNum}/BreakClones:
     post:
       operationId: breakPatientClones
@@ -85045,6 +85222,7 @@ paths:
       x-screens:
       - getFamilyModule
       - getChartModule
+      - getPatientAppointments
   /patrestrictions/{PatRestrictionNum}:
     get:
       operationId: getPatRestriction
@@ -85104,6 +85282,7 @@ paths:
       x-screens:
       - getFamilyModule
       - getChartModule
+      - getPatientAppointments
     parameters:
     - name: PatRestrictionNum
       in: path
@@ -102544,6 +102723,7 @@ paths:
         added as `DatePrevious`. Entered in the security log; emits `recall.created`.'
       x-screens:
       - getFamilyModule
+      - getPatientAppointments
   /recalls/List:
     get:
       operationId: listRecallList
@@ -103342,6 +103522,7 @@ paths:
       x-screens:
       - getFamilyModule
       - listRecallList
+      - getPatientAppointments
     delete:
       operationId: deleteRecall
       summary: Delete a recall.
@@ -103377,6 +103558,7 @@ paths:
         that has a previous date is normally disabled instead; the program asks before deleting one.
       x-screens:
       - getFamilyModule
+      - getPatientAppointments
     parameters:
     - name: RecallNum
       in: path
@@ -136413,6 +136595,12 @@ components:
           x-money: true
           description: 'With `EstPatientPortion`: what the patient is expected to pay for the appointment as stored, by the
             rule of `PatientPortion` in `getAppointmentPeriod`; never below 0.'
+        PrepaidAmount:
+          type: number
+          x-money: true
+          description: 'With `Prepaid`, only for a stored appointment: what was prepaid for the procedures on it that are
+            not complete, which `breakAppointment` can put to the procedure of a broken appointment. Parts of a payment plan''s
+            charge don''t count. 0 while the preference `PrePayAllowedForTpProcs` is off.'
         Procedures:
           type: array
           items:
@@ -174424,6 +174612,30 @@ components:
           maxLength: 255
           description: Optional invoice number
       x-key: LabCaseNum
+    LabCaseAppointment:
+      type: object
+      x-table: appointment
+      description: An appointment that a lab case is for.
+      required:
+      - AptNum
+      - AptStatus
+      - AptDateTime
+      - ProcDescript
+      properties:
+        AptNum:
+          type: integer
+          format: int64
+        AptStatus:
+          $ref: '#/components/schemas/ApptStatus'
+        AptDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Of a planned one, only its day means anything.
+        ProcDescript:
+          type: string
+      x-core: true
     LabCaseCreate:
       type: object
       description: Fields for a new LabCase.
@@ -174445,6 +174657,71 @@ components:
       - PatNum
       - LaboratoryNum
       - ProvNum
+    LabCaseEditWindow:
+      type: object
+      description: What the window for a lab case shows.
+      required:
+      - LabCase
+      - Patient
+      - Appointment
+      - PlannedAppointment
+      - LabSlipSheetNum
+      - Covers
+      properties:
+        LabCase:
+          description: The lab case with its products, as `getLabCaseWhole` has it.
+          allOf:
+          - $ref: '#/components/schemas/LabCaseWhole'
+          - type: object
+            required:
+            - ETag
+            properties:
+              ETag:
+                type: string
+                description: The `ETag` that `getLabCaseWhole` answers with.
+        Patient:
+          description: '`null` when the patient is gone.'
+          oneOf:
+          - type: object
+            required:
+            - PatNum
+            - LName
+            - FName
+            - MiddleI
+            - Preferred
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Preferred:
+                type: string
+          - type: 'null'
+        Appointment:
+          oneOf:
+          - $ref: '#/components/schemas/LabCaseAppointment'
+          - type: 'null'
+          description: The appointment of `AptNum`; `null` without one, or when it is gone.
+        PlannedAppointment:
+          oneOf:
+          - $ref: '#/components/schemas/LabCaseAppointment'
+          - type: 'null'
+          description: The same of `PlannedAptNum`.
+        LabSlipSheetNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The lab slip made for the case, a sheet of the patient that is not deleted; of several the first by
+            number. `null` without one. `deleteLabCase` refuses a case that has one.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     LabCaseList:
       type: object
       required:
@@ -183427,6 +183704,278 @@ components:
       - EmploymentNote
       - PatNumCloneFrom
       - SecurityHash
+    PatientAppointmentShown:
+      type: object
+      x-table: appointment
+      description: One appointment of the patient.
+      required:
+      - AptNum
+      - ETag
+      - AptStatus
+      - AptDateTime
+      - Pattern
+      - ProvNum
+      - ProvHyg
+      - IsHygiene
+      - ClinicNum
+      - Op
+      - NextAptNum
+      - ItemOrderPlanned
+      - ProcDescript
+      - Note
+      properties:
+        AptNum:
+          type: integer
+          format: int64
+        ETag:
+          type: string
+          description: The `ETag` that `getAppointment` answers with, for `If-Match` without reading it again.
+        AptStatus:
+          $ref: '#/components/schemas/ApptStatus'
+        AptDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        Pattern:
+          type: string
+          description: 'Its length: 5 minutes for each character.'
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ProvHyg:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        IsHygiene:
+          type: boolean
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Op:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        NextAptNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The planned appointment it was made from.
+        ItemOrderPlanned:
+          type: integer
+          description: Of a planned one, its place among them.
+        ProcDescript:
+          type: string
+        Note:
+          type: string
+        Procedures:
+          type: array
+          description: 'Only of a planned one: the procedures planned on it, by number. When there are some and all are complete,
+            the program shows it as done.'
+          items:
+            type: object
+            required:
+            - ProcNum
+            - ProcStatus
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+              ProcStatus:
+                $ref: '#/components/schemas/ProcStat'
+        HasOpenTask:
+          type: boolean
+          description: 'Only with `WithOpenTasks`: a task that is not done is attached to it.'
+      x-core: true
+    PatientAppointments:
+      type: object
+      description: A patient's appointments, and what their window shows beside them.
+      required:
+      - Items
+      - Patient
+      - Family
+      - FamFinUrgNote
+      - Covers
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientAppointmentShown'
+          description: By `AptDateTime`, then by number.
+        Patient:
+          $ref: '#/components/schemas/PatientAppointmentsPatient'
+        Family:
+          type: array
+          description: The guarantor, then the others by birth date, those without one first. Without the patients who were
+            merged into another.
+          items:
+            $ref: '#/components/schemas/PatientAppointmentsMember'
+        FamFinUrgNote:
+          type: string
+          description: The family's urgent financial note.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
+    PatientAppointmentsMember:
+      type: object
+      x-table: patient
+      description: A member of the family.
+      required:
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - Position
+      - Gender
+      - AgeYears
+      - Recall
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        Position:
+          $ref: '#/components/schemas/PatientPosition'
+        Gender:
+          $ref: '#/components/schemas/PatientGender'
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          description: Full years, counted to today or to the day the patient died; `null` without a birth date, and for one
+            before 1880 or after that day.
+        Recall:
+          description: The recall for prophylaxis or perio, of several the last by number; `null` without one.
+          oneOf:
+          - type: object
+            required:
+            - RecallNum
+            - DateDue
+            - DateScheduled
+            - IsDisabled
+            properties:
+              RecallNum:
+                type: integer
+                format: int64
+              DateDue:
+                type:
+                - string
+                - 'null'
+                format: date
+              DateScheduled:
+                type:
+                - string
+                - 'null'
+                format: date
+              IsDisabled:
+                type: boolean
+          - type: 'null'
+      x-core: true
+    PatientAppointmentsPatient:
+      type: object
+      x-table: patient
+      description: What the window shows of the patient, and what it asks about before an appointment is made.
+      required:
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - PatStatus
+      - ApptModNote
+      - PlannedIsDone
+      - AskToArriveEarly
+      - PriProv
+      - ClinicNum
+      - DateFirstVisit
+      - HasCompletedProcedures
+      - IsScheduleRestricted
+      - MergedInto
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        PatStatus:
+          $ref: '#/components/schemas/PatientStatus'
+        ApptModNote:
+          type: string
+        PlannedIsDone:
+          type: boolean
+        AskToArriveEarly:
+          type: integer
+          description: Minutes before the appointment's time the patient is asked to come; 0 for none.
+        PriProv:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        DateFirstVisit:
+          type:
+          - string
+          - 'null'
+          format: date
+        HasCompletedProcedures:
+          type: boolean
+          description: Any completed procedure; `D9986` and `D9987` don't count.
+        IsScheduleRestricted:
+          type: boolean
+          description: No appointment may be made for the patient (`patrestrictions`, `ApptSchedule`).
+        MergedInto:
+          type: array
+          description: 'Only of a patient who was merged into another: whom with, by number. The program offers those who
+            are `Patient` or `Inactive`. Empty for everybody else.'
+          items:
+            type: object
+            required:
+            - PatNum
+            - LName
+            - FName
+            - MiddleI
+            - Preferred
+            - PatStatus
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Preferred:
+                type: string
+              PatStatus:
+                $ref: '#/components/schemas/PatientStatus'
+      x-core: true
     PatientChange:
       allOf:
       - $ref: '#/components/schemas/PatientUpdate'

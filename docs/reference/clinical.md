@@ -823,7 +823,7 @@ Operation: `listLabCasesShown` · since 1.0 · permission: any signed-in user
 
 As the program's Edit Lab Case window does; its checks are those of `createLabCase` and `updateLabCase`. A product is of the case's patient. `LabCaseNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getLabCaseWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
 
-Operation: `saveLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `getChartModule` or `listLabCasesShown` (`Openpms-Screen`)
+Operation: `saveLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `getChartModule` or `listLabCasesShown` or `getLabCaseEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -869,7 +869,7 @@ Operation: `getLabCase` · since 1.0 · permission: `AppointmentsModule` or `Cha
 
 `AptNum` or `PlannedAptNum` `null` detaches it. An appointment sent must be one of the patient's, as on create.
 
-Operation: `updateLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `listLabCasesShown` (`Openpms-Screen`)
+Operation: `updateLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `listLabCasesShown` or `getLabCaseEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -914,6 +914,38 @@ Operation: `deleteLabCase` · since 1.0 · permission: `AppointmentsModule` or `
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /labcases/{LabCaseNum}/Edit`
+
+**Get a lab case with all its edit window shows.**
+
+What the program's Edit Lab Case window shows, in one answer: the lab case with its products, the patient, its appointment and its planned one, and whether there is a lab slip. The laboratories and their turnaround times are `listLaboratories` and `listLabTurnarounds`.
+
+**`LabCase`** has the `ETag` of `getLabCaseWhole`, so a client sends it as `If-Match` with `saveLabCase` or `deleteLabCase` without reading again. The answer's own `ETag` is the whole window's.
+
+A patient or an appointment that is gone is `null`; without its patient the program only shows and deletes the case. It changes nothing, and is no opening of the patient's record.
+
+Operation: `getLabCaseEdit` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LabCaseNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `labcase.*` | of this record |
+| `appointment.*`, `patient.updated`, `patient.deleted`, `sheet.*` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The lab case's window. (application/json: [LabCaseEditWindow](#labcaseeditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /labcases/{LabCaseNum}/Whole`
@@ -2791,6 +2823,38 @@ Fields for a new LabCase.
 | `LabFee` | number, money | This is used for tracking and informational purposes only. The fee is not used in any calculation |
 | `InvoiceNum` | string, at most 255 characters | Optional invoice number |
 
+### LabCaseEditWindow
+
+What the window for a lab case shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LabCase` | [LabCaseWhole](#labcasewhole) and object | **required** · The lab case with its products, as `getLabCaseWhole` has it. |
+| `Patient` | object or null | **required** · `null` when the patient is gone. |
+| `Appointment` | [LabCaseAppointment](#labcaseappointment) or null | **required** · The appointment of `AptNum`; `null` without one, or when it is gone. |
+| `PlannedAppointment` | [LabCaseAppointment](#labcaseappointment) or null | **required** · The same of `PlannedAptNum`. |
+| `LabSlipSheetNum` | integer (int64), or null | **required** · The lab slip made for the case, a sheet of the patient that is not deleted; of several the first by number. `null` without one. `deleteLabCase` refuses a case that has one. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### LabCaseAppointment
+
+An appointment that a lab case is for.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64) | **required** |
+| `AptStatus` | [ApptStatus](enums.md#apptstatus) | **required** |
+| `AptDateTime` | string (date-time), or null | **required** · Of a planned one, only its day means anything. |
+| `ProcDescript` | string | **required** |
+
 ### LabCaseList
 
 | Field | Type | Notes |
@@ -2887,14 +2951,6 @@ Never returned: `GlidewellProduct`.
 | `Count` | integer | **required** · How many rows all pages have. |
 | `Covers` | [Covers](#covers) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### Covers
-
-Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
 ### LabCaseShown
 

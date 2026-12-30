@@ -1119,7 +1119,7 @@ Operation: `listRecalls` · since 1.0 · permission: `AppointmentsModule` or `Fa
 
 Adds a recall, as the Open PMS program's Edit Recall window does. `RecallInterval` is the type's default interval when it is not sent; the dates stay blank until the patient's recalls are next synced (`synchRecalls`), which a client asks for after adding one. A type without triggers is dated by hand: its recall gets the day it is added as `DatePrevious`. Entered in the security log; emits `recall.created`.
 
-Operation: `createRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `createRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1459,7 +1459,7 @@ Operation: `getRecall` · since 1.0 · permission: `AppointmentsModule` or `Fami
 
 Only the fields sent change. A new `RecallInterval` moves `DateDueCalc` on from `DatePrevious`, and `DateDue` with it when it was the calculated date and is not sent. Entered in the security log when anything changed; emits `recall.updated`.
 
-Operation: `updateRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` or `listRecallList` (`Openpms-Screen`)
+Operation: `updateRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` or `listRecallList` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1486,7 +1486,7 @@ Request body (`application/json`): [RecallUpdate](#recallupdate)
 
 Deletes the recall. Entered in the security log with its type and interval; emits `recall.deleted`. A recall that has a previous date is normally disabled instead; the program asks before deleting one.
 
-Operation: `deleteRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `deleteRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

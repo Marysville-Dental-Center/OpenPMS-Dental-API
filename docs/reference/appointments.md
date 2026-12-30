@@ -161,7 +161,7 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 
 Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling (409 `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its pattern and color are used unless sent. `AptStatus` is `Scheduled`, `UnschedList`, `PtNote` or `PtNoteCompleted`. What is not sent is the program's own for a new appointment: the patient's providers and clinic, or those the operatory and the schedule give at that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived or deceased); with `422` `two_days`. Records a `Created` history row; emits `appointment.created`.
 
-Operation: `createAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
+Operation: `createAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -512,7 +512,7 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 
 A planned appointment records the next visit the patient needs, before it is scheduled. Send `ProcNums` (treatment-planned procedures of the patient on no other planned appointment, which are attached), or an `AppointmentTypeNum` (whose procedures are added as treatment-planned procedures, priced from the fee schedule), or both. `Pattern` defaults to the procedures' times. The plan's order among the patient's planned appointments (`ItemOrderPlanned`) is set to last. Without a hygienist, one whose procedures are all hygiene gets the patient's secondary provider. The patient's `PlannedIsDone` is cleared. Refused with `409` `patient_restricted` and `patient_status` (archived or deceased). Emits `appointment.created`.
 
-Operation: `createPlannedAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
+Operation: `createPlannedAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getChartModule` or `getTreatPlanModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -538,7 +538,7 @@ Request body (`application/json`): object
 
 With `IsDone`, deletes every planned appointment of the patient as `deleteAppointments` does from the `Chart` (it needs `AppointmentDelete` when there is one), then sets the patient's `PlannedIsDone`; without it, only clears that.
 
-Operation: `setPlannedAppointmentsDone` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `setPlannedAppointmentsDone` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -564,7 +564,7 @@ Request body (`application/json`): object
 
 `AptNums` names every planned appointment of the patient, first to last; `409` `list_changed` when there are others now. `ItemOrderPlanned` becomes 1, 2, 3 and so on.
 
-Operation: `reorderPlannedAppointments` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `reorderPlannedAppointments` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -591,7 +591,7 @@ Request body (`application/json`): object
 
 With the recall's length, procedures (planned, priced and estimated) and hygienist, for the recall named or the one that is due. On the unscheduled list, or, with `AptDateTime` and `Op`, scheduled there and checked as `moveAppointment` checks. Refused with `409`: `no_recall_due`, `recall_scheduled` (with its date), `patient_restricted`, `patient_status` (archived or deceased). With `FitPlace`, as at a double clicked place, only `specialty` stops it; once there it is fitted as in `moveAppointment`.
 
-Operation: `createRecallAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` or `listRecallList` (`Openpms-Screen`)
+Operation: `createRecallAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` or `listRecallList` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -619,7 +619,7 @@ The Recall List's button for a family. For each member the appointment that `cre
 
 **Not all or nothing:** one member after the other. A call whose answer did not come is sent again with its `Idempotency-Key`; without it the family would get second appointments. As it makes several, `$Saved` stands for none of them in `Openpms-Screen`. Emits `appointment.created` for each.
 
-Operation: `createFamilyRecallAppointments` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` or `listRecallList` (`Openpms-Screen`)
+Operation: `createFamilyRecallAppointments` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` or `listRecallList` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -670,7 +670,7 @@ Request body (`application/json`): object
 
 Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached, never deleted, and a planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`; from the pinboard no permission; elsewhere `AppointmentDelete`, or `AppointmentCompleteDelete` for a complete one (`409` `completed_procedures` when the practice protects those). `Chart` takes only planned ones. Everything is checked for all of them first; one already gone is passed over. The pinboard's own are deleted only while they have no date, and the others passed over: `PinboardClear`, its Clear button (a planned one stays), enters nothing in the security log; `Pinboard`, those left on it when the program closes (of the unscheduled list only), does.
 
-Operation: `deleteAppointments` · since 1.0 · permission: `AppointmentDelete` or `AppointmentCompleteDelete` or `AppointmentEdit` or `AppointmentsModule` · can answer with `getAppointmentPeriod` or `getChartModule` or `listAppointmentWorklist` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deleteAppointments` · since 1.0 · permission: `AppointmentDelete` or `AppointmentCompleteDelete` or `AppointmentEdit` or `AppointmentsModule` · can answer with `getAppointmentPeriod` or `getChartModule` or `listAppointmentWorklist` or `getPatientAppointments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -696,7 +696,7 @@ Request body (`application/json`): object
 
 Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the procedures attached and detached, their provider, clinic and date, the links to planned appointments, the amounts per visit, what completing, breaking or unscheduling it brings, the recalls, the history and the security log. Every check and every question comes before the first write. An existing one keeps its patient, time and operatory (`moveAppointment` changes those), a planned one stays planned and a patient note a note; `NextAptNum` follows from the procedures. Permissions follow what changes: `AppointmentCreate` for a new one, also for the later saves of the user's own draft of today (`IsDraft`) up to the one that closes its window; `AppointmentEdit` for any other, or `AppointmentCompleteEdit` for one that is complete, `AppointmentMove` to the unscheduled list, `AppointmentResize` for another length, `ApptConfirmStatusEdit` for the confirmation status, and `ProcComplCreate` on its date for one set complete. Refused with `409`: `required_procedures` (the appointment type's), `no_procedures`, `procedures_completed` (taken from a complete appointment), `patient_restricted`, `specialty_conflict`, `future_appointment`, `future_date`, `hidden_code`, `completed_procedures`, `provider_term`, `broken_required`; with `422` `two_days`. Questions, one at a time, answered in `Answers`: `appointments_deleted` (another appointment is left without procedures; needs `AppointmentDelete`), `procedures_moved`, `specialty`, `recall_unscheduled`, `insurance_plans`, `frequency`, and, which only choose, `prospective` and `not_prospective` (a new one's operatory), `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`). A patient who was deleted meanwhile and gets a new appointment becomes `Archived`, with a warning in the answer and a line in the security log under `PatientEdit`.
 
-Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · can answer with `getAppointmentPeriod` or `getAppointmentEdit` or `getChartModule` or `getTreatPlanModule` or `listConfirmations` or `listAppointmentWorklist` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · can answer with `getAppointmentPeriod` or `getAppointmentEdit` or `getChartModule` or `getTreatPlanModule` or `listConfirmations` or `listAppointmentWorklist` or `getPatientAppointments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -902,7 +902,7 @@ Request body (`application/json`): [AppointmentUpdate](#appointmentupdate)
 
 Deletes the appointment, detaching its procedures (which stay treatment-planned) and deleting its custom fields; records a `Deleted` history row. A completed appointment also needs `AppointmentCompleteDelete`. Emits `appointment.deleted`.
 
-Operation: `deleteAppointment` · since 1.0 · permission: `AppointmentDelete` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`)
+Operation: `deleteAppointment` · since 1.0 · permission: `AppointmentDelete` · can answer with `getAppointmentPeriod` or `getChartModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -954,7 +954,7 @@ Request body (`application/json`): object
 
 Sets the appointment `Broken`, whatever its status but a patient note's (`409` `patient_note`), and records a `Missed` or `Cancelled` history row when a broken procedure is charted. A complete one needs `AppointmentCompleteEdit` too, and is refused with `409` `completed_procedures` when the practice protects completed appointments. The broken procedure is completed today with what `Broken` says, else at the fee the program works out; the prepayments on the visit's procedures pay it when the practice says so, and what is left of each goes back to unearned income. The adjustment and the commlog entry of a broken appointment are their own operations. `409` `broken_type_required` when the practice charts both kinds and `BreakType` is not sent, `not_set_up` when it makes adjustments for broken appointments and has chosen no adjustment type, `patient_missing` when a broken procedure is charted for a patient who does not exist any more.
 
-Operation: `breakAppointment` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `breakAppointment` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentPeriod` or `getChartModule` or `getPatientAppointments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -983,7 +983,7 @@ Request body (`application/json`): object
 
 Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and enters the cancellation. Any other is refused with `409` `not_new`.
 
-Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` · can answer with `getAppointmentPeriod` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
+Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` · can answer with `getAppointmentPeriod` or `getChartModule` or `getTreatPlanModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1038,7 +1038,7 @@ Request body (`application/json`): object
 
 The one Set Complete, of the Appointments module and of the chart. The appointment becomes `Complete`, with the patient's primary and secondary dental plans now in `InsPlan1` and `InsPlan2`; the procedures of the primary plan's amounts per visit are planned on it (`PerVisitPatAmountProcCode`, `PerVisitInsAmountProcCode`); then each procedure not deleted is completed on the appointment's date, with its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case, and the labs of each (Canada) with it. After them: the default notes in the visit's group note, the sales tax, the recalls, and, wherever it is done, the family's aging and the billing list are brought up to date. A patient note only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it. Everything is checked before the first write: `AppointmentEdit`; the patient (409 `patient_missing` when it has procedures and the patient does not exist any more); the status (409 `appointment_status` for `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by the practice's settings); codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate` on the appointment's date; providers past their term (`provider_term`). Procedures already complete under another provider are left alone, with the reason in `Warnings`, or, when they may change, asked about: `409` `question` `completed_provider`, answered by `ChangeCompletedProviders`. If a completion broke off, the same request finishes it: `If-Match` is not looked at while a complete appointment has unfinished procedures.
 
-Operation: `completeAppointment` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `completeAppointment` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentPeriod` or `getChartModule` or `getPatientAppointments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1135,16 +1135,17 @@ Operation: `getAppointmentEdit` · since 1.0 · permission: `AppointmentsModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Parts` | query | array of one of `Comms`, `LabCases`, `Requirements`, `Balances`, `EstPatientPortion` | What the answer has of the parts that a window may hide. Left out, all but `Requirements`, which only a dental school has. |
+| `Parts` | query | array of one of `Comms`, `LabCases`, `Requirements`, `Balances`, `EstPatientPortion`, `Prepaid` | What the answer has of the parts that a window may hide. Left out, all but `Requirements`, which only a dental school has, and `Prepaid`, which only the question about a broken appointment needs. |
 
 | May have changed after | Which |
 |---|---|
 | `appointment.*`, `apptfield.*`, `procedure.*`, `procnote.*`, `claimproc.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `adjustment.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patient.*`, `commlog.*`, `emailmessage.*`, `labcase.*`, `reqstudent.*`, `hl7msg.*` | of a patient in `Covers.PatNums` |
 | `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `laboratory.*`, `apptfielddef.*`, `fielddeflink.*` | any |
+| `paysplit.*` | of a patient in `Covers.PatNums`, only with `Parts` |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked` |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked`, `PrePayAllowedForTpProcs` |
 
 | Response | Meaning |
 |---|---|
@@ -1161,7 +1162,7 @@ Operation: `getAppointmentEdit` · since 1.0 · permission: `AppointmentsModule`
 
 An unscheduled or broken appointment becomes scheduled. The clinic becomes the operatory's, else the patient's, and `IsHygiene` follows the operatory and the providers. The attached procedures that are not complete take the appointment's provider, clinic and date; an appointment that becomes scheduled has the amounts per visit planned on it. Everything is checked before the first write: a complete appointment needs `AppointmentCompleteEdit` too, and stays on its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_missing` (the patient does not exist any more, as an old database may have it), `patient_restricted`, `provider_term`, `double_booking` (the appointment rules, for the provider it gets, against that provider's whole day), `slot_taken` (unless the practice allows overlaps), `blockout` and `specialty_conflict` (when the practice blocks it). When the practice wants an appointment moved to another day broken first, `409` `broken_required` asks for `Broken`. Questions, one at a time, answered in `Answers`: `frequency`, `specialty`, and, which only choose, `prospective` and `not_prospective` (the patient's status follows the operatory), `reset_confirmation` and `provider_fee`. A No to `frequency` or `specialty` moves nothing (`409` `cancelled`). With `FitPlace` it is an appointment of the unscheduled list (`409` `appointment_status`) put where the schedule was double clicked: whatever is there does not refuse it, and only `prospective` and `not_prospective` are asked. Once there it is made shorter to fit, or goes back to the unscheduled list when its start is taken or on a blockout it may not sit on (`Placement`, `PlacementReason`); its procedures stay as its window saved them, and a provider left out is the place's. `AppointmentCreate` is enough with `FitPlace`, and for an appointment of the unscheduled list from the pinboard, with or without a date. Any other move needs `AppointmentMove`, a broken appointment's from the pinboard too.
 
-Operation: `moveAppointment` · since 1.0 · permission: `AppointmentMove` or `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `moveAppointment` · since 1.0 · permission: `AppointmentMove` or `AppointmentCreate` · can answer with `getAppointmentPeriod` or `getPatientAppointments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1245,7 +1246,7 @@ Request body (`application/json`): object
 
 Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one), with its custom fields; the planned one stays as the record of the plan. Its lab cases, and its procedures that are not on another appointment, are attached to the new one; the procedures left out are in `ProcNumsElsewhere`: with any, the appointment is not entered as made until its window is saved (`saveAppointmentEdit`), and `cancelNewAppointment` takes it back. The amounts per visit are planned on it as when an appointment is completed. The checks, the questions and the answers are `moveAppointment`'s (`409` `patient_missing` too), but for the confirmation status, which is copied unless `Confirmed` is sent.
 
-Operation: `schedulePlannedAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`)
+Operation: `schedulePlannedAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` or `getChartModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1353,7 +1354,7 @@ Request body (`application/json`): object
 
 Sets `AptStatus` to `UnschedList` and clears `Op`; the procedures stay attached. A complete one needs `AppointmentCompleteEdit` too. Refused for a patient note (`409` `patient_note`) and a restricted patient (`patient_restricted`). A recall appointment, when the practice keeps those off the list, is `409` `question` `recall_unscheduled`: Yes deletes it instead, and needs what a delete needs. `409` `broken_required` as in `moveAppointment`.
 
-Operation: `unscheduleAppointment` · since 1.0 · permission: `AppointmentMove` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `unscheduleAppointment` · since 1.0 · permission: `AppointmentMove` · can answer with `getAppointmentPeriod` or `getChartModule` or `getPatientAppointments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2054,6 +2055,7 @@ What the window for an appointment shows. A part that was not asked for is left 
 | `Patient` | [AppointmentEditPatient](#appointmenteditpatient) | **required** |
 | `Balances` | object | As stored; reading works out no aging. |
 | `PatientPortion` | number, money | With `EstPatientPortion`: what the patient is expected to pay for the appointment as stored, by the rule of `PatientPortion` in `getAppointmentPeriod`; never below 0. |
+| `PrepaidAmount` | number, money | With `Prepaid`, only for a stored appointment: what was prepaid for the procedures on it that are not complete, which `breakAppointment` can put to the procedure of a broken appointment. Parts of a payment plan's charge don't count. 0 while the preference `PrePayAllowedForTpProcs` is off. |
 | `Procedures` | array of [AppointmentEditProcedure](#appointmenteditprocedure) | **required** · By number. The program shows them by status, priority and tooth, a Canadian lab procedure below its own. |
 | `OtherAppointments` | array of object | **required** · Every other appointment that one of `Procedures` is on or planned on, by `AptDateTime`, then by number. |
 | `ApptFields` | array of object | **required** · Each custom field that this window shows, also those without a value, in the order of their definitions. Of two values of one field, the first by number. |
