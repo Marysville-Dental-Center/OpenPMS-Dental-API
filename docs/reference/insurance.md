@@ -4034,7 +4034,7 @@ One transaction with its message, the acknowledgement it got with its own, and t
 
 **An ERA** isn't answered here (404): it is `getEraEdit`'s. A report (`TextReport`) that holds insurance payments of which none is among the ERAs is answered, and `HasErasNotListed` says so.
 
-**Who may read it:** any transaction with `ClaimView` or `ClaimSend`. A request for benefits and its answer (`BenefitInquiry270`, `BenefitResponse271`, `Eligibility_CA`, `EligResponse_CA`) also with each of the other permissions, those of `getInsPlanEdit`, whose window opens their history; with these alone anything else is 403 `not_granted`.
+**Who may read it:** any transaction with `ClaimView` or `ClaimSend`. A request for benefits and its answer (`BenefitInquiry270`, `BenefitResponse271`, `Eligibility_CA`, `EligResponse_CA`) also with each of the other permissions, those of `getInsPlanEdit`, whose window opens their history (`listInsPlanBenefitRequests`). So is a page (`HTML`) that is the acknowledgement (`AckEtransNum`) of a `BenefitResponse271`: the clearinghouse's own view of the same benefits. With these permissions alone anything else is 403 `not_granted`, a page of any other kind too.
 
 **Clinics:** a transaction for a claim of a clinic that the caller may not use, which `getClaimHistory` leaves out, is 403 `clinic_restricted`; but not with `ClaimView`, with which `getClaimEdit` answers a claim whatever its clinic. One without a claim, or whose claim is gone, is of no clinic.
 
@@ -4751,6 +4751,35 @@ Operation: `getInsPlanBenefitNotes` · since 1.0 · permission: `FamilyModule` o
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /insplans/{PlanNum}/BenefitRequests`
+
+**List the electronic requests for benefits that were sent for an insurance plan's subscription.**
+
+For the button History of the plan's window: the requests (`BenefitInquiry270`, `Eligibility_CA`) that were sent for both this plan and this subscription, the lowest `EtransNum` first, all of them at once. A request and its answer are opened with `getEtransEdit`.
+
+404 for a number that is no plan; a subscription without requests under the plan has none.
+
+Operation: `listInsPlanBenefitRequests` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `InsuranceVerification`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PlanNum` | path | integer (int64) | **required** ·  |
+| `InsSubNum` | query | integer (int64) | **required** · The subscription that the plan's window is opened with. |
+
+| May have changed after | Which |
+|---|---|
+| `etrans.*`, `inssub.*`, `insplan.deleted`, `system.screens_changed` | any |
+| `patient.*` | of a patient in `Covers.PatNums` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The requests. (application/json: [InsPlanBenefitRequests](#insplanbenefitrequests)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /insplans/{PlanNum}/Changes`
 
 **Get what was changed on an insurance plan, its carriers, its employer and its benefits.**
@@ -4788,7 +4817,7 @@ The plan with what the program's Edit Insurance Plan window shows and saves toge
 
 Beside them stands what the window shows and does not save: who the patient and the subscriber are, the subscriber's family, the adjustments to the patient's benefits, the plan's other subscribers and the day of its last electronic benefit request. The `ETag` is what `saveInsPlanEdit` takes: it is that of what the save writes, so neither the carrier nor any of these changes it.
 
-Asked for at their buttons: the note of another subscription (`getInsPlanBenefitNotes`), what stops another subscriber (`getInsSubUse`), and more of the other subscribers (`listInsPlanSubscribers`).
+Asked for at their buttons: the note of another subscription (`getInsPlanBenefitNotes`), the history of its requests for benefits (`listInsPlanBenefitRequests`), what stops another subscriber (`getInsSubUse`), and more of the other subscribers (`listInsPlanSubscribers`).
 
 Operation: `getInsPlanEdit` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `InsuranceVerification`
 
@@ -7952,6 +7981,26 @@ Subscribers can share insplans by using the InsSub table. The patplan table dete
 |---|---|---|
 | `InsSubNum` | integer (int64), or null | **required** · The subscription whose note it is; `null` when none has one. |
 | `BenefitNotes` | string, at most 65,535 bytes | **required** · Blank when none has one. |
+
+### InsPlanBenefitRequests
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [InsPlanBenefitRequest](#insplanbenefitrequest) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+
+### InsPlanBenefitRequest
+
+A request for benefits, as a plan's history lists it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EtransNum` | integer (int64) | **required** |
+| `Etype` | one of `BenefitInquiry270`, `Eligibility_CA` | **required** |
+| `DateTimeTrans` | string (date-time), or null | **required** · As `getEtrans` has it. |
+| `Note` | string | **required** · What came of it, as the window shows it under Response. |
+| `PatNum` | integer (int64), or null | **required** · `null` on an old request, which was for the subscriber. |
+| `PatientName` | [PatientNames](#patientnames) or null | **required** · Whom it was for: the names of `PatNum`, or of the subscriber where that is `null`. `null` when their record is gone. |
 
 ### InsPlanChanges
 

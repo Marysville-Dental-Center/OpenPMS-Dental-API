@@ -346,7 +346,7 @@ domains:
               nor any of these changes it.
 
 
-              Asked for at their buttons: the note of another subscription (`getInsPlanBenefitNotes`), what stops another
+              Asked for at their buttons: the note of another subscription (`getInsPlanBenefitNotes`), the history of its requests for benefits (`listInsPlanBenefitRequests`), what stops another
               subscriber (`getInsSubUse`), and more of the other subscribers (`listInsPlanSubscribers`).
             permission: [FamilyModule, ClaimView, TPModule, InsuranceVerification]
             query:
@@ -389,6 +389,26 @@ domains:
               - {name: ExceptInsSubNum, description: 'Not of this subscription, the one that the plan''s window is opened from.', schema: {type: integer, format: int64, minimum: 1}}
             response: InsPlanBenefitNotes
             response_description: The note.
+          - name: BenefitRequests
+            scope: item
+            method: GET
+            operationId: listInsPlanBenefitRequests
+            summary: List the electronic requests for benefits that were sent for an insurance plan's subscription.
+            description: >-
+              For the button History of the plan's window: the requests (`BenefitInquiry270`, `Eligibility_CA`) that were sent for both this plan and this subscription, the lowest `EtransNum` first, all of them at once.
+              A request and its answer are opened with `getEtransEdit`.
+
+
+              404 for a number that is no plan; a subscription without requests under the plan has none.
+            permission: [FamilyModule, ClaimView, TPModule, InsuranceVerification]
+            query:
+              - {name: InsSubNum, required: true, description: 'The subscription that the plan''s window is opened with.', schema: {type: integer, format: int64, minimum: 1}}
+            changed_by:
+              Events:
+                - {Types: [etrans.*, inssub.*, insplan.deleted, system.screens_changed], By: All}
+                - {Types: [patient.*], By: PatNum}
+            response: InsPlanBenefitRequests
+            response_description: The requests.
           - name: Save
             scope: collection
             operationId: saveInsPlanEdit
@@ -998,6 +1018,26 @@ domains:
             properties:
               InsSubNum: {type: [integer, "null"], format: int64, description: 'The subscription whose note it is; `null` when none has one.'}
               BenefitNotes: {x-column: inssub.BenefitNotes, type: string, description: 'Blank when none has one.'}
+          InsPlanBenefitRequests:
+            type: object
+            required: [Items, Covers]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/InsPlanBenefitRequest'}}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          InsPlanBenefitRequest:
+            type: object
+            x-table: etrans
+            description: A request for benefits, as a plan's history lists it.
+            required: [EtransNum, Etype, DateTimeTrans, Note, PatNum, PatientName]
+            properties:
+              EtransNum: {type: integer, format: int64}
+              Etype: {type: string, enum: [BenefitInquiry270, Eligibility_CA]}
+              DateTimeTrans: {type: [string, 'null'], format: date-time, description: 'As `getEtrans` has it.'}
+              Note: {type: string, description: 'What came of it, as the window shows it under Response.'}
+              PatNum: {type: [integer, 'null'], format: int64, description: '`null` on an old request, which was for the subscriber.'}
+              PatientName:
+                description: 'Whom it was for: the names of `PatNum`, or of the subscriber where that is `null`. `null` when their record is gone.'
+                oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}]
           InsPlanEditAdjustment:
             type: object
             description: An adjustment to a patient's benefits, a claim procedure whose `Status` is `Adjustment`.
@@ -7070,7 +7110,8 @@ domains:
 
 
               **Who may read it:** any transaction with `ClaimView` or `ClaimSend`. A request for benefits and its answer (`BenefitInquiry270`, `BenefitResponse271`, `Eligibility_CA`, `EligResponse_CA`) also with each of the other
-              permissions, those of `getInsPlanEdit`, whose window opens their history; with these alone anything else is 403 `not_granted`.
+              permissions, those of `getInsPlanEdit`, whose window opens their history (`listInsPlanBenefitRequests`). So is a page (`HTML`) that is the acknowledgement (`AckEtransNum`) of a `BenefitResponse271`: the clearinghouse's own
+              view of the same benefits. With these permissions alone anything else is 403 `not_granted`, a page of any other kind too.
 
 
               **Clinics:** a transaction for a claim of a clinic that the caller may not use, which `getClaimHistory` leaves out, is 403 `clinic_restricted`; but not with `ClaimView`, with which `getClaimEdit` answers a claim
