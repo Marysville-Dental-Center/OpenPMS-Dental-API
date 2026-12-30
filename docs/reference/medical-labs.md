@@ -406,9 +406,11 @@ Request body (`application/json`): object
 
 The report is all orders of the patient with the same `SpecimenID` and `SpecimenIDFiller` as this one, or, while it is attached to no patient, those that are attached to none; any of them asks for it. With their results, the laboratories that did them and the patient, so that a window needs nothing beside it.
 
-Facts, not words: which results a report shows, the numbers its laboratories get and what of the laboratory's message is compared with the patient are the client's.
+Facts, not words: which results a report shows and the numbers its laboratories get are the client's.
 
-**Masks:** of the patient, `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` left out without `PatientDOBView`; both for everybody while the preference `PatientSSNMasked` or `PatientDOBMasked` is on. `showPatientField` with `Place` `MedLabEdit` answers the one that somebody asks to see. `OriginalPIDSegment` and `PatAge` of the orders go by the two permissions alone, as in `getMedLab`: a field that is empty there is no difference to the patient.
+**Another patient:** `PatientDifference` of an order says when its message names another patient than the chart it is in.
+
+**Masks:** of the patient, `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` left out without `PatientDOBView`; both for everybody while the preference `PatientSSNMasked` or `PatientDOBMasked` is on. `showPatientField` with `Place` `MedLabEdit` answers the one that somebody asks to see. `OriginalPIDSegment` and `PatAge` of the orders go by the two permissions alone, as in `getMedLab`: a field that is empty there is no difference to the patient, and `PatientDifference` says whether there is one.
 
 Reading is no entry in the security log. 404 for a number that is no order. The report of a deleted or merged patient is answered, as is one of another clinic. A window in which somebody types says that the report has changed, and does not fill itself in again.
 
@@ -421,7 +423,8 @@ Operation: `getMedLabReport` · since 1.0 · permission: `ChartModule`
 | May have changed after | Which |
 |---|---|
 | `medlab.*` | any |
-| `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| `patient.updated`, `patient.deleted`, `patientlink.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `hl7def.*` | any |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | a preference changed: `PatientSSNMasked`, `PatientDOBMasked` |
 
@@ -635,6 +638,7 @@ All of: [MedLab](#medlab), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `ETag` | string | **required** · The `ETag` that `getMedLab` answers with. |
+| `PatientDifference` | one of `Name`, `Birthdate`, `NameAndBirthdate`, `None`, or null | **required** · What of the patient whom the order's message names is not the chart's, by the rule of the alert of `importMedLabMessage`: the name, the birth date or both, never what either has. Both are compared as stored, also for a caller who sees a mask or no birth date, and the names and birth dates of the charts that were merged into the patient count as the patient's. A message without a name differs in the name, and one without a birth date in the birth date, unless one of these charts has none either; one that has nothing of the patient differs in the same way. The message is read by the lab interface that is enabled, or by the built-in one while none is.  `null` has two meanings: nothing differs, or nothing was compared, because the order is attached to no patient or the patient's record is gone. A client tells them apart by the order's `PatNum` (and `Patient`, which is `null` where the record is gone). |
 
 ### MedLabReportPatient
 
