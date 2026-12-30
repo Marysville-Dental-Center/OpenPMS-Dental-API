@@ -2155,6 +2155,7 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `ShortCodeOptIn` | [YN](enums.md#yn) | Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts |
 | `AgeYears` | integer, or null | read-only · The patient's age in full years as of today, or on the day they died. `null` without a birth date, and for one before 1880 or after that day. In the answers of `getPatient` and `listPatients` and wherever a `PatientFamily` is answered, from the version that serves `getTreatPlanModule`, for every caller, also where `Birthdate` is left out. It isn't stored: a save of the patient that has it ignores it, and `If-Match` doesn't compare it, so a birthday refuses no save. |
 | `AgeMonths` | integer, or null | read-only · The full months beyond `AgeYears`, 0 to 11: a child of 2 years and 3 months has 2 and 3. As `AgeYears` in everything else. |
+| `MessageFacts` | [PatientMessageFacts](#patientmessagefacts) | read-only · Only in the answer of `getPatient` with `Parts=MessageFacts`. It isn't stored, and `ETag` doesn't count it. |
 
 Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `SecurityHash`.
 
@@ -2167,6 +2168,90 @@ Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `Securit
 | `AgeMonths` | integer, or null | **required** · The full months beyond those years. |
 | `IsMerged` | boolean | **required** · The patient was merged into another chart, and nobody was merged into them later. The program does not list them. |
 | `Specialty` | integer (int64), or null | The clinic specialty, a definition; with several, the first by name. Left out while the preference `TitleBarShowSpecialty` is off. |
+
+### PatientMessageFacts
+
+What the templates of e-mails and texts fill in about a patient beyond the patient's own record. Names of providers are in `getReferenceData`. The patient's own `SSN` and `Birthdate` are not here: they are those of `getPatient`, by its rules.
+
+| Field | Type | Notes |
+|---|---|---|
+| `NextAppointment` | [MessageAppointment](#messageappointment) or null | **required** · The patient's first appointment after now with the status `Scheduled`, whatever its clinic; `null` without one. It fills the tags of the date, the time, the provider and the procedures. |
+| `RecallDateDue` | string (date), or null | **required** · The latest `DateDue` of the patient's recalls of any type, also of a recall that is disabled (`[DueDate]`). `null` without a recall, and when none has a date. |
+| `MonthlyCardsOnFile` | string | **required** · The credit cards that are charged regularly and have not ended, as a finished text (`[MonthlyCardsOnFile]`): each number masked, with its expiration, such as `XXXXXXXXXXXX1111 exp:09/28`, separated by commas. Empty without any. Cards that a patient entered in the portal are not among them. |
+| `Guarantor` | [MessageGuarantor](#messageguarantor) or null | **required** · The head of the family, who can be the patient; `null` where the record is gone. |
+| `Family` | array of [MessageFamilyMember](#messagefamilymember) | **required** · Everybody with the same guarantor, the patient too, the guarantor first and then by birth date (`[FamilyList]`). |
+| `ReferredFrom` | array of [MessageReferral](#messagereferral) | **required** · Who referred the patient, in the order of the patient's referrals. One tag takes the first of all, the others the first and the last with `IsDoctor`. A source that is gone is left out. |
+
+### MessageAppointment
+
+An appointment as a message names it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64) | **required** |
+| `AptDateTime` | string (date-time) | **required** |
+| `DateTimeAskedToArrive` | string (date-time), or null | **required** · `null`: the time of the appointment itself. |
+| `ProvNum` | integer (int64), or null | **required** |
+| `Procedures` | array of [MessageProcedure](#messageprocedure) | **required** · The procedures that are attached to it, by their number. |
+
+### MessageFamilyMember
+
+One of a family as a message names them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+
+### MessageGuarantor
+
+The head of a family as a message names them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Title` | string | **required** |
+| `FName` | string | **required** |
+| `LName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `HmPhone` | string | **required** |
+| `WkPhone` | string | **required** |
+| `Address` | string | **required** |
+| `Address2` | string | **required** |
+| `City` | string | **required** |
+| `State` | string | **required** |
+| `Zip` | string | **required** |
+
+### MessageProcedure
+
+A procedure as a message names it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `ProcDate` | string (date), or null | **required** |
+| `ProcCode` | string | **required** |
+| `Descript` | string | **required** · The code's `LaymanTerm`, or its description where it has none. |
+
+### MessageReferral
+
+The source of a referral as a message names it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ReferralNum` | integer (int64) | **required** |
+| `IsDoctor` | boolean | **required** |
+| `FName` | string | **required** |
+| `LName` | string | **required** |
+| `Telephone` | string | **required** |
+| `Address` | string | **required** |
+| `Address2` | string | **required** |
+| `City` | string | **required** |
+| `ST` | string | **required** |
+| `Zip` | string | **required** |
 
 ### PatientNames
 

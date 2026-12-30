@@ -339,7 +339,15 @@ Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `Appointme
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
+| `Parts` | query | array of one of `MessageFacts` | What the answer has beside the patient. `MessageFacts`: what the templates of e-mails and texts fill in that is not of the patient's own record, the next appointment, the recall's due date and others (`PatientMessageFacts`). They are facts, and the client writes the words. Left out, nothing is looked up. Not together with `ForPrint` (400). From the version that serves `getTreatPlanModule`; one before it answers without `MessageFacts`. |
 | `ForPrint` | query | boolean | true: the patient is for a print, such as a heading with the birth date. The answer has the `SSN` and the `Birthdate` whole, for the paper alone: a client asks for it when it prints and for nothing else, and does not keep it. When it has something that the caller is otherwise answered masked or without, the print is entered in the Audit Trail first (`Printing`, "Patient information printed", with the patient); when that can't be done the answer is 503 `audit_unavailable` and has nothing of the patient. It is entered under a user, so a client that acts as none is 403 `user_required`. The answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn't take the parameter. From the version that serves `getTreatPlanModule`; one before it answers as without it and enters nothing. |
+
+| May have changed after | Which |
+|---|---|
+| `appointment.*`, `procedure.*`, `recall.*`, `creditcard.*`, `refattache.*`, `system.screens_changed` | of this patient, only with `Parts` |
+| `patient.*`, `referral.*`, `procedurecode.*` | any, only with `Parts` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
 
 Answer: [Patient](patients.md#patient)
 
