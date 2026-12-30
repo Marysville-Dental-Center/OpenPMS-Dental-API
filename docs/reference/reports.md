@@ -1029,8 +1029,8 @@ In the order of `Date`, `LastName`, `FirstName`, `PatNum`, `ProcNum`.
 | `PatNum` | Patient |  | The patient. |
 | `Patient` | Text |  | Their name (last name, first name, middle initial). |
 | `ProcCount` | Count |  | How many procedures the row is of. |
-| `ProcCode` | Text |  | The procedure code, or null when the row is of several procedures. |
-| `Descript` | Text |  | The code's description, or null when the row is of several procedures. |
+| `ProcCode` | Text |  | The procedure code, or null when the row is of several procedures. An empty text for a procedure whose code isn't in the database. |
+| `Descript` | Text |  | The code's description, or null when the row is of several procedures. An empty text for a procedure whose code isn't in the database. |
 | `ToothNum` | Text |  | The tooth as it is stored, `1` to `32` or `A` to `T`; null for none and when the row is of several procedures. |
 | `Surf` | Text |  | The surfaces, or the area of the mouth; null for none and when the row is of several procedures. |
 | `IsIncomplete` | YesNo |  | Whether the last note, of one of the procedures, has an empty pair of quotes or an unanswered prompt. |
