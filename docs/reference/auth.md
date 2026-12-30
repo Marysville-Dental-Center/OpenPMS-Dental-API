@@ -28,7 +28,7 @@ Operation: `listAuthMethods` · since 1.0 · client certificate only, no token
 
 **List sessions (the caller's own; anyone's with SecurityAdmin).**
 
-Without `SecurityAdmin` only the caller's own sessions are listed and `UserNum` must be the caller's or absent. Whoever has `Setup` may also list the open sessions of all staff, with `Kind=Staff` and `State` `Active` or left out: who works on which computer (`SessionName`) and when last (`DateTimeLastUsed`), before the programs are closed (`closeWorkstationSessions`). A session never shows its tokens.
+Without `SecurityAdmin` only the caller's own sessions are listed and `UserNum` must be the caller's or absent. Whoever has `Setup` may also list the open sessions of all staff, with `Kind=Staff` and `State` `Active` or left out: who works on which computer (`SessionName`) and when last (`DateTimeLastUsed`), before the programs are closed (`closeWorkstationSessions`). The newest session is first. A session never shows its tokens.
 
 Operation: `listAuthSessions` · since 1.0 · permission: any signed-in user
 
