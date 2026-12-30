@@ -1773,7 +1773,11 @@ paths:
                 - type: object
                   properties:
                     From: {type: string, format: date}
-                    Days: {type: integer, minimum: 1, maximum: 14, default: 7}
+                    Days:
+                      type: integer
+                      minimum: 1
+                      maximum: 14
+                      description: How many days from `From` on. Left out, all of the link's window, at most 21 days. From the version that serves `getTreatPlanModule`; one before it refuses the member with 400.
       responses:
         "200":
           description: The open times.
