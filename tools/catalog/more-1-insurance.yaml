@@ -538,7 +538,8 @@ domains:
           CommBridge:
             allOf: [{$ref: '#/components/schemas/ClearinghouseBridge'}]
             description: >-
-              The clearinghouse connection whose payer list the row came from (`upsertElectIDs`); `None` for one a person entered.
+              The clearinghouse connection whose payer list the row came from (`upsertElectIDs`), `OpenPmsApi` for one that
+              `markElectIDsMedicaid` made; `None` for one a person entered.
         field_descriptions:
           ProviderTypes: The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing.
           Attributes: >-

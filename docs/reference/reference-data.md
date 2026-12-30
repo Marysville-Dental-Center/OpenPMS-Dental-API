@@ -873,7 +873,7 @@ A payer's electronic ID (`PayorID`) with the payer's name, whether it is Medicai
 | `ProviderTypes` | string, at most 255 characters | The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing. |
 | `Comments` | string, at most 65,535 bytes | Any comments. Usually includes enrollment requirements and descriptions of how to use the provider id's supplied by the carrier because they might call them by different names |
 | `Attributes` | string, at most 255 characters | read-only · What that connection does for the payer, as stored: its numbers separated by commas (`0,2,8`), which mean something else for each connection; empty for a row a person entered. |
-| `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) | read-only · The clearinghouse connection whose payer list the row came from (`upsertElectIDs`); `None` for one a person entered. |
+| `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) | read-only · The clearinghouse connection whose payer list the row came from (`upsertElectIDs`), `OpenPmsApi` for one that `markElectIDsMedicaid` made; `None` for one a person entered. |
 
 ### EmailAddress
 
