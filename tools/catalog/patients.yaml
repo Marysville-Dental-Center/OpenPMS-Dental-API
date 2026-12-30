@@ -1532,6 +1532,54 @@ domains:
                 ProgramNum: {type: integer, format: int64, minimum: 1, description: 'The program link. It must be switched on.'}
             response: PatientForProgramLink
             response_description: What the link sends.
+          - name: ForDemandForce
+            scope: collection
+            method: GET
+            operationId: listPatientsForDemandForce
+            summary: Get what the program link `DemandForce` sends of all patients, in pages.
+            description: >-
+              The link writes a file with every patient who isn't deleted and their appointments of the next 210 days, and starts the other program with it. This answers the
+              rows of that file, by `PatNum`. A client writes the file from them, hands it over, and keeps nothing of it.
+
+
+              **A run:** the first request, without `Cursor`, begins one. Each page that isn't the last has a `NextCursor`, which the next request sends as `Cursor`. It is good for the user
+              who began the run and for one hour from its beginning, and all pages go by the day on which it began; later, or for anybody else, it is 409 `run_over`, and the client begins again.
+              A page can be asked for again within the hour. The audit log has one entry for a run, before the first page is answered: when it can't be written, the
+              answer is 503 `audit_unavailable` and has no patient. The answers have `Cache-Control: no-store` and no `ETag`, and no log line, event or error has anything of them.
+
+
+              The birth date is whole, as the link sends it for whoever starts it. For any signed-in member of the staff (403 `staff_only`). The file has the whole practice in it and can't be divided, so a
+              user who is limited to clinics gets none (403 `all_clinics_needed`). Refused with 409 `link_off` when the link is switched off or isn't there.
+            permission: []
+            query:
+              - {name: Cursor, schema: {type: string, maxLength: 100}, description: 'The `NextCursor` of the page before. Without it a new run begins.'}
+              - {name: Limit, schema: {type: integer, minimum: 1, maximum: 1000, default: 500}, description: Patients a page.}
+            response: PatientsForDemandForce
+            response_description: One page of the patients.
+          - name: TrophyFoldersInUse
+            scope: collection
+            method: POST
+            reads_only: true
+            operationId: listTrophyFoldersInUse
+            summary: Say which folders of an enhanced Trophy bridge belong to a patient already.
+            description: >-
+              The bridge looks for a patient's folder among those on the disk and passes over each that a chart has (`TrophyFolder`). The names stand in the body, as a folder may
+              be named after a patient and a URL is kept in logs. A folder is in use when the `TrophyFolder` of any patient, whatever their status, contains its name; case is ignored, and every
+              character stands for itself. The answer names no patient. Any signed-in user may ask, as for `setPatientTrophyFolder`.
+            permission: []
+            request:
+              type: object
+              required: [FolderNames]
+              properties:
+                FolderNames:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: {type: string, minLength: 1, maxLength: 255}
+                  x-personal: true
+                  description: 'The names of the folders, without the path before them. A blank one is refused (400).'
+            response: TrophyFoldersInUse
+            response_description: The folders that are in use.
           - name: MaintenanceCheck
             scope: collection
             operationId: runPatientsMaintenanceCheck
@@ -2528,6 +2576,49 @@ domains:
                   The settings of this link by their number: all it has, for each clinic and each computer; the client takes the one of its clinic and its computer, as from
                   the list. The value of one marked `IsHighSecurity` is here for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without `Setup`, as in the list. The `PropertyValue` of a credential is left out, as in every answer.
                   Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in.
+          PatientsForDemandForce:
+            type: object
+            description: One page of what the link `DemandForce` sends.
+            required: [Items, NextCursor]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/PatientForDemandForce'}, description: By `PatNum`.}
+              NextCursor: {type: [string, 'null'], description: 'What the next request sends as `Cursor`. Null on the last page.'}
+          PatientForDemandForce:
+            type: object
+            x-table: patient
+            required: [PatNum, ChartNumber, LName, FName, Gender, Birthdate, Address, City, State, Zip, Email, LastVisit, Appointments]
+            properties:
+              PatNum: {type: integer, format: int64}
+              ChartNumber: {type: string}
+              LName: {type: string}
+              FName: {type: string}
+              Gender: {$ref: '#/components/schemas/PatientGender'}
+              Birthdate: {type: [string, 'null'], format: date}
+              Address: {type: string}
+              City: {type: string}
+              State: {type: string}
+              Zip: {type: string}
+              Email: {type: string}
+              LastVisit: {type: [string, 'null'], format: date-time, description: 'The latest `AptDateTime` of their appointments up to the end of the day, whatever their status. Null for a patient without one.'}
+              Appointments:
+                type: array
+                description: 'Their appointments with the status `Scheduled` or `Complete`, from the day of the run to 210 days after it, by `AptDateTime`, then by number.'
+                items:
+                  type: object
+                  x-table: appointment
+                  required: [AptNum, AptStatus, Confirmed, AptDateTime, Pattern, CodeNums]
+                  properties:
+                    AptNum: {type: integer, format: int64}
+                    AptStatus: {$ref: '#/components/schemas/ApptStatus'}
+                    Confirmed: {type: [integer, 'null'], format: int64, description: 'The confirmation status, a definition of the category `ApptConfirmed`.'}
+                    AptDateTime: {type: [string, 'null'], format: date-time}
+                    Pattern: {type: string, description: 'Its length: 5 minutes for each character.'}
+                    CodeNums: {type: array, items: {type: integer, format: int64}, description: 'The codes of the procedures on it, one for each procedure, by `ProcNum`.'}
+          TrophyFoldersInUse:
+            type: object
+            required: [FolderNames]
+            properties:
+              FolderNames: {type: array, items: {type: string}, description: 'Those of the request that are in use, as they were sent and in that order, each once.'}
           PatientFieldShown:
             type: object
             x-table: patient
