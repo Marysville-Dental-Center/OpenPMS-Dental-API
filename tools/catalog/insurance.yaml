@@ -2425,7 +2425,15 @@ domains:
               Account and the Treatment Plan do. Like `getClaimEdit` it answers a claim whatever its clinic. One that is gone is left out, and `Covers` has the patients of those that are there.
 
 
-              **What a claim is missing** is not in it: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
+              **What a claim is missing** is not in it without `Parts`: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
+
+
+              **With `Parts` `Validation`** and `ClaimNums`, each claim that waits (`W` or `P`) has beside its row what `validateClaims` finds for it, asked with its number alone, as `Validation`. It is `null` for a claim that doesn't
+              wait, for a caller who may not ask `validateClaims`, and when the checks failed or took longer than a second and a half; then the client asks `validateClaims` itself. The rows come in every case. The findings are those of this
+              moment: what they go by beside the claim (a provider, a clinic, the connection) is not in `x-changed-by`. Asked only where the server lists the feature `ClaimsToSendValidation` on `/claims`.
+
+
+              **A save brings both with it:** `saveClaimEdit` with the header `Openpms-Screen: getClaimsToSend?ClaimNums=57&Parts=Validation`, where a window goes on to send the claim that it has just saved.
 
 
               **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
@@ -2440,6 +2448,11 @@ domains:
                 style: form
                 explode: false
                 schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+              - name: Parts
+                description: 'What comes with each claim besides: `Validation`, only with `ClaimNums` (400 without). Added 2026-12-30 within `v1`.'
+                style: form
+                explode: false
+                schema: {type: array, maxItems: 1, items: {type: string, enum: [Validation]}}
             changed_by:
               Events:
                 - {Types: [claim.*, claimproc.*, etrans.*, procedure.*, patient.*, patplan.*], By: PatNum}
@@ -3814,6 +3827,9 @@ domains:
                 description: 'As in `Claim`: while its `State` is `Sending` or `Unknown` the claim is not sent.'
                 oneOf: [{$ref: '#/components/schemas/ClaimLegacySend'}, {type: 'null'}]
               SecDateTEdit: {type: [string, 'null'], format: date-time, description: The claim's last change.}
+              Validation:
+                description: 'Only with `Parts` `Validation`, for whom it was asked: the item of `validateClaims` for this claim. null: ask `validateClaims`, if the claim waits to be sent.'
+                oneOf: [{$ref: '#/components/schemas/ClaimValidation'}, {type: 'null'}]
           ClaimHistory:
             type: object
             required: [Items, ItemsNext]
