@@ -79007,7 +79007,7 @@ paths:
   /patients/{PatNum}/ForProgramLink:
     post:
       operationId: getPatientForProgramLink
-      summary: Get what a program link sends of a patient beyond the patient's own record.
+      summary: Get what a program link, or a document of the health record, holds of a patient beyond the patient's own record.
       tags:
       - Patients
       x-since: '1.0'
@@ -79031,6 +79031,16 @@ paths:
         a blank without a word.
 
 
+        **A document of the electronic health record.** With `HealthRecord` in place of `ProgramNum` this has, despite the
+        operation''s name, nothing to do with a link: it answers the same two values for a document that the client makes
+        of this patient. A document that goes to another office holds what it holds today: the birth date in each, and the
+        Social Security number in `SummaryOfCare` when it has nine digits, in `Immunizations` and `Visits` when there is one,
+        and in `LabOrder` never. `SSN` is left out where the document has none, `Properties` is empty, and `PatNum` is always
+        the patient that was asked for, a clone too. A patient without a birth date has `null`; whether the document can be
+        made then is the client''s to say. The entry in the audit log names the document, one a day for the same user, patient
+        and document, and all that is said above of the answer holds here too.
+
+
         Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off);
         `link_discontinued` (its service no longer exists).'
       parameters:
@@ -79048,17 +79058,25 @@ paths:
           application/json:
             schema:
               type: object
-              required:
-              - ProgramNum
+              description: Exactly one of the two (400 otherwise).
               properties:
                 ProgramNum:
                   type: integer
                   format: int64
                   minimum: 1
                   description: The program link. It must be switched on.
+                HealthRecord:
+                  type: string
+                  enum:
+                  - SummaryOfCare
+                  - Immunizations
+                  - Visits
+                  - LabOrder
+                  description: 'The document that the client makes: a summary of care (also a clinical summary and a patient''s
+                    export), a report of immunizations, a report of visits, or a lab order''s results.'
       responses:
         '200':
-          description: What the link sends.
+          description: What the link sends, or the document holds.
           content:
             application/json:
               schema:
@@ -179265,13 +179283,14 @@ components:
             uses clones (`ShowFeaturePatientClone`): then the original, whose other fields the client sends.'
         SSN:
           type: string
-          description: The Social Security number as it is stored, blank where there is none. Only when the link sends it.
+          description: The Social Security number as it is stored, blank where there is none. Only when the link sends it,
+            or the document holds it.
         Birthdate:
           type:
           - string
           - 'null'
           format: date
-          description: Null where none is stored. Only when the link sends it.
+          description: Null where none is stored. Only when the link sends it, and for every document.
         LeftOut:
           type: array
           items:
