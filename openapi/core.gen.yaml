@@ -77696,6 +77696,12 @@ paths:
         and the search needs no permission of its own.
 
 
+        *The members of an enrollment file (X12 834):* `Members` asks for up to 1,000 persons at once by last name, first
+        name and birth date, and the answer has the numbers of the patients whom each of them fits (`Matches`), and no row.
+        It is sent alone. A client asks for a longer file in parts; a patient whom it adds from the file itself it adds to
+        the matches of the later members too.
+
+
         A client asks with each letter typed. When it gives up a request because a later letter made it useless, the server
         ends the search.'
       x-reads-only: true
@@ -141374,6 +141380,21 @@ components:
           description: How the claims reach the clearinghouse. Written by `saveClearinghouse`.
           readOnly: true
           x-computed: true
+        HasLocationID:
+          type: boolean
+          description: Whether the row has a `LocationID`. From the version that serves `getTreatPlanModule`.
+          readOnly: true
+          x-computed: true
+        HasISA02:
+          type: boolean
+          description: Whether the row has an `ISA02` that isn't blank. From the version that serves `getTreatPlanModule`.
+          readOnly: true
+          x-computed: true
+        HasISA04:
+          type: boolean
+          description: Whether the row has an `ISA04` that isn't blank. From the version that serves `getTreatPlanModule`.
+          readOnly: true
+          x-computed: true
       x-key: ClearinghouseNum
       x-excluded-fields:
       - ClientProgram
@@ -141484,6 +141505,13 @@ components:
           format: int64
         HasPassword:
           type: boolean
+        HasLocationID:
+          type: boolean
+          description: From the version that serves `getTreatPlanModule`, as the next two.
+        HasISA02:
+          type: boolean
+        HasISA04:
+          type: boolean
         Description:
           type: string
           maxLength: 255
@@ -141496,9 +141524,11 @@ components:
         ISA02:
           type: string
           maxLength: 10
+          description: 'From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none.'
         ISA04:
           type: string
           maxLength: 10
+          description: 'From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none.'
         ISA05:
           type: string
           maxLength: 255
@@ -141576,6 +141606,9 @@ components:
                 format: int64
               HasPassword:
                 type: boolean
+              HasLocationID:
+                type: boolean
+                description: From the version that serves `getTreatPlanModule`.
               LoginID:
                 type: string
                 maxLength: 255
@@ -141656,9 +141689,11 @@ components:
         ISA02:
           type: string
           maxLength: 10
+          description: 'From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none.'
         ISA04:
           type: string
           maxLength: 10
+          description: 'From the version that serves `getTreatPlanModule`: left out, unchanged; empty, none.'
         ISA05:
           type: string
           maxLength: 255
@@ -180536,7 +180571,7 @@ components:
           type: boolean
           default: false
           description: Patients of every clinic, whoever asks and whatever the preference `PatientSelectFilterRestrictedClinics`
-            says. For a search that acts on the only patient found. Not together with `ClinicNums` (422 `invalid`).
+            says. For a search that acts on the only patient found. Not together with `ClinicNums` (400 `invalid`).
         PatNums:
           type: array
           maxItems: 200
@@ -180545,6 +180580,35 @@ components:
             format: int64
             minimum: 1
           description: Exactly these patients. What else is searched for is then left out of account.
+        Members:
+          type:
+          - array
+          - 'null'
+          maxItems: 1000
+          description: 'Persons to match with patients, each by all three together; answered in `Matches`. Alone: 400 `invalid`
+            with anything else beside it, also an `Offset` or a `Limit`.'
+          items:
+            type: object
+            description: One person. Without one of the three, or with a birth date before 1880, nobody is matched; that is
+              no error.
+            properties:
+              LName:
+                type:
+                - string
+                - 'null'
+                maxLength: 255
+                description: The whole last name. Case and blanks at its ends are ignored, and no character stands for others.
+              FName:
+                type:
+                - string
+                - 'null'
+                maxLength: 255
+                description: The whole first name, compared in the same way; the preferred name is not.
+              Birthdate:
+                type:
+                - string
+                - 'null'
+                format: date
         IncludeInactive:
           type: boolean
           default: false
@@ -180629,6 +180693,22 @@ components:
         HasMore:
           type: boolean
           description: More patients match after these.
+        Matches:
+          type: array
+          description: 'Only with `Members`, and then `Items` is empty: one entry for each member, in the order sent.'
+          items:
+            type: object
+            required:
+            - PatNums
+            properties:
+              PatNums:
+                type: array
+                items:
+                  type: integer
+                  format: int64
+                description: The patients whom the member fits, by number; empty for none, and with several a person has to
+                  choose. They are of every clinic, whoever asks, so that nobody is entered twice. Archived and deceased patients
+                  are named only where no other fits; deleted ones never.
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
       x-core: true
