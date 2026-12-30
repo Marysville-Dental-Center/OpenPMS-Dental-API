@@ -99309,7 +99309,8 @@ paths:
         high security. Refused: a discontinued link enabled, `eClinicalWorks` enabled without an enabled HL7 definition when
         the program saves through the API and the API does not exchange its messages yet (409 `hl7_not_exchanged`), a web
         address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR` from a user restricted to clinics
-        (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
+        (403 `clinic_not_allowed`). A save of `eRx` also empties `ClinicKey` in every row of `clinicerx`, which nothing reads
+        any more. Emits `program.updated`, or `program.created`.
 
 
         `Preferences` are the program preferences that the link''s window saves with it, and those only: `AccountingSoftware`

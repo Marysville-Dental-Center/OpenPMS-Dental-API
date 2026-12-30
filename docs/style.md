@@ -60,6 +60,17 @@ serves the same list.
 - **Tags:** one per resource group; core tags are the domain names in the catalog.
 - **Enums:** string values with the enum member's name (`"Scheduled"`). A flags enum is an array of names.
 
+## Before a new operation
+
+The number of operations stays manageable (owner, 2026-12-29). A small question gets none of its own. What is wanted is looked for in this order:
+
+1. the plain operations of the table (list with its filters, get, create, update, delete);
+2. a member, a filter or a part of an operation that exists;
+3. one read for a whole screen;
+4. one action for a whole save, or one operation with a closed list of kinds for many small acts of one sort.
+
+A new operation comes only when none of these can do it, and its row in [decisions.md](decisions.md) says why.
+
 ## Every operation has
 
 - `operationId`, `summary` (a short imperative sentence), `description` where behaviour needs explaining,
