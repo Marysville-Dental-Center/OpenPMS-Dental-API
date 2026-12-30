@@ -1220,6 +1220,33 @@ domains:
               Also: [Date, Rights]
             response: ImagesToChoose
             response_description: The patient's images.
+          - name: LetterToothChart
+            scope: item
+            method: GET
+            operationId: getLetterToothChart
+            summary: Get what the tooth chart of a referral letter is drawn from.
+            description: |
+              The client draws the tooth chart of a letter (`Special`, `toothChart`) itself. Here is what it needs and nothing else: the work done on the day of the letter, the marks and drawings of the teeth, and the orthodontic hardware. No notes and no fees.
+
+              **Which letter**, exactly one of the two (400 with neither or both):
+              - `SheetNum`: a stored one. Whoever may open it (`getSheetWhole`). 404 when it is another patient's or is gone.
+              - `SheetDefNum`: the layout of a new one that is not saved yet. Whoever may fill it (`fillSheet`). 404 when there is no such layout.
+
+              422 `no_tooth_chart` for a sheet or a layout that is no `ReferralLetter` or has no tooth chart: other charts come with their own screens.
+
+              404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`). A patient of another clinic is answered, as in `getImagesToChoose`. It is no opening of the patient's record.
+            permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
+            query:
+              - {name: SheetNum, description: The stored letter., schema: {type: integer, format: int64, minimum: 1}}
+              - {name: SheetDefNum, description: The layout of a new letter., schema: {type: integer, format: int64, minimum: 1}}
+            changed_by:
+              Events:
+                - {Types: [patient.*, procedure.*, toothinitial.*, orthohardware.*, system.screens_changed], By: PatNum}
+                - {Types: [sheet.*], By: All, When: [SheetNum]}
+                - {Types: [sheetdef.*], By: All, When: [SheetDefNum]}
+              Also: [Date, Rights]
+            response: LetterToothChart
+            response_description: What the chart is drawn from.
           - name: InsPlansToChoose
             scope: item
             method: GET
@@ -1232,11 +1259,16 @@ domains:
 
               A subscription whose plan is gone has a row too, with `IsPlanGone`; it can't be chosen.
 
+              **For a form** (`ForForm` true), on which the patient picks existing insurance or a person of the family: also `InsPendings`, `Family` and the `SubscriberID` of each subscription. Without it they are left out.
+
               404 for a number that is no patient. It is no opening of the patient's record.
             permission: [AccountModule, AppointmentsModule, ChartModule, ClaimView, FamilyModule, ImagingModule, ManageModule, TPModule]
+            query:
+              - {name: ForForm, description: 'True: with what a form offers besides, the pending insurance and the persons of the family.', schema: {type: boolean, default: false}}
             changed_by:
               Events:
                 - {Types: [patient.*, patplan.*, inssub.*, system.screens_changed], By: PatNum}
+                - {Types: [inspending.*], By: PatNum, When: [ForForm]}
                 - {Types: [insplan.*, carrier.*], By: All}
             response: InsPlansToChoose
             response_description: The family's subscriptions with their plans.
@@ -1522,11 +1554,21 @@ domains:
                 type: array
                 description: 'By `DateEffective`, those without one first, then by `InsSubNum`.'
                 items: {$ref: '#/components/schemas/InsPlanToChoose'}
+              InsPendings:
+                type: array
+                description: >-
+                  With `ForForm`: the pending insurance of everybody in the family, by `PatNum`, `Ordinal` and number. The same insurance has a row for each member who has it: the same subscriber,
+                  `SubscriberID` and `CarrierName`, whatever their case, dashes and spaces.
+                items: {$ref: '#/components/schemas/InsPendingToChoose'}
+              Family:
+                type: array
+                description: 'With `ForForm`: the patient''s family without deleted patients, the guarantor first, the others by birth date.'
+                items: {$ref: '#/components/schemas/PatientNames'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           InsPlanToChoose:
             type: object
-            required: [InsSubNum, PlanNum, Subscriber, SubscriberName, CarrierNum, CarrierName, ClaimFormNum, IsMedical, DateEffective, DateTerm, IsOfPatient, PatPlanCount, IsPlanGone]
+            required: [InsSubNum, PlanNum, Subscriber, SubscriberName, CarrierNum, CarrierName, ClaimFormNum, IsMedical, DateEffective, DateTerm, IsOfPatient, PatPlanCount, IsPlanGone, IsPlanHidden]
             properties:
               InsSubNum: {type: integer, format: int64}
               PlanNum: {type: integer, format: int64}
@@ -1543,6 +1585,69 @@ domains:
               IsOfPatient: {type: boolean, description: The patient has this coverage now.}
               PatPlanCount: {type: integer, minimum: 0, description: 'How many coverages use the subscription, of anybody.'}
               IsPlanGone: {type: boolean}
+              IsPlanHidden: {type: boolean, description: 'The plan is hidden (`insplan.IsHidden`): a form does not offer it.'}
+              SubscriberID: {type: string, description: 'With `ForForm`: the subscriber''s ID, as stored.'}
+          InsPendingToChoose:
+            type: object
+            required: [InsPendingNum, PatNum, Ordinal, CarrierName, PatNumSubscriber, SubscriberName, SubscriberID]
+            properties:
+              InsPendingNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64, description: The member of the family who has it.}
+              Ordinal: {type: integer, format: int32}
+              CarrierName: {type: string}
+              PatNumSubscriber: {type: integer, format: int64, description: 'The patient who is the subscriber, who may be of another family.'}
+              SubscriberName:
+                oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}]
+                description: '`null` when the patient is gone.'
+              SubscriberID: {type: string, description: As stored.}
+          LetterToothChart:
+            type: object
+            required: [PatNum, Date, Procedures, ToothInitials, OrthoHardwares, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Date: {type: [string, 'null'], format: date, description: 'The day of the letter: `DateTimeSheet` of a stored one, today in the practice for a new one.'}
+              Procedures:
+                type: array
+                description: 'The patient''s procedures of that day that are completed (`C`) or were done before (`EC`), in the order in which they are drawn: `EC` before `C`, then by number.'
+                items:
+                  type: object
+                  required: [ProcNum, CodeNum, ProcStatus, ToothNum, ToothRange, Surf, IsLingualClassV, ProvNum, HideGraphics]
+                  properties:
+                    ProcNum: {type: integer, format: int64}
+                    CodeNum: {type: integer, format: int64}
+                    ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                    ToothNum: {type: string}
+                    ToothRange: {type: string}
+                    Surf: {type: string}
+                    IsLingualClassV: {type: boolean, description: As the procedure's.}
+                    ProvNum: {type: [integer, 'null'], format: int64}
+                    HideGraphics: {type: boolean}
+              ToothInitials:
+                type: array
+                description: By number.
+                items:
+                  type: object
+                  required: [ToothInitialNum, ToothNum, InitialType, Movement, DrawingSegment, ColorDraw, DrawText]
+                  properties:
+                    ToothInitialNum: {type: integer, format: int64}
+                    ToothNum: {type: string}
+                    InitialType: {$ref: '#/components/schemas/ToothInitialType'}
+                    Movement: {type: number, format: float}
+                    DrawingSegment: {type: string}
+                    ColorDraw: {type: integer, format: int32}
+                    DrawText: {type: string}
+              OrthoHardwares:
+                type: array
+                description: 'Of every exam, by date, kind and teeth.'
+                items:
+                  type: object
+                  required: [OrthoHardwareNum, OrthoHardwareType, OrthoHardwareSpecNum, ToothRange]
+                  properties:
+                    OrthoHardwareNum: {type: integer, format: int64}
+                    OrthoHardwareType: {$ref: '#/components/schemas/EnumOrthoHardwareType'}
+                    OrthoHardwareSpecNum: {type: integer, format: int64}
+                    ToothRange: {type: string}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           PatientFormRow:
             type: object
             required: [DateTime, Description, DateTEdited]
