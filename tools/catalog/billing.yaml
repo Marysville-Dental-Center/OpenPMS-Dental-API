@@ -2899,6 +2899,14 @@ domains:
               For a PPO the higher of the schedule's fee and the provider's usual fee is used, as the client does.
               Use it to price a treatment-planned procedure (a booked visit's procedures, a cancellation fee)
               before creating it.
+
+              From the version that serves `getTreatPlanModule`, the answer for a patient is the fee that `createProcedure` and `createProcedures` store when
+              `ProcFee` is left out (but for `EC`, `EO` and `R`, whose fee is 0 there): ask with the `ProvNum`, `ClinicNum`, `ToothNum` and `ToothRange` that the procedure gets,
+              and for a completed one with its date as `AsOf`. With the preference `MedicalFeeUsedForNewProcs` a code that has a medical code has that one's fee,
+              by the schedule of the medical plan, else as above; a patient without a first insurance and without a schedule has it by the primary
+              provider's. With a PPO the fee of the patient's primary provider is taken where it is higher, and always with
+              `InsPpoAlwaysUseUcrFee`; so it is where the first insurance excludes the code or pays 0 percent of it and the plan has the office's fee for that.
+              `FeeSched`, `FeeNum` and `Source` are those of the amount that is answered. A discount plan changes no fee.
             permission: []
             query:
               - {name: CodeNum, description: 'The procedure code (or give `ProcCode`).', schema: {type: integer, format: int64, minimum: 1}}
@@ -2908,6 +2916,8 @@ domains:
               - ClinicNum
               - {name: FeeSched, description: 'Use this fee schedule instead of choosing one.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: AsOf, description: 'The day the fee must be in effect; today if left out.', schema: {type: string, format: date}}
+              - {name: ToothNum, description: 'The procedure''s tooth, as in `Procedure`: an exclusion of the plan can be for some teeth only. From the version that serves `getTreatPlanModule`.', schema: {type: string, maxLength: 2}}
+              - {name: ToothRange, description: 'The procedure''s teeth, as in `Procedure`. From the version that serves `getTreatPlanModule`.', schema: {type: string, maxLength: 100}}
             response: FeeLookupResult
           - name: WindowOpened
             scope: collection
@@ -3095,9 +3105,9 @@ domains:
               CodeNum: {type: integer, format: int64}
               Amount: {type: number, x-money: true}
               FeeSched: {type: integer, format: int64, description: 'The fee schedule used.'}
-              FeeNum: {type: [integer, "null"], format: int64, description: 'The fee row used; null when no row exists (the amount is then 0).'}
-              Source: {type: string, enum: [Plan, Patient, Provider, Given], description: 'Where the fee schedule came from.'}
-              UcrAmount: {type: [number, "null"], x-money: true, description: 'The provider''s usual fee, when it was compared.'}
+              FeeNum: {type: [integer, "null"], format: int64, description: 'The fee row used; null when no row exists (the amount is then 0). It is one of the medical code where the fee is that code''s.'}
+              Source: {type: string, enum: [Plan, Patient, Provider, Given], description: 'Whose fee schedule it is: `Plan` the first insurance''s or the medical plan''s, `Patient` the patient''s own, `Provider` the provider''s, or the primary provider''s where that fee is taken instead, `Given` the one asked for.'}
+              UcrAmount: {type: [number, "null"], x-money: true, description: 'The provider''s usual fee, when it was compared or taken.'}
 
       - path: feescheds
         table: FeeSched
