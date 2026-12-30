@@ -3373,7 +3373,7 @@ paths:
       description: 'Without `SecurityAdmin` only the caller''s own sessions are listed and `UserNum` must be the caller''s
         or absent. Whoever has `Setup` may also list the open sessions of all staff, with `Kind=Staff` and `State` `Active`
         or left out: who works on which computer (`SessionName`) and when last (`DateTimeLastUsed`), before the programs are
-        closed (`closeWorkstationSessions`). A session never shows its tokens.'
+        closed (`closeWorkstationSessions`). The newest session is first. A session never shows its tokens.'
       tags:
       - Auth
       x-since: '1.0'
@@ -5437,12 +5437,27 @@ paths:
         | `MaintenanceStep` | `Step`; `Count` for `RedundantIndexesDropped` | `SecurityAdmin` | | Database Maintenance: 3
         redundant indexes were dropped. |
 
+        | `EFormImported` | `EFormNum`, `Count`; `LeftOut` where something was | | `EFormImport` | Auto import from eForm
+        #12 (*description*): 3 change(s). |
+
 
         `CardVoidUnclear` is told when nothing was asked of the card company, and `CardOutcomeUnknown` when it was asked,
         no answer came that says yes or no, and the server doesn''t know of it (`recordCardTransactionResult` enters its own
         line). The payment
 
         of `CardVoidUnclear` may be gone by then, as one that is canceled is deleted.
+
+
+        `EFormImported` is told once for an eForm that imported by itself, after the last of its saves (`importPatientForm`
+        and `importHealthHistory` with the source `EFormAuto`, `createInsPending`), and not for one that staff
+
+        imported. `Count` is how many changes all of them made. `LeftOut` says what wasn''t taken over and what stays in the
+        chart for staff to look at: under the sentence, the line has a row for each `Reason` with its number, in the order
+        of
+
+        the list of reasons. No name is sent and none is in the line; the client shows staff which entries they are. The patient
+        is the eForm''s. An import without a change and with nothing left out has no line, so a `Count` of 0 without `LeftOut`
+        is `400`.
 
 
         **On this computer.** *Beside.*
@@ -5473,10 +5488,10 @@ paths:
         number *reference*, $120.00. |
 
 
-        **What a kind takes** is all required, but for `IsWithoutDrawings` and `IsPreFill` (false without them), and for what
-        is said to be only where it is known. `ImagePathChanged` is for the folder of the images that this computer alone
-        uses; the practice''s has its line from the save. A member that the kind doesn''t take is `400`, and so are a number
-        and a
+        **What a kind takes** is all required, but for `IsWithoutDrawings` and `IsPreFill` (false without them), and `LeftOut`,
+        and for what is said to be only where it is known. `ImagePathChanged` is for the folder of the images that this computer
+        alone uses; the practice''s has its line from the save. A member that the kind doesn''t take is `400`, and so are
+        a number and a
 
         patient that aren''t there.
 
@@ -5678,6 +5693,15 @@ paths:
                   Lines:
                   - Kind: ImageExported
                     DocNum: 4021
+              eForm:
+                value:
+                  Lines:
+                  - Kind: EFormImported
+                    EFormNum: 12
+                    Count: 3
+                    LeftOut:
+                    - Reason: AllergiesUnmatched
+                      Count: 2
       responses:
         '204':
           description: All lines are stored.
@@ -27180,7 +27204,11 @@ paths:
         **Somebody else was first:** where the rows carry `SecDateTEdit` and one of them has changed since or is gone, a payment
         refused with the window''s words (`422` `payment_refused`) answers `412` `precondition_failed` in its place, its `detail`
         that the claim was changed on another computer and then those words. A payment that can be entered is entered, whatever
-        the times say.
+        the times say, with one exception from the version that serves `getTreatPlanModule`: a `Supplemental` payment is refused
+        with the same `412` when each received row that it follows has changed since its `SecDateTEdit` and a supplemental
+        payment of the same amounts is there since then, as after a request sent again with another `Idempotency-Key`; so
+        a supplemental payment moves the time of the row that it follows on. The same amounts entered from a new reading are
+        another payment.
 
         **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
         a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
@@ -50660,8 +50688,8 @@ paths:
         those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
 
         `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used`
-        for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`), a payment''s
-        is not.
+        for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`); from the version
+        that serves `getTreatPlanModule` a payment''s is too (`InsPayEdit`).
 
         '
       parameters:
@@ -51381,8 +51409,9 @@ paths:
           x-money: true
       - name: ClinicNums
         in: query
-        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for
-          a clinic that the caller may not use.
+        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. Of each only these claims
+          count for its clinics, its sums and `AutomatableOnly`. 403 `clinic_not_allowed` for a clinic that the caller may
+          not use.
         schema:
           type: array
           minItems: 1
@@ -51560,8 +51589,9 @@ paths:
           maxLength: 60
       - name: ClinicNums
         in: query
-        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for
-          a clinic that the caller may not use.
+        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. Of each only these claims
+          count for its clinics, its sums and `AutomatableOnly`. 403 `clinic_not_allowed` for a clinic that the caller may
+          not use.
         schema:
           type: array
           minItems: 1
@@ -53758,8 +53788,11 @@ paths:
         `EraAutoPostWriteOff` allows it, remarks and adjustment reason codes, and its status; and the total row (`ProcNum`
         0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization or capitation. The
         program inserts the supplemental rows before the window and deletes them on Cancel; here nothing is written: a row
-        the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`''s `Payment` names it. Feature `ClaimsArea`
-        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+        the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`''s `Payment` names it. From the
+        version that serves `getTreatPlanModule`, the rows stand in the window''s order, in which `receiveEraClaim` saves
+        them too: the total row that the preview makes, the claim''s rows by `LineNumber` (those of line 0, a total payment
+        and transfers, first) and then as they were entered, the new supplemental rows. Feature `ClaimsArea` on `/claims`
+        (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
 
         Nothing is written, so it may be asked again whenever no answer came. From the version that serves `getEraEdit`, the
@@ -53837,10 +53870,11 @@ paths:
         otherwise: a row it made (the supplemental rows, the total row) is named by its `RowKey` with `ClaimProcNum` 0 and
         is inserted now (`409` `era_claim_changed` when the preview would no longer make it). Only what the request names
         is written: a row the preview made that is not in `Payment` is neither written nor counted in the claim''s totals,
-        and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26). **What the
-        window''s save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16), in the program''s order: the
-        overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`: refused with
-        `422` `era_claim_refused` and the program''s words in `detail`, or, when `ClaimProcAllowCreditsGreaterThanProcFee`
+        and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26); from the
+        version that serves `getTreatPlanModule`, a supplemental transfer, which this save removes, counts in none of the
+        claim''s totals. **What the window''s save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16),
+        in the program''s order: the overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`:
+        refused with `422` `era_claim_refused` and the program''s words in `detail`, or, when `ClaimProcAllowCreditsGreaterThanProcFee`
         is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused
         with `422` `era_claim_refused` and the program''s words when `EraAllowTotalPayments` is off and a total row still
         holds an amount ("Please allocate all InsPay, Deductible, and Writeoff amounts from Total Payment rows to a procedure
@@ -53852,31 +53886,34 @@ paths:
         the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`, when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`,
         the plan has an allowed fee schedule that is not hidden and a row has an allowed amount: after the question `save_allowed_fees`,
         "Save the allowed amounts to the allowed fee schedule?", `Yes` or `No`, each procedure''s fee in that schedule inserted
-        or updated, with the security log `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`:
-        each row inserted or updated, a preauthorization row''s estimate as its total override, the claim''s paid, deductible
-        and write-off totals, the write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`,
-        the claim `R` with the ERA claim''s received date once every row is received (not for a supplemental payment), the
-        security log `InsPayCreate` "ERA claim payment received", the supplemental transfers removed, blue book data, the
-        next insurance''s claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on, and the income transfer for
-        the claim''s procedures when the caller has `PaymentCreate`); the audit entries of the allowed overrides against the
-        rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`); when the caller has `ClaimSend`, the
-        medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`, as `createClaimAttach` states
-        them) and the next insurance''s claims (`next_insurance_claims`, or `primary_claims` after a medical claim, by `PromptForSecondaryClaim`
-        and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes them); the claim snapshot when `ClaimSnapshotEnabled`
-        is on and the claim is not a preauthorization (`InsPayment`); and each row''s payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`);
-        and, for each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not
-        saving; decision 2026-12-17), the logs that window writes at its OK: the payment entry''s (`MakeAuditTrailEntries`:
-        `InsPayCreate` for a new payment, `InsPayEdit` for a change, the window not being Edit Claim''s; `InsWriteOffEdit`
-        when the write-off or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance
-        payment, `ClaimProcClaimAttachedProvEdit` for a provider changed on a received, not received or capitation row, and
-        `ClaimProcFieldsBilledToInsEdit` for the billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides'' entry
-        of those rows is the save''s own above (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them;
-        the client writes none of its own. The questions are asked before anything is written. What the window cannot enter
-        is refused (decision 2026-12-17): a `Payment.Mode` other than its own (above) is `422` `era_claim_refused`; `Payment`''s
-        `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`,
-        `Status`, `PayPlanNum` and `SecDateTEdit` are `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview
-        makes) or an `InsPayPlanNum` that `previewEraClaim` would no longer answer is `409` `era_claim_changed`. Emits `claim.received`.
-        Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+        or updated, with the security log `ProcFeeEdit` and `LogFeeEdit` for each; from the version that serves `getTreatPlanModule`,
+        the allowed amounts that count, for the question and for the fees, are those of rows with a procedure that are no
+        transfers (`IsTransfer`), and not below 0; 0 is one; of two rows with one code the later one''s fee stays); the receive
+        (`Etranss.ReceiveEraPayment`: each row inserted or updated, a preauthorization row''s estimate as its total override,
+        the claim''s paid, deductible and write-off totals, the write-offs of a category percentage or flat copay plan left
+        out unless `IncludeWriteOffPercCoPay`, the claim `R` with the ERA claim''s received date once every row is received
+        (not for a supplemental payment), the security log `InsPayCreate` "ERA claim payment received", the supplemental transfers
+        removed, blue book data, the next insurance''s claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on,
+        and the income transfer for the claim''s procedures when the caller has `PaymentCreate`); the audit entries of the
+        allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`); when the
+        caller has `ClaimSend`, the medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`,
+        as `createClaimAttach` states them) and the next insurance''s claims (`next_insurance_claims`, or `primary_claims`
+        after a medical claim, by `PromptForSecondaryClaim` and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes
+        them); the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`);
+        and each row''s payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); and, for
+        each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not saving;
+        decision 2026-12-17), the logs that window writes at its OK: the payment entry''s (`MakeAuditTrailEntries`: `InsPayCreate`
+        for a new payment, `InsPayEdit` for a change, the window not being Edit Claim''s; `InsWriteOffEdit` when the write-off
+        or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance payment, `ClaimProcClaimAttachedProvEdit`
+        for a provider changed on a received, not received or capitation row, and `ClaimProcFieldsBilledToInsEdit` for the
+        billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides'' entry of those rows is the save''s own above
+        (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them; the client writes none of its own.
+        The questions are asked before anything is written. What the window cannot enter is refused (decision 2026-12-17):
+        a `Payment.Mode` other than its own (above) is `422` `era_claim_refused`; `Payment`''s `DateCP` and its `ByTotal`
+        amounts (`InsPayAmt`, `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum`
+        and `SecDateTEdit` are `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum`
+        that `previewEraClaim` would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea`
+        on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
         **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
         a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
@@ -80955,6 +80992,10 @@ paths:
         the client looks whether the form counts as imported before it sends it again. Emits `sheet.updated` or `eform.updated`.
 
 
+        An eForm that imported by itself has one more line, for all of the import with what it left out: the client tells
+        it last (`EFormImported` of `logAuditLines`).
+
+
         The import window has one line in the security log for all it imports. So the medical history can come with the patient
         (`Health`, saved last, as `importHealthHistory` saves it), and what the client saves itself is named in `OtherChanges`,
         to be in the same line.
@@ -81231,6 +81272,9 @@ paths:
           - orthohardware.*
           - system.screens_changed
           By: PatNum
+        - Types:
+          - procedurecode.*
+          By: All
         - Types:
           - sheet.*
           By: All
@@ -96641,10 +96685,12 @@ paths:
         this clinic, and that is `Prepared` or `Sent`. Its `Source` is `XServer` for `Xcharge`, `EdgeExpressRCM` for `EdgeExpress`,
         and `PaySimple` or `PaySimpleACH` for `PaySimple`, there only for a number that is typed: a void, a refund and a saved
         card are the server''s own calls (409 `by_server`), as are those of the sources `XWeb` and `EdgeExpressCNP`. `Xcharge`
-        also with `CreditCardNum`, a card that X-Charge holds, to change or remove it there (`AccountModule`) or to check
-        it in Database Maintenance (`Setup`). `PreXionViewer`, `DentalStudio` and `Clerri`: any member of the staff who may
-        start the link, by the rule of `getPatientForProgramLink`; so also `DemandForce`, for the file that its program on
-        the computer reads. No other link has any here (409 `by_server`).
+        also with `CreditCardNum`, a saved card that X-Charge''s gateway holds, whatever its `CCSource`, to change or remove
+        it there (`AccountModule`) or to check it in Database Maintenance (`Setup`): the answer then also has `CardToken`,
+        the token under which that card is held, with one entry in the security log for both. With `CardTransactionNum` it
+        has none, as `startCardTransaction` answers the token. `PreXionViewer`, `DentalStudio` and `Clerri`: any member of
+        the staff who may start the link, by the rule of `getPatientForProgramLink`; so also `DemandForce`, for the file that
+        its program on the computer reads. No other link has any here (409 `by_server`).
 
 
         **Whose they are.** The clinic''s own for `Xcharge` and `EdgeExpress`, and none is taken from another clinic or the
@@ -96662,7 +96708,8 @@ paths:
 
         Refused, without an entry: 403 `staff_only`, `clinic_not_allowed` (not with a card transaction, whose clinic was settled
         at its start), and without the permission; 422 when what is named with it is missing, is another user''s, or doesn''t
-        belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `not_used`
+        belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `other_source`
+        (the saved card is Global Payments V2''s), `no_token` (X-Charge''s gateway holds the saved card under none), `not_used`
         (`Clerri`, when the address of its dashboard has no `[ClientKey]`), and `not_configured` when one of the credentials
         can''t be read, or is missing for `EdgeExpress`, `PaySimple`, `Clerri` or `DemandForce`, with their names in the message.
         The programs behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password: an empty one
@@ -168392,6 +168439,64 @@ components:
         Expired: 9
         Failed: 10
         DeclinedStopComm: 11
+    AuditLeftOut:
+      type: object
+      description: One reason for which an eForm's own import left something out, and how often.
+      additionalProperties: false
+      required:
+      - Reason
+      - Count
+      properties:
+        Reason:
+          type: string
+          enum:
+          - EmailOnOtherChart
+          - PatientRefused
+          - AllergiesNotStopped
+          - ProblemsNotStopped
+          - AllergiesUnmatched
+          - ProblemsUnmatched
+          - HealthRefused
+          - AllergyNames
+          - ProblemNames
+          - AllergiesNoneAndNamed
+          - ProblemsNoneAndNamed
+          - AllergiesTakenOff
+          - ProblemsTakenOff
+          - MedicationsTakenOff
+          - MedicationsNotShown
+          description: 'Why, in the order in which the line has them.
+
+            - `EmailOnOtherChart`: the e-mail address is on another patient''s chart already.
+
+            - `PatientRefused`: the save of the patient''s own part was refused.
+
+            - `AllergiesNotStopped`, `ProblemsNotStopped`: the answer to "Other" is No, and the patient has several, so none
+            was stopped.
+
+            - `AllergiesUnmatched`, `ProblemsUnmatched`: what was typed matches nothing in the list, and the practice doesn''t
+            take it over as "Other".
+
+            - `HealthRefused`: the save of the allergies and problems was refused.
+
+            - `AllergyNames`, `ProblemNames`: a name looks almost like another one and should be checked, whether it was taken
+            over or not.
+
+            - `AllergiesNoneAndNamed`, `ProblemsNoneAndNamed`: the form says both None and an entry.
+
+            - `AllergiesTakenOff`, `ProblemsTakenOff`, `MedicationsTakenOff`: the patient took them off the form, and they
+            stay in the chart.
+
+            - `MedicationsNotShown`: the form didn''t show them to the patient, they aren''t on it, and they stay in the chart.
+
+            '
+        Count:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1000000
+          description: How many entries; 1 for what is there once, as the e-mail address, a save that was refused, or a form
+            that says both.
     AuditLine:
       type: object
       description: One line. `logAuditLines` says which members a `Kind` takes; another one is `400`.
@@ -168430,6 +168535,7 @@ components:
           - CardVoidUnclear
           - CardOutcomeUnknown
           - ImagePathChanged
+          - EFormImported
         Window:
           type: string
           description: The window that was opened.
@@ -168556,6 +168662,17 @@ components:
           format: int64
           minimum: 1
           description: The sheet that was copied, not the new one.
+        EFormNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The eForm that imported by itself.
+        LeftOut:
+          type: array
+          maxItems: 15
+          description: What an eForm's own import left out, each reason once.
+          items:
+            $ref: '#/components/schemas/AuditLeftOut'
         ProgramNum:
           type: integer
           format: int64
@@ -178955,8 +179072,8 @@ components:
                 format: date-time
                 description: 'The row''s time as it was typed on (of a new `Supplemental` row, that of the row it follows).
                   For `InPlace`: refused with `409` `row_changed` when somebody else changed the row. For the other modes
-                  of `receiveClaimPayment` it refuses nothing by itself; a payment that is refused anyway answers `412` when
-                  the row has changed.'
+                  of `receiveClaimPayment` it refuses nothing by itself, but a `Supplemental` payment that is there already
+                  (its description); a payment that is refused anyway answers `412` when the row has changed.'
               InsPayAmt:
                 type: number
                 x-money: true
@@ -208704,7 +208821,7 @@ components:
               format: int64
               minimum: 0
             description: The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while
-              none is matched.
+              none is matched. With the parameter `ClinicNums` only those of them.
       x-core: true
     EraMatchKind:
       type: string
@@ -209153,7 +209270,8 @@ components:
       x-core: true
     EraSums:
       type: object
-      description: What was estimated and what was entered on the matched claims. The differences are the client's to take.
+      description: What was estimated and what was entered on the matched claims; in a list asked with `ClinicNums`, on those
+        of these clinics. The differences are the client's to take.
       required:
       - InsPayEst
       - InsPayAmt
@@ -257411,6 +257529,11 @@ components:
           x-secret: true
           readOnly: true
           description: '`Clerri`.'
+        CardToken:
+          type: string
+          x-secret: true
+          readOnly: true
+          description: '`Xcharge` with `CreditCardNum`: the token under which X-Charge''s gateway holds that card.'
       x-core: true
     ProgramLinkPreferences:
       type: object
@@ -264244,7 +264367,8 @@ components:
             and the clinic''s name, of which the table has the number. `AccountOrder` is none either: the account''s place
             by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month
             and day of the birth, from the first day of the period on. What is null, such as no clinic or no provider, is
-            first, also in `ClinicOrder` and `ProviderOrder`. In `ClinicOrder` the hidden clinics come after the others, both
+            first, also in `ClinicOrder` and `ProviderOrder`. In an answer without the column `ClinicNum` the rows aren''t
+            sorted by `ClinicName` or `ClinicOrder` either. In `ClinicOrder` the hidden clinics come after the others, both
             in the order of the practice''s list, and then those that are not in the database any more. In `ProviderOrder`
             who is hidden in reports has their place in the list, and who is deleted comes after it, by abbreviation. False
             comes before true. Rows are never sorted by a column that is masked for the user.'

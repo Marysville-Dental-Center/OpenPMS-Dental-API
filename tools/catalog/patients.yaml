@@ -1313,6 +1313,7 @@ domains:
             changed_by:
               Events:
                 - {Types: [patient.*, procedure.*, toothinitial.*, orthohardware.*, system.screens_changed], By: PatNum}
+                - {Types: [procedurecode.*], By: All}
                 - {Types: [sheet.*], By: All, When: [SheetNum]}
                 - {Types: [sheetdef.*, sheetfielddef.*], By: All, When: [SheetDefNum]}
               Also: [Date, Rights]
@@ -1456,6 +1457,9 @@ domains:
               **The form counts as imported** with `IsImported`, and the patient's list of forms then says so. The client sends it when all else is saved, also when nothing was changed: with the form alone, or with its last values. It is
               entered in the security log under the form, after everything this call saves. Sent again with the same `Idempotency-Key` it is one entry; a form that is imported once more gets another, and counts as imported since then. After 409
               `save_in_doubt` the client looks whether the form counts as imported before it sends it again. Emits `sheet.updated` or `eform.updated`.
+
+
+              An eForm that imported by itself has one more line, for all of the import with what it left out: the client tells it last (`EFormImported` of `logAuditLines`).
 
 
               The import window has one line in the security log for all it imports. So the medical history can come with the patient (`Health`, saved

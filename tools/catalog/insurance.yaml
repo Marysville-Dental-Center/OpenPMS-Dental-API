@@ -2984,7 +2984,11 @@ domains:
               **Somebody else was first:** where the rows carry
               `SecDateTEdit` and one of them has changed since or is gone, a payment refused with the window's words (`422`
               `payment_refused`) answers `412` `precondition_failed` in its place, its `detail` that the claim was changed on
-              another computer and then those words. A payment that can be entered is entered, whatever the times say.
+              another computer and then those words. A payment that can be entered is entered, whatever the times say, with one
+              exception from the version that serves `getTreatPlanModule`: a `Supplemental` payment is refused with the same `412` when
+              each received row that it follows has changed since its `SecDateTEdit` and a supplemental payment of the same amounts
+              is there since then, as after a request sent again with another `Idempotency-Key`; so a supplemental payment moves the time of the
+              row that it follows on. The same amounts entered from a new reading are another payment.
 
               **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is a ledger save: the claim procedures, the claim's totals and status, the allowed fees, the log, then what
               follows (the income transfer, the other claims' estimates, the snapshot). Send an `Idempotency-Key`; the same request sent again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409`
@@ -4363,7 +4367,7 @@ domains:
                     WriteOffEstOverride: {type: [number, "null"], x-money: true, description: 'S1: left out: unchanged; -1 for none; needs `InsWriteOffEdit` within its date limit, as `saveClaimProc` checks it.'}
                     PayPlanNum: {type: [integer, "null"], format: int64, description: 'The insurance payment plan the row is paid on; 0 for none.'}
                     ClaimPaymentTracking: {type: [integer, "null"], format: int64, description: 'The pay tracking definition; 0 for none; left out: unchanged.'}
-                    SecDateTEdit: {type: [string, "null"], format: date-time, description: 'The row''s time as it was typed on (of a new `Supplemental` row, that of the row it follows). For `InPlace`: refused with `409` `row_changed` when somebody else changed the row. For the other modes of `receiveClaimPayment` it refuses nothing by itself; a payment that is refused anyway answers `412` when the row has changed.'}
+                    SecDateTEdit: {type: [string, "null"], format: date-time, description: 'The row''s time as it was typed on (of a new `Supplemental` row, that of the row it follows). For `InPlace`: refused with `409` `row_changed` when somebody else changed the row. For the other modes of `receiveClaimPayment` it refuses nothing by itself, but a `Supplemental` payment that is there already (its description); a payment that is refused anyway answers `412` when the row has changed.'}
                     InsPayAmt: {type: number, x-money: true}
                     WriteOff: {type: number, x-money: true}
                     DedApplied: {type: number, x-money: true}
@@ -4576,7 +4580,7 @@ domains:
               UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
           EraSums:
             type: object
-            description: What was estimated and what was entered on the matched claims. The differences are the client's to take.
+            description: What was estimated and what was entered on the matched claims; in a list asked with `ClinicNums`, on those of these clinics. The differences are the client's to take.
             required: [InsPayEst, InsPayAmt, WriteOffEst, WriteOff]
             properties:
               InsPayEst: {type: number, x-money: true}
@@ -4817,7 +4821,7 @@ domains:
                       Words: {type: string, description: 'The sentence for staff about the first of it, which names its place in the message and quotes nothing.'}
                   DateTimeTrans: {type: string, format: date-time, description: 'When it was received.'}
                   Note: {type: string}
-                  ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while none is matched.'}
+                  ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while none is matched. With the parameter `ClinicNums` only those of them.'}
           EraListData:
             type: object
             required: [Items, ItemsNext]
@@ -6982,7 +6986,8 @@ domains:
               answered `IsSupplemental` and `ByProcedure` otherwise: a row it made (the supplemental rows, the total row)
               is named by its `RowKey` with `ClaimProcNum` 0 and is inserted now (`409` `era_claim_changed` when the
               preview would no longer make it). Only what the request names is written: a row the preview made that is not in `Payment` is neither written nor
-              counted in the claim's totals, and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26). **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`,
+              counted in the claim's totals, and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26); from the version that serves
+              `getTreatPlanModule`, a supplemental transfer, which this save removes, counts in none of the claim's totals. **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`,
               decision 2026-12-16), in the program's order: the overpaid-procedure and write-off checks on the window's rows
               (`ClaimL.AreCreditsGreaterThanProcFee`: refused with `422` `era_claim_refused` and the program's words in `detail`, or, when
               `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as
@@ -6999,7 +7004,9 @@ domains:
               `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that is not hidden and a row has an
               allowed amount: after the question `save_allowed_fees`, "Save the allowed amounts to the allowed fee
               schedule?", `Yes` or `No`, each procedure's fee in that schedule inserted or updated, with the security log
-              `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or
+              `ProcFeeEdit` and `LogFeeEdit` for each; from the version that serves `getTreatPlanModule`, the allowed amounts that count,
+              for the question and for the fees, are those of rows with a procedure that are no transfers (`IsTransfer`), and not below 0;
+              0 is one; of two rows with one code the later one's fee stays); the receive (`Etranss.ReceiveEraPayment`: each row inserted or
               updated, a preauthorization row's estimate as its total override, the claim's paid, deductible and write-off
               totals, the write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`,
               the claim `R` with the ERA claim's received date once every row is received (not for a supplemental
@@ -7136,7 +7143,9 @@ domains:
               (`ProcNum` 0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization
               or capitation. The program inserts the supplemental rows before the window and deletes them on Cancel; here
               nothing is written: a row the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which
-              `receiveEraClaim`'s `Payment` names it. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
+              `receiveEraClaim`'s `Payment` names it. From the version that serves `getTreatPlanModule`, the rows stand in the window's order,
+              in which `receiveEraClaim` saves them too: the total row that the preview makes, the claim's rows by `LineNumber`
+              (those of line 0, a total payment and transfers, first) and then as they were entered, the new supplemental rows. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
               `claims_owned_by_program` while the program owns the area.
 
 
@@ -7632,7 +7641,7 @@ domains:
               `multipart/form-data` with an `Eob` JSON part and a `File` part. The API writes the file, reads it back and compares it, and only then makes the record: there is no EOB without its file.
 
               It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth` for another claim). 422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), or above 48 KB where the practice keeps its images in the database, `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
-              `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used` for another content or owner). A pre-authorization's is entered in the security log (`ImageCreate`), a payment's is not.
+              `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used` for another content or owner). A pre-authorization's is entered in the security log (`ImageCreate`); from the version that serves `getTreatPlanModule` a payment's is too (`InsPayEdit`).
             permission: [ClaimView, InsPayCreate, InsPayEdit]
             store: true
             multipart: {part: Eob, types: '*/*'}
