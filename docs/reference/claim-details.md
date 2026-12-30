@@ -236,7 +236,7 @@ The summary of one received remittance (an 835, `EtransNum`): the payer, the tra
 | `EtransNum` | integer (int64), or null | read-only · refers to `etrans.EtransNum` · FK to etrans.EtransNum |
 | `PayerName` | string, at most 60 characters | read-only · Up to 60 characters. Corresponds to X835.PayerName, a read-only field |
 | `TransRefNum` | string, at most 50 characters | read-only · Up to 50 characters. Corresponds to X835.TransRefNum, a read-only field |
-| `InsPaid` | number, money | read-only · Corresponds to X835.InsPaid, a read-only field |
+| `InsPaid` | number, money | read-only · What the payer paid. 0 can also mean that the amount isn't known, because the message hasn't been read yet or the amount in it can't be read: `getEraList` says which. |
 | `ControlId` | string, at most 9 characters | read-only · Up to 9 characters. Corresponds to X835.ControlId, a read-only field |
 | `PaymentMethodCode` | string, at most 3 characters | read-only · Up to 3 characters. Corresponds to X835._paymentMethodCode, a read-only field |
 | `PatientName` | string, at most 100 characters | read-only · Up to 100 characters (not based on actual patient name field sizes). Corresponds to Hx835_Claim.PatientName.ToString() if one patient, or says "(#)" if multiple patients to show count |

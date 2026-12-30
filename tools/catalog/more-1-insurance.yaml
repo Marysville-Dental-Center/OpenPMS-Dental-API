@@ -155,6 +155,8 @@ domains:
           deleted `etrans.deleted`.
         event: etrans835
         screens: {update: [getEraList, getEraAutoProcessedReport]}
+        field_descriptions:
+          InsPaid: 'What the payer paid. 0 can also mean that the amount isn''t known, because the message hasn''t been read yet or the amount in it can''t be read: `getEraList` says which.'
         ops: [list, get, update]
         filters:
           - EtransNum
