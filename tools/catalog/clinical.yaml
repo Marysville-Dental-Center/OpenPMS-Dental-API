@@ -104,16 +104,18 @@ domains:
             `ProvNum`: the code's own provider (`ProvNumDefault`). Without one, that of the patient's first appointment today
             that is not a planned one, whatever its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient's
             primary provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the
-            other. When that other one is hidden, it is the default provider of the patient's clinic (with clinics on), else the
-            practice's.
+            other. When that other one is missing or hidden too, it is the default provider of the patient's clinic (with clinics on), also
+            a hidden one; else, or when that one is missing, the practice's. One that is sent stays, also a hidden one: a window sends the provider that it shows.
             `ClinicNum`: the patient's; with clinics on that of the appointment, where the provider was looked for there (the code has none of its own),
             also when `ProvNum` is sent.
             `PlaceService`: that of the clinic the procedure then has, else the practice's.
             `ProcFee`: 0 for `EC`, `EO` and `R`; else by the fee schedule of the first insurance, the patient or the
             procedure's provider, the first that is set, as `fees/Lookup` finds it: for a completed procedure the fee in effect on its date, else
             today's. With the preference `MedicalFeeUsedForNewProcs` it is the fee of the medical code, by the medical plan first. With a PPO it is
-            never below the fee of the patient's primary provider, which is also the fee where the plan excludes the code and has the office's fee for that.
-            A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`.
+            never below the fee of the patient's primary provider, which is always the fee with the preference `InsPpoAlwaysUseUcrFee`, and also
+            where the plan excludes the code and has the office's fee for that.
+            A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`: by its dates and limits on `ProcDate`, with its
+            fee of today, for a completed procedure that of `ProcDate`.
             `MedicalCode` (not for `EC`, `EO` and `R`), `BaseUnits`, `RevCode` and the diagnostic codes are the code's; a code
             without diagnostic codes has the practice's default (`ICD9DefaultForNewProcs`). `UnitQty` is 1, `IcdVersion` the
             practice's, `SiteNum` the patient's; `IsCpoe` is true when the user is a provider with a key for EHR reports. `DateTP` is `ProcDate` or today, and `ProcDate` is `DateTP`; for `EO` it stays
