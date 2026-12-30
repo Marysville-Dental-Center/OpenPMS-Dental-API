@@ -203728,8 +203728,8 @@ components:
         CommBridge:
           allOf:
           - $ref: '#/components/schemas/ClearinghouseBridge'
-          description: The clearinghouse connection whose payer list the row came from (`upsertElectIDs`); `None` for one
-            a person entered.
+          description: The clearinghouse connection whose payer list the row came from (`upsertElectIDs`), `OpenPmsApi` for
+            one that `markElectIDsMedicaid` made; `None` for one a person entered.
           readOnly: true
           x-computed: true
       x-key: ElectIDNum
