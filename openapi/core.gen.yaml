@@ -22472,16 +22472,19 @@ paths:
         them, with the window''s checks and their permissions (`InsPayEdit` and `InsPayCreate` for payments, `ClaimProcReceivedEdit`
         for a received row, `InsWriteOffEdit` within its date limit for write-offs, `ClaimSentEdit` for a sent claim''s row,
         `ClaimProcClaimAttachedProvEdit` for the provider, `ClaimProcFieldsBilledToInsEdit` for the billed amounts); the claim''s
-        totals recomputed; the security log. The overpaid-procedure and write-off checks (`ClaimL.AreCreditsGreaterThanProcFee`,
-        for a row of a procedure): refused with `422` and the program''s words, or, when `ClaimProcAllowCreditsGreaterThanProcFee`
-        is `Warn`, the `409` `question` `overpaid_procedures` (`Yes` or `No`) before anything is written, answered in `Answers`
-        (decision 2026-12-17). `Context` `ProcEdit`: the window opened from Edit Procedure''s insurance grid, which gives
-        it `NoPermissionProc` when the procedure is locked or the caller may not edit it (`FormProcEdit.gridIns_CellDoubleClick`,
-        `Procedures.IsProcComplEditAuthorized`): refused (`403`) when the procedure is locked, or, for a procedure `C`, `EO`
-        or `EC`, when the caller lacks `ProcCompleteEdit` (`ProcExistingEdit` for `EO` and `EC`) at the procedure''s date
-        for the check (`ProcDate`; `DateEntryC` for `EO` and `EC`), as the window then disables its Save. Emits `claimproc.updated`.
-        Feature `ClaimsArea` on `/claims`. From the version that serves `getTreatPlanModule`, the save of a row on a claim
-        ends by bringing the blue book''s rows of the claim up to date.'
+        totals recomputed; the security log. What the window refuses is `422` `claimproc_refused` with the program''s words
+        in `detail`, and nothing is written: a payment dated in the future unless the practice allows it, a negative write-off
+        that is not on a supplemental payment or that makes the procedure''s write-offs negative in sum, and a changed estimate
+        of a procedure on an ortho case. The overpaid-procedure and write-off checks (`ClaimL.AreCreditsGreaterThanProcFee`,
+        for a row of a procedure): refused in the same way, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`,
+        the `409` `question` `overpaid_procedures` (`Yes` or `No`) before anything is written, answered in `Answers` (decision
+        2026-12-17). `Context` `ProcEdit`: the window opened from Edit Procedure''s insurance grid, which gives it `NoPermissionProc`
+        when the procedure is locked or the caller may not edit it (`FormProcEdit.gridIns_CellDoubleClick`, `Procedures.IsProcComplEditAuthorized`):
+        refused (`403`) when the procedure is locked, or, for a procedure `C`, `EO` or `EC`, when the caller lacks `ProcCompleteEdit`
+        (`ProcExistingEdit` for `EO` and `EC`) at the procedure''s date for the check (`ProcDate`; `DateEntryC` for `EO` and
+        `EC`), as the window then disables its Save. Emits `claimproc.updated`. Feature `ClaimsArea` on `/claims`. From the
+        version that serves `getTreatPlanModule`, the save of a row on a claim ends by bringing the blue book''s rows of the
+        claim up to date.'
       x-billing-write: true
       parameters:
       - name: ClaimProcNum
@@ -22554,7 +22557,11 @@ paths:
       - InsPayCreate
       description: 'For money the payer sends after the claim was received: a new `Supplemental` row on the same procedure
         and claim, received now, with the amount given. Attach it to an insurance payment afterwards like any received row.
-        From the version that serves `getTreatPlanModule`, it ends by bringing the blue book''s rows of the claim up to date.'
+        What Edit Claim refuses is `422` `supplemental_refused` with the program''s words in `detail`, and nothing is written:
+        a row that is not received or not a procedure''s (a payment entered as total gets another one with `receiveClaimPayment`),
+        a claim of nothing but the ortho auto procedure under consolidated ortho payments, and amounts that By Procedure''s
+        save or the overpaid-procedure and write-off checks refuse. From the version that serves `getTreatPlanModule`, it
+        ends by bringing the blue book''s rows of the claim up to date.'
       x-billing-write: true
       parameters:
       - name: ClaimProcNum
@@ -51988,43 +51995,43 @@ paths:
         and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26). **What the
         window''s save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16), in the program''s order: the
         overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`: refused with
-        `422` and the program''s words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`,
-        `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused with `422` and the program''s words when
-        `EraAllowTotalPayments` is off and a total row still holds an amount ("Please allocate all InsPay, Deductible, and
-        Writeoff amounts from Total Payment rows to a procedure before continuing."); the question `era_eob_totals`, "Some
-        of the EOB totals do not match the totals entered.  Continue?", `Yes` or `No` (`No` writes nothing), when the ERA''s
-        totals for the claim (the claim fee, 0 for a supplemental payment; the patient''s deductible; the allowed amount;
-        the amount paid, or a preauthorization''s estimate) differ at two decimals from the rows'' (fee billed, deductible,
-        allowed amount, paid), for a split claim from those of the rows new on this claim that are `Received` (`Supplemental`
-        for a supplemental payment) (`HasValidSplitClaimTotals`; decision 2026-12-17); the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`,
-        when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that
-        is not hidden and a row has an allowed amount: after the question `save_allowed_fees`, "Save the allowed amounts to
-        the allowed fee schedule?", `Yes` or `No`, each procedure''s fee in that schedule inserted or updated, with the security
-        log `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or updated,
-        a preauthorization row''s estimate as its total override, the claim''s paid, deductible and write-off totals, the
-        write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`, the claim `R` with
-        the ERA claim''s received date once every row is received (not for a supplemental payment), the security log `InsPayCreate`
-        "ERA claim payment received", the supplemental transfers removed, blue book data, the next insurance''s claims recalculated
-        when `ClaimPrimaryReceivedRecalcSecondary` is on, and the income transfer for the claim''s procedures when the caller
-        has `PaymentCreate`); the audit entries of the allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`);
-        when the caller has `ClaimSend`, the medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`,
-        as `createClaimAttach` states them) and the next insurance''s claims (`next_insurance_claims`, or `primary_claims`
-        after a medical claim, by `PromptForSecondaryClaim` and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes
-        them); the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`);
-        and each row''s payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); and, for
-        each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not saving;
-        decision 2026-12-17), the logs that window writes at its OK: the payment entry''s (`MakeAuditTrailEntries`: `InsPayCreate`
-        for a new payment, `InsPayEdit` for a change, the window not being Edit Claim''s; `InsWriteOffEdit` when the write-off
-        or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance payment, `ClaimProcClaimAttachedProvEdit`
-        for a provider changed on a received, not received or capitation row, and `ClaimProcFieldsBilledToInsEdit` for the
-        billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides'' entry of those rows is the save''s own above
-        (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them; the client writes none of its own.
-        The questions are asked before anything is written. What the window cannot enter is refused (decision 2026-12-17):
-        a `Payment.Mode` other than its own (above) is `422`; `Payment`''s `DateCP` and its `ByTotal` amounts (`InsPayAmt`,
-        `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are
-        `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim`
-        would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409`
-        `claims_owned_by_program` while the program owns the area.
+        `422` `era_claim_refused` and the program''s words in `detail`, or, when `ClaimProcAllowCreditsGreaterThanProcFee`
+        is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused
+        with `422` `era_claim_refused` and the program''s words when `EraAllowTotalPayments` is off and a total row still
+        holds an amount ("Please allocate all InsPay, Deductible, and Writeoff amounts from Total Payment rows to a procedure
+        before continuing."); the question `era_eob_totals`, "Some of the EOB totals do not match the totals entered.  Continue?",
+        `Yes` or `No` (`No` writes nothing), when the ERA''s totals for the claim (the claim fee, 0 for a supplemental payment;
+        the patient''s deductible; the allowed amount; the amount paid, or a preauthorization''s estimate) differ at two decimals
+        from the rows'' (fee billed, deductible, allowed amount, paid), for a split claim from those of the rows new on this
+        claim that are `Received` (`Supplemental` for a supplemental payment) (`HasValidSplitClaimTotals`; decision 2026-12-17);
+        the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`, when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`,
+        the plan has an allowed fee schedule that is not hidden and a row has an allowed amount: after the question `save_allowed_fees`,
+        "Save the allowed amounts to the allowed fee schedule?", `Yes` or `No`, each procedure''s fee in that schedule inserted
+        or updated, with the security log `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`:
+        each row inserted or updated, a preauthorization row''s estimate as its total override, the claim''s paid, deductible
+        and write-off totals, the write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`,
+        the claim `R` with the ERA claim''s received date once every row is received (not for a supplemental payment), the
+        security log `InsPayCreate` "ERA claim payment received", the supplemental transfers removed, blue book data, the
+        next insurance''s claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on, and the income transfer for
+        the claim''s procedures when the caller has `PaymentCreate`); the audit entries of the allowed overrides against the
+        rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`); when the caller has `ClaimSend`, the
+        medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`, as `createClaimAttach` states
+        them) and the next insurance''s claims (`next_insurance_claims`, or `primary_claims` after a medical claim, by `PromptForSecondaryClaim`
+        and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes them); the claim snapshot when `ClaimSnapshotEnabled`
+        is on and the claim is not a preauthorization (`InsPayment`); and each row''s payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`);
+        and, for each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not
+        saving; decision 2026-12-17), the logs that window writes at its OK: the payment entry''s (`MakeAuditTrailEntries`:
+        `InsPayCreate` for a new payment, `InsPayEdit` for a change, the window not being Edit Claim''s; `InsWriteOffEdit`
+        when the write-off or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance
+        payment, `ClaimProcClaimAttachedProvEdit` for a provider changed on a received, not received or capitation row, and
+        `ClaimProcFieldsBilledToInsEdit` for the billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides'' entry
+        of those rows is the save''s own above (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them;
+        the client writes none of its own. The questions are asked before anything is written. What the window cannot enter
+        is refused (decision 2026-12-17): a `Payment.Mode` other than its own (above) is `422` `era_claim_refused`; `Payment`''s
+        `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`,
+        `Status`, `PayPlanNum` and `SecDateTEdit` are `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview
+        makes) or an `InsPayPlanNum` that `previewEraClaim` would no longer answer is `409` `era_claim_changed`. Emits `claim.received`.
+        Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
         **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
         a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
@@ -52113,34 +52120,34 @@ paths:
         the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new claim.
         `409` `not_attached` when the ERA claim is not matched to `ClaimNum` yet, but only found by its number (no `etrans835attach`
         row): match it first with `attachEraClaim`, as the window does when it opens; nothing is written. Refused as the window
-        refuses, in its order, with `422` and the program''s words: no row listed ("Please use the Split column to select
-        at least one procedure."); the overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`;
-        its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`,
-        `Yes` or `No`); a listed row with a payment or a write-off, also one the window took from the ERA and has not saved
-        (2026-12-26): the payment is entered on the new claim after the split; the claim''s checks on the rows listed (`ClaimL.ClaimIsValid`:
-        the service date, the date sent, an ADDP plan''s ACN note under `ClaimsValidateACN`, the correction type with a type
-        of bill); a total row ("Only procedures can be selected.  No total payments allowed.  Deselect all total payments
-        before continuing."); every row of the window ("All procedures were selected.  At least one procedure must remain
-        on this claim after splitting.  Deselect at least one procedure before continuing."). For a preauthorization, the
-        rows listed that are not `Preauth` are set back to `Preauth` with their claim''s blue book rows deleted, and nothing
-        is split (`409` `claimprocs_changed`, "Status of procedures was changed back to preauth to match status of claim."),
-        as the program does. Then `Claims.InsertSplitClaim`: the new claim a copy of the claim with its own `ClaimIdentifier`
-        (the `ClaimIdPrefix` and its `ClaimNum`) and no custom tracking; each row moved keeps what is stored, its claim and
-        payment plan (none) changed, and a supplemental row the preview made is inserted there without amounts, its fee 0;
-        the two claims'' fee, deductible, estimate, paid and write-off totals are the sums of their own rows as they are stored
-        (2026-12-26); the claim''s tracking entries copied to the new claim, the supplemental transfers removed, blue book
-        data for both. Then an `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
-        `Etrans835Attaches.Insert`), its `DateTimeEntry` one second behind the ERA claim''s other rows when it is not later
-        by itself (`Claims.MoveEraSplitAttachAfterOriginal`), so that the ERA still pays the claim of the first row. Then,
-        as the window does right after, inside this operation, for each row that was on the claim before the split (the split
-        rows included) whose procedure is in a multi-visit group, in the window''s order: `ProcMultiVisits.UpdateGroupForProc`
-        with the procedure''s own status, whose claim part is the one `updateMultiVisitClaims` `Changed` describes (each claim
-        of the group''s procedures that is `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it
-        is in process, else `W` or `H`, with its rows'' `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit`
-        write is the procedure''s status, which the row already holds, so nothing is written there: that table stays the program''s
-        (G4). The client calls no `updateMultiVisitClaims` for the split. The other rows'' keys stay valid for `receiveEraClaim`.
-        Emits `claim.split`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while
-        the program owns the area.
+        refuses, in its order, with `422` `era_split_refused` and the program''s words in `detail`: no row listed ("Please
+        use the Split column to select at least one procedure."); the overpaid-procedure and write-off checks on the window''s
+        rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee`
+        is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or `No`); a listed row with a payment or a write-off,
+        also one the window took from the ERA and has not saved (2026-12-26): the payment is entered on the new claim after
+        the split; the claim''s checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an ADDP
+        plan''s ACN note under `ClaimsValidateACN`, the correction type with a type of bill); a total row ("Only procedures
+        can be selected.  No total payments allowed.  Deselect all total payments before continuing."); every row of the window
+        ("All procedures were selected.  At least one procedure must remain on this claim after splitting.  Deselect at least
+        one procedure before continuing."). For a preauthorization, the rows listed that are not `Preauth` are set back to
+        `Preauth` with their claim''s blue book rows deleted, and nothing is split (`409` `claimprocs_changed`, "Status of
+        procedures was changed back to preauth to match status of claim."), as the program does. Then `Claims.InsertSplitClaim`:
+        the new claim a copy of the claim with its own `ClaimIdentifier` (the `ClaimIdPrefix` and its `ClaimNum`) and no custom
+        tracking; each row moved keeps what is stored, its claim and payment plan (none) changed, and a supplemental row the
+        preview made is inserted there without amounts, its fee 0; the two claims'' fee, deductible, estimate, paid and write-off
+        totals are the sums of their own rows as they are stored (2026-12-26); the claim''s tracking entries copied to the
+        new claim, the supplemental transfers removed, blue book data for both. Then an `etrans835attach` row tying the new
+        claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`, `Etrans835Attaches.Insert`), its `DateTimeEntry` one
+        second behind the ERA claim''s other rows when it is not later by itself (`Claims.MoveEraSplitAttachAfterOriginal`),
+        so that the ERA still pays the claim of the first row. Then, as the window does right after, inside this operation,
+        for each row that was on the claim before the split (the split rows included) whose procedure is in a multi-visit
+        group, in the window''s order: `ProcMultiVisits.UpdateGroupForProc` with the procedure''s own status, whose claim
+        part is the one `updateMultiVisitClaims` `Changed` describes (each claim of the group''s procedures that is `U`, `W`,
+        `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows''
+        `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit` write is the procedure''s status, which
+        the row already holds, so nothing is written there: that table stays the program''s (G4). The client calls no `updateMultiVisitClaims`
+        for the split. The other rows'' keys stay valid for `receiveEraClaim`. Emits `claim.split`. Feature `ClaimsArea` on
+        `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
         **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger
         save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the
