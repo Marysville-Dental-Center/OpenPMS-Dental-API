@@ -52410,6 +52410,18 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       description: The raw text of a transaction (usually X12), as `MessageText`. Several transaction records can share one
         text.
+      parameters:
+      - name: ForPrint
+        in: query
+        description: 'true: the text is for a print, such as that of an ERA''s Raw Message. The print is entered in the Audit
+          Trail (`Printing`, "Message printed") before anything is answered, with the first of the transactions that share
+          the text and with their patient when they have one alone; when that can''t be done the answer is 503 `audit_unavailable`.
+          The answer has `Cache-Control: no-store` and no `ETag`: a client asks for it when it prints and does not keep it.
+          It is entered under a user, so a client that acts as none is 403 `user_required`. From the version that serves `getEtransEdit`;
+          one before it answers as without it and enters nothing.'
+        schema:
+          type: boolean
+          default: false
     parameters:
     - name: EtransMessageTextNum
       in: path
@@ -53792,6 +53804,13 @@ paths:
         a client that shows it masks the numbers and dates in it that its user may not see. It is empty when none is kept.
 
 
+        **With `ForPrint`** the answer is for a print. The print is entered in the Audit Trail (`Printing`, "Message printed",
+        with the patient and the number of the transaction) before anything is answered; when that can''t be done the answer
+        is 503 `audit_unavailable` and has nothing of it. A client asks for it when it prints and for nothing else, and does
+        not keep it: that answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn''t take the parameter.
+        It is entered under a user, so a client that acts as none is 403 `user_required`.
+
+
         **An ERA** isn''t answered here (404): it is `getEraEdit`''s. A report (`TextReport`) that holds insurance payments
         of which none is among the ERAs is answered, and `HasErasNotListed` says so.
 
@@ -53812,7 +53831,8 @@ paths:
         it, and while `HasErasNotListed` is true a new or deleted one may.
 
 
-        It changes nothing. The notes are saved with `updateEtransNote`, each by its own `EtransNum` and `ETag`.'
+        Beside the entry of a print it changes nothing. The notes are saved with `updateEtransNote`, each by its own `EtransNum`
+        and `ETag`.'
       parameters:
       - name: EtransNum
         in: path
@@ -53821,6 +53841,12 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: ForPrint
+        in: query
+        description: 'true: the answer is for a print, which is entered in the Audit Trail before it.'
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: The transaction.
@@ -165591,6 +165617,46 @@ components:
         Status: *id1587
         AutoProcessed: *id1588
         IsApproved: *id1589
+    EtransBenefitAnswer:
+      type: object
+      required:
+      - SubscriberDates
+      - IsGroupNumMatch
+      properties:
+        SubscriberDates:
+          type: array
+          description: The dates of the coverage as a whole, which stand before the first benefit (DTP), in the message's
+            order. A birth date is none of them.
+          items:
+            type: object
+            required:
+            - Qualifier
+            - DateFrom
+            - DateTo
+            properties:
+              Qualifier:
+                type: string
+                description: 'What date it is (DTP01): `346` the plan''s beginning, `347` its end, `291` the plan''s period,
+                  `304` the last visit, and so on.'
+              DateFrom:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: The date, or the first one of a period; null when the message has no date there.
+              DateTo:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: The last date of a period; null for a single date.
+        IsGroupNumMatch:
+          type:
+          - boolean
+          - 'null'
+          description: Whether the group number in the answer (REF 6P) is the very same as that of the transaction's plan;
+            null when the answer has none, and without a plan.
+      x-core: true
     EtransCreate:
       type: object
       description: Fields for a new Etrans.
@@ -165625,6 +165691,7 @@ components:
       - Claim
       - IsClaimGone
       - HasErasNotListed
+      - BenefitAnswer
       - Covers
       properties:
         Etrans:
@@ -165662,6 +165729,13 @@ components:
         HasErasNotListed:
           type: boolean
           description: Whether it is a report that holds insurance payments (ERAs) of which none is listed.
+        BenefitAnswer:
+          description: What the payer's answer about benefits (X12 271) says beside the benefits themselves, so that a client
+            reads it here and not out of the text. Of the acknowledgement when that is a `BenefitResponse271`, else of the
+            transaction when it is one; null without one, and when its message can't be read.
+          oneOf:
+          - $ref: '#/components/schemas/EtransBenefitAnswer'
+          - type: 'null'
         Covers:
           $ref: '#/components/schemas/Covers'
       x-core: true
