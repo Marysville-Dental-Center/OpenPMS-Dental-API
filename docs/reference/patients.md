@@ -1977,6 +1977,53 @@ Request body (`application/json`): [PatientCommOptOutsUpdate](#patientcommoptout
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/Dashboard`
+
+**Get everything the patient dashboard shows with one layout.**
+
+What the dashboard beside the modules shows of a patient, in one answer. The server takes the parts from the layout (a `sheetdefs` row of the type `PatientDashboardWidget`), so a client asks for none: a part is in the answer exactly when the layout has a field for it, in the patient's language where the layout has one, and `Parts` names it. What a part has nothing of is empty or `null`; a part that couldn't be read is a refusal of the whole, never a part less. Facts, not words, but for the texts of the layout: a name that stands in a list of `getReferenceData` is its number here.
+
+**Clinics:** every part is about the whole patient, whatever clinic a row is of. `ClinicNum` is only for the words of the layout that name the clinic somebody works in.
+
+**Masks:** a dashboard is a screen. In `Texts` the words `[Birthdate]`, `[insSubBirthDate]`, `[ins2SubBirthDate]` and `[SSN]` are filled, but masked where `getFamilyModule` leaves the birth date out or masks the number: each digit of a date is an `x`, and the number looks as it does there.
+
+It changes nothing, and is no opening of the patient's record. 404 for a number that is no patient and for a layout that doesn't exist (any more); 422 `not_a_dashboard` for a layout of another type; 403 `not_granted` when `DashboardWidget` is not granted for this layout: a client then closes the dashboard. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`); a deleted or merged one is answered.
+
+Operation: `getPatientDashboard` · since 1.0 · permission: `DashboardWidget`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `SheetDefNum` | query | integer (int64) | **required** · The layout. |
+| `ClinicNum` | query | integer (int64) | The clinic the user works in, for the texts that name it (`[clinicCurDescription]` and the like). 0 or left out: the practice. |
+
+| May have changed after | Which |
+|---|---|
+| `patient.*` | of a patient in `Covers.PatNums` |
+| `patientnote.*`, `popup.*`, `recall.*`, `disease.*`, `allergy.*`, `medicationpat.*`, `refattache.*` | of a patient in `Covers.PatNums`, only with `Texts` |
+| `appointment.*` | of a patient in `Covers.PatNums`, only with `Texts`, `Appointments`, `ToothChart` |
+| `procedure.*` | of a patient in `Covers.PatNums`, only with `Texts`, `ToothChart`, `Coverages` |
+| `treatplan.*` | of a patient in `Covers.PatNums`, only with `Texts`, `ToothChart` |
+| `toothinitial.*`, `orthohardware.*` | of a patient in `Covers.PatNums`, only with `ToothChart` |
+| `patplan.*`, `inssub.*`, `claimproc.*`, `claim.*` | of a patient in `Covers.PatNums`, only with `Texts`, `Coverages` |
+| `document.*`, `mount.*`, `mountitem.*` | of a patient in `Covers.PatNums`, only with `Pictures` |
+| `sheetdef.*`, `sheetfielddef.*` | any |
+| `insplan.*`, `benefit.*`, `covcat.*`, `covspan.*`, `codegroup.*`, `procedurecode.*` | any, only with `Texts`, `Coverages` |
+| `carrier.*`, `employer.*`, `feesched.*`, `definition.*`, `provider.*`, `clinic.*`, `site.*`, `recalltype.*`, `diseasedef.*`, `allergydef.*`, `medication.*`, `referral.*` | any, only with `Texts` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PatientDOBMasked`, `PatientSSNMasked`, `PracticeTitle`, `PracticeAddress`, `PracticeAddress2`, `PracticeCity`, `PracticeST`, `PracticeZip`, `PracticePhone`, `PracticeDefaultProv`, `EasyHideDentalSchools`, `EasyNoClinics`, `ShowPreferredPronounsForPats`, `UseInternationalToothNumbers`, `RecallTypeSpecialProphy`, `RecallTypeSpecialPerio` |
+
+| Response | Meaning |
+|---|---|
+| `200` | What the dashboard shows of the patient. (application/json: [PatientDashboard](#patientdashboard)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/DisbandSuperFamily`
 
 **End the patient's super family.**
@@ -3746,6 +3793,42 @@ The kinds of automated texts and email a patient opted out of (`commoptout`).
 | `Text` | array of [PatientCommOptOutType](enums.md#patientcommoptouttype) | The kinds of texts opted out of; empty for none. |
 | `Email` | array of [PatientCommOptOutType](enums.md#patientcommoptouttype) | The kinds of email opted out of; empty for none. |
 
+### PatientDashboard
+
+What a layout of the patient dashboard shows of one patient. A part that the layout has no field for is left out, and `Parts` doesn't name it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `PatStatus` | [PatientStatus](enums.md#patientstatus) | **required** |
+| `PriProv` | integer (int64), or null | **required** |
+| `SheetDefNum` | integer (int64) | **required** |
+| `Parts` | array of [PatientDashboardPart](enums.md#patientdashboardpart) | **required** · The parts that the layout has, in the order of their list; empty for a layout of lines alone. |
+| `Texts` | array of object | The static texts of the layout, in the order of its fields. |
+| `Pictures` | array of object | One for each picture of the layout, in the order of its fields. |
+| `Appointments` | array of [PatientAppointmentShown](#patientappointmentshown) | `Items` of `getPatientAppointments`, without `Procedures`: a client puts the planned ones behind the others. |
+| `ToothChart` | [ToothChartDrawn](#toothchartdrawn) | As in `getTreatPlanModule`. |
+| `HasActivePlan` | boolean | With `ToothChart`: the patient has an active treatment plan. The program draws the planned procedures only then, and all of them, on the plan or not. |
+| `ProvNumsToday` | array of integer (int64) | With `ToothChart`: `ProvNum` and `ProvHyg` of the patient's appointments today that are neither on the unscheduled list nor broken, by the time of the appointment, each once. For a chart that has colours by provider. |
+| `Coverages` | array of [PatPlanBenefitsLeft](#patplanbenefitsleft) | The first two coverages by `Ordinal`, as of today: `Coverages` of the `Summary` of `getTreatPlanModule`. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### PatPlanBenefitsLeft
+
+What a coverage has and what is left of it on a day, as the program's two insurance boxes show it: by its benefits, and by the claims that count toward them, which are the family's where a limit is the family's.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatPlanNum` | integer (int64) | **required** |
+| `FamilyAnnualMax` | number, money, or null | **required** · `null` where the plan has none, as in the next five. |
+| `FamilyDeductible` | number, money, or null | **required** · Of several the one that estimates go by, as `Deductible`. |
+| `AnnualMax` | number, money, or null | **required** |
+| `Deductible` | number, money, or null | **required** · Of several the one that estimates go by, as in `getPatientInsuranceSummary`. |
+| `DeductibleRemaining` | number, money, or null | **required** · With `Deductible`: the smaller of what is left of it and of `FamilyDeductible`, never below 0. |
+| `Remaining` | number, money, or null | **required** · With `AnnualMax`: what is left of it after `InsUsed` and `PendingInsEst`, never below 0. |
+| `PendingInsEst` | number, money | **required** · Estimated on claims sent and not received. |
+| `InsUsed` | number, money | **required** · Paid on received claims and recorded adjustments. |
+
 ### PatientEdit
 
 What the edit patient screen shows and saves as one.
@@ -4779,6 +4862,48 @@ A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo,
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
+
+### ToothChartDrawn
+
+What a tooth chart is drawn from.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Procedures` | array of object | **required** · Every procedure of the patient that is not deleted, by date, then by number. |
+| `ToothInitials` | array of [ToothInitial](#toothinitial) | **required** · By number. |
+| `OrthoHardwares` | array of [OrthoHardware](#orthohardware) | **required** · Of every exam, by date, kind and teeth. |
+
+### OrthoHardware
+
+One bracket, wire or elastic charted for a patient on an exam date, on a tooth or a range of teeth, of a kind from `orthohardwarespecs`. Hidden rather than deleted once removed from the mouth.
+
+| Field | Type | Notes |
+|---|---|---|
+| `OrthoHardwareNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `DateExam` | string (date), or null | Every hardware entry is tied to a single date. At each exam, a copy can be made of the hardware from the previous exam, and then it can be edited. It normally shows the most recent exam, and the hardware items showing in the ortho grid only include the most recent exam. Not sure yet how we will show hardware for previous exams/dates |
+| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | set on create only · Bracket, Wire, or Elastic |
+| `OrthoHardwareSpecNum` | integer (int64), or null | refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. This is where the description and color come from |
+| `ToothRange` | string, at most 255 characters | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets, always use single tooth numbers, like 8. For wires, must use a range like 2-15. For elastics, typically use 2 teeth separated with commas, but more are allowed |
+| `Note` | string, at most 255 characters |  |
+| `IsHidden` | boolean |  |
+
+### ToothInitial
+
+Used to track missing teeth, primary teeth, movements, and drawings.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ToothInitialNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `ToothNum` | string, at most 2 characters | 1-32 or A-Z. Supernumeraries not supported here yet |
+| `InitialType` | [ToothInitialType](enums.md#toothinitialtype) |  |
+| `Movement` | number | Shift in mm, or rotation / tipping in degrees |
+| `DrawingSegment` | string, at most 65,535 bytes | Point data for a drawing segment. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive numbers are used. 0,0 is the upper left of the tooth chart, and the lower right is at 410,307. This scale of 410,307 is always used, regardless of how the tooth chart control is scaled for viewing. Floats with tenths can be included. If the pen is picked up, it becomes a new segment, so a new row in the database |
+| `ColorDraw` | integer (int32) |  |
+| `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `DrawText` | string, at most 255 characters | For text not associated with any tooth. The location of the text within 410,307 is incorporated into this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used |
 
 ### TreatPlanEditWindow
 

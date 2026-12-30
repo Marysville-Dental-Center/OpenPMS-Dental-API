@@ -5293,7 +5293,7 @@ What the treatment plan screen shows for one patient. A part that was not asked 
 | `Summary` | object | The boxes of the coverage, or of the discount plan. All of it is as of `AsOf`. |
 | `PreAuths` | array of object | The patient's pre-authorizations, by `DateSent`, then by number. |
 | `PopUps` | array of [Popup](#popup) | As in `getFamilyModule`. |
-| `ToothChart` | object |  |
+| `ToothChart` | [ToothChartDrawn](#toothchartdrawn) |  |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: each plan and each of the `SavedRows`. So a client can send `If-Match` without reading them. |
 | `Covers` | [Covers](#covers) | **required** |
 
@@ -5333,6 +5333,16 @@ Table used to determine discount plan subscribers, as well as the effective date
 | `SubNote` | string, at most 65,535 bytes | Note for this sub |
 | `DiscountPlan` | [DiscountPlan](#discountplan) or null | read-only · Only in `getDiscountPlanSub`'s answer. The plan of `DiscountPlanNum`; null when it is gone. |
 | `PatientName` | [PatientNames](#patientnames) or null | read-only · Only in `getDiscountPlanSub`'s answer. The names of the patient; null when they are gone. |
+
+### ToothChartDrawn
+
+What a tooth chart is drawn from.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Procedures` | array of object | **required** · Every procedure of the patient that is not deleted, by date, then by number. |
+| `ToothInitials` | array of [ToothInitial](#toothinitial) | **required** · By number. |
+| `OrthoHardwares` | array of [OrthoHardware](#orthohardware) | **required** · Of every exam, by date, kind and teeth. |
 
 ### TreatPlanModulePlan
 

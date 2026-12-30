@@ -149,7 +149,7 @@ serves the same list.
   whose marks it shows; without that member it is the caller; compared with the event's `UserNum`; `null` in either is any user), `Key` (the operation is about the one record in its path;
   compared with the event's `Key`, so for types of that resource) or `All`. A type may stand twice with a different `By`:
   it concerns the screen when one of them fits. An entry with `When`, a list of names, counts only while one of them holds: a query parameter of the
-  operation, sent with another value than its default, or a yes-or-no preference of `Preferences` that is on. It is for a type that nearly every save of the
+  operation, sent with another value than its default, a yes-or-no preference of `Preferences` that is on, or, where the server chooses the parts of the answer, one that its member `Parts` names. It is for a type that nearly every save of the
   day sends, and that matters to the screen only when it is asked so. An entry with `With`, the name of a query parameter that takes several numbers, need not be answered
   by asking for the whole again: the events' `Key`s in that parameter are enough, and what is asked for and is not in that answer is not on the screen any more. `Also` has `Date`, `Clock`, `Rights`, `NewRows`, `Preferences`;
   `Preferences` then names them. **`NewRows`** is for a list that staff work down: its entries compare the patients of its rows, and a row that newly belongs

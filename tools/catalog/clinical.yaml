@@ -2461,29 +2461,7 @@ domains:
                     MedType: {$ref: '#/components/schemas/EnumClaimMedType'}
                     ProcNums: {type: array, items: {type: integer, format: int64}, description: The procedures on it.}
               PopUps: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/Popup'}}
-              ToothChart:
-                type: object
-                required: [Procedures, ToothInitials, OrthoHardwares]
-                properties:
-                  Procedures:
-                    type: array
-                    description: Every procedure of the patient that is not deleted, by date, then by number.
-                    items:
-                      type: object
-                      required: [ProcNum, ProcDate, CodeNum, ProcStatus, ToothNum, ToothRange, Surf, IsLingualClassV, ProvNum, HideGraphics]
-                      properties:
-                        ProcNum: {type: integer, format: int64}
-                        ProcDate: {type: [string, 'null'], format: date}
-                        CodeNum: {type: integer, format: int64}
-                        ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
-                        ToothNum: {type: string}
-                        ToothRange: {type: string}
-                        Surf: {type: string}
-                        IsLingualClassV: {type: boolean, description: As the procedure's.}
-                        ProvNum: {type: [integer, 'null'], format: int64}
-                        HideGraphics: {type: boolean}
-                  ToothInitials: {type: array, description: By number., items: {$ref: '#/components/schemas/ToothInitial'}}
-                  OrthoHardwares: {type: array, description: 'Of every exam, by date, kind and teeth.', items: {$ref: '#/components/schemas/OrthoHardware'}}
+              ToothChart: {$ref: '#/components/schemas/ToothChartDrawn'}
               ETags:
                 type: array
                 description: >-
@@ -2622,6 +2600,30 @@ domains:
                   IsLingualClassV: {type: boolean, description: As the procedure's.}
                   HasSubstCode: {type: boolean, description: 'As of a current plan''s row, by the code in this one.'}
                   ProcNumLab: {type: [integer, 'null'], format: int64, description: 'Of a Canadian lab procedure: its own procedure, so that a click on one of them selects the others too.'}
+          ToothChartDrawn:
+            type: object
+            description: What a tooth chart is drawn from.
+            required: [Procedures, ToothInitials, OrthoHardwares]
+            properties:
+              Procedures:
+                type: array
+                description: Every procedure of the patient that is not deleted, by date, then by number.
+                items:
+                  type: object
+                  required: [ProcNum, ProcDate, CodeNum, ProcStatus, ToothNum, ToothRange, Surf, IsLingualClassV, ProvNum, HideGraphics]
+                  properties:
+                    ProcNum: {type: integer, format: int64}
+                    ProcDate: {type: [string, 'null'], format: date}
+                    CodeNum: {type: integer, format: int64}
+                    ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
+                    ToothNum: {type: string}
+                    ToothRange: {type: string}
+                    Surf: {type: string}
+                    IsLingualClassV: {type: boolean, description: As the procedure's.}
+                    ProvNum: {type: [integer, 'null'], format: int64}
+                    HideGraphics: {type: boolean}
+              ToothInitials: {type: array, description: By number., items: {$ref: '#/components/schemas/ToothInitial'}}
+              OrthoHardwares: {type: array, description: 'Of every exam, by date, kind and teeth.', items: {$ref: '#/components/schemas/OrthoHardware'}}
           PatPlanBenefitsLeft:
             type: object
             description: >-

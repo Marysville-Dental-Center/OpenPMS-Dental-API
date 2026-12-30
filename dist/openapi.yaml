@@ -84779,6 +84779,190 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+  /patients/{PatNum}/Dashboard:
+    get:
+      operationId: getPatientDashboard
+      summary: Get everything the patient dashboard shows with one layout.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - DashboardWidget
+      description: 'What the dashboard beside the modules shows of a patient, in one answer. The server takes the parts from
+        the layout (a `sheetdefs` row of the type `PatientDashboardWidget`), so a client asks for none: a part is in the answer
+        exactly when the layout has a field for it, in the patient''s language where the layout has one, and `Parts` names
+        it. What a part has nothing of is empty or `null`; a part that couldn''t be read is a refusal of the whole, never
+        a part less. Facts, not words, but for the texts of the layout: a name that stands in a list of `getReferenceData`
+        is its number here.
+
+
+        **Clinics:** every part is about the whole patient, whatever clinic a row is of. `ClinicNum` is only for the words
+        of the layout that name the clinic somebody works in.
+
+
+        **Masks:** a dashboard is a screen. In `Texts` the words `[Birthdate]`, `[insSubBirthDate]`, `[ins2SubBirthDate]`
+        and `[SSN]` are filled, but masked where `getFamilyModule` leaves the birth date out or masks the number: each digit
+        of a date is an `x`, and the number looks as it does there.
+
+
+        It changes nothing, and is no opening of the patient''s record. 404 for a number that is no patient and for a layout
+        that doesn''t exist (any more); 422 `not_a_dashboard` for a layout of another type; 403 `not_granted` when `DashboardWidget`
+        is not granted for this layout: a client then closes the dashboard. An archived patient is refused to a caller without
+        `ArchivedPatientSelect` (403 `patient_archived`); a deleted or merged one is answered.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: SheetDefNum
+        in: query
+        description: The layout.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: ClinicNum
+        in: query
+        description: 'The clinic the user works in, for the texts that name it (`[clinicCurDescription]` and the like). 0
+          or left out: the practice.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      responses:
+        '200':
+          description: What the dashboard shows of the patient.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientDashboard'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          By: PatNum
+        - Types:
+          - patientnote.*
+          - popup.*
+          - recall.*
+          - disease.*
+          - allergy.*
+          - medicationpat.*
+          - refattache.*
+          By: PatNum
+          When:
+          - Texts
+        - Types:
+          - appointment.*
+          By: PatNum
+          When:
+          - Texts
+          - Appointments
+          - ToothChart
+        - Types:
+          - procedure.*
+          By: PatNum
+          When:
+          - Texts
+          - ToothChart
+          - Coverages
+        - Types:
+          - treatplan.*
+          By: PatNum
+          When:
+          - Texts
+          - ToothChart
+        - Types:
+          - toothinitial.*
+          - orthohardware.*
+          By: PatNum
+          When:
+          - ToothChart
+        - Types:
+          - patplan.*
+          - inssub.*
+          - claimproc.*
+          - claim.*
+          By: PatNum
+          When:
+          - Texts
+          - Coverages
+        - Types:
+          - document.*
+          - mount.*
+          - mountitem.*
+          By: PatNum
+          When:
+          - Pictures
+        - Types:
+          - sheetdef.*
+          - sheetfielddef.*
+          By: All
+        - Types:
+          - insplan.*
+          - benefit.*
+          - covcat.*
+          - covspan.*
+          - codegroup.*
+          - procedurecode.*
+          By: All
+          When:
+          - Texts
+          - Coverages
+        - Types:
+          - carrier.*
+          - employer.*
+          - feesched.*
+          - definition.*
+          - provider.*
+          - clinic.*
+          - site.*
+          - recalltype.*
+          - diseasedef.*
+          - allergydef.*
+          - medication.*
+          - referral.*
+          By: All
+          When:
+          - Texts
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - PatientDOBMasked
+        - PatientSSNMasked
+        - PracticeTitle
+        - PracticeAddress
+        - PracticeAddress2
+        - PracticeCity
+        - PracticeST
+        - PracticeZip
+        - PracticePhone
+        - PracticeDefaultProv
+        - EasyHideDentalSchools
+        - EasyNoClinics
+        - ShowPreferredPronounsForPats
+        - UseInternationalToothNumbers
+        - RecallTypeSpecialProphy
+        - RecallTypeSpecialPerio
   /patients/{PatNum}/DisbandSuperFamily:
     post:
       operationId: disbandSuperFamily
@@ -247125,6 +247309,128 @@ components:
       required:
       - LName
       - FName
+    PatientDashboard:
+      type: object
+      x-table: patient
+      description: What a layout of the patient dashboard shows of one patient. A part that the layout has no field for is
+        left out, and `Parts` doesn't name it.
+      required:
+      - PatNum
+      - PatStatus
+      - PriProv
+      - SheetDefNum
+      - Parts
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        PatStatus:
+          $ref: '#/components/schemas/PatientStatus'
+        PriProv:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        SheetDefNum:
+          type: integer
+          format: int64
+        Parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientDashboardPart'
+          description: The parts that the layout has, in the order of their list; empty for a layout of lines alone.
+        Texts:
+          type: array
+          description: The static texts of the layout, in the order of its fields.
+          items:
+            type: object
+            required:
+            - SheetFieldDefNum
+            - FieldValue
+            properties:
+              SheetFieldDefNum:
+                type: integer
+                format: int64
+              FieldValue:
+                type: string
+                description: The text with its words in brackets filled as `fillSheet` fills them, the dates and amounts in
+                  the session's `LogFormat`. A dashboard is about no appointment, so `[apptDateMonthSpelled]`, `[apptProcs]`
+                  and `[apptProvNameFormal]` are blank. `[timeNow]` is the time of the answer; that it goes on is no reason
+                  to ask again.
+        Pictures:
+          type: array
+          description: One for each picture of the layout, in the order of its fields.
+          items:
+            type: object
+            required:
+            - SheetFieldDefNum
+            - Picture
+            properties:
+              SheetFieldDefNum:
+                type: integer
+                format: int64
+              Picture:
+                oneOf:
+                - $ref: '#/components/schemas/Document'
+                - type: 'null'
+                description: The newest of the field's category by `DateCreated`, among the documents that are in no mount
+                  and the mounts; of two at the same time the mount. Of a mount it is the document in it that was created
+                  last. `null` without one, and for a mount without a document. The image itself is a file of its own (`getDocumentFile`).
+        Appointments:
+          type: array
+          description: '`Items` of `getPatientAppointments`, without `Procedures`: a client puts the planned ones behind the
+            others.'
+          items:
+            $ref: '#/components/schemas/PatientAppointmentShown'
+        ToothChart:
+          allOf:
+          - $ref: '#/components/schemas/ToothChartDrawn'
+          description: As in `getTreatPlanModule`.
+        HasActivePlan:
+          type: boolean
+          description: 'With `ToothChart`: the patient has an active treatment plan. The program draws the planned procedures
+            only then, and all of them, on the plan or not.'
+        ProvNumsToday:
+          type: array
+          description: 'With `ToothChart`: `ProvNum` and `ProvHyg` of the patient''s appointments today that are neither on
+            the unscheduled list nor broken, by the time of the appointment, each once. For a chart that has colours by provider.'
+          items:
+            type: integer
+            format: int64
+        Coverages:
+          type: array
+          maxItems: 2
+          description: 'The first two coverages by `Ordinal`, as of today: `Coverages` of the `Summary` of `getTreatPlanModule`.'
+          items:
+            $ref: '#/components/schemas/PatPlanBenefitsLeft'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
+    PatientDashboardPart:
+      type: string
+      description: 'What a layout of the patient dashboard has fields for:
+
+
+        - `Texts`: static texts.
+
+        - `Pictures`: pictures of the patient (`PatImage`).
+
+        - `Appointments`: the grid of appointments.
+
+        - `ToothChart`: the tooth chart (`toothChart`).
+
+        - `Coverages`: a box of the insurance (`individualInsurance`, `familyInsurance`).
+
+
+        Its other fields need nothing of the patient.'
+      enum:
+      - Texts
+      - Pictures
+      - Appointments
+      - ToothChart
+      - Coverages
+      x-core: true
     PatientEdit:
       type: object
       x-table: patient
@@ -294095,6 +294401,71 @@ components:
           type: string
           maxLength: 255
           description: The text to show on the toolbar button
+    ToothChartDrawn:
+      type: object
+      description: What a tooth chart is drawn from.
+      required:
+      - Procedures
+      - ToothInitials
+      - OrthoHardwares
+      properties:
+        Procedures:
+          type: array
+          description: Every procedure of the patient that is not deleted, by date, then by number.
+          items:
+            type: object
+            required:
+            - ProcNum
+            - ProcDate
+            - CodeNum
+            - ProcStatus
+            - ToothNum
+            - ToothRange
+            - Surf
+            - IsLingualClassV
+            - ProvNum
+            - HideGraphics
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+              ProcDate:
+                type:
+                - string
+                - 'null'
+                format: date
+              CodeNum:
+                type: integer
+                format: int64
+              ProcStatus:
+                $ref: '#/components/schemas/ProcStatOfRow'
+              ToothNum:
+                type: string
+              ToothRange:
+                type: string
+              Surf:
+                type: string
+              IsLingualClassV:
+                type: boolean
+                description: As the procedure's.
+              ProvNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              HideGraphics:
+                type: boolean
+        ToothInitials:
+          type: array
+          description: By number.
+          items:
+            $ref: '#/components/schemas/ToothInitial'
+        OrthoHardwares:
+          type: array
+          description: Of every exam, by date, kind and teeth.
+          items:
+            $ref: '#/components/schemas/OrthoHardware'
+      x-core: true
     ToothInitial:
       type: object
       description: Used to track missing teeth, primary teeth, movements, and drawings.
@@ -295494,68 +295865,7 @@ components:
           items:
             $ref: '#/components/schemas/Popup'
         ToothChart:
-          type: object
-          required:
-          - Procedures
-          - ToothInitials
-          - OrthoHardwares
-          properties:
-            Procedures:
-              type: array
-              description: Every procedure of the patient that is not deleted, by date, then by number.
-              items:
-                type: object
-                required:
-                - ProcNum
-                - ProcDate
-                - CodeNum
-                - ProcStatus
-                - ToothNum
-                - ToothRange
-                - Surf
-                - IsLingualClassV
-                - ProvNum
-                - HideGraphics
-                properties:
-                  ProcNum:
-                    type: integer
-                    format: int64
-                  ProcDate:
-                    type:
-                    - string
-                    - 'null'
-                    format: date
-                  CodeNum:
-                    type: integer
-                    format: int64
-                  ProcStatus:
-                    $ref: '#/components/schemas/ProcStatOfRow'
-                  ToothNum:
-                    type: string
-                  ToothRange:
-                    type: string
-                  Surf:
-                    type: string
-                  IsLingualClassV:
-                    type: boolean
-                    description: As the procedure's.
-                  ProvNum:
-                    type:
-                    - integer
-                    - 'null'
-                    format: int64
-                  HideGraphics:
-                    type: boolean
-            ToothInitials:
-              type: array
-              description: By number.
-              items:
-                $ref: '#/components/schemas/ToothInitial'
-            OrthoHardwares:
-              type: array
-              description: Of every exam, by date, kind and teeth.
-              items:
-                $ref: '#/components/schemas/OrthoHardware'
+          $ref: '#/components/schemas/ToothChartDrawn'
         ETags:
           type: array
           description: 'The `ETag` that the row''s own GET answers with, for what the screen changes without a window that

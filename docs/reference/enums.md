@@ -4041,6 +4041,18 @@ A kind of automated message a patient may opt out of (the program's `CommOptOutT
 | `GeneralMessages` |  |
 | `MsgToPay` |  |
 
+## PatientDashboardPart
+
+What a layout of the patient dashboard has fields for:  - `Texts`: static texts. - `Pictures`: pictures of the patient (`PatImage`). - `Appointments`: the grid of appointments. - `ToothChart`: the tooth chart (`toothChart`). - `Coverages`: a box of the insurance (`individualInsurance`, `familyInsurance`).  Its other fields need nothing of the patient.
+
+| Value | Stored as |
+|---|---|
+| `Texts` |  |
+| `Pictures` |  |
+| `Appointments` |  |
+| `ToothChart` |  |
+| `Coverages` |  |
+
 ## PatientGender
 
 Known as administrativeGender (HL7 OID of 2.16.840.1.113883.5.1) Male=M, Female=F, Unknown=Undifferentiated=UN.

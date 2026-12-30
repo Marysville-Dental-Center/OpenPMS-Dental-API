@@ -142,6 +142,12 @@ def check_changed_by(doc, op, m, w, params, E):
     fields = fields_of(doc, answer)
     asked = fields_of(doc, op.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema", {}))
     names = {p["name"] for p in params}
+    told = member_of(doc, answer, "Parts")  # what the answer says it has, where the server and not the request chooses
+    if told and "Parts" not in names:
+        row = told.get("items", {})
+        parts = set((resolve(doc, row["$ref"]) if "$ref" in row else row).get("enum", []))
+    else:
+        parts = set()
     always = {(t, e.get("By")) for e in c["Events"] if isinstance(e, dict) and "When" not in e for t in e.get("Types") or []}
     for e in c["Events"]:
         if not isinstance(e, dict) or set(e) - {"When", "With"} != {"Types", "By"} or e["By"] not in CHANGED_BY or not e["Types"]:
@@ -152,8 +158,8 @@ def check_changed_by(doc, op, m, w, params, E):
         if "When" in e:
             if not isinstance(e["When"], list) or not e["When"]: E(f"{w}: x-changed-by: When is a list of names"); continue
             for n in e["When"]:
-                if n not in {p["name"] for p in params if p["in"] == "query" and not p.get("required")} | set(c.get("Preferences", [])):
-                    E(f"{w}: x-changed-by: When names {n}, neither an optional query parameter nor one of Preferences")
+                if n not in {p["name"] for p in params if p["in"] == "query" and not p.get("required")} | set(c.get("Preferences", [])) | parts:
+                    E(f"{w}: x-changed-by: When names {n}, neither an optional query parameter nor one of Preferences nor one of the answer's Parts")
         for t in e["Types"]:
             if (t, e["By"]) in seen: E(f"{w}: x-changed-by names {t} twice for {e['By']}")
             if (t, "All") in always and (e["By"] != "All" or "When" in e): E(f"{w}: x-changed-by: {t} for All needs no other line")
