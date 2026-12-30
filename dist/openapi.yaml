@@ -183170,7 +183170,7 @@ components:
             type:
             - string
             - 'null'
-            description: Of the file as it is now.
+            description: Of the file's bytes as they are now, as `ChartLetterHash` is written; null when the file is `Missing`.
           Valid:
             type:
             - boolean
@@ -183180,8 +183180,9 @@ components:
           Signature:
             type: string
             x-max-bytes: 65535
-            description: As stored; empty without one. Its key text is `FileHash`; an older one may have been made with that
-              of an image instead, the MD5 of the file's bytes followed by `Note`.
+            description: 'As stored; empty without one. Its key text is `FileHash`. An older one may have been made with that
+              of an image instead: the MD5 of the file''s bytes followed by `Note` in UTF-8, its 16 bytes read as ASCII, with
+              `?` for each of 128 or more. `Valid` tries both, in this order; for a `Missing` file, over no bytes.'
           SigIsTopaz:
             type: boolean
             description: It was made by a pad that encrypts by itself.
