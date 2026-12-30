@@ -80747,8 +80747,8 @@ paths:
   /patients/{PatNum}/ImagesToChoose:
     get:
       operationId: getImagesToChoose
-      summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, the medications
-        or a lab order.
+      summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, a procedure,
+        the medications or a lab order.
       tags:
       - Patients
       x-since: '1.0'
@@ -80763,15 +80763,16 @@ paths:
       - SheetEdit
       - EmailSend
       - ClaimView
+      - ClaimSend
       description: 'For a window in which somebody picks one of the patient''s images, without the images screen: one row
         for each document that is not in a mount and for each mount. All rows, without pages. It is the list `Images` of `getImagesModule`:
         chart letters are left out, and a category is its number as it is stored, also one that is hidden or gone.
 
 
-        With `Claim`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`)
-        and a chart letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`);
-        `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose file is a picture by its extension
-        (such as `.jpg`, `.png`, `.tif`; no PDF and no DICOM file).
+        With `Claim`, `Procedure`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`)
+        and a chart letter (`IsChartLetter`). `Claim` and `Procedure` have the same rows: the mounts besides, and of each
+        document its teeth (`ToothNumbers`); `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose
+        file is a picture by its extension (such as `.jpg`, `.png`, `.tif`; no PDF and no DICOM file).
 
 
         **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
@@ -80789,6 +80790,11 @@ paths:
 
         - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it
         is another patient''s.
+
+        - `Procedure`: an attachment that is kept for a procedure, for its claims (`putProcedureAttachments`). `ChartModule`,
+        `ClaimView` or `ClaimSend`, as for `getProcedureAttachments`. The procedure is not named: the permission doesn''t
+        depend on it, and `SheetNum`, `TaskNum` or `ClaimNum` with it is 400. A client asks with it only where the server
+        lists the feature `ProcedureImages` on `/patients` (`getCapabilities`); an earlier one answers 400.
 
         - `Medications`: a list of medications to compare with the chart''s. `ChartModule`.
 
@@ -218654,7 +218660,9 @@ components:
       - Claim
       - Medications
       - LabOrder
-      description: What somebody chooses an image for; `getImagesToChoose` says who may.
+      - Procedure
+      description: What somebody chooses an image for; `getImagesToChoose` says who may. `Procedure` is taken by a server
+        that lists the feature `ProcedureImages` on `/patients`.
       x-core: true
     ImageDraw:
       type: object
@@ -219222,16 +219230,16 @@ components:
         MountItemNum:
           type: integer
           format: int64
-          description: 'Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the slot in which the document
-            lies; left out for one that is in no mount.'
+          description: 'Only in `getImagesToChoose` with `Claim`, `Procedure`, `Medications` or `LabOrder`: the slot in which
+            the document lies; left out for one that is in no mount.'
         IsChartLetter:
           type: boolean
-          description: 'Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the document is a chart letter.
-            Left out when it is `false`.'
+          description: 'Only in `getImagesToChoose` with `Claim`, `Procedure`, `Medications` or `LabOrder`: the document is
+            a chart letter. Left out when it is `false`.'
         ToothNumbers:
           type: string
-          description: 'Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it
-            has none of its own; comma-separated, in universal numbering. Left out without any.'
+          description: 'Only in `getImagesToChoose` with `Claim` or `Procedure`: the teeth of the document, or those of its
+            slot when it has none of its own; comma-separated, in universal numbering. Left out without any.'
       x-core: true
     ImagesMove:
       type: object
