@@ -157882,7 +157882,8 @@ components:
         InsPaid:
           type: number
           x-money: true
-          description: Corresponds to X835.InsPaid, a read-only field
+          description: 'What the payer paid. 0 can also mean that the amount isn''t known, because the message hasn''t been
+            read yet or the amount in it can''t be read: `getEraList` says which.'
           readOnly: true
         ControlId:
           type: string
