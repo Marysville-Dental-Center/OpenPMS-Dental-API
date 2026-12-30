@@ -52909,10 +52909,11 @@ paths:
         \ clinic; the program adds the sign-in and sends it. Refused, with nothing recorded: `422`\n  `format_not_made` for\
         \ a connection that isn't ClaimConnect's, the only one with XConnect, and `claims_invalid`, in the program's words,\
         \ for a claim whose\n  plan the patient no longer has, for a carrier without a payer ID, for a claim that is not primary,\
-        \ secondary or tertiary, and for one with a deleted procedure or a provider or subscriber that is gone\n  (added 2026-12-29\
-        \ within `v1`; a server before the version that serves `getTreatPlanModule` refuses `WithFiles` there with `400`).\n\
-        - `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`, `PlanNum` and `InsSubNum` are required.\
-        \ Its\n  `etrans` (`BenefitInquiry270`) is written now."
+        \ secondary or tertiary, and for one with a deleted procedure or a provider or subscriber that is gone,\n  or, when\
+        \ it isn't primary, with another coverage of the patient's whose plan or carrier is gone; the last kind names all\
+        \ that is gone\n  (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses\
+        \ `WithFiles` there with `400`).\n- `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`,\
+        \ `PlanNum` and `InsSubNum` are required. Its\n  `etrans` (`BenefitInquiry270`) is written now."
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
