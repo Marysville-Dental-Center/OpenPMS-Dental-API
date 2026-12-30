@@ -2690,7 +2690,7 @@ Operation: `getEtransEdit` · since 1.0 · permission: `ClaimView` or `ClaimSend
 
 | May have changed after | Which |
 |---|---|
-| `etrans.*`, `insplan.*`, `carrier.*`, `system.screens_changed` | any |
+| `etrans.*`, `etrans835attach.*`, `insplan.*`, `inssub.*`, `carrier.*`, `patient.*`, `system.screens_changed` | any |
 | `claim.*` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | a preference changed: `EasyNoClinics` |

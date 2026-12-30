@@ -13643,6 +13643,126 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /automations/ToRun:
+    get:
+      operationId: listAutomationsToRun
+      summary: Get the automations whose conditions are met at a step.
+      tags:
+      - Automation
+      x-since: '1.0'
+      x-permission: []
+      description: 'A client asks at the step itself (a patient is opened, a procedure completed, a claim made), once what
+        was done is saved: the conditions are compared with what is stored now. The answer has the automations of `Trigger`
+        whose conditions are all met for the patient, by `AutomationNum`, which is the order to run them in. What each does
+        is in `getReferenceData` (`Automations`), and the client does it, each with the operation for it. An automation that
+        isn''t met is left out, and nothing is said of a condition.
+
+
+        - With `ProcedureComplete` and `ProcSchedule`, only the automations that have one of `ProcCodes` in their own `ProcCodes`
+        (spaces around a code don''t count); without `ProcCodes` none.
+
+        - The conditions `IsProcRequired`, `IsControlled` and `IsPatientInstructionPresent` are about the prescriptions `RxNums`,
+        and `ClaimContainsProcCode` about the claim `ClaimNum`. Where these are not sent, or are another patient''s, such
+        a condition is not met. A controlled medication that has no `RxNum` is told with `HasControlledWithoutRx`, which counts
+        for `IsControlled` only.
+
+        - `NeedsSheet` is met while the patient has no sheet of today with that description.
+
+        - `Problem` and `Allergy` count the active ones, `Medication` every one on the patient''s list that names a medication,
+        also stopped ones. `Labresult` compares the names of the tests in `labresults` only.
+
+        - `Age` is never met for a patient without a birth date.
+
+        - `InsuranceNotEffective` is about the coverage with `Ordinal` 1: today is before its first day or after its last.
+        One without a first day has begun, and one without a last day goes on.
+
+        - `PatientProcedureClinicMismatch` is met only with `ProcedureComplete`, and `CarriersMatch` only with `DoNotBillInsuranceCheck`;
+        of several `CarriersMatch` one is enough.
+
+        - `Equals` compares a whole name, without the spaces around it, and `Contains` a part of one; upper and lower case
+        are the same to both.
+
+        - A condition with an unknown field, with a comparison that its field doesn''t have, with an empty text to compare
+        with, or with a text that is no number where one is needed is not met. That goes for `NeedsSheet` too.
+
+
+        Doing one automation can change what the next one''s condition asks for (a sheet that was just saved). A client that
+        goes by that asks again after it, and goes on behind the automation that it has done.
+
+
+        Reading is no entry in the security log. 400 without `PatNum` or `Trigger`.
+
+        '
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient of the step.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: Trigger
+        in: query
+        description: The step.
+        schema:
+          $ref: '#/components/schemas/EnumAutomationTrigger'
+        required: true
+      - name: ProcCodes
+        in: query
+        description: 'The codes of the procedures that were completed or scheduled: `ProcCode`, as it is stored.'
+        schema:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 15
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: RxNums
+        in: query
+        description: With `RxCreate`, the prescriptions that were written.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: HasControlledWithoutRx
+        in: query
+        description: 'With `RxCreate`: true when a controlled medication is among what is new that has no `RxNum`, as one
+          that the patient reported to the service for electronic prescriptions.'
+        schema:
+          type: boolean
+          default: false
+      - name: ClaimNum
+        in: query
+        description: With `ClaimCreate` and `ClaimOpen`, the claim.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The automations, in their order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationsToRun'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /automations/{AutomationNum}:
     get:
       operationId: getAutomation
@@ -51211,8 +51331,11 @@ paths:
         Events:
         - Types:
           - etrans.*
+          - etrans835attach.*
           - insplan.*
+          - inssub.*
           - carrier.*
+          - patient.*
           - system.screens_changed
           By: All
         - Types:
@@ -63610,6 +63733,7 @@ paths:
           - sheet.*
           By: PatNum
         - Types:
+          - labcaseproduct.*
           - program.*
           - provider.*
           By: All
@@ -78078,6 +78202,9 @@ paths:
           When:
           - WithOpenTasks
         - Types:
+          - procedurecode.*
+          By: All
+        - Types:
           - system.screens_changed
           By: PatNum
         Also:
@@ -79358,6 +79485,7 @@ paths:
         Events:
         - Types:
           - sheet.*
+          - patient.deleted
           - system.screens_changed
           By: PatNum
   /patients/{PatNum}/LetterToothChart:
@@ -79452,6 +79580,7 @@ paths:
           - SheetNum
         - Types:
           - sheetdef.*
+          - sheetfielddef.*
           By: All
           When:
           - SheetDefNum
@@ -90447,25 +90576,28 @@ paths:
         own provider (`ProvNumDefault`). Without one, that of the patient''s first appointment today that is not a planned
         one, whatever its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient''s
         primary provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the
-        other. When that other one is hidden, it is the default provider of the patient''s clinic (with clinics on), else
-        the practice''s. `ClinicNum`: the patient''s; with clinics on that of the appointment, where the provider was looked
-        for there (the code has none of its own), also when `ProvNum` is sent. `PlaceService`: that of the clinic the procedure
-        then has, else the practice''s. `ProcFee`: 0 for `EC`, `EO` and `R`; else by the fee schedule of the first insurance,
-        the patient or the procedure''s provider, the first that is set, as `fees/Lookup` finds it: for a completed procedure
-        the fee in effect on its date, else today''s. With the preference `MedicalFeeUsedForNewProcs` it is the fee of the
-        medical code, by the medical plan first. With a PPO it is never below the fee of the patient''s primary provider,
-        which is also the fee where the plan excludes the code and has the office''s fee for that. A discount plan leaves
-        `ProcFee` as it is and fills in `DiscountPlanAmt`. `MedicalCode` (not for `EC`, `EO` and `R`), `BaseUnits`, `RevCode`
-        and the diagnostic codes are the code''s; a code without diagnostic codes has the practice''s default (`ICD9DefaultForNewProcs`).
-        `UnitQty` is 1, `IcdVersion` the practice''s, `SiteNum` the patient''s; `IsCpoe` is true when the user is a provider
-        with a key for EHR reports. `DateTP` is `ProcDate` or today, and `ProcDate` is `DateTP`; for `EO` it stays empty.
-        `Priority`, `Dx`, `Prognosis` and the note stay empty: they are what a person chose. The rest is empty too. A planned
-        procedure''s own fee needs `ProcTPEditFee`, one that is left out needs nothing. A planned procedure is attached to
-        the patient''s active treatment plan, which is made when there is none; it is not a billing write. Its insurance estimates
-        are computed. A completed procedure needs `ProcComplCreate` within its date limit and the practice''s setting to complete
-        procedures from the chart; its code''s default note goes to the visit''s group note, and it gets its discount and
-        tax adjustments; it is a billing write. `Note` becomes the first procedure note. No other code is suggested here (`createProcedures`);
-        where the practice requires the suggested one, `409` `auto_code_required`.'
+        other. When that other one is missing or hidden too, it is the default provider of the patient''s clinic (with clinics
+        on), also a hidden one; else, or when that one is missing, the practice''s. One that is sent stays, also a hidden
+        one: a window sends the provider that it shows. `ClinicNum`: the patient''s; with clinics on that of the appointment,
+        where the provider was looked for there (the code has none of its own), also when `ProvNum` is sent. `PlaceService`:
+        that of the clinic the procedure then has, else the practice''s. `ProcFee`: 0 for `EC`, `EO` and `R`; else by the
+        fee schedule of the first insurance, the patient or the procedure''s provider, the first that is set, as `fees/Lookup`
+        finds it: for a completed procedure the fee in effect on its date, else today''s. With the preference `MedicalFeeUsedForNewProcs`
+        it is the fee of the medical code, by the medical plan first. With a PPO it is never below the fee of the patient''s
+        primary provider, which is always the fee with the preference `InsPpoAlwaysUseUcrFee`, and also where the plan excludes
+        the code and has the office''s fee for that. A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`:
+        by its dates and limits on `ProcDate`, with its fee of today, for a completed procedure that of `ProcDate`. `MedicalCode`
+        (not for `EC`, `EO` and `R`), `BaseUnits`, `RevCode` and the diagnostic codes are the code''s; a code without diagnostic
+        codes has the practice''s default (`ICD9DefaultForNewProcs`). `UnitQty` is 1, `IcdVersion` the practice''s, `SiteNum`
+        the patient''s; `IsCpoe` is true when the user is a provider with a key for EHR reports. `DateTP` is `ProcDate` or
+        today, and `ProcDate` is `DateTP`; for `EO` it stays empty. `Priority`, `Dx`, `Prognosis` and the note stay empty:
+        they are what a person chose. The rest is empty too. A planned procedure''s own fee needs `ProcTPEditFee`, one that
+        is left out needs nothing. A planned procedure is attached to the patient''s active treatment plan, which is made
+        when there is none; it is not a billing write. Its insurance estimates are computed. A completed procedure needs `ProcComplCreate`
+        within its date limit and the practice''s setting to complete procedures from the chart; its code''s default note
+        goes to the visit''s group note, and it gets its discount and tax adjustments; it is a billing write. `Note` becomes
+        the first procedure note. No other code is suggested here (`createProcedures`); where the practice requires the suggested
+        one, `409` `auto_code_required`.'
       x-billing-write: true
       x-billing-write-when: when ProcStatus is C (completed)
       x-screens:
@@ -132815,6 +132947,31 @@ components:
             items:
               $ref: '#/components/schemas/AutomationCondition'
             description: By `AutomationConditionNum`.
+    AutomationsToRun:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            required:
+            - AutomationNum
+            - ReferralNum
+            properties:
+              AutomationNum:
+                type: integer
+                format: int64
+              ReferralNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: 'For the action `PrintReferralLetter`: the first referral source that the patient came from,
+                  to whom the letter goes (`fillSheet`); null where the patient has none, so there is no letter to print.
+                  Null for every other action.'
+      x-core: true
     Benefit:
       type: object
       description: 'Corresponds to the benefit table in the database which replaces the old covpat table. A benefit is usually

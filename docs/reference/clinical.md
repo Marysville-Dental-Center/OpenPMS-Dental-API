@@ -370,7 +370,7 @@ Operation: `getLabCaseEdit` · since 1.0 · permission: `AppointmentsModule` or 
 |---|---|
 | `labcase.*` | of this record |
 | `appointment.*`, `patient.updated`, `patient.deleted`, `sheet.*` | of a patient in `Covers.PatNums` |
-| `program.*`, `provider.*` | any |
+| `labcaseproduct.*`, `program.*`, `provider.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 
