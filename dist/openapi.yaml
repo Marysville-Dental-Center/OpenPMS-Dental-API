@@ -17099,6 +17099,14 @@ paths:
         A `Refund` without an original has a `Payment` as before, and may have the number too, where the processor needs one:
         with `PaySimple` and `PayConnect` that the server sends it is required (422).
 
+        A `Refund` with `XWeb` that the server sends goes to a saved card. Without `CreditCardNum` the server finds the card
+        itself, by X-Web''s answer to the charge that is given back: the one that `OriginalTransactionNum`, `OriginalPayNum`
+        or `OriginalTransactionID` names. So a client that gives back a payment of the patient portal searches for no card.
+
+        When that is none of the patient''s saved cards, or more than one card is saved from it, nothing is started: 422 `not_runnable`
+        with `errors` on `CreditCardNum`, and `detail` tells staff why. `CardTransaction.CreditCardNum` of the answer names
+        the card that was found.
+
         A `Refund` with `PayConnect` that the server sends always tells PayConnect the amount: `Amount`, else the original''s
         as it is known here; without either it is 422 on `Amount`.
 
@@ -173529,7 +173537,8 @@ components:
           - integer
           - 'null'
           format: int64
-          description: A saved card to charge, or whose token `SaveCard` renews. It must be the patient's.
+          description: A saved card to charge, or whose token `SaveCard` renews. It must be the patient's. A `Refund` with
+            `XWeb` that the server sends may leave it out beside its original.
         Payment:
           $ref: '#/components/schemas/PaymentDraft'
         OriginalTransactionNum:
