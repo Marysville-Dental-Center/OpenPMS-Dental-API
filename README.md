@@ -47,6 +47,7 @@ since by additions, and lost on 2026-12-29 what no release ever served ([decisio
 | Speech | 21 | 26 | Dictation jobs and the transcription queue, live phrases, structured drafts from transcripts (off until turned on), consent to record a conversation |
 | Identity and audit | 25 | 32 | Certificate-bound sessions and tokens, permissions, the practice's security log |
 | Analytics | 10 | 13 | Business metrics as defined measures (104 so far), with groupings and filters, the practice's target for a metric, and the patients behind a number as a separate, audited permission; never SQL |
+| Reports | 6 | 6 | The practice's standard reports (70 so far) in one form: each with its choices, its tables, groups and sums, and a graph's numbers; a long one runs on, and its rows come in pages |
 | Reference | 2 | 2 | The lists a client keeps in memory, in one answer |
 | System | 36 | 37 | Health, capabilities, the event stream, the settings catalog, the program's releases, the state of the backups |
 
