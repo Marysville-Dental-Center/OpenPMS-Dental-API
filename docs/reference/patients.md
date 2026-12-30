@@ -925,6 +925,8 @@ The next page is the same request with `Offset` moved on by the rows received; `
 
 *Masks:* `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked` is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is on. `showPatientField` answers the one that somebody asks to see. Everybody may search by them, as in the window, and the search needs no permission of its own.
 
+*The members of an enrollment file (X12 834):* `Members` asks for up to 1,000 persons at once by last name, first name and birth date, and the answer has the numbers of the patients whom each of them fits (`Matches`), and no row. It is sent alone. A client asks for a longer file in parts; a patient whom it adds from the file itself it adds to the matches of the later members too.
+
 A client asks with each letter typed. When it gives up a request because a later letter made it useless, the server ends the search.
 
 Operation: `searchPatients` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
@@ -3221,8 +3223,9 @@ What to search patients by. Without any of it, all patients that are shown by de
 | `BillingType` | integer (int64), or null | Only patients with this billing type. |
 | `SiteNum` | integer (int64), or null | Only patients of this site. |
 | `ClinicNums` | array of integer (int64) | Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without it, and unless `AllClinics` is sent, while the preference `PatientSelectFilterRestrictedClinics` is on: a caller who is limited to clinics gets those of all their clinics, and a caller who is not limited gets, as long as `IncludeArchived` is not sent, those of every clinic that is not hidden. |
-| `AllClinics` | boolean | Patients of every clinic, whoever asks and whatever the preference `PatientSelectFilterRestrictedClinics` says. For a search that acts on the only patient found. Not together with `ClinicNums` (422 `invalid`). |
+| `AllClinics` | boolean | Patients of every clinic, whoever asks and whatever the preference `PatientSelectFilterRestrictedClinics` says. For a search that acts on the only patient found. Not together with `ClinicNums` (400 `invalid`). |
 | `PatNums` | array of integer (int64) | Exactly these patients. What else is searched for is then left out of account. |
+| `Members` | array of object, or null | Persons to match with patients, each by all three together; answered in `Matches`. Alone: 400 `invalid` with anything else beside it, also an `Offset` or a `Limit`. |
 | `IncludeInactive` | boolean | Also return inactive patients. |
 | `IncludeArchived` | boolean | Also return archived and deceased patients. |
 | `IncludeMerged` | boolean | `false` leaves out patients who were merged into another chart. One into whom somebody was merged later still is not left out. |
@@ -3240,6 +3243,7 @@ What to search patients by. Without any of it, all patients that are shown by de
 |---|---|---|
 | `Items` | array of [PatientSearchRow](#patientsearchrow) | **required** |
 | `HasMore` | boolean | **required** · More patients match after these. |
+| `Matches` | array of object | Only with `Members`, and then `Items` is empty: one entry for each member, in the order sent. |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### PatientSearchRow
