@@ -532,9 +532,18 @@ domains:
         ops: [list, get, create, update]
         filters: [PayorID, CarrierName, IsMedicaid]
         create_required: [PayorID, CarrierName]
-        exclude: [CommBridge, Attributes]
+        exclude: [CommBridge]
+        read_only: [Attributes]
+        computed:
+          CommBridge:
+            allOf: [{$ref: '#/components/schemas/ClearinghouseBridge'}]
+            description: >-
+              The clearinghouse connection whose payer list the row came from (`upsertElectIDs`); `None` for one a person entered.
         field_descriptions:
           ProviderTypes: The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing.
+          Attributes: >-
+            What that connection does for the payer, as stored: its numbers separated by commas (`0,2,8`), which mean something else for each
+            connection; empty for a row a person entered.
         permissions: {read: [], create: [Setup], update: [Setup]}
         actions:
           - name: Upsert

@@ -383,6 +383,8 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
             "x-table": t["table"], "properties": props}
     if key:
         full["x-key"] = key
+    # One that `computed` gives back in another form is answered.
+    excluded = [n for n in excluded if n not in props]
     if excluded:
         full["x-excluded-fields"] = sorted(excluded)
     writable = {n: s for n, s in props.items() if not s.get("readOnly")}
