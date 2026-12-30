@@ -462,6 +462,59 @@ domains:
               table: ScreenPat
               parent: ScreenGroupNum
               order: By `ScreenPatNum`.
+        actions:
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getScreenGroupEdit
+            summary: Get what the edit window of a screening group shows.
+            description: |
+              The group, the patients on its list with their names, and its screenings, in one answer.
+
+              **Saving:** `saveScreenGroup` takes `GroupETag` as `If-Match`. It is the `ETag` of `getScreenGroupWhole` and stays the same when a screening is added, changed or deleted, so a client may read this again after each screening and go on with what was typed. The answer has no `ETag` of its own.
+
+              **Before a group is deleted:** `deleteScreenGroup` deletes the screenings in `Screens` too, and asks nothing.
+            permission: []
+            changed_by:
+              Events:
+                - {Types: [screengroup.*], By: Key}
+                - {Types: [screenpat.*, screen.*, sheet.*, system.screens_changed], By: All}
+                - {Types: [patient.*], By: PatNum}
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics]
+            response: ScreenGroupEditWindow
+            response_description: The window's data.
+        schemas:
+          ScreenGroupEditWindow:
+            type: object
+            required: [Group, GroupETag, Patients, Screens, Covers]
+            properties:
+              Group: {$ref: '#/components/schemas/ScreenGroup'}
+              GroupETag: {type: string, description: What `saveScreenGroup` takes as `If-Match`.}
+              Patients:
+                type: array
+                description: The patients expected at the screening, by `ScreenPatNum`.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/ScreenPat'}
+                    - type: object
+                      required: [Name, Withheld]
+                      properties:
+                        Name:
+                          oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}]
+                          description: '`null` when the patient is gone, and with `Withheld`.'
+                        Withheld: {type: boolean, description: 'True: the patient is of a clinic that is not open to the user, and `Name` is left out for that reason.'}
+              Screens:
+                type: array
+                description: The group's screenings, by `ScreenGroupOrder`, then by `ScreenNum`.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/Screen'}
+                    - type: object
+                      required: [SheetPatNum]
+                      properties:
+                        SheetPatNum: {type: [integer, 'null'], format: int64, description: 'The patient of the screening''s exam sheet (`SheetNum`), 0 for a sheet of nobody. `null` without a sheet and when the sheet is gone.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
 
       - path: screenpats
         table: ScreenPat

@@ -148,6 +148,39 @@ Operation: `deleteScreenGroup` · since 1.0 · permission: any signed-in user
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /screengroups/{ScreenGroupNum}/Edit`
+
+**Get what the edit window of a screening group shows.**
+
+The group, the patients on its list with their names, and its screenings, in one answer.
+
+**Saving:** `saveScreenGroup` takes `GroupETag` as `If-Match`. It is the `ETag` of `getScreenGroupWhole` and stays the same when a screening is added, changed or deleted, so a client may read this again after each screening and go on with what was typed. The answer has no `ETag` of its own.
+
+**Before a group is deleted:** `deleteScreenGroup` deletes the screenings in `Screens` too, and asks nothing.
+
+Operation: `getScreenGroupEdit` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ScreenGroupNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `screengroup.*` | of this record |
+| `screenpat.*`, `screen.*`, `sheet.*`, `system.screens_changed` | any |
+| `patient.*` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The window's data. (application/json: [ScreenGroupEditWindow](#screengroupeditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /screengroups/{ScreenGroupNum}/Whole`
 
 **Get one screening group with its rows.**
@@ -500,6 +533,24 @@ Fields for a new ScreenGroup.
 | `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
 | `GradeSchool` | string, at most 255 characters | FK to site.Description, although it will not crash if key absent |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
+
+### ScreenGroupEditWindow
+
+| Field | Type | Notes |
+|---|---|---|
+| `Group` | [ScreenGroup](#screengroup) | **required** |
+| `GroupETag` | string | **required** · What `saveScreenGroup` takes as `If-Match`. |
+| `Patients` | array of [ScreenPat](#screenpat) and object | **required** · The patients expected at the screening, by `ScreenPatNum`. |
+| `Screens` | array of [Screen](#screen) and object | **required** · The group's screenings, by `ScreenGroupOrder`, then by `ScreenNum`. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
 ### ScreenGroupList
 

@@ -2153,6 +2153,8 @@ For a window in which somebody picks a plan of the patient: for an estimate of a
 
 A subscription whose plan is gone has a row too, with `IsPlanGone`; it can't be chosen.
 
+**For a form** (`ForForm` true), on which the patient picks existing insurance or a person of the family: also `InsPendings`, `Family` and the `SubscriberID` of each subscription. Without it they are left out.
+
 404 for a number that is no patient. It is no opening of the patient's record.
 
 Operation: `getInsPlansToChoose` · since 1.0 · permission: `AccountModule` or `AppointmentsModule` or `ChartModule` or `ClaimView` or `FamilyModule` or `ImagingModule` or `ManageModule` or `TPModule`
@@ -2160,15 +2162,56 @@ Operation: `getInsPlansToChoose` · since 1.0 · permission: `AccountModule` or 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
+| `ForForm` | query | boolean | True: with what a form offers besides, the pending insurance and the persons of the family. |
 
 | May have changed after | Which |
 |---|---|
 | `patient.*`, `patplan.*`, `inssub.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `inspending.*` | of a patient in `Covers.PatNums`, only with `ForForm` |
 | `insplan.*`, `carrier.*` | any |
 
 | Response | Meaning |
 |---|---|
 | `200` | The family's subscriptions with their plans. (application/json: [InsPlansToChoose](#insplanstochoose)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /patients/{PatNum}/LetterToothChart`
+
+**Get what the tooth chart of a referral letter is drawn from.**
+
+The client draws the tooth chart of a letter (`Special`, `toothChart`) itself. Here is what it needs and nothing else: the work done on the day of the letter, the marks and drawings of the teeth, and the orthodontic hardware. No notes and no fees.
+
+**Which letter**, exactly one of the two (400 with neither or both):
+- `SheetNum`: a stored one. Whoever may open it (`getSheetWhole`). 404 when it is another patient's or is gone.
+- `SheetDefNum`: the layout of a new one that is not saved yet. Whoever may fill it (`fillSheet`). 404 when there is no such layout.
+
+422 `no_tooth_chart` for a sheet or a layout that is no `ReferralLetter` or has no tooth chart: other charts come with their own screens.
+
+404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`). A patient of another clinic is answered, as in `getImagesToChoose`. It is no opening of the patient's record.
+
+Operation: `getLetterToothChart` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `SheetNum` | query | integer (int64) | The stored letter. |
+| `SheetDefNum` | query | integer (int64) | The layout of a new letter. |
+
+| May have changed after | Which |
+|---|---|
+| `patient.*`, `procedure.*`, `toothinitial.*`, `orthohardware.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `sheet.*` | any, only with `SheetNum` |
+| `sheetdef.*` | any, only with `SheetDefNum` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | What the chart is drawn from. (application/json: [LetterToothChart](#lettertoothchart)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -3043,8 +3086,22 @@ Insurance a patient entered on a form (carrier, phone, group name and number, em
 | `PatNum` | integer (int64) | **required** |
 | `PatPlans` | array of object | **required** · All coverages of the patient, by `Ordinal`, also one whose subscription is gone. |
 | `InsSubs` | array of [InsPlanToChoose](#insplantochoose) | **required** · By `DateEffective`, those without one first, then by `InsSubNum`. |
+| `InsPendings` | array of [InsPendingToChoose](#inspendingtochoose) | With `ForForm`: the pending insurance of everybody in the family, by `PatNum`, `Ordinal` and number. The same insurance has a row for each member who has it: the same subscriber, `SubscriberID` and `CarrierName`, whatever their case, dashes and spaces. |
+| `Family` | array of [PatientNames](#patientnames) | With `ForForm`: the patient's family without deleted patients, the guarantor first, the others by birth date. |
 | `Covers` | [Covers](#covers) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### InsPendingToChoose
+
+| Field | Type | Notes |
+|---|---|---|
+| `InsPendingNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** · The member of the family who has it. |
+| `Ordinal` | integer (int32) | **required** |
+| `CarrierName` | string | **required** |
+| `PatNumSubscriber` | integer (int64) | **required** · The patient who is the subscriber, who may be of another family. |
+| `SubscriberName` | [PatientNames](#patientnames) or null | **required** · `null` when the patient is gone. |
+| `SubscriberID` | string | **required** · As stored. |
 
 ### InsPlanToChoose
 
@@ -3063,6 +3120,19 @@ Insurance a patient entered on a form (carrier, phone, group name and number, em
 | `IsOfPatient` | boolean | **required** · The patient has this coverage now. |
 | `PatPlanCount` | integer | **required** · How many coverages use the subscription, of anybody. |
 | `IsPlanGone` | boolean | **required** |
+| `IsPlanHidden` | boolean | **required** · The plan is hidden (`insplan.IsHidden`): a form does not offer it. |
+| `SubscriberID` | string | With `ForForm`: the subscriber's ID, as stored. |
+
+### LetterToothChart
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Date` | string (date), or null | **required** · The day of the letter: `DateTimeSheet` of a stored one, today in the practice for a new one. |
+| `Procedures` | array of object | **required** · The patient's procedures of that day that are completed (`C`) or were done before (`EC`), in the order in which they are drawn: `EC` before `C`, then by number. |
+| `ToothInitials` | array of object | **required** · By number. |
+| `OrthoHardwares` | array of object | **required** · Of every exam, by date, kind and teeth. |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### NextLink
 
