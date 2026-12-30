@@ -4016,6 +4016,46 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /etranss/{EtransNum}/Edit`
+
+**Get an electronic transaction as the window that opens it from a history shows it.**
+
+One transaction with its message, the acknowledgement it got with its own, and the claim it was for (`FormEtransEdit`, and `FormEtrans277Edit` for a status notice), in one answer: for the history of Insurance Claims (`getClaimHistory`), of a claim, and of the benefit requests of a plan.
+
+**The message** is as it was sent or received, as `getEtransMessageText` has it, since it is also printed and saved: a client that shows it masks the numbers and dates in it that its user may not see. It is empty when none is kept.
+
+**An ERA** isn't answered here (404): it is `getEraEdit`'s. A report (`TextReport`) that holds insurance payments of which none is among the ERAs is answered, and `HasErasNotListed` says so.
+
+**Who may read it:** any transaction with `ClaimView` or `ClaimSend`. A request for benefits and its answer (`BenefitInquiry270`, `BenefitResponse271`, `Eligibility_CA`, `EligResponse_CA`) also with each of the other permissions, those of `getInsPlanEdit`, whose window opens their history; with these alone anything else is 403 `not_granted`.
+
+**Clinics:** a transaction for a claim of a clinic that the caller may not use, which `getClaimHistory` leaves out, is 403 `clinic_restricted`; but not with `ClaimView`, with which `getClaimEdit` answers a claim whatever its clinic. One without a claim, or whose claim is gone, is of no clinic.
+
+**When it is out of date:** of the events of `etrans` only those of the transaction and of its acknowledgement change it, and while `HasErasNotListed` is true a new or deleted one may.
+
+It changes nothing. The notes are saved with `updateEtransNote`, each by its own `EtransNum` and `ETag`.
+
+Operation: `getEtransEdit` · since 1.0 · permission: `ClaimView` or `ClaimSend` or `FamilyModule` or `TPModule` or `InsuranceVerification`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EtransNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `etrans.*`, `insplan.*`, `carrier.*`, `system.screens_changed` | any |
+| `claim.*` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The transaction. (application/json: [EtransEdit](#etransedit)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /etranss/{EtransNum}/Era`
 
 **Get one ERA as its window shows it, read by the server.**
@@ -4126,7 +4166,7 @@ The note of one `etrans` (`Etranss.Update` of its `Note`), as Edit Transaction (
 
 **From the version that serves `getEraEdit`** an ERA's status is made new by every save that changes it, whether its window is open or not, and a window that closes sends its note only when it was changed. So `Note` may be left out with `EraWindowClosed`: then the security log entry is written and the note stays as it is, and `If-Match` may be left out too. With `Note` it is needed as before.
 
-Operation: `updateEtransNote` · since 1.0 · permission: `ClaimView` or `ClaimSend` or `InsPayCreate` or `InsPlanEdit` · can answer with `getClaimHistory` or `getEraEdit` or `getEraList` (`Openpms-Screen`)
+Operation: `updateEtransNote` · since 1.0 · permission: `ClaimView` or `ClaimSend` or `InsPayCreate` or `InsPlanEdit` · can answer with `getClaimHistory` or `getEraEdit` or `getEraList` or `getEtransEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -7779,6 +7819,17 @@ The summary of one received remittance (an 835, `EtransNum`): the payer, the tra
 | `AutoProcessed` | [X835AutoProcessed](enums.md#x835autoprocessed) | The initial disposition of ERA's that have passed through our auto/semi-auto processing system |
 | `IsApproved` | boolean | True if a user has acknowledged the auto processed ERA |
 
+### EtransEdit
+
+| Field | Type | Notes |
+|---|---|---|
+| `Etrans` | [EtransWithText](#etranswithtext) | **required** |
+| `Ack` | [EtransWithText](#etranswithtext) or null | **required** · The transaction that acknowledges or answers it (`AckEtransNum`); null without one, when it is gone, and for an ERA. |
+| `Claim` | object or null | **required** · The claim it was for; null without one and when it is gone. |
+| `IsClaimGone` | boolean | **required** · Whether it was for a claim that was deleted since; `Etrans.ClaimNum` still has its number. |
+| `HasErasNotListed` | boolean | **required** · Whether it is a report that holds insurance payments (ERAs) of which none is listed. |
+| `Covers` | [Covers](#covers) | **required** |
+
 ### EtransList
 
 | Field | Type | Notes |
@@ -7795,6 +7846,17 @@ Each row is big. The entire X12 message text is stored here, since it can be the
 |---|---|---|
 | `EtransMessageTextNum` | integer (int64) | read-only · Primary key |
 | `MessageText` | string | The entire message text, including carriage returns |
+
+### EtransWithText
+
+A transaction, as `getEtrans` has it, with its message.
+
+All of: [Etrans](#etrans), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ETag` | string | **required** · The `ETag` that `getEtrans` answers with, for the `If-Match` of `updateEtransNote`. |
+| `MessageText` | string | **required** · The message itself; empty when none is kept. |
 
 ### InsBlueBookLog
 

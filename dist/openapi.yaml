@@ -55776,6 +55776,88 @@ paths:
       - getEraEdit
       - getEraList
       - getEraAutoProcessedReport
+  /etranss/{EtransNum}/Edit:
+    get:
+      operationId: getEtransEdit
+      summary: Get an electronic transaction as the window that opens it from a history shows it.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      - ClaimSend
+      - FamilyModule
+      - TPModule
+      - InsuranceVerification
+      description: 'One transaction with its message, the acknowledgement it got with its own, and the claim it was for (`FormEtransEdit`,
+        and `FormEtrans277Edit` for a status notice), in one answer: for the history of Insurance Claims (`getClaimHistory`),
+        of a claim, and of the benefit requests of a plan.
+
+
+        **The message** is as it was sent or received, as `getEtransMessageText` has it, since it is also printed and saved:
+        a client that shows it masks the numbers and dates in it that its user may not see. It is empty when none is kept.
+
+
+        **An ERA** isn''t answered here (404): it is `getEraEdit`''s. A report (`TextReport`) that holds insurance payments
+        of which none is among the ERAs is answered, and `HasErasNotListed` says so.
+
+
+        **Who may read it:** any transaction with `ClaimView` or `ClaimSend`. A request for benefits and its answer (`BenefitInquiry270`,
+        `BenefitResponse271`, `Eligibility_CA`, `EligResponse_CA`) also with each of the other permissions, those of `getInsPlanEdit`,
+        whose window opens their history; with these alone anything else is 403 `not_granted`.
+
+
+        **Clinics:** a transaction for a claim of a clinic that the caller may not use, which `getClaimHistory` leaves out,
+        is 403 `clinic_restricted`; but not with `ClaimView`, with which `getClaimEdit` answers a claim whatever its clinic.
+        One without a claim, or whose claim is gone, is of no clinic.
+
+
+        **When it is out of date:** of the events of `etrans` only those of the transaction and of its acknowledgement change
+        it, and while `HasErasNotListed` is true a new or deleted one may.
+
+
+        It changes nothing. The notes are saved with `updateEtransNote`, each by its own `EtransNum` and `ETag`.'
+      parameters:
+      - name: EtransNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The transaction.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EtransEdit'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - etrans.*
+          - insplan.*
+          - carrier.*
+          - system.screens_changed
+          By: All
+        - Types:
+          - claim.*
+          By: PatNum
+        Also:
+        - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
   /etranss/{EtransNum}/Era:
     get:
       operationId: getEraEdit
@@ -56202,6 +56284,7 @@ paths:
       - getClaimHistory
       - getEraEdit
       - getEraList
+      - getEtransEdit
   /etranss/{EtransNum}/PreviewClaim:
     post:
       operationId: previewEraClaim
@@ -218933,6 +219016,54 @@ components:
           format: int64
           x-references: userod.UserNum
           description: FK to userod.UserNum
+    EtransEdit:
+      type: object
+      required:
+      - Etrans
+      - Ack
+      - Claim
+      - IsClaimGone
+      - HasErasNotListed
+      - Covers
+      properties:
+        Etrans:
+          $ref: '#/components/schemas/EtransWithText'
+        Ack:
+          description: The transaction that acknowledges or answers it (`AckEtransNum`); null without one, when it is gone,
+            and for an ERA.
+          oneOf:
+          - $ref: '#/components/schemas/EtransWithText'
+          - type: 'null'
+        Claim:
+          description: The claim it was for; null without one and when it is gone.
+          oneOf:
+          - type: object
+            required:
+            - ClaimNum
+            - DateService
+            - CarrierName
+            properties:
+              ClaimNum:
+                type: integer
+                format: int64
+              DateService:
+                type:
+                - string
+                - 'null'
+                format: date
+              CarrierName:
+                type: string
+                description: The carrier of the plan that the claim is for; empty when the plan is gone.
+          - type: 'null'
+        IsClaimGone:
+          type: boolean
+          description: Whether it was for a claim that was deleted since; `Etrans.ClaimNum` still has its number.
+        HasErasNotListed:
+          type: boolean
+          description: Whether it is a report that holds insurance payments (ERAs) of which none is listed.
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     EtransList:
       type: object
       required:
@@ -219232,6 +219363,22 @@ components:
           format: int64
           x-references: userod.UserNum
           description: FK to userod.UserNum
+    EtransWithText:
+      description: A transaction, as `getEtrans` has it, with its message.
+      allOf:
+      - $ref: '#/components/schemas/Etrans'
+      - type: object
+        required:
+        - ETag
+        - MessageText
+        properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getEtrans` answers with, for the `If-Match` of `updateEtransNote`.
+          MessageText:
+            type: string
+            description: The message itself; empty when none is kept.
+      x-core: true
     Evaluation:
       type: object
       description: One evaluation of a student (`StudentNum`, a provider) by an instructor (`InstructNum`) for a course, copied
