@@ -49,7 +49,7 @@ Also: [the tables](tables.md), [enumerations](enums.md), [events](events.md), [t
 - [`getPatientEdit`](patients.md#get-patientspatnumedit): Get everything the edit patient screen shows, to save it as one.
 - [`getPatientFormImport`](patients.md#get-patientspatnumformimport): Get what the import of a filled form compares it with.
 - [`getPatientForms`](patients.md#get-patientspatnumforms): Get the list of a patient's forms.
-- [`getImagesToChoose`](patients.md#get-patientspatnumimagestochoose): Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, the medications or a lab order.
+- [`getImagesToChoose`](patients.md#get-patientspatnumimagestochoose): Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, a procedure, the medications or a lab order.
 - [`getInsPlansToChoose`](patients.md#get-patientspatnuminsplanstochoose): Get the insurance plans that somebody can choose from for a patient.
 - [`getPatientKioskForms`](patients.md#get-patientspatnumkioskforms): Get the forms that wait for a patient on the shared device.
 - [`getLetterToothChart`](patients.md#get-patientspatnumlettertoothchart): Get what the tooth chart of a referral letter is drawn from.

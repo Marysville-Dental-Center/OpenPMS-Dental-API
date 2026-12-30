@@ -3161,9 +3161,9 @@ A document or a mount. `IsSigned` is left out when it is `false`.
 | `IsSigned` | boolean | The document has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`). |
 | `HasSmallPicture` | boolean | There is a small picture that shows the item as it looks now. Left out when the file store did not say so in time: then a client asks for the picture itself, and 404 `no_thumbnail` says that there is none. |
 | `SmallPictureVersion` | string | With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered. |
-| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the slot in which the document lies; left out for one that is in no mount. |
-| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the document is a chart letter. Left out when it is `false`. |
-| `ToothNumbers` | string | Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it has none of its own; comma-separated, in universal numbering. Left out without any. |
+| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim`, `Procedure`, `Medications` or `LabOrder`: the slot in which the document lies; left out for one that is in no mount. |
+| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim`, `Procedure`, `Medications` or `LabOrder`: the document is a chart letter. Left out when it is `false`. |
+| `ToothNumbers` | string | Only in `getImagesToChoose` with `Claim` or `Procedure`: the teeth of the document, or those of its slot when it has none of its own; comma-separated, in universal numbering. Left out without any. |
 
 ### ImagesMove
 
