@@ -4423,9 +4423,10 @@ domains:
               same time ask once. The clinic is `ClinicNum` where the preference `ElectronicRxClinicUseSelected` is on, else the patient's; 0 without clinics.
 
 
-              Refused with 409: `erx_off` when the eRx link is off or doesn't use DoseSpot; `not_by_server` while the link's property `DoseSpot Through Service` is not `1`
-              (it is not until the practice turns it on). A client that gets `not_by_server` asks DoseSpot itself, with `showErxCredentials`: so prescribing goes on from the
-              workstation when the property is turned off again, with nothing else to change.
+              Refused with 409: `erx_off` when the eRx link is off or doesn't use DoseSpot; `not_by_server` while the server doesn't ask DoseSpot itself. It does
+              when the link's property `DoseSpot Through Service` is `1` (it is not until the practice turns it on), or the practice's program has no calls of its own any more,
+              whatever the property is then. A client that gets `not_by_server` asks DoseSpot itself, with `showErxCredentials`: so prescribing goes on from the workstation
+              when the property is turned off again, with nothing else to change.
             permission: [ChartModule]
             event: rxpat.updated
             request:
@@ -4552,7 +4553,7 @@ domains:
 
 
               **It ends for `DoseSpot`** when the server asks that service itself: a client should have one place that calls it, so that it can go. With the link's property
-              `DoseSpot Through Service` at `1`, `DoseSpot` is refused with 409 `by_server`.
+              `DoseSpot Through Service` at `1`, or when the practice's program has no calls of its own any more, `DoseSpot` is refused with 409 `by_server`.
             permission: [RxCreate]
             request:
               type: object
