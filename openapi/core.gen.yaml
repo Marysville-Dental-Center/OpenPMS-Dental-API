@@ -49356,8 +49356,9 @@ paths:
           x-money: true
       - name: ClinicNums
         in: query
-        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for
-          a clinic that the caller may not use.
+        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. Of each only these claims
+          count for its clinics, its sums and `AutomatableOnly`. 403 `clinic_not_allowed` for a clinic that the caller may
+          not use.
         schema:
           type: array
           minItems: 1
@@ -49535,8 +49536,9 @@ paths:
           maxLength: 60
       - name: ClinicNums
         in: query
-        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for
-          a clinic that the caller may not use.
+        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. Of each only these claims
+          count for its clinics, its sums and `AutomatableOnly`. 403 `clinic_not_allowed` for a clinic that the caller may
+          not use.
         schema:
           type: array
           minItems: 1
@@ -156850,7 +156852,7 @@ components:
               format: int64
               minimum: 0
             description: The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while
-              none is matched.
+              none is matched. With the parameter `ClinicNums` only those of them.
       x-core: true
     EraMatchKind:
       type: string
@@ -157299,7 +157301,8 @@ components:
       x-core: true
     EraSums:
       type: object
-      description: What was estimated and what was entered on the matched claims. The differences are the client's to take.
+      description: What was estimated and what was entered on the matched claims; in a list asked with `ClinicNums`, on those
+        of these clinics. The differences are the client's to take.
       required:
       - InsPayEst
       - InsPayAmt
