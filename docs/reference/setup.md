@@ -711,12 +711,14 @@ The display fields a category is to show, in order, or that it shows its default
 |---|---|---|
 | `Changed` | array of object | **required** · Every preference that was sent and that this call changed, as it is stored now: not one that had the value already, nor a list of statuses that followed from another key. |
 | `ProgramSettingsChanged` | array of string | **required** · The names of the program's settings that changed. |
+| `StoredValueReplaced` | boolean | Whether `DxcPartnerClient` or `DxcPartnerServiceID`, sent without `ValueOld`, took the place of another value that was stored and not empty. Never the value. False for every other setting, and with `ValueOld`. |
 
 ### ProgramSettingsChanged
 
 | Field | Type | Notes |
 |---|---|---|
 | `Changed` | array of string | **required** · The names of the settings whose value changed. |
+| `StoredValueReplaced` | boolean | Whether `DxcPartnerClient` or `DxcPartnerServiceID`, sent without `ValueOld`, took the place of another value that was stored and not empty. Never the value. False for every other setting, and with `ValueOld`. |
 
 ### SetupMaintenanceCheckResult
 
