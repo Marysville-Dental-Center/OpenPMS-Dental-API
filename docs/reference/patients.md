@@ -1819,7 +1819,7 @@ Request body (`application/json`): object
 
 What the program's Other Appointments window and the appointments of its dashboard show, in one answer. Facts, not words: a name that stands in a list of `getReferenceData` (providers, clinics, operatories) is its number here, and a client puts the planned ones behind the others.
 
-**Which:** every appointment of the patient, whatever its status and its clinic, so that whoever books sees a visit elsewhere. Left out is only one on the unscheduled list that never had a date. They come by `AptDateTime`, then by number.
+**Which:** every appointment of the patient, whatever its status and its clinic, so that whoever books sees a visit elsewhere. Only those on the unscheduled list that never had a date stand apart, in `Undated`: the window doesn't list them, but asks whether one of them is to be used before it makes another. The others come by `AptDateTime`, then by number.
 
 Before a button of the window a client asks for nothing: `IsScheduleRestricted`, `MergedInto` and `HasCompletedProcedures` are here, and a save refuses what has changed since.
 
@@ -3644,6 +3644,7 @@ A patient's appointments, and what their window shows beside them.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [PatientAppointmentShown](#patientappointmentshown) | **required** · By `AptDateTime`, then by number. |
+| `Undated` | array of [PatientAppointmentShown](#patientappointmentshown) | **required** · Those on the unscheduled list that never had a date, by number; none of them is among `Items`. |
 | `Patient` | [PatientAppointmentsPatient](#patientappointmentspatient) | **required** |
 | `Family` | array of [PatientAppointmentsMember](#patientappointmentsmember) | **required** · The guarantor, then the others by birth date, those without one first. Without the patients who were merged into another. |
 | `FamFinUrgNote` | string | **required** · The family's urgent financial note. |
@@ -3658,6 +3659,7 @@ One appointment of the patient.
 | `AptNum` | integer (int64) | **required** |
 | `ETag` | string | **required** · The `ETag` that `getAppointment` answers with, for `If-Match` without reading it again. |
 | `AptStatus` | [ApptStatus](enums.md#apptstatus) | **required** |
+| `UnschedStatus` | integer (int64), or null | **required** · What the unscheduled list notes of it, a definition of the category `RecallUnschedStatus`. |
 | `AptDateTime` | string (date-time), or null | **required** |
 | `Pattern` | string | **required** · Its length: 5 minutes for each character. |
 | `ProvNum` | integer (int64), or null | **required** |
@@ -3704,6 +3706,7 @@ What the window shows of the patient, and what it asks about before an appointme
 | `PlannedIsDone` | boolean | **required** |
 | `AskToArriveEarly` | integer | **required** · Minutes before the appointment's time the patient is asked to come; 0 for none. |
 | `PriProv` | integer (int64), or null | **required** |
+| `SecProv` | integer (int64), or null | **required** · The hygienist whom a new appointment or a patient note starts with. |
 | `ClinicNum` | integer (int64), or null | **required** |
 | `DateFirstVisit` | string (date), or null | **required** |
 | `HasCompletedProcedures` | boolean | **required** · Any completed procedure; `D9986` and `D9987` don't count. |

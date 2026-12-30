@@ -82122,8 +82122,9 @@ paths:
 
 
         **Which:** every appointment of the patient, whatever its status and its clinic, so that whoever books sees a visit
-        elsewhere. Left out is only one on the unscheduled list that never had a date. They come by `AptDateTime`, then by
-        number.
+        elsewhere. Only those on the unscheduled list that never had a date stand apart, in `Undated`: the window doesn''t
+        list them, but asks whether one of them is to be used before it makes another. The others come by `AptDateTime`, then
+        by number.
 
 
         Before a button of the window a client asks for nothing: `IsScheduleRestricted`, `MergedInto` and `HasCompletedProcedures`
@@ -184033,6 +184034,7 @@ components:
       - AptNum
       - ETag
       - AptStatus
+      - UnschedStatus
       - AptDateTime
       - Pattern
       - ProvNum
@@ -184053,6 +184055,12 @@ components:
           description: The `ETag` that `getAppointment` answers with, for `If-Match` without reading it again.
         AptStatus:
           $ref: '#/components/schemas/ApptStatus'
+        UnschedStatus:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: What the unscheduled list notes of it, a definition of the category `RecallUnschedStatus`.
         AptDateTime:
           type:
           - string
@@ -184120,6 +184128,7 @@ components:
       description: A patient's appointments, and what their window shows beside them.
       required:
       - Items
+      - Undated
       - Patient
       - Family
       - FamFinUrgNote
@@ -184130,6 +184139,11 @@ components:
           items:
             $ref: '#/components/schemas/PatientAppointmentShown'
           description: By `AptDateTime`, then by number.
+        Undated:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientAppointmentShown'
+          description: Those on the unscheduled list that never had a date, by number; none of them is among `Items`.
         Patient:
           $ref: '#/components/schemas/PatientAppointmentsPatient'
         Family:
@@ -184222,6 +184236,7 @@ components:
       - PlannedIsDone
       - AskToArriveEarly
       - PriProv
+      - SecProv
       - ClinicNum
       - DateFirstVisit
       - HasCompletedProcedures
@@ -184253,6 +184268,12 @@ components:
           - integer
           - 'null'
           format: int64
+        SecProv:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The hygienist whom a new appointment or a patient note starts with.
         ClinicNum:
           type:
           - integer
