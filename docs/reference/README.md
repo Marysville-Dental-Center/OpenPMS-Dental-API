@@ -276,7 +276,7 @@ Also: [the tables](tables.md), [enumerations](enums.md), [events](events.md), [t
 - [`getClaimProcEditData`](insurance.md#get-claimprocsclaimprocnumeditdata): Get a claim procedure with all that its edit window shows.
 - [`getClaimHistory`](insurance.md#get-claimshistory): Get what was sent and received for claims, as the history of Insurance Claims lists it.
 - [`listOutstandingClaims`](insurance.md#get-claimsoutstanding): List the claims that an insurance payment can still be for, as Batch Insurance Payment lists them.
-- [`getClaimsToSend`](insurance.md#get-claimstosend): Get the claims that wait to be sent, as Insurance Claims lists them.
+- [`getClaimsToSend`](insurance.md#get-claimstosend): Get the claims that wait to be sent, as Insurance Claims lists them, or chosen claims in the same form.
 - [`listClaimsWithUnattachedPayments`](insurance.md#get-claimsunattachedpayments): List the claims with insurance amounts that are on no payment, for Insurance Payment Fix.
 - [`getClaimEdit`](insurance.md#get-claimsclaimnumedit): Get a claim with all that its edit window shows.
 - [`getClaimEditLock`](insurance.md#get-claimsclaimnumeditlock): Get who has a claim open for editing.

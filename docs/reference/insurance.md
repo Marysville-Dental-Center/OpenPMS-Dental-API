@@ -1434,17 +1434,23 @@ Request body (`application/json`): object
 
 ### `GET /claims/ToSend`
 
-**Get the claims that wait to be sent, as Insurance Claims lists them.**
+**Get the claims that wait to be sent, as Insurance Claims lists them, or chosen claims in the same form.**
 
 Every claim that is waiting to be sent (`W`) or probably sent (`P`), of all clinics the caller may use and of no clinic: the upper list of the program's Insurance Claims window (`Claims.GetQueueList`). All of them are answered at once, by date of service, last name, first name and the claim's number; the client filters by clinic, provider, carrier, custom tracking and code.
 
+**Chosen claims** (`ClaimNums`): exactly these, whatever their status, with the same members and in the same order. For a window that sends or prints claims which it has already, as Edit Claim, the Account and the Treatment Plan do. Like `getClaimEdit` it answers a claim whatever its clinic. One that is gone is left out, and `Covers` has the patients of those that are there.
+
 **What a claim is missing** is not in it: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
 
-**What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only. A `claim.created` of a patient who is not in `Covers` may be a newer claim for this list.
+**What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only. Without `ClaimNums`, a `claim.created` of a patient who is not in `Covers` may be a newer claim for this list.
 
 It changes nothing and fetches nothing from a clearinghouse.
 
 Operation: `getClaimsToSend` · since 1.0 · permission: `ClaimSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimNums` | query | array of integer (int64) | Exactly these claims, whatever their status and clinic. One that is gone is left out. Left out, every claim that waits. Added 2026-12-30 within `v1`. |
 
 | May have changed after | Which |
 |---|---|
@@ -4919,14 +4925,14 @@ A person whom a claim's window names.
 
 ### ClaimToSend
 
-One claim that waits to be sent.
+One claim that waits to be sent, or one of `ClaimNums`.
 
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimNum` | integer (int64) | **required** |
 | `PatNum` | integer (int64), or null | **required** · null when the claim's patient does not exist any more. |
 | `PatName` | string | **required** · `last name, first name middle initial`. |
-| `ClaimStatus` | one of `W`, `P` | **required** |
+| `ClaimStatus` | one of `U`, `H`, `W`, `P`, `S`, `R`, `I` | **required** · Without `ClaimNums` only `W` and `P`. A client must accept one that it does not know. |
 | `DateService` | string (date), or null | **required** |
 | `CarrierName` | string | **required** |
 | `CarrierNum` | integer (int64), or null | **required** · The carrier of the claim's plan (`PlanNum`), which `CarrierName` names; `null` when the plan or its carrier does not exist any more. |
