@@ -2703,7 +2703,9 @@ What is in the payer's message (X12 835) of one transaction, the claim that each
 
 **What can't be read:** a date is `null` where it belongs; an amount is named in `UnknownAmounts` of its object, and its value is null where the member may be null, otherwise 0; every sum with it likewise. `Unreadable` has each with a sentence for staff; the rest of the payment is read. A segment that has no place where it stands is stepped over, and the reading goes on behind it. What is in the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; what is the payment's own leaves all of it to a person. `NotRead` has everything of the message that no other member has.
 
-**A Social Security number** that the message names as one is masked as the patient's own in `getFamilyModule`: in the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself. What is printed has the numbers in full: with `Parts=Print` they are whole. A client asks for it when it prints, for nothing but the paper, and does not keep it; that answer has `Cache-Control: no-store`.
+**A Social Security number** that the message names as one is masked as the patient's own in `getFamilyModule`: in the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself. What is printed has the numbers in full: with `Parts=Print` they are whole. A client asks for it when it prints, for nothing but the paper, and does not keep it; that answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn't take this part.
+
+**The line of a print** follows the rule of `ForPrint` of `getPatient`. When the answer with `Parts=Print` has something that the caller is otherwise answered masked, the print is entered in the Audit Trail first (`Printing`, "ERA printed", with the number of the transaction, and with the patient when all of the ERA is matched and about one); when that can't be done the answer is 503 `audit_unavailable` and has nothing of the ERA. It is entered under a user, so a client that acts as none is 403 `user_required`. `PrintEntered` says whether it was: then the client enters no line of its own for this print, otherwise it enters it with `logPrinting` as for every other.
 
 **With `Opened`,** the security log gets the entry that the ERA's window was opened (`InsPayCreate`), before anything is answered; when that can't be done the answer is 503 and has nothing of the ERA. A client sends it when the window opens and not when it refreshes. Without it, reading leaves no trace. That the window was closed is `updateEtransNote` with `EraWindowClosed`.
 
@@ -2717,7 +2719,7 @@ Operation: `getEraEdit` · since 1.0 · permission: `ClaimView` or `InsPayCreate
 | `TransactionSet` | query | string, at most 50 characters | Which payment of a message with several; one of `Choices`. |
 | `Opened` | query | boolean | true: the window is opened with this read; it is entered in the security log. |
 | `FindFor` | query | array of integer | Claims of the ERA (`ClpSegmentIndex`) that are `Detached` and that a claim is looked for all the same. Nothing is stored: without this they are `Detached` again. One that is not detached is answered as always. |
-| `Parts` | query | array of one of `Sums`, `Print` | What the answer has beside the window itself. Left out, none of them. `Sums`: `Sums` and `UnsentClaims` of each claim, for the report of what was posted automatically. `Print`: the numbers of the persons are whole, only for making the paper. |
+| `Parts` | query | array of one of `Sums`, `Print` | What the answer has beside the window itself. Left out, none of them. `Sums`: `Sums` and `UnsentClaims` of each claim, for the report of what was posted automatically. `Print`: the numbers of the persons are whole, only for making the paper, and the print is entered as with `ForPrint` of `getPatient`; `PrintEntered` says whether it was. |
 
 | May have changed after | Which |
 |---|---|
@@ -5120,6 +5122,7 @@ A client shows no number for a member that `UnknownAmounts` names, and works out
 | `BatchRefusal` | one of `NoPayment`, `ClaimsNotReceived`, `RowsNotReceived`, `None`, or null | **required** · Why `finalizeEraPayment` with `Partial` refuses it: every claim is detached or a preauthorization; a claim is not matched or not received; a received claim has a procedure that is not. null when a payment can be made. |
 | `People` | array of [ClaimWindowPerson](#claimwindowperson) | **required** · The patients of the matched claims, each once, by number. |
 | `Covers` | [Covers](#covers) | **required** |
+| `PrintEntered` | boolean | Only with `Parts=Print`: this print is entered in the Audit Trail, so the client doesn't enter it with `logPrinting`. |
 
 ### EraLineWithoutRow
 
