@@ -6999,7 +6999,9 @@ domains:
               `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that is not hidden and a row has an
               allowed amount: after the question `save_allowed_fees`, "Save the allowed amounts to the allowed fee
               schedule?", `Yes` or `No`, each procedure's fee in that schedule inserted or updated, with the security log
-              `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or
+              `ProcFeeEdit` and `LogFeeEdit` for each; from the version that serves `getTreatPlanModule`, the allowed amounts that count,
+              for the question and for the fees, are those of rows with a procedure that are no transfers (`IsTransfer`), and not below 0;
+              0 is one; of two rows with one code the later one's fee stays); the receive (`Etranss.ReceiveEraPayment`: each row inserted or
               updated, a preauthorization row's estimate as its total override, the claim's paid, deductible and write-off
               totals, the write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`,
               the claim `R` with the ERA claim's received date once every row is received (not for a supplemental
@@ -7136,7 +7138,9 @@ domains:
               (`ProcNum` 0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization
               or capitation. The program inserts the supplemental rows before the window and deletes them on Cancel; here
               nothing is written: a row the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which
-              `receiveEraClaim`'s `Payment` names it. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
+              `receiveEraClaim`'s `Payment` names it. From the version that serves `getTreatPlanModule`, the rows stand in the window's order,
+              in which `receiveEraClaim` saves them too: the total row that the preview makes, the claim's rows by `LineNumber`
+              (those of line 0, a total payment and transfers, first) and then as they were entered, the new supplemental rows. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
               `claims_owned_by_program` while the program owns the area.
 
 
