@@ -248,7 +248,7 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   | You have | You may conclude | You may not conclude |
   |---|---|---|
   | a read's answer with N | every change made through the API up to event N is in it | that nothing newer is in it, or that its parts are of one moment |
-  | a read's answer without the header | nothing about its age. A `GET` with `x-changed-by` and `getReferenceData` always have it on `200` and `304`; if it is missing there, the answer is broken: ask again | that it is old |
+  | a read's answer without the header | nothing about its age. A `GET` with `x-changed-by` (`getPatient` only with `Parts`) and `getReferenceData` always have it on `200` and `304`; if it is missing there, the answer is broken: ask again | that it is old |
   | a save's answer with N | what it changed must be read at N or later: a read's answer below N may be older than this save | that you know every event up to N |
   | a save's answer without the header | what it changed must be read again, by a request sent after that answer | |
   | `position` with N | no event up to N that you may see is still on its way | that nothing changed that you may not see |
