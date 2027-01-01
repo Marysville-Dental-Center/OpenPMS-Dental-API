@@ -3217,13 +3217,14 @@ paths:
     get:
       operationId: getSettingsCatalog
       summary: List the practice's behaviour values, with what each is and who may change it.
-      description: Every value that shapes how a part of the server behaves is an entry here, one per key, whatever part it
-        belongs to (decision 2026-12-07). An entry is a `Setting` (staff change it, with `updateSettingValues`), `Derived`
-        (the server reads it from the practice's own setup in the Open PMS program; `DerivedFrom` says where, and `Value`
-        gives what it is now) or a `Constant` (the server's own fixed value, shown in `Value`). A client draws its settings
+      description: 'Every value that shapes how a part of the server behaves is an entry here, one per key, whatever part
+        it belongs to (decision 2026-12-07). An entry is a `Setting` (staff change it, with `updateSettingValues`), `Derived`
+        (the server reads it from the practice''s own setup in the Open PMS program; `DerivedFrom` says where, and `Value`
+        gives what it is now) or a `Constant` (the server''s own fixed value, shown in `Value`). A client draws its settings
         screens from this list when it opens them, so a server that adds an entry, or turns a constant into a setting, needs
         no new client. A client shows an entry whose `Type` or `ReferenceKind` it does not know as read only. Readable by
-        anyone signed in; to read an entry's value needs the entry's `ReadPermission`.
+        anyone signed in, without the entries whose `ReadPermission` the caller lacks: an entry listed here and absent from
+        `getSettingValues` has its `Default`.'
       tags:
       - Settings
       x-since: '1.0'
