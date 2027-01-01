@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: OpenPMS API
-  version: 1.0.0-draft
+  version: 1.0.0
   summary: One API in front of an Open PMS - Dental practice's database, for every program the practice runs.
   description: 'The OpenPMS API serves the Open PMS client and every other program that needs a dental practice''s data:
 
