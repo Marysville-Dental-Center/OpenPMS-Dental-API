@@ -381,20 +381,20 @@ ReactivationCountContactMax	M-C	other	Setup	int	0 to 10,000; blank = -1	0			F/Fo
 ReactivationStatusEmailed	M-C	other	Setup	long	definition RecallUnschedStatus, needed	0			F/FormReactivationSetup.cs:169		Status for e-mailed Reactivation	
 ReactivationStatusMailed	M-C	other	Setup	long	definition RecallUnschedStatus, needed	0			F/FormReactivationSetup.cs:170		Status for mailed Reactivation	
 ShowFeatureReactivations	M-C	other	ShowFeatures	bool	0, 1	0			F/FormShowFeatures.cs:174		Show Features: Reactivation List	
-ApptPrintTimeStart	M-D	other	any	time	a time	2011-01-01 00:00:00			F/FormApptPrintSetup.cs:115	stored yyyy-MM-dd HH:mm:ss, only the time counts	Print Appointments: Start time	
-ApptPrintTimeStop	M-D	other	any	time	a time	2011-01-01 23:00:00			F/FormApptPrintSetup.cs:116	stored yyyy-MM-dd HH:mm:ss, only the time counts	Print Appointments: Stop time	
-ApptPrintFontSize	M-D	other	any	int	2 to 50	8			F/FormApptPrintSetup.cs:117	as typed	Print Appointments: Font size	
-ApptPrintColumnsPerPage	M-D	other	any	int	1 to 255	10			F/FormApptPrintSetup.cs:118		Print Appointments: Operatories per page	
-ApptPrintIsLandscape	M-D	other	any	bool	0, 1	1			F/FormApptPrintSetup.cs:120		Print Appointments: Orientation Landscape	
-ApptPrintColorBehavior	M-D	other	any	enum	ApptPrintColorBehavior: 0 FullColor, 1 LessColor, 2 Grayscale	0			F/FormApptPrintSetup.cs:122, 126, 130		Print Appointments: Color	
+ApptPrintTimeStart	M-D	other	AppointmentsModule|Setup	time	a time	2011-01-01 00:00:00			F/FormApptPrintSetup.cs:115	stored yyyy-MM-dd HH:mm:ss, only the time counts	Print Appointments: Start time	
+ApptPrintTimeStop	M-D	other	AppointmentsModule|Setup	time	a time	2011-01-01 23:00:00			F/FormApptPrintSetup.cs:116	stored yyyy-MM-dd HH:mm:ss, only the time counts	Print Appointments: Stop time	
+ApptPrintFontSize	M-D	other	AppointmentsModule|Setup	int	2 to 50	8			F/FormApptPrintSetup.cs:117	as typed	Print Appointments: Font size	
+ApptPrintColumnsPerPage	M-D	other	AppointmentsModule|Setup	int	1 to 255	10			F/FormApptPrintSetup.cs:118		Print Appointments: Operatories per page	
+ApptPrintIsLandscape	M-D	other	AppointmentsModule|Setup	bool	0, 1	1			F/FormApptPrintSetup.cs:120		Print Appointments: Orientation Landscape	
+ApptPrintColorBehavior	M-D	other	AppointmentsModule|Setup	enum	ApptPrintColorBehavior: 0 FullColor, 1 LessColor, 2 Grayscale	0			F/FormApptPrintSetup.cs:122, 126, 130		Print Appointments: Color	
 AppointmentTypeShowPrompt	M-D	other	Setup	bool	0, 1	0	replaceAppointmentTypes		F/FormApptTypes.cs:310		New appointments prompt for appointment type	
 AppointmentTypeShowWarning	M-D	other	Setup	bool	0, 1	1	replaceAppointmentTypes		F/FormApptTypes.cs:311		Warn users before disassociating procedures from an appointment	
 AppointmentTimeIncrement	M-D	other	Setup	int	5, 10 or 15 minutes	10			F/FormApptViews.cs:226		Appointment Views: Time Increments	
-PlannedApptDaysPast	M-D	other	any	int	0 to 10,000 days; blank = -1	365			F/FormTrackNextSetup.cs:57		Planned Tracker: Days Past	
-PlannedApptDaysFuture	M-D	other	any	int	0 to 10,000 days; blank = -1	0			F/FormTrackNextSetup.cs:58		Planned Tracker: Days Future	
-UnschedDaysPast	M-D	other	any	int	0 to 10,000 days; blank = -1	365			F/FormUnschedListSetup.cs:43		Unscheduled List: Days Past	
-UnschedDaysFuture	M-D	other	any	int	0 to 10,000 days; blank = -1	-1			F/FormUnschedListSetup.cs:44		Unscheduled List: Days Future	
-ItransImportFields	M-F	other	any	int	1 Phone, 2 Address, 4 Name, 8 AddMissing	0			F/FormCarriers.cs:304	flags added	Itrans Web Import: what is imported	
+PlannedApptDaysPast	M-D	other	AppointmentsModule|Setup	int	0 to 10,000 days; blank = -1	365			F/FormTrackNextSetup.cs:57		Planned Tracker: Days Past	
+PlannedApptDaysFuture	M-D	other	AppointmentsModule|Setup	int	0 to 10,000 days; blank = -1	0			F/FormTrackNextSetup.cs:58		Planned Tracker: Days Future	
+UnschedDaysPast	M-D	other	AppointmentsModule|Setup	int	0 to 10,000 days; blank = -1	365			F/FormUnschedListSetup.cs:43		Unscheduled List: Days Past	
+UnschedDaysFuture	M-D	other	AppointmentsModule|Setup	int	0 to 10,000 days; blank = -1	-1			F/FormUnschedListSetup.cs:44		Unscheduled List: Days Future	
+ItransImportFields	M-F	other	CarrierCreate	int	1 Phone, 2 Address, 4 Name, 8 AddMissing	0			F/FormCarriers.cs:304	flags added	Itrans Web Import: what is imported	
 DefaultClaimForm	M-F	other	Setup	long	claimform, hidden ones too, one of the practice's own	1			F/FormClaimForms.cs:253		Claim Forms: Default claim form	
 SaveDXCSOAPAsXML	M-F	other	Setup	bool	0, 1	0			F/FormClearinghouseEdit.cs:799		DentalXChange: Save DXC Transmissions (Troubleshooting Only)	
 SaveDXCAttachments	M-F	other	Setup	bool	0, 1	1			F/FormClearinghouseEdit.cs:805		DentalXChange: Save Attachments to Imaging Module	
@@ -449,13 +449,13 @@ PerioRedCAL	M-G	other	Setup	int	0 or more, one step at a time, saved at once	6		
 PerioRedFurc	M-G	other	Setup	int	0 or more, one step at a time, saved at once	1			F/FormPerio.cs:895		Perio, Numbers in red: Furc	
 PerioRedMob	M-G	other	Setup	int	0 or more, one step at a time, saved at once	1			F/FormPerio.cs:895		Perio, Numbers in red: Mobility	
 PerioRedAttGing	M-G	other	Setup	int	mm or blank; no row = blank; logged			log line	F/FormPerio.cs:938	as typed; no row in a new database	Perio, Numbers in red: Att Ging (<=)	
-PerioColorCAL	M-G	other	any	int	ARGB	-16777011			F/FormPerioGraphicalSetup.cs:89	ARGB	Graphical Perio color: Clinical Attachment Level	
-PerioColorFurcations	M-G	other	any	int	ARGB	-16777216			F/FormPerioGraphicalSetup.cs:90	ARGB	Graphical Perio color: Furcations	
-PerioColorFurcationsRed	M-G	other	any	int	ARGB	-7667712			F/FormPerioGraphicalSetup.cs:91	ARGB	Graphical Perio color: Furcations Red	
-PerioColorGM	M-G	other	any	int	ARGB	-8388480			F/FormPerioGraphicalSetup.cs:92	ARGB	Graphical Perio color: Gingival Margin	
-PerioColorMGJ	M-G	other	any	int	ARGB	-29696			F/FormPerioGraphicalSetup.cs:93	ARGB	Graphical Perio color: Mucogingival Junction	
-PerioColorProbing	M-G	other	any	int	ARGB	-16744448			F/FormPerioGraphicalSetup.cs:94	ARGB	Graphical Perio color: Probing	
-PerioColorProbingRed	M-G	other	any	int	ARGB	-65536			F/FormPerioGraphicalSetup.cs:95	ARGB	Graphical Perio color: Probing Red	
+PerioColorCAL	M-G	other	ChartModule|Setup	int	ARGB	-16777011			F/FormPerioGraphicalSetup.cs:89	ARGB	Graphical Perio color: Clinical Attachment Level	
+PerioColorFurcations	M-G	other	ChartModule|Setup	int	ARGB	-16777216			F/FormPerioGraphicalSetup.cs:90	ARGB	Graphical Perio color: Furcations	
+PerioColorFurcationsRed	M-G	other	ChartModule|Setup	int	ARGB	-7667712			F/FormPerioGraphicalSetup.cs:91	ARGB	Graphical Perio color: Furcations Red	
+PerioColorGM	M-G	other	ChartModule|Setup	int	ARGB	-8388480			F/FormPerioGraphicalSetup.cs:92	ARGB	Graphical Perio color: Gingival Margin	
+PerioColorMGJ	M-G	other	ChartModule|Setup	int	ARGB	-29696			F/FormPerioGraphicalSetup.cs:93	ARGB	Graphical Perio color: Mucogingival Junction	
+PerioColorProbing	M-G	other	ChartModule|Setup	int	ARGB	-16744448			F/FormPerioGraphicalSetup.cs:94	ARGB	Graphical Perio color: Probing	
+PerioColorProbingRed	M-G	other	ChartModule|Setup	int	ARGB	-65536			F/FormPerioGraphicalSetup.cs:95	ARGB	Graphical Perio color: Probing Red	
 PerioRecessionInsteadOfGM	M-G	other	Setup	bool	0, 1			log line	F/FormPerioSetup.cs:119	no row = 0; logged; no row in a new database	Perio: Use the term "Recession"	
 PerioDefaultProbeDepths	M-G	other	Setup	string	192 digits or blank				F/FormPerioSetup.cs:137, 147		Perio: Default probing depths	
 RxHasProc	M-G	other	Setup	bool	0, 1	0			F/FormRxSetup.cs:98		Procedure code required on some prescriptions	
@@ -488,7 +488,7 @@ TaskSortApptDateTime	M-I	other	Setup	bool	0, 1	0	updateSettingValues (designed)	
 TasksForApptAllowMultiple	M-I	other	Setup	bool	0, 1	1	updateSettingValues (designed)		F/FormTaskPreferences.cs:136	the operation is designed, not specified	Allow multiple Tasks attached to one Appointment	
 TaskCategoryShow	M-I	other	Setup	bool	0, 1	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:138	the operation is designed, not specified	Show task category	
 TasksGlobalFilterType	M-I	other	Setup	enum	EnumTaskFilterType: 0 Disabled, 1 Default, 2 None, 3 Clinic, 4 Region	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:139	the operation is designed, not specified	Default Filter for Tasks in Lists	
-AccountShowCompletedPaymentPlans	M-J	other	any	bool	0, 1	0			MM/ControlAccount.cs:268	a box in the Account module, saved at once for the whole practice	Account: Show Completed Pay Plans	
+AccountShowCompletedPaymentPlans	M-J	other	AccountModule|Setup	bool	0, 1	0			MM/ControlAccount.cs:268	a box in the Account module, saved at once for the whole practice	Account: Show Completed Pay Plans	
 ShowIncomeTransferManager	M-J	other	Setup	bool	0, 1	1			F/FormAllocationsSetup.cs:181		Show Income Transfer Manager	
 ClaimPayByTotalSplitsAuto	M-J	other	Setup	bool	0, 1	1			F/FormAllocationsSetup.cs:182		Claim Pay by Total splits automatically	
 PrePayAllowedForTpProcs	M-J	other	Setup	enum	YN: 0 Unknown (the default), 1 Yes, 2 No	0			F/FormAllocationsSetup.cs:183		Allow prepayments to allocate to treatment planned procedures	
@@ -646,7 +646,7 @@ ReportsDoShowHiddenTPPrepayments	reports	other	Setup	bool	0, 1	0			F/FormReportS
 UserQueryDefaultRaw	reports	other	Setup	bool	0, 1	0			F/FormReportSetup.cs:316		Default to 'Raw' format in User Query window	
 ReportsIncompleteProcsExcludeCodes	reports	other	Setup	list	procedure codes with commas	D9986,D9987			F/FormReportSetup.cs:317		Excluded Codes for Incomplete Procedure Notes Report	
 BirthdayPostcardMsg	reports	other	Reports	string	any, with tags	Dear ?FName,  Happy ?AgeOrdinal Birthday!  Now you are ?Age years old.			FR/FormRpBirthday.cs:104		Birthday postcards: Message	
-ClaimProcsNotBilledToInsAutoGroup	reports	other	any	bool	0, 1	1			FR/FormRpProcNotBilledIns.cs:471		Procedures Not Billed to Insurance: Automatically Group Procedures	
+ClaimProcsNotBilledToInsAutoGroup	reports	other	ClaimSend|Setup	bool	0, 1	1			FR/FormRpProcNotBilledIns.cs:471		Procedures Not Billed to Insurance: Automatically Group Procedures	
 UdsPlusDentalLineCodes	reports	other	Setup	string	lines of codes; a wrong one is refused; logged			log line	FR/FormRpUdsPlusSetup.cs:118	JSON	UDS+: Codes of the dental service lines	
 AccountingDepositAccounts	M-L	other	AccountingEdit	list	account		saveAccountingSetup (designed)		F/FormAccountingSetup.cs:146	keys with commas; the operation is designed, not specified	Automatic Deposit Entries: Accounts to deposit into	
 AccountingIncomeAccount	M-L	other	AccountingEdit	long	account		saveAccountingSetup (designed)		F/FormAccountingSetup.cs:149	the operation is designed, not specified	Automatic Deposit Entries: Income Account	
@@ -756,7 +756,7 @@ EmailDisclaimerIsOn	communication	other	Setup	bool	0, 1	1			F/FormEmailAddresses
 EmailMasterTemplate	communication	other	any	string	HTML	<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">\n<head>\n<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />\n<style type="text/css">\n<!--\n*{\n\tborder: 0px;\n\tmargin: 0px;\n}\nbody{\n\tmargin:\t\t3px;\n\tfont-size:\t9pt;\n\tfont-family:\tarial,sans-serif;\n}\np{\n\tmargin-top: 0px;\n\tmargin-bottom: 0px;\n}\nh1, h1 a{\n\tfont-size:20pt;\n\tcolor:#005677;\n}\nh2, h2 a {\n\tfont-size:16pt;\n\tcolor:#005677;\n}\nh3, h3 a {\n\tfont-size:12pt;\n\tcolor:#005677;\n}\nul{\n\tlist-style-position: inside;/*This puts the bullets inside the div rect instead of outside*/\n}\nol{\n\tlist-style-position: inside;\n}\nul .ListItemContent{\n\tposition: relative; left: -5px;/*Tightens up the spacing between bullets and text*/\n}\nol .ListItemContent{\n\tposition: relative; left: -1px;/*Tightens up the spacing between numbers and text*/\n}\na{\n\tcolor:rgb(68,81,199);/*same blue color as wikipedia*/\n\ttext-decoration:none;\n}\na:hover{\n\ttext-decoration:underline;\n}\ntable, th, td, tr {\n\tborder-collapse:collapse;\n\tborder:1px solid #999999;\n\tpadding:2px;\n}\n.PageNotExists, a.PageNotExists {\n\tborder-bottom:1px dashed #000000;\n}\na.PageNotExists:hover {\n\tborder-bottom:1px solid #000000;\n\ttext-decoration:none;\n}\n.keywords, a.keywords:hover {\n\tcolor:#000000;\n\tbackground-color:#eeeeee;\n}\n-->\n</style>\n</head>\n@@@body@@@\n</html>			Frm/FrmEmailMasterTemplate.xaml.cs:34		Email: Master Page	
 HL7FolderOut	HL7	other	Setup and SecurityAdmin	string	a folder; needed unless an HL7 definition is on		saveProgramLink		F/FormEClinicalWorks.cs:321; F/FormMountainside.cs:77	with the feature LinkPreferences, else the window writes it; Setup alone in the window of Mountainside	HL7 Sync Folders: Out from the other program	
 HL7FolderIn	HL7	other	Setup and SecurityAdmin	string	a folder; needed unless standalone		saveProgramLink		F/FormEClinicalWorks.cs:322	with the feature LinkPreferences, else the window writes it	HL7 Sync Folders: In to the other program	
-MedLabReconcileDone	HL7	other	any	bool	0, 1	1			F/FormMedLabs.cs:50	set once; set once at the first opening of the window		
+MedLabReconcileDone	HL7	other	ChartModule|Setup	bool	0, 1	1			F/FormMedLabs.cs:50	set once; set once at the first opening of the window		
 GlobalUpdateWriteOffLastClinicCompleted	M-F	program		long					DI/FeeScheds.cs:501, 504, 551	the last clinic a write-off update finished; blank = done		
 InsPlanMergeInProgress	M-F	program		string			mergeInsPlans has its own lock		DI/InsPlans.cs:1430, 1455	the computer that merges plans; blank = none		
 NewCropPassword	M-G	program		secret					B/NewCropConfig.cs:110	blanked once its value has moved into the program link		

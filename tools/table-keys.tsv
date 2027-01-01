@@ -149,6 +149,8 @@ benefit	QuantityQualifier	QuantityQualifier
 benefit	SecDateTEdit	SecDateTEdit
 benefit	SecDateTEntry	SecDateTEntry
 benefit	TimePeriod	TimePeriod
+benefityearlymax	BenefitNum	BenefitNum
+benefityearlymax	BenefitYearlyMaxNum	PRIMARY
 branding	BrandingNum	PRIMARY
 branding	ClinicNum	ClinicNum
 canadiannetwork	CanadianNetworkNum	PRIMARY

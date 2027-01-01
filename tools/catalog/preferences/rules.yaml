@@ -8,6 +8,7 @@ notes:
   SupplementalBackupEnabled: 'It is only turned off; nobody turns it on. Never by a service.'
   CentralManagerSyncCode: 'Only blank, which clears it.'
   TerminalClosePassword: 'Goes in only.'
+  ClaimProcsNotBilledToInsAutoGroup: 'Or `Reports` for Procedures Not Billed to Insurance.'
 
 # Keys only a signed-in member of staff saves: no service, whatever it is granted.
 staff_only: [BackupReminderLastDateRun, DomainObjectGuid, SupplementalBackupEnabled]

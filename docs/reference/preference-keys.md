@@ -383,18 +383,18 @@ of its row here. A new release may add keys and limits.
 | `ReactivationStatusEmailed` | long | definition RecallUnschedStatus, needed | `0` | `Setup` | "Status for e-mailed Reactivation". |
 | `ReactivationStatusMailed` | long | definition RecallUnschedStatus, needed | `0` | `Setup` | "Status for mailed Reactivation". |
 | `ShowFeatureReactivations` | bool | 0, 1 | `0` | `ShowFeatures` | "Show Features: Reactivation List". |
-| `ApptPrintTimeStart` | time | a time | `2011-01-01 00:00:00` | any signed-in user | "Print Appointments: Start time". |
-| `ApptPrintTimeStop` | time | a time | `2011-01-01 23:00:00` | any signed-in user | "Print Appointments: Stop time". |
-| `ApptPrintFontSize` | int | 2 to 50 | `8` | any signed-in user | "Print Appointments: Font size". |
-| `ApptPrintColumnsPerPage` | int | 1 to 255 | `10` | any signed-in user | "Print Appointments: Operatories per page". |
-| `ApptPrintIsLandscape` | bool | 0, 1 | `1` | any signed-in user | "Print Appointments: Orientation Landscape". |
-| `ApptPrintColorBehavior` | enum | ApptPrintColorBehavior: 0 FullColor, 1 LessColor, 2 Grayscale | `0` | any signed-in user | "Print Appointments: Color". |
+| `ApptPrintTimeStart` | time | a time | `2011-01-01 00:00:00` | `AppointmentsModule` or `Setup` | "Print Appointments: Start time". |
+| `ApptPrintTimeStop` | time | a time | `2011-01-01 23:00:00` | `AppointmentsModule` or `Setup` | "Print Appointments: Stop time". |
+| `ApptPrintFontSize` | int | 2 to 50 | `8` | `AppointmentsModule` or `Setup` | "Print Appointments: Font size". |
+| `ApptPrintColumnsPerPage` | int | 1 to 255 | `10` | `AppointmentsModule` or `Setup` | "Print Appointments: Operatories per page". |
+| `ApptPrintIsLandscape` | bool | 0, 1 | `1` | `AppointmentsModule` or `Setup` | "Print Appointments: Orientation Landscape". |
+| `ApptPrintColorBehavior` | enum | ApptPrintColorBehavior: 0 FullColor, 1 LessColor, 2 Grayscale | `0` | `AppointmentsModule` or `Setup` | "Print Appointments: Color". |
 | `AppointmentTimeIncrement` | int | 5, 10 or 15 minutes | `10` | `Setup` | "Appointment Views: Time Increments". |
-| `PlannedApptDaysPast` | int | 0 to 10,000 days; blank = -1 | `365` | any signed-in user | "Planned Tracker: Days Past". |
-| `PlannedApptDaysFuture` | int | 0 to 10,000 days; blank = -1 | `0` | any signed-in user | "Planned Tracker: Days Future". |
-| `UnschedDaysPast` | int | 0 to 10,000 days; blank = -1 | `365` | any signed-in user | "Unscheduled List: Days Past". |
-| `UnschedDaysFuture` | int | 0 to 10,000 days; blank = -1 | `-1` | any signed-in user | "Unscheduled List: Days Future". |
-| `ItransImportFields` | int | 1 Phone, 2 Address, 4 Name, 8 AddMissing | `0` | any signed-in user | "Itrans Web Import: what is imported". |
+| `PlannedApptDaysPast` | int | 0 to 10,000 days; blank = -1 | `365` | `AppointmentsModule` or `Setup` | "Planned Tracker: Days Past". |
+| `PlannedApptDaysFuture` | int | 0 to 10,000 days; blank = -1 | `0` | `AppointmentsModule` or `Setup` | "Planned Tracker: Days Future". |
+| `UnschedDaysPast` | int | 0 to 10,000 days; blank = -1 | `365` | `AppointmentsModule` or `Setup` | "Unscheduled List: Days Past". |
+| `UnschedDaysFuture` | int | 0 to 10,000 days; blank = -1 | `-1` | `AppointmentsModule` or `Setup` | "Unscheduled List: Days Future". |
+| `ItransImportFields` | int | 1 Phone, 2 Address, 4 Name, 8 AddMissing | `0` | `CarrierCreate` | "Itrans Web Import: what is imported". |
 | `DefaultClaimForm` | long | claimform, hidden ones too, one of the practice's own | `1` | `Setup` | "Claim Forms: Default claim form". |
 | `SaveDXCSOAPAsXML` | bool | 0, 1 | `0` | `Setup` | "DentalXChange: Save DXC Transmissions (Troubleshooting Only)". |
 | `SaveDXCAttachments` | bool | 0, 1 | `1` | `Setup` | "DentalXChange: Save Attachments to Imaging Module". |
@@ -444,13 +444,13 @@ of its row here. A new release may add keys and limits.
 | `PerioRedFurc` | int | 0 or more, one step at a time, saved at once | `1` | `Setup` | "Perio, Numbers in red: Furc". |
 | `PerioRedMob` | int | 0 or more, one step at a time, saved at once | `1` | `Setup` | "Perio, Numbers in red: Mobility". |
 | `PerioRedAttGing` | int | mm or blank; no row = blank; logged | no row | `Setup` | "Perio, Numbers in red: Att Ging (&lt;=)". |
-| `PerioColorCAL` | int | ARGB | `-16777011` | any signed-in user | "Graphical Perio color: Clinical Attachment Level". |
-| `PerioColorFurcations` | int | ARGB | `-16777216` | any signed-in user | "Graphical Perio color: Furcations". |
-| `PerioColorFurcationsRed` | int | ARGB | `-7667712` | any signed-in user | "Graphical Perio color: Furcations Red". |
-| `PerioColorGM` | int | ARGB | `-8388480` | any signed-in user | "Graphical Perio color: Gingival Margin". |
-| `PerioColorMGJ` | int | ARGB | `-29696` | any signed-in user | "Graphical Perio color: Mucogingival Junction". |
-| `PerioColorProbing` | int | ARGB | `-16744448` | any signed-in user | "Graphical Perio color: Probing". |
-| `PerioColorProbingRed` | int | ARGB | `-65536` | any signed-in user | "Graphical Perio color: Probing Red". |
+| `PerioColorCAL` | int | ARGB | `-16777011` | `ChartModule` or `Setup` | "Graphical Perio color: Clinical Attachment Level". |
+| `PerioColorFurcations` | int | ARGB | `-16777216` | `ChartModule` or `Setup` | "Graphical Perio color: Furcations". |
+| `PerioColorFurcationsRed` | int | ARGB | `-7667712` | `ChartModule` or `Setup` | "Graphical Perio color: Furcations Red". |
+| `PerioColorGM` | int | ARGB | `-8388480` | `ChartModule` or `Setup` | "Graphical Perio color: Gingival Margin". |
+| `PerioColorMGJ` | int | ARGB | `-29696` | `ChartModule` or `Setup` | "Graphical Perio color: Mucogingival Junction". |
+| `PerioColorProbing` | int | ARGB | `-16744448` | `ChartModule` or `Setup` | "Graphical Perio color: Probing". |
+| `PerioColorProbingRed` | int | ARGB | `-65536` | `ChartModule` or `Setup` | "Graphical Perio color: Probing Red". |
 | `PerioRecessionInsteadOfGM` | bool | 0, 1 | no row | `Setup` | "Perio: Use the term "Recession"". |
 | `PerioDefaultProbeDepths` | string | 192 digits or blank |  | `Setup` | "Perio: Default probing depths". |
 | `RxHasProc` | bool | 0, 1 | `0` | `Setup` | "Procedure code required on some prescriptions". |
@@ -483,7 +483,7 @@ of its row here. A new release may add keys and limits.
 | `TasksForApptAllowMultiple` | bool | 0, 1 | `1` | `Setup` | "Allow multiple Tasks attached to one Appointment". |
 | `TaskCategoryShow` | bool | 0, 1 | `0` | `Setup` | "Show task category". |
 | `TasksGlobalFilterType` | enum | EnumTaskFilterType: 0 Disabled, 1 Default, 2 None, 3 Clinic, 4 Region | `0` | `Setup` | "Default Filter for Tasks in Lists". |
-| `AccountShowCompletedPaymentPlans` | bool | 0, 1 | `0` | any signed-in user | "Account: Show Completed Pay Plans". |
+| `AccountShowCompletedPaymentPlans` | bool | 0, 1 | `0` | `AccountModule` or `Setup` | "Account: Show Completed Pay Plans". |
 | `ShowIncomeTransferManager` | bool | 0, 1 | `1` | `Setup` | "Show Income Transfer Manager". |
 | `ClaimPayByTotalSplitsAuto` | bool | 0, 1 | `1` | `Setup` | "Claim Pay by Total splits automatically". |
 | `PrePayAllowedForTpProcs` | enum | YN: 0 Unknown (the default), 1 Yes, 2 No | `0` | `Setup` | "Allow prepayments to allocate to treatment planned procedures". |
@@ -618,7 +618,7 @@ of its row here. A new release may add keys and limits.
 | `UserQueryDefaultRaw` | bool | 0, 1 | `0` | `Setup` | "Default to 'Raw' format in User Query window". |
 | `ReportsIncompleteProcsExcludeCodes` | list | procedure codes with commas | `D9986,D9987` | `Setup` | "Excluded Codes for Incomplete Procedure Notes Report". |
 | `BirthdayPostcardMsg` | string | any, with tags | `Dear ?FName, Happy ?AgeOrdinal Birthday! Now you are ?Age...` | `Reports` | "Birthday postcards: Message". |
-| `ClaimProcsNotBilledToInsAutoGroup` | bool | 0, 1 | `1` | any signed-in user | "Procedures Not Billed to Insurance: Automatically Group Procedures". |
+| `ClaimProcsNotBilledToInsAutoGroup` | bool | 0, 1 | `1` | `ClaimSend` or `Setup` | "Procedures Not Billed to Insurance: Automatically Group Procedures". Or `Reports` for Procedures Not Billed to Insurance. |
 | `UdsPlusDentalLineCodes` | string | lines of codes; a wrong one is refused; logged |  | `Setup` | "UDS+: Codes of the dental service lines". |
 | `QuickBooksCompanyFile` | string | a file's path |  | `AccountingEdit` | "QuickBooks: Company File". |
 | `QuickBooksDepositAccounts` | list | names of QuickBooks with commas |  | `AccountingEdit` | "QuickBooks: Accounts to deposit to". |
@@ -717,7 +717,7 @@ of its row here. A new release may add keys and limits.
 | `EmailInboxCheckInterval` | int | 1 to 60 minutes | `5` | `Setup` | "The OpenPMS API checks the inboxes every (minutes)". |
 | `EmailDisclaimerIsOn` | bool | 0, 1 | `1` | `Setup` | "Email: Include Opt-Out Statement". |
 | `EmailMasterTemplate` | string | HTML | `&lt;!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitio...` | any signed-in user | "Email: Master Page". |
-| `MedLabReconcileDone` | bool | 0, 1 | `1` | any signed-in user |  |
+| `MedLabReconcileDone` | bool | 0, 1 | `1` | `ChartModule` or `Setup` |  |
 
 ## Written by another operation (`409` `use_other_operation`)
 
