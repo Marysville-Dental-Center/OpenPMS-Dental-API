@@ -32,7 +32,7 @@ Operation: `getSettingsCatalog` · since 1.0 · permission: any signed-in user
 
 **Get the values of one part's settings.**
 
-The value of every `Setting` entry of the part, by key; an entry never changed reads as its `Default`. `Derived` and `Constant` entries are not included (the catalog gives their values). An entry whose `ReadPermission` the caller lacks is left out (`403` when none is left). An entry whose value holds personal details is left out for a caller without the entry's `Permission`.
+The value of every `Setting` entry of the part, by key; an entry never changed reads as its `Default`. `Derived` and `Constant` entries are not included (the catalog gives their values). An entry whose `ReadPermission` the caller lacks is left out, here as in the catalog (`403` when none is left). Where a value holds personal details, the entry's `ReadPermission` is its `Permission`.
 
 Operation: `getSettingValues` · since 1.0 · permission: any signed-in user
 
