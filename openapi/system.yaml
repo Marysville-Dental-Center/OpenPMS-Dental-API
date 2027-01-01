@@ -2122,6 +2122,7 @@ components:
         Minimum: {type: [number, 'null']}
         Maximum: {type: [number, 'null']}
         MaxLength: {type: [integer, 'null'], description: 'For `Text` and each item of `TextList`.'}
+        TextFormat: {type: [string, 'null'], maxLength: 50, description: 'For a `Text` entry: how its text is written. `Color`: `#rrggbb`, answered in small letters and taken in either, and a client offers its colour picker beside the text. Absent or `null`: any text. A client that does not know a format shows the entry as plain text.'}
         MaxItems: {type: [integer, 'null'], description: 'For `TextList`, `Weekdays` and `ReferenceList`.'}
         IsNullable: {type: boolean, description: 'Whether `null` is a value (no record, no limit).'}
         Default: {description: 'The value an entry has until it is changed, written as its `Type` says; absent for a `Derived` entry.'}

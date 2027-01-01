@@ -281058,6 +281058,14 @@ components:
           - integer
           - 'null'
           description: For `Text` and each item of `TextList`.
+        TextFormat:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+          description: 'For a `Text` entry: how its text is written. `Color`: `#rrggbb`, answered in small letters and taken
+            in either, and a client offers its colour picker beside the text. Absent or `null`: any text. A client that does
+            not know a format shows the entry as plain text.'
         MaxItems:
           type:
           - integer

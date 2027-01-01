@@ -109,6 +109,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Minimum` | number, or null |  |
 | `Maximum` | number, or null |  |
 | `MaxLength` | integer, or null | For `Text` and each item of `TextList`. |
+| `TextFormat` | string, at most 50 characters, or null | For a `Text` entry: how its text is written. `Color`: `#rrggbb`, answered in small letters and taken in either, and a client offers its colour picker beside the text. Absent or `null`: any text. A client that does not know a format shows the entry as plain text. |
 | `MaxItems` | integer, or null | For `TextList`, `Weekdays` and `ReferenceList`. |
 | `IsNullable` | boolean | Whether `null` is a value (no record, no limit). |
 | `Default` | object | The value an entry has until it is changed, written as its `Type` says; absent for a `Derived` entry. |
