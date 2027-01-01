@@ -13,7 +13,9 @@ python3 tools/gen_core.py && python3 tools/bundle.py && python3 tools/check.py  
 python3 tools/coverage.py --markdown docs/coverage.md && python3 tools/gen_docs.py
 ```
 Commit the regenerated `openapi/core.gen.yaml`, `dist/openapi.yaml`, `docs/coverage.md` and `docs/reference/`
-with the change; CI fails on stale generated files. Within `v1`, changes are additive only.
+with the change; CI fails on stale generated files. Within `v1`, changes are additive only. The exception
+(owner, 2027-01-01): an operation that no client uses may be removed in a new server version, with the owner's yes.
+Its address then answers that it was removed.
 
 ## Hard rules
 
