@@ -1,0 +1,117 @@
+# Tables of the practice's database that the program has no class for any more, each as the program's last class described it. They stay in the
+# database, and operations of this version answer with their rows, so their schemas stay as they are. tools/gen_core.py takes a table from here
+# only when the program has no class for it.
+WikiListHeaderWidth:
+  table: wikilistheaderwidth
+  summary: Keeps track of column widths in Wiki Lists.
+  fields:
+  - name: WikiListHeaderWidthNum
+    type: long
+    summary: Primary key.
+    attrs: '[CrudColumn(IsPriKey=true)]'
+  - name: ListName
+    type: string
+    summary: Name of the list that this header belongs to. Tablename without the prefix.
+  - name: ColName
+    type: string
+    summary: Name of the column that this header belongs to.
+  - name: ColWidth
+    type: int
+    summary: Width in pixels of column.
+  - name: PickList
+    type: string
+    summary: Newline delimited list of options for the user to select from when adding or editing a wiki list item.
+    attrs: '[CrudColumn(SpecialType=CrudSpecialColType.IsText)]'
+  - name: IsHidden
+    type: bool
+    summary: Hide or show this column in the UI.
+WikiListHist:
+  table: wikilisthist
+  summary: Rows never edited, just added. Contains all historical versions of each list.
+  fields:
+  - name: WikiListHistNum
+    type: long
+    summary: Primary key.
+    attrs: '[CrudColumn(IsPriKey=true)]'
+  - name: UserNum
+    type: long
+    summary: FK to userod.UserNum.
+  - name: ListName
+    type: string
+    summary: Will not be unique because there are multiple revisions per page.
+  - name: ListHeaders
+    type: string
+    summary: The contents of the corresponding WikiListHeaderWidths row converted to a string in format ColName1,ColWidth1;ColName2,ColWidth2;... Database
+      type text/varChar2(4000) (65K/4K)
+    attrs: '[CrudColumn(SpecialType=CrudSpecialColType.IsText)]'
+  - name: ListContent
+    type: string
+    summary: The entire contents of the revision are stored as XML. Database type mediumtext/clob (16M,4G)
+    attrs: '[CrudColumn(SpecialType=CrudSpecialColType.IsText)]'
+  - name: DateTimeSaved
+    type: DateTime
+    summary: The DateTime from the original WikiPage object.
+    attrs: '[CrudColumn(SpecialType=CrudSpecialColType.DateT)]'
+WikiPage:
+  table: wikipage
+  summary: Rows never edited, just added, unless the wiki page is a draft. Contains only newest versions of each page and all drafts.
+  fields:
+  - name: WikiPageNum
+    type: long
+    summary: Primary key.
+    attrs: '[CrudColumn(IsPriKey=true)]'
+  - name: UserNum
+    type: long
+    summary: FK to userod.UserNum.
+  - name: PageTitle
+    type: string
+    summary: 'Must be unique. Any character is allowed except: \r, \n, and ". Needs to be tested, especially with apostrophes.'
+  - name: KeyWords
+    type: string
+    summary: Automatically filled from the [[Keywords:]] tab in the PageContent field as page is being saved.
+  - name: PageContent
+    type: string
+    summary: Content of page stored in "wiki markup language". This should never be updated, unless it is a draft. Medtext (16M)
+    attrs: '[CrudColumn(SpecialType=CrudSpecialColType.IsText)]'
+  - name: DateTimeSaved
+    type: DateTime
+    summary: The DateTime that the page was saved to the DB. User can't directly edit.
+    attrs: '[CrudColumn(SpecialType=CrudSpecialColType.DateTEntryEditable)]'
+  - name: IsDeleted
+    type: bool
+    summary: This flag will be set when the user archives the WikiPage.
+  - name: IsDraft
+    type: bool
+    summary: Signifies that the wiki page is a draft, and will only show in the Wiki Drafts form.
+  - name: IsLocked
+    type: bool
+    summary: Records if a wiki page is locked. If it is locked, only user swith the WikiAdmin permission are allowed to edit the page
+  - name: PageContentPlainText
+    type: string
+    summary: Content of page stored without any HTML markup or wiki page links. This plain text allows for easier searching.
+    attrs: '[CrudColumn(SpecialType=CrudSpecialColType.IsText)]'
+WikiPageHist:
+  table: wikipagehist
+  summary: Rows never edited, just added. Contains all historical versions of each page as well.
+  fields:
+  - name: WikiPageNum
+    type: long
+    summary: Primary key.
+    attrs: '[CrudColumn(IsPriKey=true)]'
+  - name: UserNum
+    type: long
+    summary: FK to userod.UserNum.
+  - name: PageTitle
+    type: string
+    summary: Will not be unique because there are multiple revisions per page.
+  - name: PageContent
+    type: string
+    summary: The entire contents of the revision are stored in "wiki markup language". This should never be updated. Medtext (16M)
+    attrs: '[CrudColumn(SpecialType=CrudSpecialColType.IsText)]'
+  - name: DateTimeSaved
+    type: DateTime
+    summary: The DateTime from the original WikiPage object.
+    attrs: '[CrudColumn(SpecialType=CrudSpecialColType.DateT)]'
+  - name: IsDeleted
+    type: bool
+    summary: This flag will only be set for the revision where the user marked it deleted, not the ones prior.

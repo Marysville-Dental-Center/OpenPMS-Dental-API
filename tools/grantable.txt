@@ -65,7 +65,6 @@ DefEdit
 DepositSlips
 EFormDelete
 EFormEdit
-EServicesSetup
 EcwAppointmentRevise
 EditReadOnlyTasks
 EhrEmergencyAccess

@@ -136,7 +136,15 @@ def read_tables(opms):
                 if s and not s.startswith("///") and not (s.startswith("[") and s.endswith("]")):
                     doc, attrs = [], []
             tables[name] = {"summary": summary, "table": tname, "fields": fields, "file": os.path.basename(path)}
+    for name, kept in kept_tables().items():
+        tables.setdefault(name, kept)
     return tables
+
+def kept_tables():
+    """The tables that the program has no class for any more (tools/kept-tables.yaml), as read_tables gives them."""
+    with open(os.path.join(HERE, "kept-tables.yaml"), encoding="utf-8") as fh:
+        kept = yaml.safe_load(fh)
+    return {name: {**t, "fields": [{"attrs": "", **f} for f in t["fields"]], "file": "kept-tables.yaml"} for name, t in kept.items()}
 
 # ---------------------------------------------------------------- how long a text may be
 

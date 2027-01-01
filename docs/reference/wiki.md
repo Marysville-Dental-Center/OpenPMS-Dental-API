@@ -2,7 +2,7 @@
 
 # Wiki
 
-The practice's internal wiki: pages in the client's wiki markup, each saved as a new version with the earlier versions kept in history, drafts, locked pages, and wiki lists (small tables the practice keeps in the wiki) with their column settings and saved versions. Wiki pages are practice documentation, not patient records.
+The practice's internal wiki: pages in the client's wiki markup, each saved as a new version with the earlier versions kept in history, drafts, locked pages, and wiki lists (small tables the practice keeps in the wiki) with their column settings and saved versions. Wiki pages are practice documentation, not patient records.  Open PMS - Dental has no wiki since version 1.0. What a practice wrote before stays in its database, and the reads below give it. A server may leave out the operations that change it: `GET /capabilities` says what it implements.
 
 [Reference index](README.md) · Tasks and notes
 
