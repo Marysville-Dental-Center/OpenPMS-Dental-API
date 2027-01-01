@@ -34,6 +34,12 @@ INT32 = {"int": (None, None), "short": (-32768, 32767), "byte": (0, 255), "sbyte
 
 # ---------------------------------------------------------------- reading C#
 
+def given_up(op, reason):
+    """An operation that stays in v1 and that nothing serves (docs/style.md, "An operation given up")."""
+    op["description"] = f"**Deprecated** and never served: {reason.strip()} It stays in `v1` because `v1` changes only by addition."
+    op["deprecated"] = op["x-not-served"] = True
+
+
 def strip_xml(text):
     text = re.sub(r"<see\s+cref=\"([^\"]+)\"\s*/>", r"\1", text)
     text = re.sub(r"</?(summary|remarks|para|c|code|b|i|br)\s*/?>", " ", text)
@@ -549,7 +555,7 @@ def build(catalog, tables, enums):
                     "ServerDateTime": {"$ref": f"{COMMON}/schemas/ServerDateTime"}}}
             noun = res.get("noun") or cls
             plural = res.get("plural") or (noun + "s" if not noun.endswith("s") else noun + "es")
-            # retired: {create|update|delete: reason}: an operation a published version had and nothing serves; v1 keeps it, deprecated.
+            # retired: {create|update|delete: reason}: an operation a published version had and nothing serves; v1 keeps it, deprecated. An action says `retired: reason`.
             retired = res.get("retired") or {}
             ops = [] if composite else [*res.get("ops", []), *retired]
             props = full["properties"]
@@ -634,8 +640,7 @@ def build(catalog, tables, enums):
                     if isinstance(bw[verb], str):
                         op["x-billing-write-when"] = bw[verb]
                 if op and verb in retired:
-                    op["description"] = f"**Deprecated** and never served: {retired[verb].strip()} It stays in `v1` because `v1` changes only by addition."
-                    op["deprecated"] = op["x-not-served"] = True
+                    given_up(op, retired[verb])
             # list_changed_by: the plain list is a screen (`x-changed-by`) for a client that asks by patient, and says in `Covers` whose rows it has then (list_covers: in other words).
             if res.get("list_changed_by"):
                 coll["get"]["x-changed-by"] = res["list_changed_by"]
@@ -740,6 +745,7 @@ def build(catalog, tables, enums):
                       "summary": a["summary"], "tags": [tag], "x-since": str(a.get("since", since)),
                       "x-permission": a.get("permission", perms.get("update", []))}
                 if a.get("description"): op["description"] = a["description"]
+                if a.get("retired"): given_up(op, a["retired"])
                 if a.get("deprecated"): op["deprecated"] = True  # kept in v1 (additive only), not to be used by new clients
                 if a.get("billing_write"):
                     op["x-billing-write"] = True

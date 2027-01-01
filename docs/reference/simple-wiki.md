@@ -24,6 +24,8 @@ Answer: [WikiListHeaderWidth](#wikilistheaderwidth)
 
 ### `PUT /wikilistheaderwidths/{WikiListHeaderWidthNum}`
 
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateWikiListHeaderWidth` · since 1.0 · permission: `WikiListSetup`
 
 Request body (`application/json`): [WikiListHeaderWidthUpdate](#wikilistheaderwidthupdate)
@@ -101,7 +103,7 @@ Answer: [WikiPage](wiki.md#wikipage)
 
 ### `POST /wikipages`
 
-Saves a page under `PageTitle`. When a page has that title (upper and lower case are the same), the version it replaces goes to the history and the page keeps its `WikiPageNum`, which other pages' links use; an archived page of that title comes back; otherwise it is new, and its title is checked: not blank, no `#`, no double quote, no line break, no underscore first (`_Master` has its own operation). `IsDraft` true adds a draft of a page that exists (409 `no_page` otherwise). The keywords are those of the first `[[keywords:...]]` of the content. A locked page, and a change of `IsLocked`, need `WikiAdmin` (403). Emits `wikipage.created` or `wikipage.updated`.
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createWikiPage` · since 1.0 · permission: any signed-in user
 
@@ -115,7 +117,7 @@ Answer: [WikiPage](wiki.md#wikipage)
 
 ### `PUT /wikipages/{WikiPageNum}`
 
-Changes a draft (409 `not_a_draft` for a published page: save it with `POST /wikipages`). A draft of a locked page, and a change of `IsLocked`, need `WikiAdmin`.
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateWikiPage` · since 1.0 · permission: any signed-in user
 
@@ -125,7 +127,7 @@ Answer: [WikiPage](wiki.md#wikipage)
 
 ### `DELETE /wikipages/{WikiPageNum}`
 
-A draft is deleted. A published page is archived: the page and an entry of who archived it go to the history, the page is marked deleted, and it is no user's home page any more. `Home` and `_Master` are not archived (409 `required_page`). A locked page needs `WikiAdmin`.
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteWikiPage` · since 1.0 · permission: any signed-in user
 

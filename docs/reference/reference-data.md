@@ -2123,7 +2123,7 @@ One column of a wiki list (`ListName`, `ColName`): its width, whether it is hidd
 
 ### WikiPage
 
-The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). Saving a page keeps the version it replaces in `wikipagehists`. A locked page (`IsLocked`) can only be changed by users with `WikiAdmin`. `PageContentPlainText` is the content without markup, for searching.
+The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). The versions before it are in `wikipagehists`. `IsLocked` says that only users with `WikiAdmin` could change it. `PageContentPlainText` is the content without markup, for searching.
 
 | Field | Type | Notes |
 |---|---|---|

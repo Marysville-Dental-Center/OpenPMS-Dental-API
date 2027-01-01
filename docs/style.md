@@ -108,7 +108,7 @@ A new operation comes only when none of these can do it, and its row in [decisio
   a client never saves a list row by row. A list has no greatest number of rows: the program reads and saves it whole.
 - **An operation given up** (2026-12-23): `v1` changes only by addition, so an operation that was published and is not going to be served
   stays, `deprecated: true` and `x-not-served: true`, and its description says why. The catalog entry's `retired:` gives the reason for its
-  `create`, `update` or `delete`. An operation that was never published is simply left out.
+  `create`, `update` or `delete`, an action's `retired:` its own. An operation that was never published is simply left out.
 - **An operation taken out before the first whole release** (owner, 2026-12-29): one that **no release had ever served** could be taken out until the first version of the program that uses the whole API was
   released. **That ended with the releases of 2027-01-01:** now none, ever. One that a release serves is never taken out, and neither is a schema, a member, a value or an event type that a release answers with. Each one taken out has a line in
   `tools/taken-out.tsv` with its reason and what does the work instead, and its name is never used again.

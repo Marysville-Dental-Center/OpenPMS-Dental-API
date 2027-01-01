@@ -2,7 +2,7 @@
 
 # Wiki
 
-The practice's internal wiki: pages in the client's wiki markup, each saved as a new version with the earlier versions kept in history, drafts, locked pages, and wiki lists (small tables the practice keeps in the wiki) with their column settings and saved versions. Wiki pages are practice documentation, not patient records.  Open PMS - Dental has no wiki since version 1.0. What a practice wrote before stays in its database, and the reads below give it. A server may leave out the operations that change it: `GET /capabilities` says what it implements.
+The practice's internal wiki: pages in the client's wiki markup, each saved as a new version with the earlier versions kept in history, drafts, locked pages, and wiki lists (small tables the practice keeps in the wiki) with their column settings and saved versions. Wiki pages are practice documentation, not patient records.  Open PMS - Dental has no wiki since version 1.0. What a practice wrote before stays in its database, and the reads below give it. The operations that change it are not served.
 
 [Reference index](README.md) · Tasks and notes
 
@@ -16,10 +16,10 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/wikilistheaderwidths` | [list](simple-wiki.md#get-wikilistheaderwidths) · [get](simple-wiki.md#get-wikilistheaderwidthswikilistheaderwidthnum) · [update](simple-wiki.md#put-wikilistheaderwidthswikilistheaderwidthnum) |  |
+| `/wikilistheaderwidths` | [list](simple-wiki.md#get-wikilistheaderwidths) · [get](simple-wiki.md#get-wikilistheaderwidthswikilistheaderwidthnum) |  |
 | `/wikilisthists` | [list](simple-wiki.md#get-wikilisthists) · [get](simple-wiki.md#get-wikilisthistswikilisthistnum) |  |
 | `/wikipagehists` | [list](simple-wiki.md#get-wikipagehists) · [get](simple-wiki.md#get-wikipagehistswikipagenum) |  |
-| `/wikipages` | [list](simple-wiki.md#get-wikipages) · [get](simple-wiki.md#get-wikipageswikipagenum) · [create](simple-wiki.md#post-wikipages) · [update](simple-wiki.md#put-wikipageswikipagenum) · [delete](simple-wiki.md#delete-wikipageswikipagenum) |  |
+| `/wikipages` | [list](simple-wiki.md#get-wikipages) · [get](simple-wiki.md#get-wikipageswikipagenum) |  |
 
 ## Operations
 
@@ -27,7 +27,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 **Revert a wiki list to a saved version.**
 
-Saves the list's current state as a new version, then replaces the list's columns and rows with this version's. Needs `WikiListSetup`. Emits `wikilisthist.created`.
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `revertWikiListHist` · since 1.0 · permission: `WikiListSetup`
 
@@ -51,7 +51,7 @@ Operation: `revertWikiListHist` · since 1.0 · permission: `WikiListSetup`
 
 **Restore an earlier version of a wiki page.**
 
-Saves this version's content as the page's current version (the current one moving to the history), which also brings back an archived page. A locked page needs `WikiAdmin`. Emits `wikipage.updated`.
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `restoreWikiPageHist` · since 1.0 · permission: any signed-in user
 
@@ -75,7 +75,7 @@ Operation: `restoreWikiPageHist` · since 1.0 · permission: any signed-in user
 
 **Delete old versions of wiki pages and wiki lists.**
 
-Deletes the versions saved on or before `DateTimeTo`, of pages, of lists or of both; the pages and lists themselves stay. Written to the security log.
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteWikiHistory` · since 1.0 · permission: `SecurityAdmin`
 
@@ -100,7 +100,7 @@ Request body (`application/json`): [WikiHistoryDelete](#wikihistorydelete)
 
 **Rebuild the text the wiki is searched by.**
 
-Makes `PageContentPlainText` of every page again from its content.
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `rebuildWikiPageText` · since 1.0 · permission: `SecurityAdmin`
 
@@ -123,7 +123,7 @@ Operation: `rebuildWikiPageText` · since 1.0 · permission: `SecurityAdmin`
 
 **Save the wiki's master page.**
 
-Saves `_Master`, the page around every page, its version so far going to the history. Emits `wikipage.updated`.
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `saveWikiMasterPage` · since 1.0 · permission: `WikiAdmin`
 
@@ -148,7 +148,7 @@ Request body (`application/json`): [WikiMasterPageSave](#wikimasterpagesave)
 
 **Rename a wiki page.**
 
-Gives the page, its drafts and its history a new title that no other page has (409 `title_in_use`), checked as for a new page. Its content stays as it is now, with the version so far in the history. Links hold page numbers, so other pages do not change; it stays the home page of those who chose it. `Home` and `_Master` keep their titles (409 `required_page`). A locked page needs `WikiAdmin`. Emits `wikipage.updated`.
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `renameWikiPage` · since 1.0 · permission: any signed-in user
 
@@ -174,7 +174,7 @@ Request body (`application/json`): object
 
 **Point a wiki page's link to another page.**
 
-Changes links in the page's content as it is now, without a new version in the history: every link to `WikiPageNumOld` (an archived page whose title exists again), or the one missing link `MissingLink` (for which the page was just made). Send one of the two. 409 `links_changed` when the page's links are not `LinksShown` any more, so that the place may be another link's. Emits `wikipage.updated`.
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `replaceWikiPageLink` · since 1.0 · permission: any signed-in user
 
@@ -200,7 +200,7 @@ Request body (`application/json`): [WikiPageLinkReplace](#wikipagelinkreplace)
 
 **Restore an archived wiki page.**
 
-Brings an archived page back as it was. 409 `title_in_use` when a page has its title by now, or it is not archived. A locked page needs `WikiAdmin`. Emits `wikipage.updated`.
+**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes one. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `restoreWikiPage` · since 1.0 · permission: any signed-in user
 
@@ -258,7 +258,7 @@ A saved version of a whole wiki list (its columns and rows as text), with who sa
 
 ### WikiPage
 
-The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). Saving a page keeps the version it replaces in `wikipagehists`. A locked page (`IsLocked`) can only be changed by users with `WikiAdmin`. `PageContentPlainText` is the content without markup, for searching.
+The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). The versions before it are in `wikipagehists`. `IsLocked` says that only users with `WikiAdmin` could change it. `PageContentPlainText` is the content without markup, for searching.
 
 | Field | Type | Notes |
 |---|---|---|

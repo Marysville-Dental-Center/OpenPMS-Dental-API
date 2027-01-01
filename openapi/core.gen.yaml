@@ -239,7 +239,7 @@ x-tags:
 
 
     Open PMS - Dental has no wiki since version 1.0. What a practice wrote before stays in its database, and the reads below
-    give it. A server may leave out the operations that change it: `GET /capabilities` says what it implements.'
+    give it. The operations that change it are not served.'
 - name: Patients
   description: 'Patients and their families: demographics, the head of household (guarantor) and super families, notes, custom
     patient fields, races and ethnicities, scheduling restrictions, guardians and other relationships, employers, and the
@@ -124054,6 +124054,10 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: update
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: WikiListHeaderWidthNum
       in: path
@@ -124153,8 +124157,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - WikiListSetup
-      description: Saves the list's current state as a new version, then replaces the list's columns and rows with this version's.
-        Needs `WikiListSetup`. Emits `wikilisthist.created`.
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
       parameters:
       - name: WikiListHistNum
         in: path
@@ -124285,8 +124291,10 @@ paths:
       - Wiki
       x-since: '1.0'
       x-permission: []
-      description: Saves this version's content as the page's current version (the current one moving to the history), which
-        also brings back an archived page. A locked page needs `WikiAdmin`. Emits `wikipage.updated`.
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
       parameters:
       - name: WikiPageNum
         in: path
@@ -124454,12 +124462,10 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: create
-      description: 'Saves a page under `PageTitle`. When a page has that title (upper and lower case are the same), the version
-        it replaces goes to the history and the page keeps its `WikiPageNum`, which other pages'' links use; an archived page
-        of that title comes back; otherwise it is new, and its title is checked: not blank, no `#`, no double quote, no line
-        break, no underscore first (`_Master` has its own operation). `IsDraft` true adds a draft of a page that exists (409
-        `no_page` otherwise). The keywords are those of the first `[[keywords:...]]` of the content. A locked page, and a
-        change of `IsLocked`, need `WikiAdmin` (403). Emits `wikipage.created` or `wikipage.updated`.'
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /wikipages/DeleteHistory:
     post:
       operationId: deleteWikiHistory
@@ -124469,8 +124475,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - SecurityAdmin
-      description: Deletes the versions saved on or before `DateTimeTo`, of pages, of lists or of both; the pages and lists
-        themselves stay. Written to the security log.
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -124509,7 +124517,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - SecurityAdmin
-      description: Makes `PageContentPlainText` of every page again from its content.
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       x-no-body: true
@@ -124543,7 +124554,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - WikiAdmin
-      description: Saves `_Master`, the page around every page, its version so far going to the history. Emits `wikipage.updated`.
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -124645,8 +124659,10 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: update
-      description: 'Changes a draft (409 `not_a_draft` for a published page: save it with `POST /wikipages`). A draft of a
-        locked page, and a change of `IsLocked`, need `WikiAdmin`.'
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteWikiPage
       summary: Delete a wiki page.
@@ -124672,9 +124688,10 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: delete
-      description: 'A draft is deleted. A published page is archived: the page and an entry of who archived it go to the history,
-        the page is marked deleted, and it is no user''s home page any more. `Home` and `_Master` are not archived (409 `required_page`).
-        A locked page needs `WikiAdmin`.'
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: WikiPageNum
       in: path
@@ -124691,10 +124708,10 @@ paths:
       - Wiki
       x-since: '1.0'
       x-permission: []
-      description: Gives the page, its drafts and its history a new title that no other page has (409 `title_in_use`), checked
-        as for a new page. Its content stays as it is now, with the version so far in the history. Links hold page numbers,
-        so other pages do not change; it stays the home page of those who chose it. `Home` and `_Master` keep their titles
-        (409 `required_page`). A locked page needs `WikiAdmin`. Emits `wikipage.updated`.
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
       parameters:
       - name: WikiPageNum
         in: path
@@ -124749,10 +124766,10 @@ paths:
       - Wiki
       x-since: '1.0'
       x-permission: []
-      description: 'Changes links in the page''s content as it is now, without a new version in the history: every link to
-        `WikiPageNumOld` (an archived page whose title exists again), or the one missing link `MissingLink` (for which the
-        page was just made). Send one of the two. 409 `links_changed` when the page''s links are not `LinksShown` any more,
-        so that the place may be another link''s. Emits `wikipage.updated`.'
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
       parameters:
       - name: WikiPageNum
         in: path
@@ -124800,8 +124817,10 @@ paths:
       - Wiki
       x-since: '1.0'
       x-permission: []
-      description: Brings an archived page back as it was. 409 `title_in_use` when a page has its title by now, or it is not
-        archived. A locked page needs `WikiAdmin`. Emits `wikipage.updated`.
+      description: '**Deprecated** and never served: Open PMS - Dental has no wiki since version 1.0, and nothing else writes
+        one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
       parameters:
       - name: WikiPageNum
         in: path
@@ -211686,9 +211705,9 @@ components:
       x-core: true
     WikiPage:
       type: object
-      description: The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). Saving a page
-        keeps the version it replaces in `wikipagehists`. A locked page (`IsLocked`) can only be changed by users with `WikiAdmin`.
-        `PageContentPlainText` is the content without markup, for searching.
+      description: The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). The versions before
+        it are in `wikipagehists`. `IsLocked` says that only users with `WikiAdmin` could change it. `PageContentPlainText`
+        is the content without markup, for searching.
       x-table: wikipage
       properties:
         WikiPageNum:
