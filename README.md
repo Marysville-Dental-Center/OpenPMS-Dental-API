@@ -17,7 +17,7 @@ flowchart LR
   S --> D[("The practice's<br/>database")]
 ```
 
-It describes 2,543 operations on 1,893 paths: patients, appointments, insurance and claims, the ledger, the chart, documents, forms, communication, workflow,
+It describes 2,548 operations on 1,897 paths: patients, appointments, insurance and claims, the ledger, the chart, documents, forms, communication, workflow,
 reports and setup. [What it covers](docs/what-it-covers.md) has each part with its numbers, how much of it the server has, and the design in brief.
 
 **Local to the practice.** The API runs on the practice's own server and network, and is never on the internet. Nothing in it needs a vendor's servers: no license

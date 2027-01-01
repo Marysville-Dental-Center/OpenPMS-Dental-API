@@ -394,7 +394,8 @@ domains:
           description: >-
             Enabling a definition while another is enabled is refused with `409` `other_enabled`; the other is not disabled, and `detail` has its number. It is also refused with `409` `hl7_not_exchanged` when the program saves through the API and the API does not exchange messages of that kind yet: they would be neither fetched nor sent. One that is enabled can still be changed and disabled. An enabled one must
             say where its messages go. What the way of transmission does not use is emptied. A built-in one (`IsInternal`) is stored by enabling it (once: a second time is `409` `already_stored`, and `detail` has the number of the stored one, which is saved instead) and deleted by disabling it (the answer then has the key 0); its `Messages` are checked, not stored. The
-            messages and segments of a copy of the laboratory definition are fixed; their fields are not.
+            messages and segments of a copy of the laboratory definition are fixed; their fields are not. Another host or port in
+            `SftpInSocket` needs `SftpPassword` entered again in the same save while one is stored, else 409 `secret_needed_again`.
           whole:
             SftpPasswordIsSet: {type: boolean, description: Whether a password for the SFTP server is stored.}
           save:

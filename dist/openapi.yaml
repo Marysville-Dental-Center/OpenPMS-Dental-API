@@ -112,6 +112,7 @@ x-tagGroups:
   - Claim Details
   - Clearinghouse attachments
   - Clearinghouse batches
+  - Clearinghouse connectors
   - Clearinghouse deliveries
   - Clearinghouse evidence
   - Clearinghouse inquiries
@@ -662,6 +663,9 @@ tags:
 - name: Clearinghouse batches
   description: 837 claim batches for every payer, answered at once with a 999 (or a TA1), and routed claim by claim to the
     best channel each payer offers.
+- name: Clearinghouse connectors
+  description: 'The programs through which claims reach a clearinghouse and its answers come back: which the practice has
+    set up, how each is, and the answers that wait for a person''s decision.'
 - name: Clearinghouse deliveries
   description: 'How each claim went to its payer: electronically, by fax or by mail, part by part; what software retries by
     itself, by each failure''s class; and what must be printed and mailed.'
@@ -3690,6 +3694,34 @@ paths:
                     type: integer
         '401':
           $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/Problem'
+  /auth/sessions/LastSignIns:
+    get:
+      operationId: listLastSignIns
+      summary: List when each user last signed in, by each way of signing in.
+      description: 'For each user the newest sign-in of each `AuthMethod`, as their clients named it to `createAuthSession`:
+        whether a directory account that a user is linked to is really used, or a badge, or still a password. Users of every
+        clinic and hidden ones are among them, as in `listUserods`. Only what this server has seen counts, since `RecordedSince`:
+        a program that signs its users in without a session here is not seen, and neither is a PIN at a shared device of the
+        front desk. A user who is not listed has not signed in here since then. A refused sign-in is none, and a renewed session
+        no new one.'
+      tags:
+      - Auth
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      responses:
+        '200':
+          description: The sign-ins, by user and then by way.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLastSignIns'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         default:
           $ref: '#/components/responses/Problem'
   /auth/sessions/{SessionNum}:
@@ -47505,6 +47537,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
@@ -47512,11 +47546,17 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: update
-      description: Only the fields sent change; a user may change their own address without `Setup`. With `EmailArea`, changing
+      description: 'Only the fields sent change; a user may change their own address without `Setup`. With `EmailArea`, changing
         `EmailUsername` or `AuthenticationType` forgets the stored password or sign-in (the address then has `CredentialState`
         `None`), and turning `DownloadInbox` on for an address whose sign-in did not grant read access is refused with 409
         `read_access_not_granted` (sign in again with `Download`). Changes are entered in the security log (`Setup`) without
         any credential.
+
+
+        `Password` sets the password in the same save, with the rules of `setEmailAddressPassword`; with another `EmailUsername`
+        it is the new mailbox''s. A stored password belongs to its server: another host or port of `SMTPserver` or `Pop3ServerIncoming`,
+        or `UseSSL` switched off, needs it entered again in the same save, else the save is refused with 409 `secret_needed_again`,
+        whose `errors` names `Password`, and nothing is written.'
     delete:
       operationId: deleteEmailAddress
       summary: Delete a email address.
@@ -58054,10 +58094,12 @@ paths:
         does not use is emptied. A built-in one (`IsInternal`) is stored by enabling it (once: a second time is `409` `already_stored`,
         and `detail` has the number of the stored one, which is saved instead) and deleted by disabling it (the answer then
         has the key 0); its `Messages` are checked, not stored. The messages and segments of a copy of the laboratory definition
-        are fixed; their fields are not. `HL7DefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of
-        `getHL7DefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by
-        place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as
-        stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.'
+        are fixed; their fields are not. Another host or port in `SftpInSocket` needs `SftpPassword` entered again in the
+        same save while one is stored, else 409 `secret_needed_again`. `HL7DefNum` 0 or left out makes a new one; otherwise
+        `If-Match` is the `ETag` of `getHL7DefWhole`, or of the last save. Everything is checked before the first write, and
+        an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The
+        answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused
+        with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -90250,7 +90292,13 @@ paths:
         that is ticked at `0` is "on" there. A text too long for one line goes on in the next. The global lock (the date,
         the days, `SecurityLockIncludesAdmin` and `PayPlansIncludeInGlobalLock`) has the program''s own line, always under
         `SecurityGlobal`. A save that stopped on its way is finished by the same request: what was written already counts
-        as saved, and is in the log too.'
+        as saved, and is in the log too.
+
+
+        **The electronic statements'' address**: when `BillingElectStmtUploadURL` goes to another server, `EbillSignIns` has
+        every row of `listEbills` with `HasCredentials`, each with its sign-in or with both `null`, which removes it; else
+        the save is refused (`409` `secret_needed_again`, `errors` names `EbillSignIns`). The sign-ins are kept before the
+        address is written.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -90312,6 +90360,34 @@ paths:
                           for `DxcPartnerClient` and `DxcPartnerServiceID`, whose values no list tells: a client that has
                           not read one leaves it out, the value sent is stored whatever was there, and `StoredValueReplaced`
                           of the answer says whether it took the place of another.'
+                EbillSignIns:
+                  type: array
+                  maxItems: 1000
+                  description: The sign-ins for the statement service that are kept with this save, as by `setEbillCredentials`.
+                    They need `Setup` or `Billing`, and are never returned or logged.
+                  items:
+                    type: object
+                    required:
+                    - EbillNum
+                    - UserName
+                    - Password
+                    properties:
+                      EbillNum:
+                        type: integer
+                        format: int64
+                      UserName:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                        writeOnly: true
+                      Password:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                        writeOnly: true
+                        x-secret: true
       responses:
         '200':
           description: The result.
@@ -96423,6 +96499,14 @@ paths:
         address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR` from a user restricted to clinics
         (403 `clinic_not_allowed`). A save of `eRx` also empties `ClinicKey` in every row of `clinicerx`, which nothing reads
         any more. Emits `program.updated`, or `program.created`.
+
+
+        A stored password belongs to its server. A save that changes the host or the port of the address that a password goes
+        to, or takes the encryption away, has that password in `Secrets` too, else it is refused with 409 `secret_needed_again`
+        and nothing is written: `errors` names each one (`Secrets.<PropertyDesc>`), the detail its clinics. The password as
+        it was is accepted and is no change of it. Another path or user name is the same server; a clinic without a setting
+        of its own has the practice''s. The links with such a password: `XVWeb`, `PreXionViewer`, `SFTP`, `Bamboo`, `PDMP`,
+        `Transworld` and `CareCredit`.
 
 
         `Preferences` are the program preferences that the link''s window saves with it, and those only: `AccountingSoftware`
@@ -124976,8 +125060,9 @@ paths:
         \ with the user as it is then, finishes it.\n\nA user who is hidden, and one whose password is sent, loses their other\
         \ sessions with the API; the session that saves stays. Entered in the security log as the program enters it: under\
         \ `AddNewUser` a new user; under `SecurityAdmin` the\ngroups added and taken away, a user hidden or shown again, a\
-        \ password that is sent, and eRx IDs taken from others. Waits for another change of users and groups, at most ten\
-        \ seconds (`409` `record_busy`).\n"
+        \ password that is sent, a directory account that is linked (also in place of another) or whose link is removed, by\
+        \ the user's number and without the account, and eRx IDs taken from others. Waits for another change of users and\
+        \ groups, at most ten seconds (`409` `record_busy`).\n"
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -139337,6 +139422,245 @@ paths:
           $ref: '#/components/responses/Conflict'
         default:
           $ref: '#/components/responses/Problem'
+  /clearinghouse/connectors:
+    get:
+      operationId: listClearinghouseConnectors
+      summary: List the clearinghouse connectors, how each is, and the reports that wait for a person.
+      description: 'Everything a window for setting up connectors shows. A connector is the part of the server that hands
+        claims to one clearinghouse
+
+        and brings its answers. `Items` has those the practice entered, in the order they were saved. `Kinds` has the kinds
+        that this server
+
+        offers, each with its settings, so that a client draws the form from the answer and needs no change for a new kind.
+
+
+        **Secrets.** A password or token is never sent to the server and never answered by it. The person who runs the server
+        puts it into
+
+        the server''s key store, under the name `connector-<Name>-<Key>`. `MissingSecrets` says which of those that a connector
+        needs are not
+
+        there. A secret put there is used from the server''s next start on.
+
+
+        **Version.** What a save compares of the `ETag` covers `Items` as they are entered, without `MissingSecrets` and `State`.
+        So a save
+
+        is not refused because a connector worked meanwhile.
+
+
+        `Reports` has the answers that no software may finish: a payment that is there already (`Held`), and a report that
+        could not be
+
+        imported (`Failed`). `decideClearinghouseConnectorReport` settles them.
+
+
+        For how long a connector may be away before an alert tells it, and how long a claim is tried, are settings of the
+        part `Workflow`
+
+        (`Workflow.Connectors.AlertMinutes`, `Workflow.Connectors.TellHours`, `Workflow.Connectors.LeaveHours`; `SystemSettingsPart`).
+
+        '
+      tags:
+      - Clearinghouse connectors
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      responses:
+        '200':
+          description: The connectors.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClearinghouseConnectorList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: saveClearinghouseConnectors
+      summary: Save the list of clearinghouse connectors.
+      description: "The list as it is to be. **A connector that is left out is deleted**, one whose `Name` is not stored yet\
+        \ is new. `If-Match` is\nalways required, also for the first connector: the empty list has an `ETag` too.\n\n- **Used\
+        \ ones stay.** One that has sent claims or brought reports can't be left out: `409` `connector_in_use`, with its name\
+        \ in\n  `detail`. The record of what was sent knows it by its name. For the same reason its name can't be changed,\
+        \ since another name is another\n  connector. Turn it off instead.\n- **To turn one on** (`Enabled`), it needs `AgreementDate`\
+        \ and every value that its kind requires. One that is off may be half\n  entered. A secret that is not in the key\
+        \ store refuses nothing: `MissingSecrets` of the answer tells it.\n- **One for each clearinghouse:** of the connectors\
+        \ that are on, no two have the same `ClearinghouseNum`, and only one has none.\n- A `ClearinghouseNum` that is entered\
+        \ anew is one that is there. What is sent as it is stored is refused for nothing of its own.\n- What doesn't fit is\
+        \ `422` `validation_failed`, with the member in `errors`, for example `Items[0].AgreementDate` or\n  `Items[1].Values.port`.\
+        \ The message never repeats a value. A setting that is a secret is refused under `Values`.\n\nNothing is saved unless\
+        \ all of it is. Each connector that was added, changed, turned on or off, or deleted has an entry in the audit trail\
+        \ with the\nnames of the settings that changed, never their values. A connector that is on works with the new values\
+        \ within a minute. Emits\n`clearinghouse.connector.updated`, unless nothing changed.\n"
+      tags:
+      - Clearinghouse connectors
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClearinghouseConnectorsSave'
+      responses:
+        '200':
+          description: The connectors as saved, as `listClearinghouseConnectors` answers them.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClearinghouseConnectorList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /clearinghouse/connectors/Try:
+    post:
+      operationId: tryClearinghouseConnector
+      summary: Ask a clearinghouse connector whether it can work.
+      description: 'Takes the connector as it is stored, whether it is on or off, and asks it how it is: it signs in at the
+        clearinghouse. No claim is sent and no answer is read. The server waits for the clearinghouse, so the answer can take
+        up to a minute. That the connector can''t work is an answer (`Works` false, with `Error`), not a problem. The connector''s
+        own words are never answered, for they can quote a patient. One that the server had stopped asking, so that the account
+        isn''t locked, is asked again by itself once this finds that it works.'
+      tags:
+      - Clearinghouse connectors
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Name
+              additionalProperties: false
+              properties:
+                Name:
+                  type: string
+                  maxLength: 40
+                  description: The connector's `Name`.
+      responses:
+        '200':
+          description: Whether it can work now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClearinghouseConnectorTrial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /clearinghouse/connectors/reports/{ReportNum}/Decide:
+    parameters:
+    - name: ReportNum
+      in: path
+      required: true
+      description: The report's number (`Reports` of `listClearinghouseConnectors`; the `Code` of its alert ends with it).
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: decideClearinghouseConnectorReport
+      summary: Say what becomes of a clearinghouse connector's report that waits for a person.
+      description: '| `Decision` | For a report that is | What it does | Permission |
+
+        |---|---|---|---|
+
+        | `Same` | `Held` | It is the payment that is there already: closed, nothing is posted | `Setup` |
+
+        | `Import` | `Held` | It is another payment: imported and posted by the next run, which starts at once | `InsPayCreate`
+        |
+
+        | `ByHand` | `Failed` | Somebody saw to it: closed, nothing is imported. `Reason` is required | `Setup` |
+
+
+        **A decision is final:** nothing takes it back, and a client says so before it sends one.
+
+
+        Each decision has an entry in the audit trail with who made it, `ByHand` with the reason. The same decision sent once
+        more has the
+
+        same answer and changes nothing. A report that doesn''t wait for this decision, or not any more, is `409` `report_not_waiting`.
+
+        While reports are being imported it is `409` `record_busy`: nothing was decided, send it again after the seconds in
+        `Retry-After`. The
+
+        report''s alert closes. Emits `clearinghouse.connector.updated`.
+
+        '
+      tags:
+      - Clearinghouse connectors
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      - InsPayCreate
+      x-billing-write: true
+      x-billing-write-when: when the decision is to import
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClearinghouseConnectorDecide'
+      responses:
+        '200':
+          description: The report as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClearinghouseConnectorReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /workflow/jobtypes:
     get:
       operationId: listWorkflowJobTypes
@@ -139492,9 +139816,14 @@ paths:
         \ electronic transaction records as the Open PMS program's report retrieval imports them (the claims' acknowledgements\
         \ and the payer's claim number, a late 271 attached to its 270), then acknowledged, so no workstation is needed for\
         \ them. Runs when a report becomes available, and every 15 minutes for any left. One job per practice, made by the\
-        \ implementation; \"Clearinghouse report import\" below (decision 2026-12-16) |\n| `ClaimCreation` | Makes the claims\
-        \ for each day's completed procedures, at the day's end: the claims the program's Procedures Not Billed would list\
-        \ for that day, made as its New Claims button makes them (`createClaimsFromProcedures`), and the program's ortho auto\
+        \ implementation; \"Clearinghouse report import\" below (decision 2026-12-16) |\n| `ConnectorImport` | What the clearinghouse\
+        \ connectors brought (`listClearinghouseConnectors`): acknowledgements, claim statuses and reports imported as `ReportImport`\
+        \ imports them, ERAs imported and posted as `EraPosting` posts them. A payment whose payer, trace number and amount\
+        \ are there already is not imported: it waits for a person (`decideClearinghouseConnectorReport`). Runs when something\
+        \ came, and every 15 minutes for any left. One job per practice, made by the implementation when the first connector\
+        \ is turned on, `BillingWrite`, without settings (decision 2026-12-31) |\n| `ClaimCreation` | Makes the claims for\
+        \ each day's completed procedures, at the day's end: the claims the program's Procedures Not Billed would list for\
+        \ that day, made as its New Claims button makes them (`createClaimsFromProcedures`), and the program's ortho auto\
         \ claims. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the program's setting `ClaimCreationTime`\
         \ (`forksetting`) (19:00 by default). One job per practice, made by the implementation; \"Claims made and sent\" below\
         \ (decision 2026-12-16). Until the feature `ClaimsArea` is listed it is `WaitingForBillingEngine` |\n| `ClaimSubmission`\
@@ -141114,8 +141443,9 @@ paths:
         exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`,
         `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12), nor the `FinanceCharges`
         and `LateCharges` jobs, nor the `SignalPurge`, `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision
-        2026-12-16), nor the `AttendancePolicy` job (decision 2026-12-20). A job whose type this server does not run may be
-        deleted, so the practice can clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.'
+        2026-12-16), nor the `AttendancePolicy` job (decision 2026-12-20), nor the `ConnectorImport` job (decision 2026-12-31).
+        A job whose type this server does not run may be deleted, so the practice can clean it up (decision 2026-12-12). Emits
+        `workflow.job.deleted`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
@@ -169590,6 +169920,45 @@ components:
           description: 'Only when asked by `BadgeNumber`. `Found`: one user has it. `NotFound`: nobody. `Several`: more than
             one, so it can''t say who it is. `EndOnly`: nobody, but the number stored for somebody is only the end of it,
             so their badge should be entered again as a whole. `Items` is empty for all but `Found`.'
+    AuthLastSignIns:
+      type: object
+      required:
+      - RecordedSince
+      - Items
+      properties:
+        RecordedSince:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The first sign-in whose way was recorded; nothing is known of the time before. `null` when there was
+            none yet.
+        Items:
+          type: array
+          items:
+            type: object
+            required:
+            - UserNum
+            - AuthMethod
+            - SignedInAt
+            properties:
+              UserNum:
+                type: integer
+                format: int64
+              AuthMethod:
+                type: string
+                enum:
+                - Directory
+                - Password
+                - OperatingSystem
+                - Pin
+                - Badge
+                - Other
+                description: How the client authenticated the user.
+              SignedInAt:
+                type: string
+                format: date-time
+                description: The user's newest sign-in of this way.
     AuthMe:
       type: object
       required:
@@ -182182,6 +182551,376 @@ components:
       - Electronic
       - Fax
       - Mail
+    ClearinghouseConnector:
+      type: object
+      required:
+      - Name
+      - Kind
+      - ClearinghouseNum
+      - Enabled
+      - AgreementDate
+      - Values
+      - MissingSecrets
+      - State
+      description: The first six members are what a save takes (`ClearinghouseConnectorEntry`); the others only the server
+        says.
+      properties:
+        Name:
+          type: string
+        Kind:
+          type: string
+        ClearinghouseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Enabled:
+          type: boolean
+        AgreementDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        Values:
+          type: object
+          additionalProperties:
+            type: string
+        MissingSecrets:
+          type: array
+          items:
+            type: string
+          description: The names in the server's key store of the secrets that it needs and that are not there.
+          examples:
+          - - connector-north-password
+        State:
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseConnectorState'
+          - type: 'null'
+          description: How it is; `null` as long as it has never worked. One that is off keeps its last state.
+    ClearinghouseConnectorDecide:
+      type: object
+      required:
+      - Decision
+      additionalProperties: false
+      properties:
+        Decision:
+          $ref: '#/components/schemas/ClearinghouseConnectorDecision'
+        Reason:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+          description: 'With `ByHand`: how it was seen to. Required there (`422`), and refused with another decision. It goes
+            into the audit trail.'
+    ClearinghouseConnectorDecision:
+      type: string
+      enum:
+      - Same
+      - Import
+      - ByHand
+    ClearinghouseConnectorEntry:
+      type: object
+      required:
+      - Name
+      - Kind
+      additionalProperties: false
+      properties:
+        Name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: ^[a-z0-9-]+$
+          description: 'Small letters, digits and `-`. It stays: another name is another connector. `own` is the server''s
+            and can''t be used.'
+        Kind:
+          type: string
+          description: The `Name` of one of `Kinds`.
+        ClearinghouseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'The clearinghouse whose claims it takes (`clearinghouse.ClearinghouseNum`, one of all clinics). `null`:
+            the practice''s only one with the Comm Bridge "OpenPMS API".'
+        Enabled:
+          type: boolean
+          default: false
+          description: Whether claims go through it and answers are fetched.
+        AgreementDate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The day on which the data agreement with the clearinghouse was signed. Nothing is sent without it.
+        Values:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 20000
+          description: 'What is entered, by the `Key` of the kind''s settings, each as a text: a `Number` in digits, a `Switch`
+            `true` or `false`, a `Choice` one of `Choices`. A setting that is left out or empty has nothing entered. No `Secret`.'
+    ClearinghouseConnectorError:
+      type: string
+      description: 'Why a connector can''t work. A client shows a sentence of its own for each.
+
+
+        | | |
+
+        |---|---|
+
+        | `SignInRefused` | The clearinghouse refuses the user, the password or the token |
+
+        | `PasswordExpired` | The password has to be changed at the clearinghouse |
+
+        | `AccountLocked` | The account at the clearinghouse is locked |
+
+        | `AgreementMissing` | The clearinghouse says that something isn''t signed or enrolled there |
+
+        | `SettingsWrong` | It can''t work with what is entered, or a secret is missing |
+
+        | `ServerNotConfirmed` | Nobody has confirmed the key that the clearinghouse''s server shows, or it shows another
+        one |
+
+        | `NotReachable` | No connection, or no answer in time |
+
+        | `ServiceDown` | The clearinghouse answers that it can''t work now |
+
+        | `AnswerNotUnderstood` | The clearinghouse''s answer can''t be read |
+
+        | `ServerFault` | The server''s own database |
+
+        | `Other` | Anything else. A client takes a word that it doesn''t know for this one |
+
+        '
+      enum:
+      - SignInRefused
+      - PasswordExpired
+      - AccountLocked
+      - AgreementMissing
+      - SettingsWrong
+      - ServerNotConfirmed
+      - NotReachable
+      - ServiceDown
+      - AnswerNotUnderstood
+      - ServerFault
+      - Other
+    ClearinghouseConnectorKind:
+      type: object
+      required:
+      - Name
+      - Settings
+      properties:
+        Name:
+          type: string
+          examples:
+          - Folder
+          - Http
+        Settings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClearinghouseConnectorSetting'
+          description: In the order of the form.
+    ClearinghouseConnectorList:
+      type: object
+      required:
+      - Items
+      - Kinds
+      - Reports
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClearinghouseConnector'
+        Kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClearinghouseConnectorKind'
+        Reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClearinghouseConnectorReport'
+          description: Those `Held` or `Failed`, oldest first.
+    ClearinghouseConnectorReport:
+      type: object
+      required:
+      - ReportNum
+      - ConnectorName
+      - Type
+      - State
+      - DateTimeMade
+      - SameAsEtransNum
+      - Decision
+      - DecidedByUserNum
+      - DateTimeDecided
+      description: A report that a person has to decide about, or has. The reason of a decision is in the audit trail alone.
+      properties:
+        ReportNum:
+          type: integer
+          format: int64
+        ConnectorName:
+          type: string
+        Type:
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseReportType'
+          - type: 'null'
+          description: What it is; `null` for a kind that the server doesn't know.
+        State:
+          type: string
+          enum:
+          - Held
+          - Failed
+          - Decided
+          - Imported
+          description: '`Held`: a payment with its payer, trace number and amount is there already. `Failed`: it could not
+            be imported; it is tried again with every run. `Decided`: a person decided, and an `Import` is still to come.
+            `Imported`: it is in the practice''s records.'
+        DateTimeMade:
+          type: string
+          format: date-time
+          description: When the clearinghouse made it.
+        SameAsEtransNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'Of one that was `Held`: the ERA that is there already (`etrans.EtransNum`).'
+        Decision:
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseConnectorDecision'
+          - type: 'null'
+        DecidedByUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        DateTimeDecided:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    ClearinghouseConnectorSetting:
+      type: object
+      required:
+      - Key
+      - Label
+      - Help
+      - Form
+      - Required
+      properties:
+        Key:
+          type: string
+          examples:
+          - address
+          - port
+        Label:
+          type: string
+          description: What stands beside the field.
+        Help:
+          type: string
+          description: What to enter.
+        Form:
+          type: string
+          enum:
+          - Text
+          - Number
+          - Switch
+          - Choice
+          - Secret
+          description: How it is entered. A `Secret` is shown as a line that says where it belongs (the key store) and whether
+            it is there, without a field. A client shows a form that it doesn't know as read only.
+        Required:
+          type: boolean
+          description: Whether the connector can't be turned on without it. A missing `Secret` refuses nothing.
+        Least:
+          type: integer
+          format: int64
+          description: Of a `Number`.
+        Most:
+          type: integer
+          format: int64
+          description: Of a `Number`.
+        Choices:
+          type: array
+          items:
+            type: string
+          description: Of a `Choice`.
+    ClearinghouseConnectorState:
+      type: object
+      required:
+      - DateTimeTurnBegan
+      - DateTimeTurnEnded
+      - DateTimeLastGood
+      - LastError
+      - DateTimeLastError
+      - DateTimeFailingSince
+      description: 'The server asks each connector that is on every minute for what is new: a turn.'
+      properties:
+        DateTimeTurnBegan:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeTurnEnded:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Before `DateTimeTurnBegan` while a turn is under way.
+        DateTimeLastGood:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The end of the last turn in which nothing was wrong.
+        LastError:
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseConnectorError'
+          - type: 'null'
+          description: The last one, also when it is over. `DateTimeFailingSince` says whether it still holds.
+        DateTimeLastError:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeFailingSince:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The first turn since the last good one that wasn't good; `null` when the last one was good.
+    ClearinghouseConnectorTrial:
+      type: object
+      required:
+      - Works
+      - Error
+      - ServerKey
+      properties:
+        Works:
+          type: boolean
+        ServerKey:
+          type:
+          - string
+          - 'null'
+          description: 'With `ServerNotConfirmed`, the key that the clearinghouse''s server shows: its kind and its SHA-256
+            fingerprint. A person compares it with what the clearinghouse publishes before entering it.'
+          examples:
+          - ssh-ed25519 SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU
+        Error:
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseConnectorError'
+          - type: 'null'
+    ClearinghouseConnectorsSave:
+      type: object
+      required:
+      - Items
+      additionalProperties: false
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClearinghouseConnectorEntry'
+          description: All connectors, as they are to be. One that is left out is deleted.
     ClearinghouseCreate:
       type: object
       description: Fields for a new Clearinghouse.
@@ -204172,7 +204911,7 @@ components:
       description: One of the practice's email addresses with its outgoing and incoming server settings, for the practice,
         a clinic (clinics refer to it) or one user (`UserNum`), how it signs in (`AuthenticationType`) and whether its inbox
         is downloaded. The password, sign-in tokens and certificates' private keys are kept by the server and are never returned;
-        they are set only through `setEmailAddressPassword`, `completeEmailAddressSignIn` and `importEmailAddressCertificate`
+        they are set only through `setEmailAddressPassword`, the update (`Password`), `completeEmailAddressSignIn` and `importEmailAddressCertificate`
         (feature `EmailArea`). Without the feature the client keeps them as before.
       x-table: emailaddress
       properties:
@@ -204410,6 +205149,13 @@ components:
           description: 'How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and
             downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice''s own OAuth client (`listEmailOAuthClients`),
             kept by the server (`startEmailAddressSignIn`).'
+        Password:
+          type: string
+          maxLength: 1000
+          writeOnly: true
+          x-secret: true
+          description: The address's password, kept as by `setEmailAddressPassword` and never returned; a blank one clears
+            it. Left out, the stored one stays. Feature `EmailArea`.
     EmailAttach:
       type: object
       description: 'One file attached to an email message or an email template: its name in the practice''s file store (`ActualFileName`,
@@ -281289,7 +282035,14 @@ components:
         2026-12-23); `Workflow.LegacySend.SignInMinutes` (an `Integer` of minutes, 1 to 240, default 30, changed with `WorkflowSetup`):
         how long the same send or request is answered its `SignIn` again; and `Workflow.LegacySend.UnwrittenAlertMinutes`
         (an `Integer` of minutes, 5 to 1440, default 60, changed with `WorkflowSetup`): how long a known result of a send
-        may stay unwritten before the alert `claim_legacy_send_unwritten.<LegacySendNum>` tells it. The alert closes by itself.'
+        may stay unwritten before the alert `claim_legacy_send_unwritten.<LegacySendNum>` tells it. The alert closes by itself.
+        `Workflow` holds too, for the clearinghouse connectors (`listClearinghouseConnectors`), changed with `WorkflowSetup`:
+        `Workflow.Connectors.AlertMinutes` (an `Integer` of minutes, 5 to 1440, default 60): how long one may be away before
+        the alert `connector_health.<Name>`; `Workflow.Connectors.TellHours` (an `Integer` of hours, 1 to 720 and not more
+        than `LeaveHours`, default 4): how long nothing but failed tries may come of a claim before a person is told, while
+        it is tried on; and `Workflow.Connectors.LeaveHours` (an `Integer` of hours, 1 to 720, default 72): how long, before
+        the server leaves the claim to a person. The connectors themselves are no settings of a part: `saveClearinghouseConnectors`
+        alone changes them.'
     SystemStepWithoutBackup:
       type: object
       required:
@@ -291115,7 +291868,39 @@ components:
 
         `claim_on_hold.<ClaimNum>`, `clearinghouse_mailing.<MailingNum>`, `era_not_posted.<EtransNum>`, `unpaid_claim.<ClaimNum>`,
 
-        `attachments_needed.<ProcNum>`; `listWorkflowAlerts`, "The work list"); by `importMedLabMessage`, `NeedsPerson`
+        `attachments_needed.<ProcNum>`; `listWorkflowAlerts`, "The work list"); by the clearinghouse connectors (decision
+        2026-12-31;
+
+        `Resource` `/clearinghouse/connectors`): `connector_health.<Name>` (`NeedsPerson` when it waits for a person, `ItemsFailing`
+        when it has been away for
+
+        `Workflow.Connectors.AlertMinutes`; resolved on its own once it works), `ItemsFailing` `connector_import_failed.<ReportNum>`
+        (a report that could not be
+
+        imported) and `NeedsPerson` `connector_payment_held.<ReportNum>` (a payment that is there already), both until
+
+        `decideClearinghouseConnectorReport` or an import settles them, `NeedsPerson` `connector_clearinghouse_unset` (the
+        practice has no
+
+        clearinghouse for a connector, so its reports wait; resolved on its own; no `Resource`), and `NeedsPerson` alerts
+        that a person resolves:
+
+        `connector_NobodyKnows.<Name>.<ClaimNum>` (whether these claims were sent is not known), `connector_TakesSentBack.<Name>.<ClaimNum>`
+        and
+
+        `connector_WentAfterAll.<Name>.<ClaimNum>` (the clearinghouse says something else of them than before), `connector_MaybeTwice.<Name>.<ClaimNum>`
+        (a payer may
+
+        have them twice), `connector_ReportNameUsedTwice.<Name>.<ReportNum>` and `connector_NewsStuck.<Name>.0` (what it brings
+        can''t be stored); and, without a `Resource`,
+
+        `NeedsPerson` `connector_claims_turned_down.<ReportNum>` (a report doesn''t accept claims, or the payer wants something
+        for them; resolved on its own once each
+
+        was sent again, accepted, received or deleted) and `connector_file_turned_down.<ReportNum>.<n>` (a clearinghouse turned
+        a file down and didn''t name its claims; a
+
+        person resolves it); by `importMedLabMessage`, `NeedsPerson`
 
         `lab_identity.<message>` (added 2026-12-24: a medical lab''s results went into a chart by the patient''s number, and
 
@@ -300213,6 +300998,13 @@ x-events:
   Description: An intervention was answered, dismissed or expired.
   Permission:
   - ClaimSend
+- Type: clearinghouse.connector.updated
+  Resource: /clearinghouse/connectors
+  Description: 'What `listClearinghouseConnectors` answers changed: the connectors were saved, one worked for the first time,
+    began to have an error, has another one or none any more, or a report began to wait for a person or was decided. It has
+    no `Key`.'
+  Permission:
+  - Setup
 - Type: workflow.job.created
   Resource: /workflow/jobs
   Description: A job was configured.

@@ -1,16 +1,15 @@
 # What the specification covers, and its design in brief
 
-Server 1.0.0 implements 2,423 of the 2,543 operations; each of the other 120 stands with its reason in the server's
-[`not_served.txt`](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API-Service/blob/v1.0.0/crates/api/tests/not_served.txt). It has five more, for clearinghouse connectors and the last sign-ins, which
-are still to be described here.
+Server 1.0.0 implements 2,428 of the 2,548 operations; each of the other 120 stands with its reason in the server's
+[`not_served.txt`](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API-Service/blob/v1.0.0/crates/api/tests/not_served.txt).
 
 As of January 1, 2027:
 
 | | |
 |---|---|
-| Paths / operations | 1,893 / 2,543 |
-| Schemas | 3,154 |
-| Event types | 1,007 |
+| Paths / operations | 1,897 / 2,548 |
+| Schemas | 3,167 |
+| Event types | 1,008 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](coverage.md)) |
 
 ## What it covers
@@ -23,16 +22,16 @@ As of January 1, 2027:
 | Patient | 26 | 32 | A patient's own self-service (under a patient token), and intake of new patients |
 | Front desk | 25 | 30 | Shared devices and their short sessions, check-in, the day's schedule |
 | Communication | 54 | 73 | Contacts and prospects, notes, the follow-up inbox, calls, recordings and voicemail, texts, email, fax, opt-outs, softphone settings |
-| Clearinghouse | 32 | 36 | Claims and replies as X12, eligibility, routing electronic → fax → mail, payers, evidence |
+| Clearinghouse | 35 | 40 | The connectors to clearinghouses, claims and replies as X12, eligibility, routing electronic → fax → mail, payers, evidence |
 | Workflow | 53 | 62 | Reminders, recalls, follow-ups and other scheduled work, configured from the client; runs with reasons; alerts staff see |
 | Speech | 21 | 26 | Dictation jobs and the transcription queue, live phrases, structured drafts from transcripts (off until turned on), consent to record a conversation |
-| Identity and audit | 25 | 32 | Certificate-bound sessions and tokens, permissions, the practice's security log |
+| Identity and audit | 26 | 33 | Certificate-bound sessions and tokens, permissions, the practice's security log |
 | Analytics | 10 | 13 | Business metrics as defined measures (104 so far), with groupings and filters, the practice's target for a metric, and the patients behind a number as a separate, audited permission; never SQL |
 | Reports | 6 | 6 | The practice's standard reports (70 so far) in one form: each with its choices, its tables, groups and sums, and a graph's numbers; a long one runs on, and its rows come in pages |
 | Reference | 2 | 2 | The lists a client keeps in memory, in one answer |
 | System | 36 | 37 | Health, capabilities, the event stream, the settings catalog, the program's releases, the state of the backups |
 
-133 operations are **billing writes** (they change the ledger or insurance); see the [proposal](proposal.md#8-moving-the-open-pms-client-onto-the-api), section 8.
+134 operations are **billing writes** (they change the ledger or insurance); see the [proposal](proposal.md#8-moving-the-open-pms-client-onto-the-api), section 8.
 
 ## The design in brief
 

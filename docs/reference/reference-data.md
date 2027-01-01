@@ -877,7 +877,7 @@ A payer's electronic ID (`PayorID`) with the payer's name, whether it is Medicai
 
 ### EmailAddress
 
-One of the practice's email addresses with its outgoing and incoming server settings, for the practice, a clinic (clinics refer to it) or one user (`UserNum`), how it signs in (`AuthenticationType`) and whether its inbox is downloaded. The password, sign-in tokens and certificates' private keys are kept by the server and are never returned; they are set only through `setEmailAddressPassword`, `completeEmailAddressSignIn` and `importEmailAddressCertificate` (feature `EmailArea`). Without the feature the client keeps them as before.
+One of the practice's email addresses with its outgoing and incoming server settings, for the practice, a clinic (clinics refer to it) or one user (`UserNum`), how it signs in (`AuthenticationType`) and whether its inbox is downloaded. The password, sign-in tokens and certificates' private keys are kept by the server and are never returned; they are set only through `setEmailAddressPassword`, the update (`Password`), `completeEmailAddressSignIn` and `importEmailAddressCertificate` (feature `EmailArea`). Without the feature the client keeps them as before.
 
 | Field | Type | Notes |
 |---|---|---|

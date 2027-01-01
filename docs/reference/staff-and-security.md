@@ -896,7 +896,7 @@ instructor, when the user's `ProvNum` changed; the eRx IDs taken from others and
 new user with too few rights; the same request, with the user as it is then, finishes it.
 
 A user who is hidden, and one whose password is sent, loses their other sessions with the API; the session that saves stays. Entered in the security log as the program enters it: under `AddNewUser` a new user; under `SecurityAdmin` the
-groups added and taken away, a user hidden or shown again, a password that is sent, and eRx IDs taken from others. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).
+groups added and taken away, a user hidden or shown again, a password that is sent, a directory account that is linked (also in place of another) or whose link is removed, by the user's number and without the account, and eRx IDs taken from others. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).
 
 Operation: `saveUserod` · since 1.0 · permission: `SecurityAdmin` or `AddNewUser`
 

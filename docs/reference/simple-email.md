@@ -39,6 +39,8 @@ Answer: [EmailAddress](email.md#emailaddress)
 
 Only the fields sent change; a user may change their own address without `Setup`. With `EmailArea`, changing `EmailUsername` or `AuthenticationType` forgets the stored password or sign-in (the address then has `CredentialState` `None`), and turning `DownloadInbox` on for an address whose sign-in did not grant read access is refused with 409 `read_access_not_granted` (sign in again with `Download`). Changes are entered in the security log (`Setup`) without any credential.
 
+`Password` sets the password in the same save, with the rules of `setEmailAddressPassword`; with another `EmailUsername` it is the new mailbox's. A stored password belongs to its server: another host or port of `SMTPserver` or `Pop3ServerIncoming`, or `UseSSL` switched off, needs it entered again in the same save, else the save is refused with 409 `secret_needed_again`, whose `errors` names `Password`, and nothing is written.
+
 Operation: `updateEmailAddress` · since 1.0 · permission: `Setup`
 
 Request body (`application/json`): [EmailAddressUpdate](#emailaddressupdate)
@@ -283,6 +285,7 @@ The EmailAddress fields to change; fields left out keep their value.
 | `DownloadInbox` | boolean | Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in). A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`). |
 | `QueryString` | string, at most 1,000 characters | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
 | `AuthenticationType` | [OAuthType](enums.md#oauthtype) | How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice's own OAuth client (`listEmailOAuthClients`), kept by the server (`startEmailAddressSignIn`). |
+| `Password` | string, at most 1,000 characters | The address's password, kept as by `setEmailAddressPassword` and never returned; a blank one clears it. Left out, the stored one stays. Feature `EmailArea`. |
 
 ### EmailAttach
 

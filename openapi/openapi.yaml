@@ -51,7 +51,7 @@ x-tagGroups:
   - name: Images and documents
     tags: [Documents and Sheets, Image Display, Mount Layouts, Letters and Translations]
   - name: Insurance and claims
-    tags: [Insurance, Insurance Records, Insurance Setup, Claim Details, Clearinghouse attachments, Clearinghouse batches, Clearinghouse deliveries,
+    tags: [Insurance, Insurance Records, Insurance Setup, Claim Details, Clearinghouse attachments, Clearinghouse batches, Clearinghouse connectors, Clearinghouse deliveries,
       Clearinghouse evidence, Clearinghouse inquiries, Clearinghouse payers, Clearinghouse reports, Workflow predeterminations, Workflow frequency
       checks]
   - name: Money

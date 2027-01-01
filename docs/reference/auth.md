@@ -6,7 +6,7 @@ Who is calling and what they may do. Every client connects with its certificate 
 
 [Reference index](README.md) · Staff and security
 
-**Other operations:** [`listAuthMethods`](#get-authmethods) · [`listAuthSessions`](#get-authsessions) · [`createAuthSession`](#post-authsessions) · [`refreshAuthSession`](#post-authsessionsrefresh) · [`signOutAuthSession`](#post-authsessionssignout) · [`revokeOtherAuthSessions`](#post-authsessionsrevokeothers) · [`getAuthSession`](#get-authsessionssessionnum) · [`revokeAuthSession`](#delete-authsessionssessionnum) · [`exchangeAuthToken`](#post-authtoken) · [`getAuthMe`](#get-authme) · [`checkAuthMePermission`](#get-authmecheck) · [`getSignInScreen`](#get-authsigninscreen) · [`getAuthDirectory`](#get-authdirectory) · [`findAuthDirectoryUsers`](#post-authdirectoryusers) · [`recordAuthDirectoryAttempt`](#post-authdirectoryattempts)
+**Other operations:** [`listAuthMethods`](#get-authmethods) · [`listAuthSessions`](#get-authsessions) · [`createAuthSession`](#post-authsessions) · [`refreshAuthSession`](#post-authsessionsrefresh) · [`signOutAuthSession`](#post-authsessionssignout) · [`revokeOtherAuthSessions`](#post-authsessionsrevokeothers) · [`listLastSignIns`](#get-authsessionslastsignins) · [`getAuthSession`](#get-authsessionssessionnum) · [`revokeAuthSession`](#delete-authsessionssessionnum) · [`exchangeAuthToken`](#post-authtoken) · [`getAuthMe`](#get-authme) · [`checkAuthMePermission`](#get-authmecheck) · [`getSignInScreen`](#get-authsigninscreen) · [`getAuthDirectory`](#get-authdirectory) · [`findAuthDirectoryUsers`](#post-authdirectoryusers) · [`recordAuthDirectoryAttempt`](#post-authdirectoryattempts)
 
 ## Operations
 
@@ -174,6 +174,21 @@ Operation: `revokeOtherAuthSessions` · since 1.0 · permission: any signed-in u
 |---|---|
 | `200` | How many sessions were ended. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `default` | An error. |
+
+### `GET /auth/sessions/LastSignIns`
+
+**List when each user last signed in, by each way of signing in.**
+
+For each user the newest sign-in of each `AuthMethod`, as their clients named it to `createAuthSession`: whether a directory account that a user is linked to is really used, or a badge, or still a password. Users of every clinic and hidden ones are among them, as in `listUserods`. Only what this server has seen counts, since `RecordedSince`: a program that signs its users in without a session here is not seen, and neither is a PIN at a shared device of the front desk. A user who is not listed has not signed in here since then. A refused sign-in is none, and a renewed session no new one.
+
+Operation: `listLastSignIns` · since 1.0 · permission: `SecurityAdmin`
+
+| Response | Meaning |
+|---|---|
+| `200` | The sign-ins, by user and then by way. (application/json: [AuthLastSignIns](#authlastsignins)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /auth/sessions/{SessionNum}`
@@ -487,6 +502,13 @@ Exactly one of `Account`, `UserNum` and `BadgeNumber`. One that is null or blank
 | `Account` | string | **required** · The account name as the server reduced it. When asked by `UserNum` or `BadgeNumber`, the name of the account that the user is linked to, without the domain; empty without one, for a user who is locked out, and when `Items` is empty. |
 | `Items` | array of [AuthDirectoryUser](#authdirectoryuser) | **required** · The visible users linked to it, by user name. When asked by `UserNum` or `BadgeNumber`, that user, or nobody. |
 | `Outcome` | one of `Found`, `NotFound`, `Several`, `EndOnly` | Only when asked by `BadgeNumber`. `Found`: one user has it. `NotFound`: nobody. `Several`: more than one, so it can't say who it is. `EndOnly`: nobody, but the number stored for somebody is only the end of it, so their badge should be entered again as a whole. `Items` is empty for all but `Found`. |
+
+### AuthLastSignIns
+
+| Field | Type | Notes |
+|---|---|---|
+| `RecordedSince` | string (date-time), or null | **required** · The first sign-in whose way was recorded; nothing is known of the time before. `null` when there was none yet. |
+| `Items` | array of object | **required** |
 
 ### AuthMe
 

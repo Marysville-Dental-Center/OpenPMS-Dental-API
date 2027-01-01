@@ -961,6 +961,7 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `clearinghouse.reply.held` | `/clearinghouse/transactions` | A reply the implementation built (271, 277 or 835) failed validation and was held back; a workflow alert is raised too. | `ClaimSend` |
 | `clearinghouse.intervention.requested` | `/clearinghouse/interventions` | A payer's site needs a person (a one-time code, a terms page, a changed sign-in). | `ClaimSend` |
 | `clearinghouse.intervention.updated` | `/clearinghouse/interventions` | An intervention was answered, dismissed or expired. | `ClaimSend` |
+| `clearinghouse.connector.updated` | `/clearinghouse/connectors` | What `listClearinghouseConnectors` answers changed: the connectors were saved, one worked for the first time, began to have an error, has another one or none any more, or a report began to wait for a person or was decided. It has no `Key`. | `Setup` |
 | `workflow.job.created` | `/workflow/jobs` | A job was configured. | `WorkflowSetup` |
 | `workflow.job.updated` | `/workflow/jobs` | A job's settings, trigger or state changed (including pausing and resuming). | `WorkflowSetup` |
 | `workflow.job.deleted` | `/workflow/jobs` | A job was deleted; its runs are kept. | `WorkflowSetup` |

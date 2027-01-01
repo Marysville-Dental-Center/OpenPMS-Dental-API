@@ -299,6 +299,28 @@ paths:
                   Revoked: {type: integer}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/sessions/LastSignIns:
+    get:
+      operationId: listLastSignIns
+      summary: List when each user last signed in, by each way of signing in.
+      description: >-
+        For each user the newest sign-in of each `AuthMethod`, as their clients named it to `createAuthSession`: whether a
+        directory account that a user is linked to is really used, or a badge, or still a password. Users of every clinic and
+        hidden ones are among them, as in `listUserods`. Only what this server has seen counts, since `RecordedSince`: a program
+        that signs its users in without a session here is not seen, and neither is a PIN at a shared device of the front desk. A
+        user who is not listed has not signed in here since then. A refused sign-in is none, and a renewed session no new one.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      responses:
+        "200":
+          description: The sign-ins, by user and then by way.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthLastSignIns'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /auth/sessions/{SessionNum}:
     parameters:
       - name: SessionNum
@@ -1376,6 +1398,20 @@ components:
       properties:
         Outcome: {type: string, enum: [Recorded, LockedOut, NoLinkedUser]}
         Items: {type: array, items: {$ref: '#/components/schemas/AuthDirectoryUser'}, description: 'The users the attempt was recorded on, by user name, after it.'}
+    AuthLastSignIns:
+      type: object
+      required: [RecordedSince, Items]
+      properties:
+        RecordedSince: {type: [string, 'null'], format: date-time, description: The first sign-in whose way was recorded; nothing is known of the time before. `null` when there was none yet.}
+        Items:
+          type: array
+          items:
+            type: object
+            required: [UserNum, AuthMethod, SignedInAt]
+            properties:
+              UserNum: {type: integer, format: int64}
+              AuthMethod: {type: string, enum: [Directory, Password, OperatingSystem, Pin, Badge, Other], description: How the client authenticated the user.}
+              SignedInAt: {type: string, format: date-time, description: The user's newest sign-in of this way.}
     AuthMethod:
       type: object
       required: [Method, Enabled]

@@ -45478,6 +45478,8 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
@@ -45485,11 +45487,17 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: update
-      description: Only the fields sent change; a user may change their own address without `Setup`. With `EmailArea`, changing
+      description: 'Only the fields sent change; a user may change their own address without `Setup`. With `EmailArea`, changing
         `EmailUsername` or `AuthenticationType` forgets the stored password or sign-in (the address then has `CredentialState`
         `None`), and turning `DownloadInbox` on for an address whose sign-in did not grant read access is refused with 409
         `read_access_not_granted` (sign in again with `Download`). Changes are entered in the security log (`Setup`) without
         any credential.
+
+
+        `Password` sets the password in the same save, with the rules of `setEmailAddressPassword`; with another `EmailUsername`
+        it is the new mailbox''s. A stored password belongs to its server: another host or port of `SMTPserver` or `Pop3ServerIncoming`,
+        or `UseSSL` switched off, needs it entered again in the same save, else the save is refused with 409 `secret_needed_again`,
+        whose `errors` names `Password`, and nothing is written.'
     delete:
       operationId: deleteEmailAddress
       summary: Delete a email address.
@@ -55989,10 +55997,12 @@ paths:
         does not use is emptied. A built-in one (`IsInternal`) is stored by enabling it (once: a second time is `409` `already_stored`,
         and `detail` has the number of the stored one, which is saved instead) and deleted by disabling it (the answer then
         has the key 0); its `Messages` are checked, not stored. The messages and segments of a copy of the laboratory definition
-        are fixed; their fields are not. `HL7DefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of
-        `getHL7DefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by
-        place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as
-        stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.'
+        are fixed; their fields are not. Another host or port in `SftpInSocket` needs `SftpPassword` entered again in the
+        same save while one is stored, else 409 `secret_needed_again`. `HL7DefNum` 0 or left out makes a new one; otherwise
+        `If-Match` is the `ETag` of `getHL7DefWhole`, or of the last save. Everything is checked before the first write, and
+        an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The
+        answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused
+        with `412`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - name: If-Match
@@ -87927,7 +87937,13 @@ paths:
         that is ticked at `0` is "on" there. A text too long for one line goes on in the next. The global lock (the date,
         the days, `SecurityLockIncludesAdmin` and `PayPlansIncludeInGlobalLock`) has the program''s own line, always under
         `SecurityGlobal`. A save that stopped on its way is finished by the same request: what was written already counts
-        as saved, and is in the log too.'
+        as saved, and is in the log too.
+
+
+        **The electronic statements'' address**: when `BillingElectStmtUploadURL` goes to another server, `EbillSignIns` has
+        every row of `listEbills` with `HasCredentials`, each with its sign-in or with both `null`, which removes it; else
+        the save is refused (`409` `secret_needed_again`, `errors` names `EbillSignIns`). The sign-ins are kept before the
+        address is written.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -87989,6 +88005,34 @@ paths:
                           for `DxcPartnerClient` and `DxcPartnerServiceID`, whose values no list tells: a client that has
                           not read one leaves it out, the value sent is stored whatever was there, and `StoredValueReplaced`
                           of the answer says whether it took the place of another.'
+                EbillSignIns:
+                  type: array
+                  maxItems: 1000
+                  description: The sign-ins for the statement service that are kept with this save, as by `setEbillCredentials`.
+                    They need `Setup` or `Billing`, and are never returned or logged.
+                  items:
+                    type: object
+                    required:
+                    - EbillNum
+                    - UserName
+                    - Password
+                    properties:
+                      EbillNum:
+                        type: integer
+                        format: int64
+                      UserName:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                        writeOnly: true
+                      Password:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                        writeOnly: true
+                        x-secret: true
       responses:
         '200':
           description: The result.
@@ -94082,6 +94126,14 @@ paths:
         address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR` from a user restricted to clinics
         (403 `clinic_not_allowed`). A save of `eRx` also empties `ClinicKey` in every row of `clinicerx`, which nothing reads
         any more. Emits `program.updated`, or `program.created`.
+
+
+        A stored password belongs to its server. A save that changes the host or the port of the address that a password goes
+        to, or takes the encryption away, has that password in `Secrets` too, else it is refused with 409 `secret_needed_again`
+        and nothing is written: `errors` names each one (`Secrets.<PropertyDesc>`), the detail its clinics. The password as
+        it was is accepted and is no change of it. Another path or user name is the same server; a clinic without a setting
+        of its own has the practice''s. The links with such a password: `XVWeb`, `PreXionViewer`, `SFTP`, `Bamboo`, `PDMP`,
+        `Transworld` and `CareCredit`.
 
 
         `Preferences` are the program preferences that the link''s window saves with it, and those only: `AccountingSoftware`
@@ -122541,8 +122593,9 @@ paths:
         \ with the user as it is then, finishes it.\n\nA user who is hidden, and one whose password is sent, loses their other\
         \ sessions with the API; the session that saves stays. Entered in the security log as the program enters it: under\
         \ `AddNewUser` a new user; under `SecurityAdmin` the\ngroups added and taken away, a user hidden or shown again, a\
-        \ password that is sent, and eRx IDs taken from others. Waits for another change of users and groups, at most ten\
-        \ seconds (`409` `record_busy`).\n"
+        \ password that is sent, a directory account that is linked (also in place of another) or whose link is removed, by\
+        \ the user's number and without the account, and eRx IDs taken from others. Waits for another change of users and\
+        \ groups, at most ten seconds (`409` `record_busy`).\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - name: If-Match
@@ -152842,7 +152895,7 @@ components:
       description: One of the practice's email addresses with its outgoing and incoming server settings, for the practice,
         a clinic (clinics refer to it) or one user (`UserNum`), how it signs in (`AuthenticationType`) and whether its inbox
         is downloaded. The password, sign-in tokens and certificates' private keys are kept by the server and are never returned;
-        they are set only through `setEmailAddressPassword`, `completeEmailAddressSignIn` and `importEmailAddressCertificate`
+        they are set only through `setEmailAddressPassword`, the update (`Password`), `completeEmailAddressSignIn` and `importEmailAddressCertificate`
         (feature `EmailArea`). Without the feature the client keeps them as before.
       x-table: emailaddress
       properties:
@@ -153004,6 +153057,13 @@ components:
         DownloadInbox: *id1499
         QueryString: *id1500
         AuthenticationType: *id1501
+        Password:
+          type: string
+          maxLength: 1000
+          writeOnly: true
+          x-secret: true
+          description: The address's password, kept as by `setEmailAddressPassword` and never returned; a blank one clears
+            it. Left out, the stored one stays. Feature `EmailArea`.
     EmailAttach:
       type: object
       description: 'One file attached to an email message or an email template: its name in the practice''s file store (`ActualFileName`,

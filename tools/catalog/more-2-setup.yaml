@@ -496,6 +496,12 @@ domains:
               Emits `program.updated`, or `program.created`.
 
 
+              A stored password belongs to its server. A save that changes the host or the port of the address that a password goes to, or takes the encryption away, has that
+              password in `Secrets` too, else it is refused with 409 `secret_needed_again` and nothing is written: `errors` names each one (`Secrets.<PropertyDesc>`), the detail
+              its clinics. The password as it was is accepted and is no change of it. Another path or user name is the same server; a clinic without a setting of its own has the
+              practice's. The links with such a password: `XVWeb`, `PreXionViewer`, `SFTP`, `Bamboo`, `PDMP`, `Transworld` and `CareCredit`.
+
+
               `Preferences` are the program preferences that the link's window saves with it, and those only: `AccountingSoftware` of `QuickBooksOnline`, the two
               batch times of `CareCredit`, three of `Transworld`, the HL7 folders of `eClinicalWorks`, and `HL7FolderOut` of `Mountainside`. Any other name, or one of
               another link, is refused (422 `not_of_this_link`), and a value that the window would not take is 400; nothing is written then. One that is left out

@@ -2058,7 +2058,12 @@ components:
         counts as not known (decision 2026-12-23); `Workflow.LegacySend.SignInMinutes` (an `Integer` of minutes, 1 to 240, default 30, changed with
         `WorkflowSetup`): how long the same send or request is answered its `SignIn` again; and `Workflow.LegacySend.UnwrittenAlertMinutes` (an `Integer` of minutes, 5 to
         1440, default 60, changed with `WorkflowSetup`): how long a known result of a send may stay unwritten before the alert
-        `claim_legacy_send_unwritten.<LegacySendNum>` tells it. The alert closes by itself.
+        `claim_legacy_send_unwritten.<LegacySendNum>` tells it. The alert closes by itself. `Workflow` holds too, for the clearinghouse
+        connectors (`listClearinghouseConnectors`), changed with `WorkflowSetup`: `Workflow.Connectors.AlertMinutes` (an `Integer` of minutes, 5 to 1440,
+        default 60): how long one may be away before the alert `connector_health.<Name>`; `Workflow.Connectors.TellHours` (an `Integer` of
+        hours, 1 to 720 and not more than `LeaveHours`, default 4): how long nothing but failed tries may come of a claim before a person is told, while it is
+        tried on; and `Workflow.Connectors.LeaveHours` (an `Integer` of hours, 1 to 720, default 72): how long, before the server leaves
+        the claim to a person. The connectors themselves are no settings of a part: `saveClearinghouseConnectors` alone changes them.
     SystemSettingKind:
       type: string
       enum: [Setting, Derived, Constant]

@@ -440,6 +440,8 @@ One operation for every window that saves practice-wide settings: the Preference
 
 Everything is checked before the first write, and only values that differ are written. Then there is one line in the security log for each permission, with every key that changed and its old and new value (of a credential, a bank account's number and a text of several lines only that it changed), the event `preference.updated` for each, and the program's computers read the preferences again. The log calls a setting by the words of the table, and a box by the box: one that is ticked at `0` is "on" there. A text too long for one line goes on in the next. The global lock (the date, the days, `SecurityLockIncludesAdmin` and `PayPlansIncludeInGlobalLock`) has the program's own line, always under `SecurityGlobal`. A save that stopped on its way is finished by the same request: what was written already counts as saved, and is in the log too.
 
+**The electronic statements' address**: when `BillingElectStmtUploadURL` goes to another server, `EbillSignIns` has every row of `listEbills` with `HasCredentials`, each with its sign-in or with both `null`, which removes it; else the save is refused (`409` `secret_needed_again`, `errors` names `EbillSignIns`). The sign-ins are kept before the address is written.
+
 Operation: `savePreferences` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |

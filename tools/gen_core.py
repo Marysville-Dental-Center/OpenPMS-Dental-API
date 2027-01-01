@@ -416,6 +416,8 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
     for name in res.get("update_writable", []):
         if name in props:
             update["properties"][name] = {k: copy.deepcopy(v) for k, v in props[name].items() if k != "readOnly"}
+    # update_extra: members that an update alone takes and that are no fields of the table (a password beside its server).
+    update["properties"].update(copy.deepcopy(res.get("update_extra") or {}))
     # mask_lengths: a field that is answered as a mask, which its dashes make longer than the column. It may be sent back so.
     for name, length in (res.get("mask_lengths") or {}).items():
         stored = props[name]["maxLength"]

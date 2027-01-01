@@ -238,6 +238,11 @@ domains:
               program's computers read the preferences again. The log calls a setting by the words of the table, and a box by the
               box: one that is ticked at `0` is "on" there. A text too long for one line goes on in the next. The global lock (the date, the days, `SecurityLockIncludesAdmin` and `PayPlansIncludeInGlobalLock`) has the program's own line, always under `SecurityGlobal`. A save that stopped on
               its way is finished by the same request: what was written already counts as saved, and is in the log too.
+
+
+              **The electronic statements' address**: when `BillingElectStmtUploadURL` goes to another server, `EbillSignIns` has every row of `listEbills` with
+              `HasCredentials`, each with its sign-in or with both `null`, which removes it; else the save is refused (`409` `secret_needed_again`, `errors` names `EbillSignIns`).
+              The sign-ins are kept before the address is written.
             permission: []
             request:
               type: object
@@ -281,6 +286,19 @@ domains:
                           The value as last read, `null` when there was none. Required (`400` `required`), but for `DxcPartnerClient` and
                           `DxcPartnerServiceID`, whose values no list tells: a client that has not read one leaves it out, the value sent is stored whatever was
                           there, and `StoredValueReplaced` of the answer says whether it took the place of another.
+                EbillSignIns:
+                  type: array
+                  maxItems: 1000
+                  description: >-
+                    The sign-ins for the statement service that are kept with this save, as by `setEbillCredentials`. They need `Setup` or `Billing`, and are never returned
+                    or logged.
+                  items:
+                    type: object
+                    required: [EbillNum, UserName, Password]
+                    properties:
+                      EbillNum: {type: integer, format: int64}
+                      UserName: {type: [string, 'null'], maxLength: 255, writeOnly: true}
+                      Password: {type: [string, 'null'], maxLength: 255, writeOnly: true, x-secret: true}
             response: PreferencesSaved
           - name: UpdateProgramSettings
             scope: collection
