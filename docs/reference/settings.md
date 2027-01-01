@@ -14,7 +14,7 @@ The practice's behaviour values in one catalog, each a setting staff change, a v
 
 **List the practice's behaviour values, with what each is and who may change it.**
 
-Every value that shapes how a part of the server behaves is an entry here, one per key, whatever part it belongs to (decision 2026-12-07). An entry is a `Setting` (staff change it, with `updateSettingValues`), `Derived` (the server reads it from the practice's own setup in the Open PMS program; `DerivedFrom` says where, and `Value` gives what it is now) or a `Constant` (the server's own fixed value, shown in `Value`). A client draws its settings screens from this list when it opens them, so a server that adds an entry, or turns a constant into a setting, needs no new client. A client shows an entry whose `Type` or `ReferenceKind` it does not know as read only. Readable by anyone signed in; the values of a part need its `ReadPermission`.
+Every value that shapes how a part of the server behaves is an entry here, one per key, whatever part it belongs to (decision 2026-12-07). An entry is a `Setting` (staff change it, with `updateSettingValues`), `Derived` (the server reads it from the practice's own setup in the Open PMS program; `DerivedFrom` says where, and `Value` gives what it is now) or a `Constant` (the server's own fixed value, shown in `Value`). A client draws its settings screens from this list when it opens them, so a server that adds an entry, or turns a constant into a setting, needs no new client. A client shows an entry whose `Type` or `ReferenceKind` it does not know as read only. Readable by anyone signed in; to read an entry's value needs the entry's `ReadPermission`.
 
 Operation: `getSettingsCatalog` · since 1.0 · permission: any signed-in user
 
@@ -32,7 +32,7 @@ Operation: `getSettingsCatalog` · since 1.0 · permission: any signed-in user
 
 **Get the values of one part's settings.**
 
-The value of every `Setting` entry of the part, by key; an entry never changed reads as its `Default`. `Derived` and `Constant` entries are not included (the catalog gives their values). Needs the part's `ReadPermission` when the catalog names one (`403` otherwise). An entry whose value holds personal details is left out for a caller without the entry's `Permission`.
+The value of every `Setting` entry of the part, by key; an entry never changed reads as its `Default`. `Derived` and `Constant` entries are not included (the catalog gives their values). An entry whose `ReadPermission` the caller lacks is left out (`403` when none is left). An entry whose value holds personal details is left out for a caller without the entry's `Permission`.
 
 Operation: `getSettingValues` · since 1.0 · permission: any signed-in user
 
@@ -116,7 +116,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Value` | object | For a `Derived` or `Constant` entry: the value in effect now. Absent for a `Setting` (see `getSettingValues`). |
 | `DerivedFrom` | string, at most 500 characters, or null | For a `Derived` entry: where staff change it, in the program's words ("Setup > Definitions > Image Categories, the category flagged (R) Treatment Plans"). |
 | `Permission` | string, at most 100 characters, or null | For a `Setting`: the Open PMS permission (`EnumPermType` name) that changes it. |
-| `ReadPermission` | string, at most 100 characters, or null | The permission needed to read the part's values; `null` when anyone signed in may. |
+| `ReadPermission` | string, at most 100 characters, or null | The permission needed to read the entry's value, as a rule the same for the whole part; `null` when anyone signed in may. |
 | `Replaces` | string, at most 200 characters, or null | The field of a deprecated settings object it stands for (`FormsSettings.MinorAge`), so a server serving both keeps them one value. |
 
 ### SystemSettingValues
