@@ -109,8 +109,8 @@ A new operation comes only when none of these can do it, and its row in [decisio
 - **An operation given up** (2026-12-23): `v1` changes only by addition, so an operation that was published and is not going to be served
   stays, `deprecated: true` and `x-not-served: true`, and its description says why. The catalog entry's `retired:` gives the reason for its
   `create`, `update` or `delete`. An operation that was never published is simply left out.
-- **An operation taken out before the first whole release** (owner, 2026-12-29): one that **no release has ever served** may be taken out, until the first version of the program that uses the whole API is
-  released. Afterwards none, ever. One that a release serves is never taken out, and neither is a schema, a member, a value or an event type that a release answers with. Each one taken out has a line in
+- **An operation taken out before the first whole release** (owner, 2026-12-29): one that **no release had ever served** could be taken out until the first version of the program that uses the whole API was
+  released. **That ended with the releases of 2027-01-01:** now none, ever. One that a release serves is never taken out, and neither is a schema, a member, a value or an event type that a release answers with. Each one taken out has a line in
   `tools/taken-out.tsv` with its reason and what does the work instead, and its name is never used again.
 - **A question never goes into an operation that writes** (2026-12-27): an operation without a body never gets a member or a parameter that keeps it from writing (`PreviewOnly`, `CountOnly`), nor one that narrows what it writes: a version that does not know it would write.
   The question is a read of its own, which an older version answers with 404. Where an operation has a body, such a member's description says from which version it holds, unless every version that serves the operation refuses members it does not know.

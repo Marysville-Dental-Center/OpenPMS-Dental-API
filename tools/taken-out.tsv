@@ -1,5 +1,5 @@
 # Operations that were described here and taken out before any release served them (docs/decisions.md, 2026-12-29). Until the first version of the
-# program that uses the whole API is released, such an operation may be taken out; afterwards none, ever, and none that a release serves. Each has its line,
+# program that used the whole API was released (2027-01-01), such an operation could be taken out; now none, ever. Each has its line,
 # with the reason: `never served`, with what does the work instead, or `planned` (docs/guide.md, "Planned, not described here"). tools/check.py asks that
 # none of these names comes back or is named by a text of the specification.
 # operationId	method	path	reason	instead

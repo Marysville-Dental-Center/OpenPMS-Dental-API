@@ -289,8 +289,8 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
 
 `GET /capabilities` returns the implementation, the specification version it implements, the practice's time
 zone, its limits, and **every part and resource it implements**, each with the version that added it. Check
-it before relying on a feature. The Open PMS client uses it to decide, area by area, whether to call the API
-or, while it moves onto the API, the database.
+it before relying on a feature. The Open PMS client reads it at its start, and says where the server doesn't have
+what a window needs.
 
 The version is in the path (`/api/v1`). Within `v1` changes are additive only: new resources, new optional
 fields, new enum values (so treat unknown enum values gracefully). Each operation in the reference shows the
@@ -301,8 +301,8 @@ server adds from now on answers one that it doesn't know with `400`, code `unkno
 
 ## 9. Patterns by client
 
-**The Open PMS client.** Signs in staff with `/auth/sessions`, reads `/capabilities` at start, and for each
-area the server lists, sends that area's business methods to the API instead of the database. It holds the
+**The Open PMS client.** Signs in staff with `/auth/sessions`, reads `/capabilities` at start, and reads and
+saves everything through the API; it has no way to the database. It holds the
 event stream open to refresh screens and show alerts (`/workflow/alerts`), and its softphone posts each call
 to `/comm/calls`.
 
@@ -318,13 +318,14 @@ patients in (`/frontdesk/checkins`), and shows the day (`/frontdesk/schedule`).
 store, and records it with `POST /documents/Import`, which checks the patient match and quarantines anything
 doubtful instead of filing it under the wrong patient (staff release or discard a quarantined import at
 `/documentimports`). A program creating a new document asks `POST /documents/Allocate` for its folder and
-file name first. The API holds the documents' metadata; the files stay in the file store, which clients
-read and write directly.
+file name first. The files lie in the practice's file store. A client sends and gets them through the API
+(`uploadDocumentFile`, `getDocumentFile`).
 
 **A CRM.** Builds on `/comm`: contacts and their timelines, notes, the follow-up inbox, sending texts and email,
 and the call log; it matches numbers to patients through the API.
 
-**Claims.** The Open PMS client sends every claim to `/clearinghouse/batches` as X12 837, picks up replies from
+**Claims.** The Open PMS client shows what waits (`getClaimsToSend`) and has the server send it (`sendClaims`); the server writes the X12
+and takes in the replies. A program that writes its own X12 837 sends it to `/clearinghouse/batches`, picks up replies from
 `/clearinghouse/reports`, asks eligibility through `/clearinghouse/eligibility`, and prints what must be
 mailed from `/clearinghouse/mailings`. How the implementation reaches each payer is its own business.
 

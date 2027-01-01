@@ -1,8 +1,9 @@
 # OpenPMS API: proposal
 
-Status: **accepted on 2026-11-28.** The decisions taken while reviewing it are in [decisions.md](decisions.md);
-the specification itself is written next, as OpenAPI files in `openapi/`. Where this document and
-decisions.md differ, decisions.md wins.
+Status: **accepted on 2026-11-28, and carried out.** This is the design as it was accepted, kept for its reasons. "Today", "for now" and "later" in
+it are of that day: since January 1, 2027, there is a server for everybody, and the Open PMS client works through it alone, billing too. So
+what sections 1, 7.1 and 8 say of a client that opens the database itself is history. What is described stands in `openapi/`
+([reference](reference/README.md)); the decisions since then are in [decisions.md](decisions.md), which wins where the two differ.
 
 ## 1. What the API is for
 
