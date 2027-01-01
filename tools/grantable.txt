@@ -199,7 +199,5 @@ UserQueryAdmin
 ViewAppointmentAuditTrail
 WebFormAccess
 WebMailSend
-WikiAdmin
-WikiListSetup
 WorkflowSetup
 Zoom

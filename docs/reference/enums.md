@@ -3712,6 +3712,7 @@ Known entities that create security logs.
 | `Era835Import` | 26 |
 | `ODTouch` | 27 |
 | `eClipboard` | 28 |
+| `ToldByClient` | 100 |
 
 ## LogicalOperator
 

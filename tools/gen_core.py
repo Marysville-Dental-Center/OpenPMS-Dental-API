@@ -11,7 +11,7 @@ Usage: python3 tools/gen_core.py [--opms ../OpenPMS-Dental]
 The table classes are read, not run: a field is a database column unless marked IsNotDbColumn; its C# type,
 its CrudColumn attributes and its <summary> give the schema. Credentials are never emitted.
 """
-import argparse, copy, glob, os, re, sys
+import argparse, copy, glob, os, re, subprocess, sys
 import yaml
 import personal
 from told import told, unused
@@ -914,6 +914,12 @@ def grantable(opms):
     src = open(os.path.join(opms, "OpenPmsDental", "User Controls", "UserControlSecurityTree.cs"), encoding="utf-8-sig").read()
     return sorted(set(re.findall(r"SetNode\(\s*EnumPermType\.(\w+)", src)))
 
+def warn_if_behind(opms):
+    """GitHub's check reads the program's main. A checkout that differs from it makes files that the check calls stale."""
+    parts = ["OpenPmsDentalBusiness", "CodeBase", "OpenPmsDental/User Controls"]
+    if subprocess.run(["git", "-C", opms, "diff", "--quiet", "HEAD", "origin/main", "--", *parts], stderr=subprocess.DEVNULL).returncode == 1:
+        print(f"warning: {opms} isn't the program's main, which GitHub's check reads: update it, or name a copy of main with --opms")
+
 # Said of a record whatever its operations are: who may do one that it hasn't got, and what it is called.
 SAID_AHEAD = re.compile(r" permissions (list|get|read|create|update|delete|save|whole)(: \w+)?$| (label|label_one)$")
 
@@ -925,6 +931,7 @@ def main():
     args = ap.parse_args()
     if not os.path.isdir(os.path.join(args.opms, "OpenPmsDentalBusiness")):
         sys.exit(f"Open PMS - Dental source not found at {args.opms} (use --opms)")
+    warn_if_behind(args.opms)
     tables, enums = read_tables(args.opms), read_enums(args.opms)
     write_keys(args.opms)
     read_keys()

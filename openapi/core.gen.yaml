@@ -170104,6 +170104,7 @@ components:
       - Era835Import
       - ODTouch
       - eClipboard
+      - ToldByClient
       x-enum-values:
         None: 0
         WebSched: 1
@@ -170134,6 +170135,7 @@ components:
         Era835Import: 26
         ODTouch: 27
         eClipboard: 28
+        ToldByClient: 100
       description: Known entities that create security logs.
     LogicalOperator:
       type: string
