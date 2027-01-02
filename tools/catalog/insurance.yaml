@@ -6525,6 +6525,7 @@ domains:
             **Without `AutoDeposit`** nothing is different from before. A server that doesn't list the feature refuses the object with 400 and writes nothing; it
             never ignores it. A client tests for the feature first, and without it makes the deposit as before.
           update: >-
+            In `ClinicNum`, `PayType`, `PayGroup` and `DepositNum` null counts as left out; 0 is none.
             `ClinicNum` cannot change once claims are attached. A `CheckAmt` that no longer equals the attached amounts
             makes the payment partial. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), as the
             program's windows save it (`ClaimPayments.Update`): a `CheckDate` changed with claims attached moves their
