@@ -1,7 +1,8 @@
 # What the specification covers, and its design in brief
 
-Server 1.1.0 implements 2,441 of the 2,561 operations; each of the other 120 stands with its reason in the server's
-[`not_served.txt`](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API-Service/blob/v1.1.0/crates/api/tests/not_served.txt).
+Of the 2,561 operations twelve are given up and stay only so that `v1` never loses one: those that changed the wiki. Server 1.1.1 implements 2,441 of the
+other 2,549; each of the remaining 108 stands with its reason in the server's
+[`not_served.txt`](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API-Service/blob/v1.1.1/crates/api/tests/not_served.txt).
 
 As of January 1, 2027:
 

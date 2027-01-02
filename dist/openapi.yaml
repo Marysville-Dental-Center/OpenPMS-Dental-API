@@ -55318,18 +55318,20 @@ paths:
         `era_claim_already_entered` is asked when a part is entered too (`NotEnteredPaid` of `getEraEdit`). Behind it comes
         `era_paid_on_other_part`: the payer sent the claim in several parts, and what this part pays may stand already where
         another part was entered; its text says how much, when that can be said (`Yes` or `No`, `No`: `409` `cancelled`; `receiveEraClaim`
-        and `splitEraClaim` ask it too; asked from version 1.1.0 of the server on). Then the rows: the claim''s rows the ERA''s
-        lines are entered on (not yet received, or for a split ERA claim the rows matched to its lines, or for a supplemental
-        payment new `Supplemental` rows copied from the received ones as Edit Claim''s Supplemental makes them), each with
-        the lines'' deductible, allowed amount (less the patient''s portion for a reversal), paid amount (a preauthorization''s
-        estimate), write-off when `EraAutoPostWriteOff` allows it, remarks and adjustment reason codes, and its status; and
-        the total row (`ProcNum` 0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization
-        or capitation. The program inserts the supplemental rows before the window and deletes them on Cancel; here nothing
-        is written: a row the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`''s `Payment` names
-        it. From the version that serves `getTreatPlanModule`, the rows stand in the window''s order, in which `receiveEraClaim`
-        saves them too: the total row that the preview makes, the claim''s rows by `LineNumber` (those of line 0, a total
-        payment and transfers, first) and then as they were entered, the new supplemental rows. Feature `ClaimsArea` on `/claims`
-        (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+        and `splitEraClaim` ask it too; asked from version 1.1.0 of the server on). With the feature `SplitClaimsTogether`
+        on `/etranss`, a payment without lines that was entered on one claim and is opened from another that was split off
+        from it, or the other way round, is asked about with `era_claim_already_entered` too. Then the rows: the claim''s
+        rows the ERA''s lines are entered on (not yet received, or for a split ERA claim the rows matched to its lines, or
+        for a supplemental payment new `Supplemental` rows copied from the received ones as Edit Claim''s Supplemental makes
+        them), each with the lines'' deductible, allowed amount (less the patient''s portion for a reversal), paid amount
+        (a preauthorization''s estimate), write-off when `EraAutoPostWriteOff` allows it, remarks and adjustment reason codes,
+        and its status; and the total row (`ProcNum` 0) with what the lines did not place, unless all of it is zero or the
+        claim is a preauthorization or capitation. The program inserts the supplemental rows before the window and deletes
+        them on Cancel; here nothing is written: a row the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`''s
+        `Payment` names it. From the version that serves `getTreatPlanModule`, the rows stand in the window''s order, in which
+        `receiveEraClaim` saves them too: the total row that the preview makes, the claim''s rows by `LineNumber` (those of
+        line 0, a total payment and transfers, first) and then as they were entered, the new supplemental rows. Feature `ClaimsArea`
+        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
 
         Nothing is written, so it may be asked again whenever no answer came. From the version that serves `getEraEdit`, the
@@ -55585,16 +55587,19 @@ paths:
         rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee`
         is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or `No`); a listed row with a payment or a write-off,
         also one the window took from the ERA and has not saved (2026-12-26): the payment is entered on the new claim after
-        the split; the claim''s checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an ADDP
-        plan''s ACN note under `ClaimsValidateACN`, the correction type with a type of bill); a total row ("Only procedures
-        can be selected.  No total payments allowed.  Deselect all total payments before continuing."); every row of the window
-        ("All procedures were selected.  At least one procedure must remain on this claim after splitting.  Deselect at least
-        one procedure before continuing."). For a preauthorization, the rows listed that are not `Preauth` are set back to
-        `Preauth` with their claim''s blue book rows deleted, and nothing is split (`409` `claimprocs_changed`, "Status of
-        procedures was changed back to preauth to match status of claim."), as the program does. Then `Claims.InsertSplitClaim`:
-        the new claim a copy of the claim with its own `ClaimIdentifier` (the `ClaimIdPrefix` and its `ClaimNum`) and no custom
-        tracking; each row moved keeps what is stored, its claim and payment plan (none) changed, and a supplemental row the
-        preview made is inserted there without amounts, its fee 0; the two claims'' fee, deductible, estimate, paid and write-off
+        the split; a listed row whose procedure was received on this claim without this ERA claim, be it with 0.00 ("This
+        procedure was received before, without this ERA, so it can''t be split off here. Enter the ERA on the whole claim.";
+        feature `SplitClaimsTogether` on `/etranss`, `ReceivedWithoutThisEra` of the row): it would stand on both claims;
+        the claim''s checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an ADDP plan''s ACN
+        note under `ClaimsValidateACN`, the correction type with a type of bill); a total row ("Only procedures can be selected.  No
+        total payments allowed.  Deselect all total payments before continuing."); every row of the window ("All procedures
+        were selected.  At least one procedure must remain on this claim after splitting.  Deselect at least one procedure
+        before continuing."). For a preauthorization, the rows listed that are not `Preauth` are set back to `Preauth` with
+        their claim''s blue book rows deleted, and nothing is split (`409` `claimprocs_changed`, "Status of procedures was
+        changed back to preauth to match status of claim."), as the program does. Then `Claims.InsertSplitClaim`: the new
+        claim a copy of the claim with its own `ClaimIdentifier` (the `ClaimIdPrefix` and its `ClaimNum`) and no custom tracking;
+        each row moved keeps what is stored, its claim and payment plan (none) changed, and a supplemental row the preview
+        made is inserted there without amounts, its fee 0; the two claims'' fee, deductible, estimate, paid and write-off
         totals are the sums of their own rows as they are stored (2026-12-26); the claim''s tracking entries copied to the
         new claim, the supplemental transfers removed, blue book data for both. Then an `etrans835attach` row tying the new
         claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`, `Etrans835Attaches.Insert`), its `DateTimeEntry` one
@@ -214398,7 +214403,12 @@ components:
             this ERA''s number of the check or transfer and is smaller than what the ERA says: what the ERA pays less what
             was paid there, by the sum, payments by total included, whatever write-off or allowed amount stands beside them,
             for ERAs received since the server has the feature; before, such an ERA counted as entered whatever its amount.
-            0 once the ERA is marked as finished.'
+            0 once the ERA is marked as finished. With the feature `SplitClaimsTogether` on `/etranss`, for the same ERAs,
+            all claims over which this payment may be spread count as one, whichever of them it is matched with: those that
+            were split off from one another in any window, and another claim of the patient with the same insurance that has
+            a procedure which a line of the payment names by its number. So it is above 0 too where a procedure stands on
+            two of them because it was received before its new row was split off, and where the payment is matched with the
+            claim that was split off.'
         EnterRestIn:
           type:
           - string
@@ -214411,6 +214421,14 @@ components:
             with the answer `SamePayment` to `era_supplemental`. `Claim`: in the claim itself, never in the payment window,
             which has only the whole payment there: the rest is for a claim that was split off, or can''t be told by procedure.
             null when nothing is left to enter, or nothing is entered. Only with the feature `TypedPayments` on `/etranss`.'
+        NotEnteredOn:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'The claims beside `Claim` that have a procedure of which something of `NotEnteredPaid` may be missing:
+            where a person looks for the rest. Empty when `NotEnteredPaid` is 0, and when the rest can only be for the claim
+            itself. Only with the feature `SplitClaimsTogether` on `/etranss`.'
         MayBeEntered:
           type: boolean
           description: 'It counts as not entered, but the claim has a payment of which Open PMS doesn''t know the ERA, and
@@ -214851,6 +214869,11 @@ components:
                       type: integer
                       minimum: 0
                       description: Its procedure, `SegmentIndex` in `getEraEdit`.
+              ReceivedWithoutThisEra:
+                type: boolean
+                description: The row's procedure was received on this claim before, and not from this ERA claim, be it with
+                  0.00. `splitEraClaim` refuses such a row, so a client offers no Split for it. Only with the feature `SplitClaimsTogether`
+                  on `/etranss`.
               TypedBefore:
                 type:
                 - object
