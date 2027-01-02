@@ -134757,7 +134757,8 @@ paths:
         concerns, `Other`), and `Current.AnswersGiven` the day of each. They are the patient''s own words, never what staff
         wrote in the medical note. A name that the practice''s catalog doesn''t have is among the items too, as the patient
         wrote it. An earlier server leaves all of these out; so does this one for answers that an earlier server took, which
-        stay in the medical note.'
+        stay in the medical note. Of that note it gives only the ticked boxes, habits, triggers and level of anxiety that
+        the chart has no condition for, and the names that the catalog doesn''t have, as long as nobody saved the note since.'
       tags:
       - PatientMe
       x-since: '1.0'
@@ -134809,20 +134810,24 @@ paths:
         \ the alert;\n- \"no conditions\" is about the medical list only, never about dental conditions or habits;\n- `BloodThinners`,\
         \ `Bisphosphonates` and `BirthControl` `false`, a habit that `Habits` doesn't have and an empty\n  `Sensitivity` are\
         \ no \"no\" either, as clients send the same for a box that was passed over: the condition stays, is\n  listed and\
-        \ counts. Only `Pregnant` `false` and a level of `Anxiety` below the practice's resolve theirs;\n- flags that are\
-        \ coded conditions (pregnancy with due date, anticoagulants, bisphosphonates, birth\n  control, dental anxiety with\
-        \ its level, sensitivity with its triggers) and tobacco use are\n  written with their standard codes, and a \"no\"\
-        \ that fits several active rows retires none of them and is\n  listed in the note for staff (tobacco use as the program's\
-        \ medical window records an assessment:\n  a `TobaccoUseAssessed` event coded LOINC 72166-2, its result the SNOMED\
-        \ CT status; a status read back from\n  older rows that coded it as the event too); the premedication flag can only\
-        \ be raised;\n- the patient's medical note block is replaced with the new answers, and a PDF of the history is\n \
-        \ archived in the practice's medical-history document category (that document's date is the\n  \"last updated\" date\
-        \ the checklist uses). With the feature `LastAnswers`, the block has a first and a last\n  line, and only what the\
-        \ server wrote between them is replaced: what staff wrote before, after or between\n  stays, and so does a block that\
-        \ the server can't tell from staff's text, once, beside the new one.\n\nWith the feature `LastAnswers` an answer that\
-        \ is left out, null or an empty text stays as it was last given, and\nthe note names its day. To take one back, name\
-        \ it in `Cleared`: an earlier server refuses the member (400).\nAt most 50 medications of 255 characters; any text\
-        \ at most 4,000 characters. Emits\n`patient.healthhistory.updated`.\n"
+        \ counts. Only `Pregnant` `false` and a level of `Anxiety` below the practice's resolve theirs;\n- a question whose\
+        \ condition the practice's list has no entry for: its \"yes\" stands in the medical note, and\n  `getPatientMeHealthHistory`\
+        \ gives it back unless the chart has or had such a condition since, so that a client\n  shows the box ticked again.\
+        \ Passed over, it stays there with its day and counts in the alert. Blood thinners and\n  bisphosphonates also go\
+        \ into the chart as \"Other\", under the same setting as above. An earlier server gives `false`\n  for them, and the\
+        \ next history takes the line out of the note;\n- flags that are coded conditions (pregnancy with due date, anticoagulants,\
+        \ bisphosphonates, birth\n  control, dental anxiety with its level, sensitivity with its triggers) and tobacco use\
+        \ are\n  written with their standard codes, and a \"no\" that fits several active rows retires none of them and is\n\
+        \  listed in the note for staff (tobacco use as the program's medical window records an assessment:\n  a `TobaccoUseAssessed`\
+        \ event coded LOINC 72166-2, its result the SNOMED CT status; a status read back from\n  older rows that coded it\
+        \ as the event too); the premedication flag can only be raised;\n- the patient's medical note block is replaced with\
+        \ the new answers, and a PDF of the history is\n  archived in the practice's medical-history document category (that\
+        \ document's date is the\n  \"last updated\" date the checklist uses). With the feature `LastAnswers`, the block has\
+        \ a first and a last\n  line, and only what the server wrote between them is replaced: what staff wrote before, after\
+        \ or between\n  stays, and so does a block that the server can't tell from staff's text, once, beside the new one.\n\
+        \nWith the feature `LastAnswers` an answer that is left out, null or an empty text stays as it was last given, and\n\
+        the note names its day. To take one back, name it in `Cleared`: an earlier server refuses the member (400).\nAt most\
+        \ 50 medications of 255 characters; any text at most 4,000 characters. Emits\n`patient.healthhistory.updated`.\n"
       tags:
       - PatientMe
       x-since: '1.0'

@@ -232,7 +232,7 @@ Request body (`multipart/form-data`): object
 
 Scope `read`. The chart's current allergies, conditions (medical and dental) and medications, the premedication flag, the questionnaire answers last given, and when it was last updated. A client must start the patient's form from `Current`, since an update is a reconciliation. Failing to read any part is an error, never an empty history.
 
-With the feature `LastAnswers` on `/patient/me/healthhistory`, `Current.Answers` also has what the patient last answered of what the chart has no place for (the notes, nursing, alcohol, physician, hospital stay, previous dentist, dental concerns, `Other`), and `Current.AnswersGiven` the day of each. They are the patient's own words, never what staff wrote in the medical note. A name that the practice's catalog doesn't have is among the items too, as the patient wrote it. An earlier server leaves all of these out; so does this one for answers that an earlier server took, which stay in the medical note.
+With the feature `LastAnswers` on `/patient/me/healthhistory`, `Current.Answers` also has what the patient last answered of what the chart has no place for (the notes, nursing, alcohol, physician, hospital stay, previous dentist, dental concerns, `Other`), and `Current.AnswersGiven` the day of each. They are the patient's own words, never what staff wrote in the medical note. A name that the practice's catalog doesn't have is among the items too, as the patient wrote it. An earlier server leaves all of these out; so does this one for answers that an earlier server took, which stay in the medical note. Of that note it gives only the ticked boxes, habits, triggers and level of anxiety that the chart has no condition for, and the names that the catalog doesn't have, as long as nobody saved the note since.
 
 Operation: `getPatientMeHealthHistory` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -276,6 +276,11 @@ Scope `write`. Allergies, medications and medical conditions must each be answer
 - `BloodThinners`, `Bisphosphonates` and `BirthControl` `false`, a habit that `Habits` doesn't have and an empty
   `Sensitivity` are no "no" either, as clients send the same for a box that was passed over: the condition stays, is
   listed and counts. Only `Pregnant` `false` and a level of `Anxiety` below the practice's resolve theirs;
+- a question whose condition the practice's list has no entry for: its "yes" stands in the medical note, and
+  `getPatientMeHealthHistory` gives it back unless the chart has or had such a condition since, so that a client
+  shows the box ticked again. Passed over, it stays there with its day and counts in the alert. Blood thinners and
+  bisphosphonates also go into the chart as "Other", under the same setting as above. An earlier server gives `false`
+  for them, and the next history takes the line out of the note;
 - flags that are coded conditions (pregnancy with due date, anticoagulants, bisphosphonates, birth
   control, dental anxiety with its level, sensitivity with its triggers) and tobacco use are
   written with their standard codes, and a "no" that fits several active rows retires none of them and is
