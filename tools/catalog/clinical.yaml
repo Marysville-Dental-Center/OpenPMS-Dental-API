@@ -3292,6 +3292,9 @@ domains:
               keeps the stop date it had). `Stop` sets the row inactive (a problem with a stop date of yesterday unless
               `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote`
               replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program.
+              **With `EFormAuto` nothing is stopped** (from server 1.1.1 on): nobody has looked at the form yet, and what the chart has may be newer than it. A `Stop`
+              is left out (`LeftOut`), whatever the entry's day, and the other items are done. What is still active then is named in `NotImported`, and waits in
+              `HealthWaiting` of the chart until a person decides, as in the import window. An earlier server carries it out.
               Emits the events of the rows it writes. Everything is checked before the first write. While the feature `ClinicalArea` is listed
               on `/chartmodules`, the program saves the clinical records through the API: allergies, problems, medications,
               prescriptions, vital signs, periodontal and orthodontic charts and what belongs to them.
@@ -3305,7 +3308,7 @@ domains:
               type: object
               required: [Source]
               properties:
-                Source: {type: string, enum: [Sheet, EForm, EFormAuto, Hl7, Bridge], description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s fields marked for it, when it was first saved. How a definition is found does not depend on it.'}
+                Source: {type: string, enum: [Sheet, EForm, EFormAuto, Hl7, Bridge], description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s fields marked for it, when it was first saved; nothing is stopped then. How a definition is found does not depend on it.'}
                 SheetNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s sheet, with `Sheet`.'}
                 EFormNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s eForm, with `EForm` and `EFormAuto`.'}
                 Allergies: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/HealthImportAllergy'}}

@@ -1366,7 +1366,8 @@ domains:
             type: object
             description: >-
               How an appointment was broken, where the practice charts a broken-appointment procedure: which kind, and the values staff
-              settled for the procedure. A value left out is the program's own.
+              settled for the procedure. A value left out is the program's own. In `BreakType`, `ProvNum` and `ClinicNum` null counts as left
+              out; a `ClinicNum` of 0 is none, and a `ProvNum` of 0 counts as left out too.
             properties:
               BreakType:
                 type: [string, 'null']

@@ -2778,9 +2778,9 @@ domains:
                   - `insurance_incomplete`: a subscriber, a relationship or a subscriber ID is missing, or the insurance can't be entered so.
                   - `insurance_gone`: the insurance that was chosen is not there any more.
                   - `medication`: a medication that the chart does not have, or has with another strength.
-                  - `by_hand`: it can be imported, but the practice did not set it to happen by itself; also a vital sign, a patient field, and an insurance that is typed without a choice.
+                  - `by_hand`: it can be imported, but the practice did not set it to happen by itself; also a vital sign, a patient field, and an insurance that is typed without a choice. So is a Yes to a question whose link names no allergy or problem (`problem:` alone): nothing could be entered from it, and `Name` is the question.
                 enum: [would_overwrite, differs, belongs_together, would_make_inactive, none_while_active, none_and_named, newer_in_chart, not_on_form, other, not_in_list, almost_in_list, email_on_other_chart, unreadable, insurance_incomplete, insurance_gone, medication, by_hand]
-              Name: {type: string, description: 'Of an allergy, a problem or a medication.'}
+              Name: {type: string, description: 'Of an allergy, a problem or a medication; the question, where its link names none.'}
               Likely:
                 type: object
                 required: [DefNum, Name]

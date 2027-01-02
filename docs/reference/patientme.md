@@ -253,7 +253,18 @@ Operation: `getPatientMeHealthHistory` · since 1.0 · permission: any signed-in
 **Update the health history (a reconciliation of the whole list).**
 
 Scope `write`. Allergies, medications and medical conditions must each be answered: a list, or its
-"none" flag (400 `incomplete`). The chart is reconciled to the answers:
+"none" flag (400 `incomplete`). From server 1.1.1 on `Answers.AllergyNotes` alone answers the allergies too, and a
+"none" beside something that says the opposite is refused, as only the patient knows which of the two is right (400
+`validation_failed`, with an error `answers_contradict` for each of the two, and a `detail` for the patient):
+`NoAllergies` beside a name in `Allergies`, `NoConditions` beside a name in `Conditions`, `NoMedications` beside a name
+in `Medications` or beside `BloodThinners` or `BirthControl` `true`. Words in `AllergyNotes` or `ConditionNotes` are
+never refused, nor a name that is just these words: beside `NoAllergies` the words win, as if it weren't sent, and the
+medical note says that the patient ticked it too. Words that only
+say that there is none ("none", "NKDA"; also in Spanish, Russian and Ukrainian, as "ninguna" and "нет") name nothing:
+beside a "none" they are no contradiction, they never go into the chart as an entry, and a list of allergies or
+conditions that has nothing else isn't answered. An earlier server takes the "none" and drops the names.
+
+The chart is reconciled to the answers:
 - an allergy, condition or medication sent is made active (added from the catalog when new); one that the patient
   has stays also when its definition is hidden or shares its name with another;
 - a name the practice's catalog does not have is not refused, and never added to it: the practice's lists
@@ -262,6 +273,18 @@ Scope `write`. Allergies, medications and medical conditions must each be answer
   `LastAnswers` an allergy or a medical condition also goes into the chart as "Other" in the patient's words, where
   the practice has that entry and takes names so (`EFormImportAllergiesAsOther`, `EFormImportProblemsAsOther`), and
   "none" drops no such name: staff decide;
+- what the patient writes in `AllergyNotes` goes into the chart too (from server 1.1.1 on), whole and as one entry: the one
+  of the practice's list with just that name, else "Other" with the words. So also beside an allergy in `Allergies`, unless
+  every name in the words is there or in the chart. An entry that says there are none becomes inactive. "Other" in
+  `Allergies` is that entry. As the words may be only a remark, staff get a workflow alert (kind `NeedsPerson`, without the
+  words), once for the same words, and until somebody has decided each new prescription asks (`rx_allergy`): until the entry
+  is changed or made inactive, or, where it is right as it stands, the alert is acknowledged or resolved. Where the
+  practice takes no "Other" from forms, the alert comes without an entry, and so it does for a name in `Allergies` or
+  `Conditions` that the practice's list lacks, sent without words. Words that a client also sends as a name in
+  `Allergies` are the words, once: on one line, whatever the spaces and capitals, or cut to 255 characters;
+- what the patient writes in `ConditionNotes` stands in the medical note, and the same alert tells staff of it (from server
+  1.1.1 on), also beside `NoConditions`, unless every name in the words is in `Conditions` or in the chart. It makes no
+  entry, unless a client sends the words as a name in `Conditions` too, and no prescription asks about it;
 - dental conditions are the catalog's entries coded as dental conditions or named in
   `PatientMeSettings.HealthHistory.DentalConditionNames` (which only staff change); they are never counted
   among the medical conditions;
