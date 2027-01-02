@@ -46,7 +46,6 @@ CertificationEmployee
 CertificationSetup
 ChartModule
 ChartViewsEdit
-ChildDaycareEdit
 ChooseDatabase
 ClaimDelete
 ClaimHistoryEdit

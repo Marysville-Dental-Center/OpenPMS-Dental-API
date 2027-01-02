@@ -10,7 +10,7 @@ As of January 1, 2027:
 | Paths / operations | 1,909 / 2,561 |
 | Schemas | 3,251 |
 | Event types | 1,010 |
-| Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](coverage.md)) |
+| Open PMS - Dental tables | 457: 349 served by PMS core, 106 left out with a reason, 2 not yet decided ([coverage](coverage.md)) |
 
 ## What it covers
 
