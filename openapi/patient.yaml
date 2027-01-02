@@ -398,7 +398,16 @@ paths:
       summary: Update the health history (a reconciliation of the whole list).
       description: |
         Scope `write`. Allergies, medications and medical conditions must each be answered: a list, or its
-        "none" flag (400 `incomplete`). The chart is reconciled to the answers:
+        "none" flag (400 `incomplete`). From server 1.1.1 on `Answers.AllergyNotes` alone answers the allergies too, and a
+        "none" beside something that says the opposite is refused, as only the patient knows which of the two is right (400
+        `validation_failed`, with an error `answers_contradict` for each of the two, and a `detail` for the patient):
+        `NoAllergies` beside a name in `Allergies` or words in `AllergyNotes`, `NoConditions` beside a name in `Conditions`,
+        `NoMedications` beside a name in `Medications` or beside `BloodThinners` or `BirthControl` `true`. Words that only
+        say that there is none ("none", "NKDA"; also in Spanish, Russian and Ukrainian, as "ninguna" and "нет") name nothing:
+        beside a "none" they are no contradiction, they never go into the chart as an entry, and a list of allergies or
+        conditions that has nothing else isn't answered. An earlier server takes the "none" and drops the names.
+
+        The chart is reconciled to the answers:
         - an allergy, condition or medication sent is made active (added from the catalog when new); one that the patient
           has stays also when its definition is hidden or shares its name with another;
         - a name the practice's catalog does not have is not refused, and never added to it: the practice's lists
