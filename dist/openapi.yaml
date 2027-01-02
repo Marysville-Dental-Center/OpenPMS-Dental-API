@@ -20340,15 +20340,19 @@ paths:
         in whatever order they come (a problem then keeps the stop date it had). `Stop` sets the row inactive (a problem with
         a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it
         active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not
-        checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first write.
-        While the feature `ClinicalArea` is listed on `/chartmodules`, the program saves the clinical records through the
-        API: allergies, problems, medications, prescriptions, vital signs, periodontal and orthodontic charts and what belongs
-        to them. **Permission, by `Source`:** `Sheet`, `EForm` and `EFormAuto` need none of their own: who may fill or import
-        the form is asked there. With `Hl7` and `Bridge` a user needs the permission of each list that has items: `PatAllergyListEdit`
-        for `Allergies`, `PatProblemListEdit` for `Problems`, `PatMedicationListEdit` for `Medications`; the 403 names the
-        missing one. A client without a user needs none. Feature `AsksPermission` on `/chartmodules/{PatNum}/HealthHistory/Import`.
-        What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list with
-        `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.'
+        checked, as in the program. **With `EFormAuto` nothing is stopped** (from server 1.1.1 on): nobody has looked at the
+        form yet, and what the chart has may be newer than it. A `Stop` is left out (`LeftOut`), whatever the entry''s day,
+        and the other items are done. What is still active then is named in `NotImported`, and waits in `HealthWaiting` of
+        the chart until a person decides, as in the import window. An earlier server carries it out. Emits the events of the
+        rows it writes. Everything is checked before the first write. While the feature `ClinicalArea` is listed on `/chartmodules`,
+        the program saves the clinical records through the API: allergies, problems, medications, prescriptions, vital signs,
+        periodontal and orthodontic charts and what belongs to them. **Permission, by `Source`:** `Sheet`, `EForm` and `EFormAuto`
+        need none of their own: who may fill or import the form is asked there. With `Hl7` and `Bridge` a user needs the permission
+        of each list that has items: `PatAllergyListEdit` for `Allergies`, `PatProblemListEdit` for `Problems`, `PatMedicationListEdit`
+        for `Medications`; the 403 names the missing one. A client without a user needs none. Feature `AsksPermission` on
+        `/chartmodules/{PatNum}/HealthHistory/Import`. What changed is one line of the security log for a sheet or an eForm
+        imported by staff, and one for each list with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge`
+        enter none, as in the program.'
       parameters:
       - name: PatNum
         in: path
@@ -20376,7 +20380,8 @@ paths:
                   - Hl7
                   - Bridge
                   description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s
-                    fields marked for it, when it was first saved. How a definition is found does not depend on it.'
+                    fields marked for it, when it was first saved; nothing is stopped then. How a definition is found does
+                    not depend on it.'
                 SheetNum:
                   type:
                   - integer
@@ -22369,30 +22374,30 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: update
-      description: '`ClinicNum` cannot change once claims are attached. A `CheckAmt` that no longer equals the attached amounts
-        makes the payment partial. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), as the program''s windows
-        save it (`ClaimPayments.Update`): a `CheckDate` changed with claims attached moves their claim procedures'' `DateCP`
-        to it, transfers excepted (`ClaimProcs.SynchDateCP`, Edit Insurance Payment''s save); `DepositNum` attaches the payment
-        to a deposit or detaches it (0), as Edit Deposit''s save, its delete and its detach write it (`FormDepositEdit.SaveToDB`,
-        `Deposits.Delete`, `Deposits.DetachFromDeposit`), and the amount of a payment on a deposit cannot change ("Not allowed
-        to change the amount on checks attached to deposits.", `422`): when the practice makes deposits automatically, the
-        deposit''s amount must still equal its payments with this one''s; `IsPartial` false finishes the payment, as the batch
-        window''s close does when its amount equals the attached total (`422` when it does not), true makes it partial again.
-        The security log is the window''s: `InsPayCreate` for the first save of a payment `createClaimPaymentBatch` made from
-        a claim (`FinalizeClaimNum`) or `finalizeEraPayment` made with `Partial` (Edit Insurance Payment''s `IsCreateLogEntry`),
-        `InsPayEdit` with the previous and new amounts otherwise; a save that only finishes the payment (`IsPartial` false
-        alone) writes none, since the batch window''s close has a line of its own. **Permissions, by case, as the program
-        checks them** (decision 2026-12-17, S8; the listed permissions are the ones some case needs; the operation checks
-        the case''s, `403` otherwise): `Context` `DepositEdit`, Edit Deposit''s save, delete and detach (`FormDepositEdit`,
-        `Deposits`), needs only `DepositSlips`, and `DepositNum` is then the only field (`422` otherwise); the payment''s
-        first save (`IsCreateLogEntry`: a payment just made by Finalize Payment, Create Check or a new batch payment) needs
-        `InsPayCreate`, as Edit Insurance Payment checks it; `IsPartial` false alone on a payment that is partial, the batch
-        window''s close, needs what opens the window whatever its `CheckDate`: `InsPayCreate`, `InsPayEdit`, `Reports` for
-        Unfinalized Insurance Payments, or `ClaimView` for a payment that is on a claim, as the window asks nothing when it
-        finishes the payment (2026-12-26; a field sent with its stored value is no change); every other update, finished back
-        to partial too, needs `InsPayEdit`, as published. Another `ClinicNum` while claims are attached is 422 `claims_attached`,
-        and a payment that is to be finished while its amount isn''t the total of its claims is 422 `amounts_differ`. So a
-        program stores such a change before it charges a card for the payment.
+      description: 'In `ClinicNum`, `PayType`, `PayGroup` and `DepositNum` null counts as left out; 0 is none. `ClinicNum`
+        cannot change once claims are attached. A `CheckAmt` that no longer equals the attached amounts makes the payment
+        partial. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), as the program''s windows save it (`ClaimPayments.Update`):
+        a `CheckDate` changed with claims attached moves their claim procedures'' `DateCP` to it, transfers excepted (`ClaimProcs.SynchDateCP`,
+        Edit Insurance Payment''s save); `DepositNum` attaches the payment to a deposit or detaches it (0), as Edit Deposit''s
+        save, its delete and its detach write it (`FormDepositEdit.SaveToDB`, `Deposits.Delete`, `Deposits.DetachFromDeposit`),
+        and the amount of a payment on a deposit cannot change ("Not allowed to change the amount on checks attached to deposits.",
+        `422`): when the practice makes deposits automatically, the deposit''s amount must still equal its payments with this
+        one''s; `IsPartial` false finishes the payment, as the batch window''s close does when its amount equals the attached
+        total (`422` when it does not), true makes it partial again. The security log is the window''s: `InsPayCreate` for
+        the first save of a payment `createClaimPaymentBatch` made from a claim (`FinalizeClaimNum`) or `finalizeEraPayment`
+        made with `Partial` (Edit Insurance Payment''s `IsCreateLogEntry`), `InsPayEdit` with the previous and new amounts
+        otherwise; a save that only finishes the payment (`IsPartial` false alone) writes none, since the batch window''s
+        close has a line of its own. **Permissions, by case, as the program checks them** (decision 2026-12-17, S8; the listed
+        permissions are the ones some case needs; the operation checks the case''s, `403` otherwise): `Context` `DepositEdit`,
+        Edit Deposit''s save, delete and detach (`FormDepositEdit`, `Deposits`), needs only `DepositSlips`, and `DepositNum`
+        is then the only field (`422` otherwise); the payment''s first save (`IsCreateLogEntry`: a payment just made by Finalize
+        Payment, Create Check or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment checks it; `IsPartial`
+        false alone on a payment that is partial, the batch window''s close, needs what opens the window whatever its `CheckDate`:
+        `InsPayCreate`, `InsPayEdit`, `Reports` for Unfinalized Insurance Payments, or `ClaimView` for a payment that is on
+        a claim, as the window asks nothing when it finishes the payment (2026-12-26; a field sent with its stored value is
+        no change); every other update, finished back to partial too, needs `InsPayEdit`, as published. Another `ClinicNum`
+        while claims are attached is 422 `claims_attached`, and a payment that is to be finished while its amount isn''t the
+        total of its claims is 422 `amounts_differ`. So a program stores such a change before it charges a card for the payment.
 
 
         A changed `Note` is masked as in `createClaimPayment`. What stays in it whole is the payment''s own: its `CheckNum`,
@@ -134807,42 +134812,63 @@ paths:
       operationId: updatePatientMeHealthHistory
       summary: Update the health history (a reconciliation of the whole list).
       description: "Scope `write`. Allergies, medications and medical conditions must each be answered: a list, or its\n\"\
-        none\" flag (400 `incomplete`). The chart is reconciled to the answers:\n- an allergy, condition or medication sent\
-        \ is made active (added from the catalog when new); one that the patient\n  has stays also when its definition is\
-        \ hidden or shares its name with another;\n- a name the practice's catalog does not have is not refused, and never\
-        \ added to it: the practice's lists\n  are staff's to curate (in the program's setup, or `/allergydefs` and `/diseasedefs`\
-        \ with their\n  permissions), so the name is kept as the patient wrote it in the medical note for staff. With the\
-        \ feature\n  `LastAnswers` an allergy or a medical condition also goes into the chart as \"Other\" in the patient's\
-        \ words, where\n  the practice has that entry and takes names so (`EFormImportAllergiesAsOther`, `EFormImportProblemsAsOther`),\
-        \ and\n  \"none\" drops no such name: staff decide;\n- dental conditions are the catalog's entries coded as dental\
-        \ conditions or named in\n  `PatientMeSettings.HealthHistory.DentalConditionNames` (which only staff change); they\
-        \ are never counted\n  among the medical conditions;\n- one not sent stays active, as the patient may have forgotten\
-        \ it: the medical note lists it as \"not re-affirmed by\n  the patient\", and staff get a workflow alert (kind `NeedsPerson`)\
-        \ with how many there are, never their names. \"None\" is\n  the same. So the answer, and the next history that is\
-        \ read, still have it: a client shows that it was saved, not that\n  something went wrong. Server 1.0.0 made it inactive,\
-        \ except a row that staff had written on and a medication\n  picked from the practice's list;\n- a name that stands\
-        \ only in the medical note stays there too until the patient names it again or the chart has it, and\n  counts in\
-        \ the alert;\n- \"no conditions\" is about the medical list only, never about dental conditions or habits;\n- `BloodThinners`,\
-        \ `Bisphosphonates` and `BirthControl` `false`, a habit that `Habits` doesn't have and an empty\n  `Sensitivity` are\
-        \ no \"no\" either, as clients send the same for a box that was passed over: the condition stays, is\n  listed and\
-        \ counts. Only `Pregnant` `false` and a level of `Anxiety` below the practice's resolve theirs;\n- a question whose\
-        \ condition the practice's list has no entry for: its \"yes\" stands in the medical note, and\n  `getPatientMeHealthHistory`\
-        \ gives it back unless the chart has or had such a condition since, so that a client\n  shows the box ticked again.\
-        \ Passed over, it stays there with its day and counts in the alert. Blood thinners and\n  bisphosphonates also go\
-        \ into the chart as \"Other\", under the same setting as above. An earlier server gives `false`\n  for them, and the\
-        \ next history takes the line out of the note;\n- flags that are coded conditions (pregnancy with due date, anticoagulants,\
-        \ bisphosphonates, birth\n  control, dental anxiety with its level, sensitivity with its triggers) and tobacco use\
-        \ are\n  written with their standard codes, and a \"no\" that fits several active rows retires none of them and is\n\
-        \  listed in the note for staff (tobacco use as the program's medical window records an assessment:\n  a `TobaccoUseAssessed`\
-        \ event coded LOINC 72166-2, its result the SNOMED CT status; a status read back from\n  older rows that coded it\
-        \ as the event too); the premedication flag can only be raised;\n- the patient's medical note block is replaced with\
-        \ the new answers, and a PDF of the history is\n  archived in the practice's medical-history document category (that\
-        \ document's date is the\n  \"last updated\" date the checklist uses). With the feature `LastAnswers`, the block has\
-        \ a first and a last\n  line, and only what the server wrote between them is replaced: what staff wrote before, after\
-        \ or between\n  stays, and so does a block that the server can't tell from staff's text, once, beside the new one.\n\
-        \nWith the feature `LastAnswers` an answer that is left out, null or an empty text stays as it was last given, and\n\
-        the note names its day. To take one back, name it in `Cleared`: an earlier server refuses the member (400).\nAt most\
-        \ 50 medications of 255 characters; any text at most 4,000 characters. Emits\n`patient.healthhistory.updated`.\n"
+        none\" flag (400 `incomplete`). From server 1.1.1 on `Answers.AllergyNotes` alone answers the allergies too, and a\n\
+        \"none\" beside something that says the opposite is refused, as only the patient knows which of the two is right (400\n\
+        `validation_failed`, with an error `answers_contradict` for each of the two, and a `detail` for the patient):\n`NoAllergies`\
+        \ beside a name in `Allergies`, `NoConditions` beside a name in `Conditions`, `NoMedications` beside a name\nin `Medications`\
+        \ or beside `BloodThinners` or `BirthControl` `true`. Words in `AllergyNotes` or `ConditionNotes` are\nnever refused,\
+        \ nor a name that is just these words: beside `NoAllergies` the words win, as if it weren't sent, and the\nmedical\
+        \ note says that the patient ticked it too. Words that only\nsay that there is none (\"none\", \"NKDA\"; also in Spanish,\
+        \ Russian and Ukrainian, as \"ninguna\" and \"нет\") name nothing:\nbeside a \"none\" they are no contradiction, they\
+        \ never go into the chart as an entry, and a list of allergies or\nconditions that has nothing else isn't answered.\
+        \ An earlier server takes the \"none\" and drops the names.\n\nThe chart is reconciled to the answers:\n- an allergy,\
+        \ condition or medication sent is made active (added from the catalog when new); one that the patient\n  has stays\
+        \ also when its definition is hidden or shares its name with another;\n- a name the practice's catalog does not have\
+        \ is not refused, and never added to it: the practice's lists\n  are staff's to curate (in the program's setup, or\
+        \ `/allergydefs` and `/diseasedefs` with their\n  permissions), so the name is kept as the patient wrote it in the\
+        \ medical note for staff. With the feature\n  `LastAnswers` an allergy or a medical condition also goes into the chart\
+        \ as \"Other\" in the patient's words, where\n  the practice has that entry and takes names so (`EFormImportAllergiesAsOther`,\
+        \ `EFormImportProblemsAsOther`), and\n  \"none\" drops no such name: staff decide;\n- what the patient writes in `AllergyNotes`\
+        \ goes into the chart too (from server 1.1.1 on), whole and as one entry: the one\n  of the practice's list with just\
+        \ that name, else \"Other\" with the words. So also beside an allergy in `Allergies`, unless\n  every name in the\
+        \ words is there or in the chart. An entry that says there are none becomes inactive. \"Other\" in\n  `Allergies`\
+        \ is that entry. As the words may be only a remark, staff get a workflow alert (kind `NeedsPerson`, without the\n\
+        \  words), once for the same words, and until somebody has decided each new prescription asks (`rx_allergy`): until\
+        \ the entry\n  is changed or made inactive, or, where it is right as it stands, the alert is acknowledged or resolved.\
+        \ Where the\n  practice takes no \"Other\" from forms, the alert comes without an entry, and so it does for a name\
+        \ in `Allergies` or\n  `Conditions` that the practice's list lacks, sent without words. Words that a client also sends\
+        \ as a name in\n  `Allergies` are the words, once: on one line, whatever the spaces and capitals, or cut to 255 characters;\n\
+        - what the patient writes in `ConditionNotes` stands in the medical note, and the same alert tells staff of it (from\
+        \ server\n  1.1.1 on), also beside `NoConditions`, unless every name in the words is in `Conditions` or in the chart.\
+        \ It makes no\n  entry, unless a client sends the words as a name in `Conditions` too, and no prescription asks about\
+        \ it;\n- dental conditions are the catalog's entries coded as dental conditions or named in\n  `PatientMeSettings.HealthHistory.DentalConditionNames`\
+        \ (which only staff change); they are never counted\n  among the medical conditions;\n- one not sent stays active,\
+        \ as the patient may have forgotten it: the medical note lists it as \"not re-affirmed by\n  the patient\", and staff\
+        \ get a workflow alert (kind `NeedsPerson`) with how many there are, never their names. \"None\" is\n  the same. So\
+        \ the answer, and the next history that is read, still have it: a client shows that it was saved, not that\n  something\
+        \ went wrong. Server 1.0.0 made it inactive, except a row that staff had written on and a medication\n  picked from\
+        \ the practice's list;\n- a name that stands only in the medical note stays there too until the patient names it again\
+        \ or the chart has it, and\n  counts in the alert;\n- \"no conditions\" is about the medical list only, never about\
+        \ dental conditions or habits;\n- `BloodThinners`, `Bisphosphonates` and `BirthControl` `false`, a habit that `Habits`\
+        \ doesn't have and an empty\n  `Sensitivity` are no \"no\" either, as clients send the same for a box that was passed\
+        \ over: the condition stays, is\n  listed and counts. Only `Pregnant` `false` and a level of `Anxiety` below the practice's\
+        \ resolve theirs;\n- a question whose condition the practice's list has no entry for: its \"yes\" stands in the medical\
+        \ note, and\n  `getPatientMeHealthHistory` gives it back unless the chart has or had such a condition since, so that\
+        \ a client\n  shows the box ticked again. Passed over, it stays there with its day and counts in the alert. Blood\
+        \ thinners and\n  bisphosphonates also go into the chart as \"Other\", under the same setting as above. An earlier\
+        \ server gives `false`\n  for them, and the next history takes the line out of the note;\n- flags that are coded conditions\
+        \ (pregnancy with due date, anticoagulants, bisphosphonates, birth\n  control, dental anxiety with its level, sensitivity\
+        \ with its triggers) and tobacco use are\n  written with their standard codes, and a \"no\" that fits several active\
+        \ rows retires none of them and is\n  listed in the note for staff (tobacco use as the program's medical window records\
+        \ an assessment:\n  a `TobaccoUseAssessed` event coded LOINC 72166-2, its result the SNOMED CT status; a status read\
+        \ back from\n  older rows that coded it as the event too); the premedication flag can only be raised;\n- the patient's\
+        \ medical note block is replaced with the new answers, and a PDF of the history is\n  archived in the practice's medical-history\
+        \ document category (that document's date is the\n  \"last updated\" date the checklist uses). With the feature `LastAnswers`,\
+        \ the block has a first and a last\n  line, and only what the server wrote between them is replaced: what staff wrote\
+        \ before, after or between\n  stays, and so does a block that the server can't tell from staff's text, once, beside\
+        \ the new one.\n\nWith the feature `LastAnswers` an answer that is left out, null or an empty text stays as it was\
+        \ last given, and\nthe note names its day. To take one back, name it in `Cleared`: an earlier server refuses the member\
+        \ (400).\nAt most 50 medications of 255 characters; any text at most 4,000 characters. Emits\n`patient.healthhistory.updated`.\n"
       tags:
       - PatientMe
       x-since: '1.0'
@@ -169278,7 +169304,8 @@ components:
     AppointmentBroken:
       type: object
       description: 'How an appointment was broken, where the practice charts a broken-appointment procedure: which kind, and
-        the values staff settled for the procedure. A value left out is the program''s own.'
+        the values staff settled for the procedure. A value left out is the program''s own. In `BreakType`, `ProvNum` and
+        `ClinicNum` null counts as left out; a `ClinicNum` of 0 is none, and a `ProvNum` of 0 counts as left out too.'
       properties:
         BreakType:
           type:
@@ -248071,7 +248098,8 @@ components:
             - `medication`: a medication that the chart does not have, or has with another strength.
 
             - `by_hand`: it can be imported, but the practice did not set it to happen by itself; also a vital sign, a patient
-            field, and an insurance that is typed without a choice.
+            field, and an insurance that is typed without a choice. So is a Yes to a question whose link names no allergy
+            or problem (`problem:` alone): nothing could be entered from it, and `Name` is the question.
 
             '
           enum:
@@ -248094,7 +248122,7 @@ components:
           - by_hand
         Name:
           type: string
-          description: Of an allergy, a problem or a medication.
+          description: Of an allergy, a problem or a medication; the question, where its link names none.
         Likely:
           type: object
           required:
@@ -262094,7 +262122,9 @@ components:
                   allergyNum:
                     type: integer
                     format: int64
-                    description: The patient's allergy (`/allergies`), as `AllergiesSeen` takes it.
+                    description: 'The patient''s allergy (`/allergies`), as `AllergiesSeen` takes it. 0 (from server 1.1.1
+                      on) for words that the patient wrote in a health history and that are in no entry of the chart: `name`
+                      is "Other", `reaction` has the words, and only `Answers` answers the question.'
                   name:
                     type: string
                     description: What the patient is allergic to, as the chart names it.
