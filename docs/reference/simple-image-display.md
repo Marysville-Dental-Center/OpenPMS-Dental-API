@@ -4,6 +4,27 @@
 
 What is each table's own. All else is alike for every table: [simple operations](../simple-operations.md). · [Image Display](image-display.md) · [All tables](tables.md)
 
+## `/documentadjusts`
+
+Better saved with [`saveImageAdjustments`](documents-and-sheets.md#post-documentsadjustments).
+
+### `GET /documentadjusts`
+
+Operation: `listDocumentAdjusts` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | query | integer (int64) | Only items whose DocNum is this value. |
+| `DocNums` | query | array of integer (int64) | Only the filters of these images (at most 1000). |
+
+Answer: [DocumentAdjustList](#documentadjustlist)
+
+### `GET /documentadjusts/{DocumentAdjustNum}`
+
+Operation: `getDocumentAdjust` · since 1.0 · permission: `ImagingModule`
+
+Answer: [DocumentAdjust](#documentadjust)
+
 ## `/documentpairs`
 
 ### `GET /documentpairs`
@@ -156,6 +177,30 @@ Its shared capture settings and what they are checked against go with it.
 Operation: `deleteImagingDevice` · since 1.0 · permission: `Setup`
 
 ## Schemas
+
+### DocumentAdjust
+
+The display filters saved for one image (gamma, sharpening, smoothing, automatic contrast, inverted), and for a video the trimmed start and end. At most one per image; without one the image shows unfiltered. Brightness and contrast are on the document itself. An event names the patient whose image it is.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocumentAdjustNum` | integer (int64) | read-only · Primary key |
+| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Unique: one row per image |
+| `Gamma` | number | The gamma, 1 for none |
+| `Sharpen` | integer (int32) | The sharpen amount, 0 to 100, 0 for none |
+| `Smooth` | [ImageSmooth](enums.md#imagesmooth) | The smoothing strength |
+| `IsAutoContrast` | boolean | True to stretch the contrast automatically |
+| `IsInverted` | boolean | True to show the image inverted |
+| `TrimStartMs` | integer (int32) | For a later video phase: the start of the trim in milliseconds. 0 means no trim |
+| `TrimEndMs` | integer (int32) | For a later video phase: the end of the trim in milliseconds. 0 means no trim |
+
+### DocumentAdjustList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DocumentAdjust](#documentadjust) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### DocumentPair
 

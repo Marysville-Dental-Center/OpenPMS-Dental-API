@@ -141,6 +141,24 @@ Answer: [EduResource](#eduresource)
 
 Operation: `deleteEduResource` · since 1.0 · permission: `Setup`
 
+## `/ehrmeasures`
+
+### `GET /ehrmeasures`
+
+Operation: `listEhrMeasures` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MeasureType` | query | [EhrMeasureType](enums.md#ehrmeasuretype) | Only items whose MeasureType is this value. No index: use it beside another filter. |
+
+Answer: [EhrMeasureList](#ehrmeasurelist)
+
+### `GET /ehrmeasures/{EhrMeasureNum}`
+
+Operation: `getEhrMeasure` · since 1.0 · permission: any signed-in user
+
+Answer: [EhrMeasure](#ehrmeasure)
+
 ## `/ehrprovkeys`
 
 ### `GET /ehrprovkeys`
@@ -407,6 +425,25 @@ The EduResource fields to change; fields left out keep their value.
 | `LabResultCompare` | string, at most 255 characters | String, example &lt;43. Must start with &lt; or &gt; followed by int. Only used if FK LabResultID is used |
 | `ResourceUrl` | string, at most 255 characters |  |
 | `SmokingSnoMed` | string, at most 255 characters | FK to ehrmeasureevent.CodeValueResult when ehrmeasureevent.EventType=EhrMeasureEventType.TobaccoUseAssessed (8) |
+
+### EhrMeasure
+
+One quality measure with the numerator and denominator thresholds the office checks against. The set of measures is fixed by the program. The measures' results are computed by the client's EHR reports.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrMeasureNum` | integer (int64) | read-only · Primary key |
+| `MeasureType` | [EhrMeasureType](enums.md#ehrmeasuretype) |  |
+| `Numerator` | integer (int32) | 0-100, -1 indicates not entered yet |
+| `Denominator` | integer (int32) | 0-100, -1 indicates not entered yet |
+
+### EhrMeasureList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [EhrMeasure](#ehrmeasure) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### EhrProvKey
 

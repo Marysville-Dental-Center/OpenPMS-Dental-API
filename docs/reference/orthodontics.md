@@ -21,10 +21,14 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/orthocases` | [list](simple-orthodontics.md#get-orthocases) · [get](simple-orthodontics.md#get-orthocasesorthocasenum) · [delete](simple-orthodontics.md#delete-orthocasesorthocasenum) | [`saveOrthoCase`](orthodontics.md#post-orthocasessave) |
 | `/orthochartrows` | [list](simple-orthodontics.md#get-orthochartrows) · [get](simple-orthodontics.md#get-orthochartrowsorthochartrownum) | [`saveOrthoChart`](orthodontics.md#post-orthochartssave) |
 | `/orthocharts` | [list](simple-orthodontics.md#get-orthocharts) · [get](simple-orthodontics.md#get-orthochartsorthochartnum) | [`saveOrthoChart`](orthodontics.md#post-orthochartssave) |
+| `/orthocharttablinks` | [list](simple-orthodontics.md#get-orthocharttablinks) · [get](simple-orthodontics.md#get-orthocharttablinksorthocharttablinknum) · [create](simple-orthodontics.md#post-orthocharttablinks) · [update](simple-orthodontics.md#put-orthocharttablinksorthocharttablinknum) · [delete](simple-orthodontics.md#delete-orthocharttablinksorthocharttablinknum) |  |
+| `/orthocharttabs` | [list](simple-orthodontics.md#get-orthocharttabs) · [get](simple-orthodontics.md#get-orthocharttabsorthocharttabnum) | [`replaceOrthoChartTabs`](orthodontics.md#post-orthocharttabsreplace) |
 | `/orthohardwares` | [list](simple-orthodontics.md#get-orthohardwares) · [get](simple-orthodontics.md#get-orthohardwaresorthohardwarenum) · [create](simple-orthodontics.md#post-orthohardwares) · [update](simple-orthodontics.md#put-orthohardwaresorthohardwarenum) · [delete](simple-orthodontics.md#delete-orthohardwaresorthohardwarenum) | [`addOrthoHardwares`](orthodontics.md#post-orthohardwaresadd) (create), [`deleteOrthoHardwares`](orthodontics.md#post-orthohardwaresdelete) (delete) |
 | `/orthohardwarespecs` | [list](simple-orthodontics.md#get-orthohardwarespecs) · [get](simple-orthodontics.md#get-orthohardwarespecsorthohardwarespecnum) · [create](simple-orthodontics.md#post-orthohardwarespecs) · [update](simple-orthodontics.md#put-orthohardwarespecsorthohardwarespecnum) · [delete](simple-orthodontics.md#delete-orthohardwarespecsorthohardwarespecnum) |  |
+| `/orthoplanlinks` | [list](simple-orthodontics.md#get-orthoplanlinks) · [get](simple-orthodontics.md#get-orthoplanlinksorthoplanlinknum) |  |
 | `/orthoproclinks` | [list](simple-orthodontics.md#get-orthoproclinks) · [get](simple-orthodontics.md#get-orthoproclinksorthoproclinknum) |  |
 | `/orthorxs` | [list](simple-orthodontics.md#get-orthorxs) · [get](simple-orthodontics.md#get-orthorxsorthorxnum) · [create](simple-orthodontics.md#post-orthorxs) · [update](simple-orthodontics.md#put-orthorxsorthorxnum) · [delete](simple-orthodontics.md#delete-orthorxsorthorxnum) |  |
+| `/orthoschedules` | [list](simple-orthodontics.md#get-orthoschedules) · [get](simple-orthodontics.md#get-orthoschedulesorthoschedulenum) |  |
 
 ## Operations
 
@@ -49,7 +53,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [OrthoCase](#orthocase)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -75,7 +79,7 @@ Operation: `activateOrthoCase` · since 1.0 · permission: `AccountModule` · ca
 | `200` | The result. (application/json: [OrthoCaseActivated](#orthocaseactivated)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -102,7 +106,7 @@ Operation: `getOrthoCaseEdit` · since 1.0 · permission: `AccountModule`
 | `200` | The case's window. (application/json: [OrthoCaseEditWindow](#orthocaseeditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -127,7 +131,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [OrthoChartWhole](#orthochartwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -154,7 +158,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [OrthoChartWhole](#orthochartwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -181,7 +185,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [OrthoChartTabList](#orthocharttablist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -208,7 +212,7 @@ Request body (`application/json`): object
 | `200` | The columns and their links as stored. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -234,7 +238,7 @@ Request body (`application/json`): object
 | `200` | The items added. (application/json: [OrthoHardwareList](#orthohardwarelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -261,7 +265,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -285,7 +289,7 @@ Request body (`application/json`): object
 | `200` | The items as they are now. (application/json: [OrthoHardwareList](#orthohardwarelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -310,7 +314,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -335,7 +339,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |

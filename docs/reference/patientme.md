@@ -6,9 +6,42 @@ A patient's own details, family, preferences, checklist, registration, health hi
 
 [Reference index](README.md) · The patient's own access
 
-**Other operations:** [`getPatientMePreferences`](#get-patientmepreferences) · [`updatePatientMePreferences`](#put-patientmepreferences) · [`getPatientMeChecklist`](#get-patientmechecklist) · [`getPatientMeRegistration`](#get-patientmeregistration) · [`submitPatientMeRegistration`](#post-patientmeregistration) · [`listPatientMeInsurance`](#get-patientmeinsurance) · [`submitPatientMeInsurance`](#post-patientmeinsurance) · [`getPatientMeHealthHistory`](#get-patientmehealthhistory) · [`updatePatientMeHealthHistory`](#put-patientmehealthhistory) · [`getPatientMeHealthHistoryCatalog`](#get-patientmehealthhistorycatalog) · [`listPatientMeTreatmentPlans`](#get-patientmetreatmentplans) · [`listPatientMeSignedTreatmentPlans`](#get-patientmetreatmentplanssigned) · [`listPatientMeCompletedProcedures`](#get-patientmeprocedurescompleted) · [`signPatientMeTreatmentPlan`](#post-patientmetreatmentplanstreatplannumsign) · [`getPatientMeVisit`](#get-patientmevisitsaptnum) · [`getPatientMeAccount`](#get-patientmeaccount) · [`listPatientMeLedger`](#get-patientmeaccountledger) · [`listPatientMeImages`](#get-patientmeimages) · [`uploadPatientMeImage`](#post-patientmeimages) · [`getPatientMeImageFile`](#get-patientmeimagesdocnumfile) · [`getPatientMeSettings`](#get-patientsettings) · [`updatePatientMeSettings`](#put-patientsettings)
+**Other operations:** [`getPatientMe`](#get-patientme) · [`listPatientMeFamily`](#get-patientmefamily) · [`getPatientMePreferences`](#get-patientmepreferences) · [`updatePatientMePreferences`](#put-patientmepreferences) · [`getPatientMeChecklist`](#get-patientmechecklist) · [`getPatientMeRegistration`](#get-patientmeregistration) · [`submitPatientMeRegistration`](#post-patientmeregistration) · [`listPatientMeInsurance`](#get-patientmeinsurance) · [`submitPatientMeInsurance`](#post-patientmeinsurance) · [`getPatientMeHealthHistory`](#get-patientmehealthhistory) · [`updatePatientMeHealthHistory`](#put-patientmehealthhistory) · [`getPatientMeHealthHistoryCatalog`](#get-patientmehealthhistorycatalog) · [`listPatientMeTreatmentPlans`](#get-patientmetreatmentplans) · [`listPatientMeSignedTreatmentPlans`](#get-patientmetreatmentplanssigned) · [`listPatientMeCompletedProcedures`](#get-patientmeprocedurescompleted) · [`signPatientMeTreatmentPlan`](#post-patientmetreatmentplanstreatplannumsign) · [`listPatientMeVisits`](#get-patientmevisits) · [`getPatientMeVisit`](#get-patientmevisitsaptnum) · [`submitPatientMeVisitFeedback`](#post-patientmevisitsaptnumfeedback) · [`listPatientMeRecalls`](#get-patientmerecalls) · [`getPatientMeToothChart`](#get-patientmetoothchart) · [`getPatientMeAccount`](#get-patientmeaccount) · [`listPatientMeLedger`](#get-patientmeaccountledger) · [`listPatientMeStatements`](#get-patientmeaccountstatements) · [`getPatientMeStatementFile`](#get-patientmeaccountstatementsstatementnumfile) · [`listPatientMeImages`](#get-patientmeimages) · [`uploadPatientMeImage`](#post-patientmeimages) · [`getPatientMeImageFile`](#get-patientmeimagesdocnumfile) · [`getPatientMeSettings`](#get-patientsettings) · [`updatePatientMeSettings`](#put-patientsettings)
 
 ## Operations
+
+### `GET /patient/me`
+
+**Get the patient's own details.**
+
+Scope `read`. Sensitive fields are not returned to a patient token except their own birth date; the SSN is never returned.
+
+Operation: `getPatientMe` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient. (application/json: [PatientMe](#patientme)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /patient/me/family`
+
+**List the family members the patient may act for.**
+
+Scope `read`. The token's patient first, then each member the token reaches, with why (a minor they are guarantor or guardian of, or a member who named them responsible) and the minor's age.
+
+Operation: `listPatientMeFamily` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Response | Meaning |
+|---|---|
+| `200` | The members. (application/json: object) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `default` | An error. |
 
 ### `GET /patient/me/preferences`
 
@@ -24,7 +57,7 @@ Operation: `getPatientMePreferences` · since 1.0 · permission: any signed-in u
 |---|---|
 | `200` | The preferences. (application/json: [PatientMePreferences](#patientmepreferences)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `PUT /patient/me/preferences`
@@ -47,7 +80,7 @@ Request body (`application/json`): [PatientMePreferences](#patientmepreferences)
 | `200` | The updated preferences. (application/json: [PatientMePreferences](#patientmepreferences)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `429` | Rate limited. |
 | `default` | An error. |
@@ -79,7 +112,7 @@ Operation: `getPatientMeChecklist` · since 1.0 · permission: any signed-in use
 |---|---|
 | `200` | The checklist. (application/json: [PatientMeChecklist](#patientmechecklist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /patient/me/registration`
@@ -98,7 +131,7 @@ Operation: `getPatientMeRegistration` · since 1.0 · permission: any signed-in 
 |---|---|
 | `200` | The registration. (application/json: [PatientMeRegistration](#patientmeregistration)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /patient/me/registration`
@@ -143,7 +176,7 @@ Request body (`application/json`): [PatientMeRegistrationSubmit](#patientmeregis
 | `201` | Submitted. (application/json: [PatientMeRegistrationResult](#patientmeregistrationresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `429` | Rate limited. |
 | `default` | An error. |
@@ -164,7 +197,7 @@ Operation: `listPatientMeInsurance` · since 1.0 · permission: any signed-in us
 |---|---|
 | `200` | The plans. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /patient/me/insurance`
@@ -187,7 +220,7 @@ Request body (`multipart/form-data`): object
 | `201` | Submitted. (application/json: [PatientMeInsurancePlan](#patientmeinsuranceplan)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `429` | Rate limited. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -212,7 +245,7 @@ Operation: `getPatientMeHealthHistory` · since 1.0 · permission: any signed-in
 |---|---|
 | `200` | The health history. (application/json: [PatientMeHealthHistory](#patientmehealthhistory)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `PUT /patient/me/healthhistory`
@@ -274,7 +307,7 @@ Request body (`application/json`): [PatientMeHealthHistoryUpdate](#patientmeheal
 | `200` | The updated health history. (application/json: [PatientMeHealthHistory](#patientmehealthhistory)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `429` | Rate limited. |
 | `default` | An error. |
@@ -327,7 +360,7 @@ Operation: `listPatientMeTreatmentPlans` · since 1.0 · permission: any signed-
 |---|---|
 | `200` | The saved plans. (application/json: [PatientMeTreatmentPlanList](#patientmetreatmentplanlist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /patient/me/treatmentplans/Signed`
@@ -348,7 +381,7 @@ Operation: `listPatientMeSignedTreatmentPlans` · since 1.0 · permission: any s
 |---|---|
 | `200` | A page of signed plans. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /patient/me/procedures/Completed`
@@ -369,7 +402,7 @@ Operation: `listPatientMeCompletedProcedures` · since 1.0 · permission: any si
 |---|---|
 | `200` | A page of completed procedures. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /patient/me/treatmentplans/{TreatPlanNum}/Sign`
@@ -428,10 +461,33 @@ Request body (`application/json`): [PatientMeTreatmentPlanSign](#patientmetreatm
 | `201` | Signed. (application/json: [PatientMeTreatmentPlanAccepted](#patientmetreatmentplanaccepted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `429` | Rate limited. |
+| `default` | An error. |
+
+### `GET /patient/me/visits`
+
+**List the patient's visits (upcoming, requested and past).**
+
+Scope `read`. Upcoming scheduled appointments, open requests and completed visits, for the patient and optionally the family members the token reaches; broken appointments are left out. Upcoming visits carry what the booking rules allow (as `/scheduling/bookings`).
+
+Operation: `listPatientMeVisits` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
+| `IncludeFamily` | query | boolean |  |
+| `When` | query | one of `Upcoming`, `Requested`, `Past`, `All` |  |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of visits. (application/json: object) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /patient/me/visits/{AptNum}`
@@ -450,8 +506,71 @@ Operation: `getPatientMeVisit` · since 1.0 · permission: any signed-in user ·
 |---|---|
 | `200` | The visit. (application/json: [PatientMeVisit](#patientmevisit)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /patient/me/visits/{AptNum}/Feedback`
+
+**Rate a completed visit.**
+
+Scope `write`. Only for a completed visit of the patient's (404 otherwise). One rating (1 to 5) per visit (`409` `already_rated` for a second); a comment may be added once, with the rating or later. Any rating below the practice's threshold (`/patient/settings` `Feedback.PositiveFrom`, 4 by default), with or without a comment, files one task in the settings' task list, under the user the application acts as, so a person can follow up; a comment added later goes on that task as a note. A high rating files nothing (`IsPositive`, so the application may invite a public review). The comment never reaches a log. Emits `patient.feedback.received`.
+
+Operation: `submitPatientMeVisitFeedback` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AptNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `201` | Recorded. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `default` | An error. |
+
+### `GET /patient/me/recalls`
+
+**List the patient's recalls (cleanings and checkups due).**
+
+Scope `read`. Active recalls with their due date, whether one is scheduled, and the visit type a booking would use.
+
+Operation: `listPatientMeRecalls` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
+
+| Response | Meaning |
+|---|---|
+| `200` | The recalls. (application/json: object) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /patient/me/toothchart`
+
+**Get a simple tooth chart for the patient.**
+
+Scope `read`. Per tooth, one state from the chart's tooth initials and procedures, for display. Planned work is shown only for treatment-planned procedures on a treatment plan the practice saved: before the provider saves a plan, the patient sees no planned treatment.
+
+Operation: `getPatientMeToothChart` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
+
+| Response | Meaning |
+|---|---|
+| `200` | The chart. (application/json: object) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /patient/me/account`
@@ -470,7 +589,7 @@ Operation: `getPatientMeAccount` · since 1.0 · permission: any signed-in user 
 |---|---|
 | `200` | The account. (application/json: [PatientMeAccount](#patientmeaccount)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /patient/me/account/ledger`
@@ -493,7 +612,49 @@ Operation: `listPatientMeLedger` · since 1.0 · permission: any signed-in user 
 |---|---|
 | `200` | A page of entries. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /patient/me/account/statements`
+
+**List the statements sent to the patient's family.**
+
+Only those marked sent (`IsSent`), and sent to a patient the token reaches: a guarantor's token lists the ones sent to them and to the family members they may act for; a dependent's only their own. A statement that waits to be printed or sent is not listed. `HasFile` is false for one without an archived PDF.
+
+Operation: `listPatientMeStatements` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of statements. (application/json: object) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /patient/me/account/statements/{StatementNum}/file`
+
+**Download a statement's PDF.**
+
+Scope `read`. Only a statement sent to a patient the token reaches (404 otherwise, as for `listPatientMeStatements`). The statement's archived PDF, streamed by the server from the file store; 404 when the statement has none (`HasFile` false) or is not marked sent.
+
+Operation: `getPatientMeStatementFile` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `StatementNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The PDF. (application/pdf: string) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
 ### `GET /patient/me/images`
@@ -516,7 +677,7 @@ Operation: `listPatientMeImages` · since 1.0 · permission: any signed-in user 
 |---|---|
 | `200` | The images. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /patient/me/images`
@@ -553,7 +714,7 @@ Request body (`multipart/form-data`): object
 | `201` | Stored. (application/json: [PatientMeImage](#patientmeimage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `429` | Rate limited. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
@@ -578,7 +739,7 @@ Operation: `getPatientMeImageFile` · since 1.0 · permission: any signed-in use
 |---|---|
 | `200` | The image. (image/jpeg: string) (image/png: string) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
@@ -617,11 +778,45 @@ Request body (`application/json`): [PatientMeSettings](#patientmesettings)
 | `200` | The updated settings. (application/json: [PatientMeSettings](#patientmesettings)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ## Schemas
+
+### PatientMe
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `FName` | string | **required** |
+| `LName` | string | **required** |
+| `MiddleI` | string |  |
+| `Preferred` | string |  |
+| `Birthdate` | string (date), or null |  |
+| `Gender` | [PatientMeGender](enums.md#patientmegender) |  |
+| `Position` | one of `Single`, `Married`, `Child`, `Widowed`, `Divorced` | Marital status. |
+| `IsMinor` | boolean | **required** |
+| `IsProspective` | boolean | **required** · A new patient not yet activated by staff. |
+| `Email` | string |  |
+| `WirelessPhone` | string |  |
+| `HmPhone` | string |  |
+| `WkPhone` | string |  |
+| `Address` | string |  |
+| `Address2` | string |  |
+| `City` | string |  |
+| `State` | string |  |
+| `Zip` | string |  |
+| `Language` | string | ISO 639-2. |
+| `PreferContactMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
+| `TxtMsgOk` | one of `Unknown`, `Yes`, `No` |  |
+| `ICEName` | string | Emergency contact. |
+| `ICEPhone` | string |  |
+| `Guarantor` | integer (int64) |  |
+| `PriProvName` | string, or null |  |
+| `ClinicNum` | integer (int64), or null |  |
+| `HeadshotDocNum` | integer (int64), or null |  |
+| `PendingEmailChange` | string, or null | A requested email not yet confirmed. |
 
 ### PatientMeAccount
 

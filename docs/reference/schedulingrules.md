@@ -48,7 +48,7 @@ Request body (`application/json`): [SchedulingRuleCreate](#schedulingrulecreate)
 | `201` | Created. (application/json: [SchedulingRule](#schedulingrule)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -90,7 +90,7 @@ Request body (`application/json`): [SchedulingRuleUpdate](#schedulingruleupdate)
 | `200` | The updated rule set. (application/json: [SchedulingRule](#schedulingrule)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -113,7 +113,7 @@ Operation: `deleteSchedulingRule` · since 1.0 · permission: `PatientServicesSe
 |---|---|
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
@@ -156,7 +156,7 @@ Request body (`application/json`): [SchedulingClosureCreate](#schedulingclosurec
 | `201` | Created. (application/json: [SchedulingClosure](#schedulingclosure)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -195,7 +195,7 @@ Request body (`application/json`): [SchedulingClosureUpdate](#schedulingclosureu
 | `200` | The updated closure. (application/json: [SchedulingClosure](#schedulingclosure)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
@@ -215,7 +215,7 @@ Operation: `deleteSchedulingClosure` · since 1.0 · permission: `Schedules`
 |---|---|
 | `204` | Removed. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |

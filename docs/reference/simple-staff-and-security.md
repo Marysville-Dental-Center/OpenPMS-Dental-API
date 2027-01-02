@@ -163,6 +163,32 @@ Deletes the one period, also one with time cards in it, which then show in no pe
 
 Operation: `deletePayPeriod` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
 
+## `/securitylogs`
+
+### `GET /securitylogs`
+
+Operation: `listSecurityLogs` · since 1.0 · permission: `AuditTrail`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | Only items of this patient. |
+| `PermType` | query | [EnumPermType](enums.md#enumpermtype) | Only items whose PermType is this value. |
+| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
+| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
+| `LogSource` | query | [LogSources](enums.md#logsources) | Only items whose LogSource is this value. No index: use it beside another filter. |
+| `CompName` | query | string | Only items whose CompName is this value. No index: use it beside another filter. |
+| `PermTypes` | query | array of [EnumPermType](enums.md#enumpermtype) | Only entries of these permissions. |
+| `DateStart` | query | string (date) | Only entries on or after this date. |
+| `DateEnd` | query | string (date) | Only entries on or before this date. |
+
+Answer: [SecurityLogList](#securityloglist)
+
+### `GET /securitylogs/{SecurityLogNum}`
+
+Operation: `getSecurityLog` · since 1.0 · permission: `AuditTrail`
+
+Answer: [SecurityLog](#securitylog)
+
 ## `/timeadjusts`
 
 ### `GET /timeadjusts`
@@ -270,6 +296,48 @@ Answer: [TimeCardRule](staff-and-security.md#timecardrule)
 
 Operation: `deleteTimeCardRule` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
 
+## `/userclinics`
+
+Better saved with [`saveUserod`](staff-and-security.md#post-userodssave).
+
+### `GET /userclinics`
+
+Operation: `listUserClinics` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
+| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
+
+Answer: [UserClinicList](#usercliniclist)
+
+### `GET /userclinics/{UserClinicNum}`
+
+Operation: `getUserClinic` · since 1.0 · permission: any signed-in user
+
+Answer: [UserClinic](#userclinic)
+
+## `/usergroupattaches`
+
+Better saved with [`saveUserod`](staff-and-security.md#post-userodssave).
+
+### `GET /usergroupattaches`
+
+Operation: `listUserGroupAttachs` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
+| `UserGroupNum` | query | integer (int64) | Only items whose UserGroupNum is this value. |
+
+Answer: [UserGroupAttachList](#usergroupattachlist)
+
+### `GET /usergroupattaches/{UserGroupAttachNum}`
+
+Operation: `getUserGroupAttach` · since 1.0 · permission: any signed-in user
+
+Answer: [UserGroupAttach](#usergroupattach)
+
 ## `/usergroups`
 
 ### `GET /usergroups`
@@ -326,6 +394,12 @@ Operation: `listUserOdPrefs` · since 1.0 · permission: any signed-in user
 | `Fkey` | query | integer (int64) | Only items whose Fkey is this value. |
 
 Answer: [UserOdPrefList](#userodpreflist)
+
+### `GET /userodprefs/{UserOdPrefNum}`
+
+Operation: `getUserOdPref` · since 1.0 · permission: any signed-in user
+
+Answer: [UserOdPref](#userodpref)
 
 ## `/userods`
 
@@ -487,6 +561,33 @@ The PayPeriod fields to change; fields left out keep their value.
 | `DateStop` | string (date), or null | The last day. |
 | `DatePaycheck` | string (date), or null | The day of the paychecks, on or after the last day. Rows of before may have none; one that is saved needs it. |
 
+### SecurityLog
+
+One entry of the practice's security log: who (`UserNum`) did what (`PermType`, `LogText`) to which record (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real user, for the writes that need them; they cannot be written or changed through the API, and deleted only once they are more than 12 months old (`deleteOldSecurityLogs`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `SecurityLogNum` | integer (int64) | read-only · Primary key |
+| `PermType` | [EnumPermType](enums.md#enumpermtype) |  |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
+| `LogDateTime` | string (date-time), or null | read-only · The date and time of the entry. It's value is set when inserting and can never change. Even if a user changes the date on their computer, this remains accurate because it uses server time |
+| `LogText` | string, at most 65,535 bytes | The description of exactly what was done. Varies by permission type |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be 0 if not applicable |
+| `CompName` | string, at most 255 characters |  |
+| `FKey` | integer (int64) | A foreign key to a table associated with the PermType. 0 indicates not in use. This is typically used for objects that have specific audit trails so that users can see all audit entries related to a particular object. Every permission using FKey should be included and implmented in the CrudAuditPerms enum so that securitylog FKeys are note orphaned. Additonaly, the tabletype will to have the [CrudTable(CrudAuditPerms=CrudAuditPerm._____] added with the new CrudAuditPerm you created. For the patient portal, it is used to indicate logs created on behalf of other patients. It's uses include: AptNum with PermType AppointmentCreate, AppointmentEdit, or AppointmentMove tracks all appointment logs for a particular appointment. CodeNum with PermType ProcFeeEdit currently only tracks fee changes. PatNum with PermType PatientPortal represents an entry that a patient made on behalf of another patient. The PatNum column will represent the patient who is taking the action. PlanNum with PermType InsPlanChangeCarrierName tracks carrier name changes |
+| `LogSource` | [LogSources](enums.md#logsources) | None, WebSched, InsPlanImport834, FHIR, PatientPortal |
+| `DateTPrevious` | string (date-time), or null | Used to store the previous DateTStamp or SecDateTEdit of the object FKey refers to |
+
+Never returned: `DefNum`, `DefNumError`.
+
+### SecurityLogList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SecurityLog](#securitylog) | **required** |
+| `Next` | [NextLink](staff-and-security.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](staff-and-security.md#serverdatetime) | **required** |
+
 ### TimeAdjustCreate
 
 Fields for a new TimeAdjust.
@@ -565,6 +666,24 @@ The TimeCardRule fields to change; fields left out keep their value.
 | `MinClockInTime` | string (duration-hms) | The earliest time of day to clock in; 0 for none. |
 | `HasWeekendRate3` | boolean | Whether hours on Saturday and Sunday are at rate 3. |
 
+### UserClinic
+
+A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and changes only the records of their clinics; the server enforces it. Their clinics are these rows alone, whatever their default clinic is (`Userod.ClinicNum`), and with none of them they have no clinic. In a practice without clinics nobody is restricted.
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserClinicNum` | integer (int64) | read-only · Primary key |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+
+### UserClinicList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [UserClinic](#userclinic) | **required** |
+| `Next` | [NextLink](staff-and-security.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](staff-and-security.md#serverdatetime) | **required** |
+
 ### UserGroup
 
 A group of users with a set of permissions (`grouppermissions`). A group with users, or one the practice uses as a default, cannot be deleted (409); deleting a group deletes its permissions.
@@ -576,6 +695,24 @@ A group of users with a set of permissions (`grouppermissions`). A group with us
 | `IsFromCentralManager` | boolean | read-only · Whether the Central Manager, a tool of former releases, left its number on this group (`UserGroupNumCEMT` is not 0). Computed when read, and not written. It changes nothing (see `saveUserod`). |
 
 Never returned: `UserGroupNumCEMT`.
+
+### UserGroupAttach
+
+Puts a user in a group; a user's permissions are those of all their groups. Written with the user (`saveUserod`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserGroupAttachNum` | integer (int64) | read-only · Primary key |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
+| `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
+
+### UserGroupAttachList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [UserGroupAttach](#usergroupattach) | **required** |
+| `Next` | [NextLink](staff-and-security.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](staff-and-security.md#serverdatetime) | **required** |
 
 ### UserGroupCreate
 
@@ -601,14 +738,6 @@ The UserGroup fields to change; fields left out keep their value.
 |---|---|---|
 | `Description` | string, at most 255 characters |  |
 
-### UserOdPrefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [UserOdPref](#userodpref) | **required** |
-| `Next` | [NextLink](staff-and-security.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](staff-and-security.md#serverdatetime) | **required** |
-
 ### UserOdPref
 
 A setting kept for one user (`FkeyType` says which: the last clinic used, a definition's display, a grid layout and so on). A user reads and writes their own; another user's settings need `SecurityAdmin`.
@@ -621,6 +750,14 @@ A setting kept for one user (`FkeyType` says which: the last clinic used, a defi
 | `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
 | `ValueString` | string, at most 65,535 bytes | The setting's value. Left out for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
 | `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
+
+### UserOdPrefList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [UserOdPref](#userodpref) | **required** |
+| `Next` | [NextLink](staff-and-security.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](staff-and-security.md#serverdatetime) | **required** |
 
 ### UserodList
 

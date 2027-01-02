@@ -18,8 +18,9 @@ domains:
           A button in the Chart module, in a category (a definition), that charts the procedure codes and auto
           codes listed in its items. With `IsMultiVisit`, the procedures it charts are grouped as one
           multiple-visit procedure.
-        ops: [delete]
+        ops: [list, get, delete]
         reorder: ItemOrder
+        filters: [Category]
         create_required: [Description, Category]
         field_descriptions:
           ButtonImage: The button's picture, a base64-encoded image; empty for none.
@@ -78,7 +79,8 @@ domains:
         label_one: procedure button item
         event: procbuttonitem
         description: One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button charts, in `ItemOrder`; exactly one of the two is set. Written with its button (`saveProcButton`).
-        ops: []
+        ops: [list, get]
+        filters: [ProcButtonNum, CodeNum, AutoCodeNum]
         computed:
           Visit:
             type: [integer, 'null']
@@ -273,10 +275,12 @@ domains:
         description: >-
           Links a group note (`GroupNum`, itself a procedure of the group note code) to one procedure it
           documents. A group note covers procedures of one date, provider and clinic.
-        ops: []
-        also_emits: [created, deleted]
+        ops: [list, get, create, delete]
+        filters: [GroupNum, ProcNum]
         create_required: [GroupNum, ProcNum]
         permissions: {read: [ChartModule], create: [ProcEdit], delete: [ProcEdit, GroupNoteEditSigned]}
+        descriptions:
+          delete: Removing a procedure from a signed group note needs `GroupNoteEditSigned`.
 
       - path: procmultivisits
         table: ProcMultiVisit
@@ -289,7 +293,8 @@ domains:
           One procedure of a group done over several visits (for example a crown prep and seat). Procedures with
           the same `GroupProcMultiVisitNum` form a group; the group is "in process" (`IsInProcess`) while some of
           its procedures are complete and others are not.
-        ops: [delete]
+        ops: [list, get, delete]
+        filters: [GroupProcMultiVisitNum, ProcNum, IsInProcess]
         read_only: [GroupProcMultiVisitNum, ProcNum, PatNum, ProcStatus, IsInProcess, SecDateTEntry, SecDateTEdit]
         field_descriptions:
           ProcStatus: A copy of the procedure's `ProcStatus`. Left out in an old row that holds no status.
@@ -345,8 +350,9 @@ domains:
           Links one planned appointment (`AptNum`, an appointment with status Planned) to its patient, in the
           order the patient's planned appointments are to be scheduled (`ItemOrder`). Created and deleted with the
           planned appointment.
-        ops: []
+        ops: [list, get]
         also_emits: [updated]
+        filters: [AptNum]
         read_only: [PatNum, AptNum]
         permissions: {read: [ChartModule, AppointmentsModule], update: [AppointmentEdit]}
 
@@ -425,7 +431,8 @@ domains:
         label_one: mount slot guide
         event: mountitemguide
         description: The photo guide of one slot of a patient's mount, copied from the layout's guide when the mount was made.
-        ops: []
+        ops: [list, get]
+        filters: [MountItemNum, SlotKind, MountItemNums]
         permissions: {read: [ImagingModule]}
 
   - tag: Public Health
@@ -629,13 +636,13 @@ domains:
           Written by patient merges and clones. A link of type `PaySimple` names the patient's customer number at that card
           processor in `PatNumTo`. The event of a link that was made, changed or ended has the patient in `PatNumFrom` as its `PatNum`: a clone's
           original, whom every screen of the group shows, or the patient that was merged. A merge emits `patient.updated` for both patients too.
-        ops: [list]
+        ops: [list, get]
         filters: [PatNumFrom, PatNumTo, LinkType]
         permissions: {read: [FamilyModule]}
         descriptions:
           list: >-
             With `LinkType=PaySimple` and `PatNumFrom` (one patient), `PaymentCreate` or `AccountModule` is enough: a client that sends a card to that processor first asks for the
-            patient's customer number there, and the same permissions keep one (`setPaySimpleCustomer`). Every other list needs the permission listed here.
+            patient's customer number there, and the same permissions keep one (`setPaySimpleCustomer`). Every other list and `getPatientLink` need the permission listed here.
         actions:
           - name: SetPaySimpleCustomer
             scope: collection

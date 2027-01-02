@@ -18,9 +18,15 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
+| `/ehrlabclinicalinfos` | [list](simple-ehr-labs.md#get-ehrlabclinicalinfos) · [get](simple-ehr-labs.md#get-ehrlabclinicalinfosehrlabclinicalinfonum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
 | `/ehrlabimages` | [list](simple-ehr-labs.md#get-ehrlabimages) · [get](simple-ehr-labs.md#get-ehrlabimagesehrlabimagenum) | [`setEhrLabImages`](ehr-labs.md#post-ehrlabsehrlabnumimages) |
+| `/ehrlabnotes` | [list](simple-ehr-labs.md#get-ehrlabnotes) · [get](simple-ehr-labs.md#get-ehrlabnotesehrlabnotenum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
 | `/ehrlabresults` | [list](simple-ehr-labs.md#get-ehrlabresults) · [get](simple-ehr-labs.md#get-ehrlabresultsehrlabresultnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
+| `/ehrlabresultscopytos` | [list](simple-ehr-labs.md#get-ehrlabresultscopytos) · [get](simple-ehr-labs.md#get-ehrlabresultscopytosehrlabresultscopytonum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
 | `/ehrlabs` | [list](simple-ehr-labs.md#get-ehrlabs) · [get](simple-ehr-labs.md#get-ehrlabsehrlabnum) · [delete](simple-ehr-labs.md#delete-ehrlabsehrlabnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
+| `/ehrlabspecimenconditions` | [list](simple-ehr-labs.md#get-ehrlabspecimenconditions) · [get](simple-ehr-labs.md#get-ehrlabspecimenconditionsehrlabspecimenconditionnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
+| `/ehrlabspecimenrejectreasons` | [list](simple-ehr-labs.md#get-ehrlabspecimenrejectreasons) · [get](simple-ehr-labs.md#get-ehrlabspecimenrejectreasonsehrlabspecimenrejectreasonnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
+| `/ehrlabspecimens` | [list](simple-ehr-labs.md#get-ehrlabspecimens) · [get](simple-ehr-labs.md#get-ehrlabspecimensehrlabspecimennum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
 
 ## Operations
 
@@ -50,7 +56,7 @@ Request body (`application/json`): [EhrLabSave](#ehrlabsave)
 | `200` | The record as stored. (application/json: [EhrLabSaved](#ehrlabsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -79,7 +85,7 @@ Request body (`application/json`): object
 | `200` | The images as stored. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -101,7 +107,7 @@ Operation: `getEhrLabWhole` · since 1.0 · permission: `ChartModule`
 |---|---|
 | `200` | The record with its rows. (application/json: [EhrLabWhole](#ehrlabwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 

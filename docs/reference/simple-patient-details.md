@@ -8,7 +8,7 @@ What is each table's own. All else is alike for every table: [simple operations]
 
 ### `GET /patientlinks`
 
-With `LinkType=PaySimple` and `PatNumFrom` (one patient), `PaymentCreate` or `AccountModule` is enough: a client that sends a card to that processor first asks for the patient's customer number there, and the same permissions keep one (`setPaySimpleCustomer`). Every other list needs the permission listed here.
+With `LinkType=PaySimple` and `PatNumFrom` (one patient), `PaymentCreate` or `AccountModule` is enough: a client that sends a card to that processor first asks for the patient's customer number there, and the same permissions keep one (`setPaySimpleCustomer`). Every other list and `getPatientLink` need the permission listed here.
 
 Operation: `listPatientLinks` · since 1.0 · permission: `FamilyModule`
 
@@ -19,6 +19,12 @@ Operation: `listPatientLinks` · since 1.0 · permission: `FamilyModule`
 | `LinkType` | query | [PatientLinkType](enums.md#patientlinktype) | Only items whose LinkType is this value. No index: use it beside another filter. |
 
 Answer: [PatientLinkList](#patientlinklist)
+
+### `GET /patientlinks/{PatientLinkNum}`
+
+Operation: `getPatientLink` · since 1.0 · permission: `FamilyModule`
+
+Answer: [PatientLink](patient-details.md#patientlink)
 
 ## `/payortypes`
 

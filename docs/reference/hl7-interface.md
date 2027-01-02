@@ -18,7 +18,10 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/hl7defs` | [list](simple-hl7-interface.md#get-hl7defs) · [delete](simple-hl7-interface.md#delete-hl7defshl7defnum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
+| `/hl7deffields` | [list](simple-hl7-interface.md#get-hl7deffields) · [get](simple-hl7-interface.md#get-hl7deffieldshl7deffieldnum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
+| `/hl7defmessages` | [list](simple-hl7-interface.md#get-hl7defmessages) · [get](simple-hl7-interface.md#get-hl7defmessageshl7defmessagenum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
+| `/hl7defs` | [list](simple-hl7-interface.md#get-hl7defs) · [get](simple-hl7-interface.md#get-hl7defshl7defnum) · [delete](simple-hl7-interface.md#delete-hl7defshl7defnum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
+| `/hl7defsegments` | [list](simple-hl7-interface.md#get-hl7defsegments) · [get](simple-hl7-interface.md#get-hl7defsegmentshl7defsegmentnum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
 | `/hl7msgs` | [list](simple-hl7-interface.md#get-hl7msgs) · [get](simple-hl7-interface.md#get-hl7msgshl7msgnum) |  |
 | `/hl7procattaches` | [list](simple-hl7-interface.md#get-hl7procattaches) · [get](simple-hl7-interface.md#get-hl7procattacheshl7procattachnum) |  |
 
@@ -50,7 +53,7 @@ Request body (`application/json`): [HL7DefSave](#hl7defsave)
 | `200` | The record as stored. (application/json: [HL7DefWhole](#hl7defwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -73,7 +76,7 @@ Operation: `getHL7DefWhole` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The record with its rows. (application/json: [HL7DefWhole](#hl7defwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -107,7 +110,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -131,7 +134,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [HL7Msg](#hl7msg)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -162,7 +165,7 @@ Request body (`application/json`): object
 | `200` | The message, and what of it was left out. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |

@@ -135,11 +135,51 @@ Operation: `deleteGuardian` · since 1.0 · permission: `PatientEdit` · can ans
 
 ## `/patfielddefs`
 
+Better saved with [`savePatFieldDef`](patients.md#post-patfielddefssave).
+
+### `GET /patfielddefs`
+
+Operation: `listPatFieldDefs` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `FieldType` | query | [PatFieldType](enums.md#patfieldtype) | Only items whose FieldType is this value. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+
+Answer: [PatFieldDefList](#patfielddeflist)
+
+### `GET /patfielddefs/{PatFieldDefNum}`
+
+Operation: `getPatFieldDef` · since 1.0 · permission: any signed-in user
+
+Answer: [PatFieldDef](patients.md#patfielddef)
+
 ### `DELETE /patfielddefs/{PatFieldDefNum}`
 
 Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient has a value, and for the last definition of a CareCredit type (`last_of_type`). Its rows go with it. `If-Match` is the `ETag` of `getPatFieldDefWhole` or of the patient field definition alone.
 
 Operation: `deletePatFieldDef` · since 1.0 · permission: `Setup`
+
+## `/patfieldpickitems`
+
+Better saved with [`savePatFieldDef`](patients.md#post-patfielddefssave).
+
+### `GET /patfieldpickitems`
+
+Operation: `listPatFieldPickItems` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatFieldDefNum` | query | integer (int64) | Only items whose PatFieldDefNum is this value. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+
+Answer: [PatFieldPickItemList](#patfieldpickitemlist)
+
+### `GET /patfieldpickitems/{PatFieldPickItemNum}`
+
+Operation: `getPatFieldPickItem` · since 1.0 · permission: any signed-in user
+
+Answer: [PatFieldPickItem](patients.md#patfieldpickitem)
 
 ## `/patfields`
 
@@ -247,7 +287,7 @@ Better saved with [`replacePatientRaces`](patients.md#post-patientracesreplace).
 
 ### `GET /patientraces`
 
-With `PatNum`, `ChartModule` is enough: the summary of care, which the Chart makes, names the patient's races. The list of all patients needs the permission listed here.
+With `PatNum`, `ChartModule` is enough: the summary of care, which the Chart makes, names the patient's races. The list of all patients and `getPatientRace` need the permission listed here.
 
 Operation: `listPatientRaces` · since 1.0 · permission: `FamilyModule`
 
@@ -256,6 +296,12 @@ Operation: `listPatientRaces` · since 1.0 · permission: `FamilyModule`
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 
 Answer: [PatientRaceList](patients.md#patientracelist)
+
+### `GET /patientraces/{PatientRaceNum}`
+
+Operation: `getPatientRace` · since 1.0 · permission: `FamilyModule`
+
+Answer: [PatientRace](patients.md#patientrace)
 
 ## `/patients`
 
@@ -541,11 +587,27 @@ Fields for a new PatField.
 | `FieldName` | string, at most 255 characters | **required** · set on create only · FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
 | `FieldValue` | string, at most 65,535 bytes | **required** · Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
 
+### PatFieldDefList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PatFieldDef](patients.md#patfielddef) | **required** |
+| `Next` | [NextLink](patients.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](patients.md#serverdatetime) | **required** |
+
 ### PatFieldList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [PatField](patients.md#patfield) | **required** |
+| `Next` | [NextLink](patients.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](patients.md#serverdatetime) | **required** |
+
+### PatFieldPickItemList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PatFieldPickItem](patients.md#patfieldpickitem) | **required** |
 | `Next` | [NextLink](patients.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](patients.md#serverdatetime) | **required** |
 

@@ -2919,6 +2919,28 @@ domains:
                       Movement: {type: number, minimum: -1000, maximum: 1000, default: 0, description: 'Millimetres or degrees, for a movement.'}
             response: ToothMarks
             response_description: The patient's tooth chart marks as they are now.
+          - name: ClearMovements
+            scope: collection
+            method: POST
+            operationId: clearToothMovements
+            screens: [getChartModule]
+            summary: Remove the movement marks from some or all teeth.
+            permission: [ChartModule]
+            event: toothinitial.deleted
+            event_description: A tooth chart mark was removed.
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64}
+                ToothNums:
+                  type: array
+                  items: {type: string}
+                ClearAll: {type: boolean, default: false}
+              anyOf:
+                - required: [ToothNums]
+                - required: [ClearAll]
+            response: none
         schemas:
           ToothMarkType:
             type: string
@@ -3076,11 +3098,18 @@ domains:
         label: perio measurements
         label_one: perio measurement
         event: periomeasure
-        ops: []
-        also_emits: [created, updated, deleted]
+        ops: [list, get, create, update, delete]
+        filters: [PerioExamNum, SequenceType, IntTooth]
         create_required: [PerioExamNum, SequenceType, IntTooth]
         read_only: [PerioExamNum, SequenceType, IntTooth]
         permissions: {read: [ChartModule], create: [PerioEdit], update: [PerioEdit], delete: [PerioEdit]}
+        descriptions:
+          list: One row per exam, tooth (1 to 32) and kind of measurement; attachment levels are computed, never stored.
+          create: >-
+            At most one row per exam, tooth and kind. Mobility and skipped teeth use `ToothValue`; the others use
+            the six site values (`null` for not measured): probing depths, gingival margins (negative values for
+            hyperplasia), mucogingival junctions (facial only on upper teeth), furcations, and bleeding,
+            suppuration, plaque and calculus as flags.
 
       # ------------------------------------------------------------------ chart views
       - path: chartmodules

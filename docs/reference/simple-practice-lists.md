@@ -81,6 +81,55 @@ Operation: `listPrinters` · since 1.0 · permission: any signed-in user
 
 Answer: [PrinterList](#printerlist)
 
+### `GET /printers/{PrinterNum}`
+
+Operation: `getPrinter` · since 1.0 · permission: any signed-in user
+
+Answer: [Printer](#printer)
+
+## `/providercliniclinks`
+
+Better saved with [`saveProvider`](schedule.md#post-providerssave).
+
+### `GET /providercliniclinks`
+
+Operation: `listProviderClinicLinks` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
+| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
+
+Answer: [ProviderClinicLinkList](#providercliniclinklist)
+
+### `GET /providercliniclinks/{ProviderClinicLinkNum}`
+
+Operation: `getProviderClinicLink` · since 1.0 · permission: any signed-in user
+
+Answer: [ProviderClinicLink](#providercliniclink)
+
+## `/provideridents`
+
+Better saved with [`saveProvider`](schedule.md#post-providerssave).
+
+### `GET /provideridents`
+
+Operation: `listProviderIdents` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
+| `PayorID` | query | string | Only items whose PayorID is this value. |
+| `SuppIDType` | query | [ProviderSupplementalID](enums.md#providersupplementalid) | Only items whose SuppIDType is this value. |
+
+Answer: [ProviderIdentList](#provideridentlist)
+
+### `GET /provideridents/{ProviderIdentNum}`
+
+Operation: `getProviderIdent` · since 1.0 · permission: any signed-in user
+
+Answer: [ProviderIdent](#providerident)
+
 ## `/referralcliniclinks`
 
 ### `GET /referralcliniclinks`
@@ -99,6 +148,66 @@ Answer: [ReferralClinicLinkList](#referralcliniclinklist)
 Operation: `getReferralClinicLink` · since 1.0 · permission: any signed-in user
 
 Answer: [ReferralClinicLink](#referralcliniclink)
+
+## `/requiredfieldconditions`
+
+### `GET /requiredfieldconditions`
+
+Operation: `listRequiredFieldConditions` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RequiredFieldNum` | query | integer (int64) | Only items whose RequiredFieldNum is this value. |
+| `ConditionType` | query | [RequiredFieldName](enums.md#requiredfieldname) | Only items whose ConditionType is this value. |
+
+Answer: [RequiredFieldConditionList](#requiredfieldconditionlist)
+
+### `GET /requiredfieldconditions/{RequiredFieldConditionNum}`
+
+Operation: `getRequiredFieldCondition` · since 1.0 · permission: any signed-in user
+
+Answer: [RequiredFieldCondition](#requiredfieldcondition)
+
+### `POST /requiredfieldconditions`
+
+Operation: `createRequiredFieldCondition` · since 1.0 · permission: `Setup`
+
+Request body (`application/json`): [RequiredFieldConditionCreate](#requiredfieldconditioncreate)
+
+Answer: [RequiredFieldCondition](#requiredfieldcondition)
+
+### `PUT /requiredfieldconditions/{RequiredFieldConditionNum}`
+
+Operation: `updateRequiredFieldCondition` · since 1.0 · permission: `Setup`
+
+Request body (`application/json`): [RequiredFieldConditionUpdate](#requiredfieldconditionupdate)
+
+Answer: [RequiredFieldCondition](#requiredfieldcondition)
+
+### `DELETE /requiredfieldconditions/{RequiredFieldConditionNum}`
+
+Operation: `deleteRequiredFieldCondition` · since 1.0 · permission: `Setup`
+
+## `/requiredfields`
+
+Better saved with [`addRequiredFields`](practice-lists.md#post-requiredfieldsadd) (create), [`removeRequiredFields`](practice-lists.md#post-requiredfieldsremove) (delete).
+
+### `GET /requiredfields`
+
+Operation: `listRequiredFields` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `FieldType` | query | [RequiredFieldType](enums.md#requiredfieldtype) | Only items whose FieldType is this value. |
+| `FieldName` | query | [RequiredFieldName](enums.md#requiredfieldname) | Only items whose FieldName is this value. |
+
+Answer: [RequiredFieldList](#requiredfieldlist)
+
+### `GET /requiredfields/{RequiredFieldNum}`
+
+Operation: `getRequiredField` · since 1.0 · permission: any signed-in user
+
+Answer: [RequiredField](#requiredfield)
 
 ## `/scheduledprocesses`
 
@@ -192,6 +301,12 @@ Operation: `listUserodApptViews` · since 1.0 · permission: any signed-in user
 
 Answer: [UserodApptViewList](#userodapptviewlist)
 
+### `GET /userodapptviews/{UserodApptViewNum}`
+
+Operation: `getUserodApptView` · since 1.0 · permission: any signed-in user
+
+Answer: [UserodApptView](practice-lists.md#userodapptview)
+
 ## `/userqueries`
 
 ### `GET /userqueries`
@@ -283,14 +398,6 @@ Fields for a new PharmClinic.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### PrinterList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Printer](#printer) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### Printer
 
 The printer one workstation uses for one print situation (statements, claims, labels and so on), whether to ask first, and whether it prints to a file of a given type instead.
@@ -304,6 +411,52 @@ The printer one workstation uses for one print situation (statements, claims, la
 | `DisplayPrompt` | boolean | If true, then user will be prompted for printer. Otherwise, print directly with little user interaction. A row must exist when this is true, even with no printer chosen |
 | `FileExtension` | string, at most 255 characters | String that holds the file extension type for this printer. No leading period. Example pdf or xps. Only used when IsVirtualPrinter is true |
 | `IsVirtualPrinter` | boolean | Bool that indicates if this printer is a virtual printer (pdf, xps, etc) |
+
+### PrinterList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Printer](#printer) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ProviderClinicLink
+
+Limits a provider to the clinics linked here; a provider with no links works in every clinic. Not the per-clinic provider overrides (`providerclinics`). Written with the provider (`saveProvider`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProviderClinicLinkNum` | integer (int64) | read-only · Primary key |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. An entry of -1 means the provider is associated to no clinics |
+
+### ProviderClinicLinkList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ProviderClinicLink](#providercliniclink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ProviderIdent
+
+A supplemental ID number a payer requires for a provider (`SuppIDType`), for claims to the payer with `PayorID`; printed or sent on those claims. Written with the provider (`saveProvider`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProviderIdentNum` | integer (int64) | read-only · Primary key |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. An ID only applies to one provider |
+| `PayorID` | string, at most 255 characters | FK to carrier.ElectID aka Electronic ID. An ID only applies to one insurance carrier |
+| `SuppIDType` | [ProviderSupplementalID](enums.md#providersupplementalid) |  |
+| `IDNumber` | string, at most 255 characters | The number assigned by the ins carrier |
+
+### ProviderIdentList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ProviderIdent](#providerident) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ReferralClinicLink
 
@@ -320,6 +473,68 @@ Limits a referral source to the clinics linked here; one with no links is offere
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [ReferralClinicLink](#referralcliniclink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### RequiredField
+
+A field that must be filled in on a patient, insurance or claim payment window (`FieldType`, `FieldName`), always or when its conditions (`requiredfieldconditions`) hold. The API checks the same rules on writes to those records.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RequiredFieldNum` | integer (int64) | read-only · Primary key |
+| `FieldType` | [RequiredFieldType](enums.md#requiredfieldtype) | The area of the program that uses this field |
+| `FieldName` | [RequiredFieldName](enums.md#requiredfieldname) |  |
+
+### RequiredFieldCondition
+
+One condition of a required field (another field's value compared with an operator), joined to the field's other conditions with `ConditionRelationship`. The field is required when its conditions hold.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RequiredFieldConditionNum` | integer (int64) | read-only · Primary key |
+| `RequiredFieldNum` | integer (int64), or null | set on create only · refers to `requiredfield.RequiredFieldNum` · FK to requiredfield.RequiredFieldNum |
+| `ConditionType` | [RequiredFieldName](enums.md#requiredfieldname) |  |
+| `Operator` | [ConditionOperator](enums.md#conditionoperator) | The operator that is being applied to the ConditionType |
+| `ConditionValue` | string, at most 255 characters | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
+| `ConditionRelationship` | [LogicalOperator](enums.md#logicaloperator) | 0-None,1-And,2-Or. This field is only used when comparing continuous values such as age or date |
+
+### RequiredFieldConditionCreate
+
+Fields for a new RequiredFieldCondition.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RequiredFieldNum` | integer (int64), or null | **required** · set on create only · refers to `requiredfield.RequiredFieldNum` · FK to requiredfield.RequiredFieldNum |
+| `ConditionType` | [RequiredFieldName](enums.md#requiredfieldname) | **required** |
+| `Operator` | [ConditionOperator](enums.md#conditionoperator) | **required** · The operator that is being applied to the ConditionType |
+| `ConditionValue` | string, at most 255 characters | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
+| `ConditionRelationship` | [LogicalOperator](enums.md#logicaloperator) | 0-None,1-And,2-Or. This field is only used when comparing continuous values such as age or date |
+
+### RequiredFieldConditionList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [RequiredFieldCondition](#requiredfieldcondition) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### RequiredFieldConditionUpdate
+
+The RequiredFieldCondition fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ConditionType` | [RequiredFieldName](enums.md#requiredfieldname) |  |
+| `Operator` | [ConditionOperator](enums.md#conditionoperator) | The operator that is being applied to the ConditionType |
+| `ConditionValue` | string, at most 255 characters | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
+| `ConditionRelationship` | [LogicalOperator](enums.md#logicaloperator) | 0-None,1-And,2-Or. This field is only used when comparing continuous values such as age or date |
+
+### RequiredFieldList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [RequiredField](#requiredfield) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 

@@ -10,7 +10,7 @@ Patient documents and images (records of files kept in the practice's file store
 
 **Saves:** [`saveImageAdjustments`](#post-documentsadjustments) · [`saveImageAnalysis`](#put-documentsdocnumanalysis) · [`saveChartLetterVersion`](#post-documentsdocnumchartletterversions) · [`saveDocumentThumbnail`](#put-documentsdocnumthumbnail) · [`saveEFormDef`](#post-eformdefssave) · [`saveEForm`](#post-eformssave) · [`saveImageShares`](#post-imagesharessave) · [`saveMountDef`](#post-mountdefssave) · [`saveMount`](#post-mountssave) · [`saveMountThumbnail`](#put-mountsmountnumthumbnail) · [`saveSheetDef`](#post-sheetdefssave) · [`saveSheet`](#post-sheetssave)
 
-**Other operations:** [`adoptPatientFiles`](#post-documentsadopt) · [`fileCapture`](#post-documentscaptures) · [`logCaptureDiscarded`](#post-documentscapturesdiscarded) · [`findCaptures`](#post-documentscapturesfind) · [`logCaptureEvent`](#post-documentscaptureslog) · [`addCaptureOriginal`](#post-documentscapturesoriginals) · [`listChartLetters`](#get-documentschartletters) · [`createChartLetter`](#post-documentschartletters) · [`recoverChartLetterEdit`](#post-documentschartlettersrecover) · [`copyImages`](#post-documentscopy) · [`uploadDocumentFile`](#post-documentsfiles) · [`discardDocumentFile`](#post-documentsfilesdiscard) · [`runImagesMaintenanceCheck`](#post-documentsmaintenancecheck) · [`moveImagesToPatient`](#post-documentsmovetopatient) · [`getDocumentStore`](#get-documentsstore) · [`getImageAnalysis`](#get-documentsdocnumanalysis) · [`deleteImageAnalysis`](#delete-documentsdocnumanalysis) · [`getChartLetter`](#get-documentsdocnumchartletter) · [`updateChartLetter`](#put-documentsdocnumchartletter) · [`deleteChartLetter`](#delete-documentsdocnumchartletter) · [`logChartLetterMismatch`](#post-documentsdocnumchartletterlogmismatch) · [`convertDocumentNote`](#post-documentsdocnumconvertnote) · [`getDocumentFile`](#get-documentsdocnumfile) · [`prepareDocumentImage`](#post-documentsdocnumprepare) · [`signDocument`](#post-documentsdocnumsign) · [`getDocumentSignature`](#get-documentsdocnumsignature) · [`getDocumentThumbnail`](#get-documentsdocnumthumbnail) · [`getEFormKind`](#get-eformdefskind) · [`createEFormDefs`](#post-eformdefssavenew) · [`fillEForm`](#post-eformsfill) · [`reorderMountDefs`](#post-mountdefsreorder) · [`setSlotRotation`](#post-mountitemsmountitemnumrotateonacquire) · [`createMountFromDef`](#post-mountsfromdef) · [`groupImagesIntoMount`](#post-mountsgroup) · [`discardMount`](#post-mountsmountnumdiscard) · [`dropImageIntoMount`](#post-mountsmountnumdrop) · [`placeMountImage`](#post-mountsmountnumplace) · [`retakeMountImage`](#post-mountsmountnumretake) · [`splitMount`](#post-mountsmountnumsplit) · [`takeImageOutOfMount`](#post-mountsmountnumtakeout) · [`getMountThumbnail`](#get-mountsmountnumthumbnail) · [`listPracticeFiles`](#get-practicefiles) · [`getPracticeFile`](#get-practicefilesfile) · [`uploadPracticeFile`](#post-practicefilesfiles) · [`convertUserDashboard`](#post-sheetdefsconvertdashboard) · [`getSheetKind`](#get-sheetdefskind) · [`clearKioskSheets`](#post-sheetsclearkiosk) · [`fillSheet`](#post-sheetsfill) · [`fillSheets`](#post-sheetsfillmany) · [`logSheetOutput`](#post-sheetslog) · [`createSheets`](#post-sheetssavenew)
+**Other operations:** [`listDocumentImports`](#get-documentimports) · [`getDocumentImport`](#get-documentimportsimportnum) · [`completeDocumentImport`](#post-documentimportsimportnumcomplete) · [`discardDocumentImport`](#post-documentimportsimportnumdiscard) · [`releaseDocumentImport`](#post-documentimportsimportnumrelease) · [`adoptPatientFiles`](#post-documentsadopt) · [`allocateDocument`](#post-documentsallocate) · [`fileCapture`](#post-documentscaptures) · [`logCaptureDiscarded`](#post-documentscapturesdiscarded) · [`findCaptures`](#post-documentscapturesfind) · [`logCaptureEvent`](#post-documentscaptureslog) · [`addCaptureOriginal`](#post-documentscapturesoriginals) · [`listChartLetters`](#get-documentschartletters) · [`createChartLetter`](#post-documentschartletters) · [`recoverChartLetterEdit`](#post-documentschartlettersrecover) · [`copyImages`](#post-documentscopy) · [`uploadDocumentFile`](#post-documentsfiles) · [`discardDocumentFile`](#post-documentsfilesdiscard) · [`importDocument`](#post-documentsimport) · [`runImagesMaintenanceCheck`](#post-documentsmaintenancecheck) · [`moveImagesToPatient`](#post-documentsmovetopatient) · [`getDocumentStore`](#get-documentsstore) · [`getImageAnalysis`](#get-documentsdocnumanalysis) · [`deleteImageAnalysis`](#delete-documentsdocnumanalysis) · [`getChartLetter`](#get-documentsdocnumchartletter) · [`updateChartLetter`](#put-documentsdocnumchartletter) · [`deleteChartLetter`](#delete-documentsdocnumchartletter) · [`logChartLetterMismatch`](#post-documentsdocnumchartletterlogmismatch) · [`convertDocumentNote`](#post-documentsdocnumconvertnote) · [`getDocumentFile`](#get-documentsdocnumfile) · [`getDocumentLocation`](#get-documentsdocnumlocation) · [`prepareDocumentImage`](#post-documentsdocnumprepare) · [`renameDocument`](#post-documentsdocnumrename) · [`signDocument`](#post-documentsdocnumsign) · [`getDocumentSignature`](#get-documentsdocnumsignature) · [`getDocumentThumbnail`](#get-documentsdocnumthumbnail) · [`getEFormKind`](#get-eformdefskind) · [`createEFormDefs`](#post-eformdefssavenew) · [`fillEForm`](#post-eformsfill) · [`reorderMountDefs`](#post-mountdefsreorder) · [`setSlotRotation`](#post-mountitemsmountitemnumrotateonacquire) · [`createMountFromDef`](#post-mountsfromdef) · [`groupImagesIntoMount`](#post-mountsgroup) · [`discardMount`](#post-mountsmountnumdiscard) · [`dropImageIntoMount`](#post-mountsmountnumdrop) · [`placeMountImage`](#post-mountsmountnumplace) · [`retakeMountImage`](#post-mountsmountnumretake) · [`splitMount`](#post-mountsmountnumsplit) · [`takeImageOutOfMount`](#post-mountsmountnumtakeout) · [`getMountThumbnail`](#get-mountsmountnumthumbnail) · [`listPracticeFiles`](#get-practicefiles) · [`getPracticeFile`](#get-practicefilesfile) · [`uploadPracticeFile`](#post-practicefilesfiles) · [`convertUserDashboard`](#post-sheetdefsconvertdashboard) · [`getSheetKind`](#get-sheetdefskind) · [`clearKioskSheets`](#post-sheetsclearkiosk) · [`fillSheet`](#post-sheetsfill) · [`fillSheets`](#post-sheetsfillmany) · [`createSheetFromDef`](#post-sheetsfromdef) · [`logSheetOutput`](#post-sheetslog) · [`createSheets`](#post-sheetssavenew)
 
 ## Simple operations
 
@@ -19,14 +19,142 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | Table | Operations | Better saved with |
 |---|---|---|
 | `/documents` | [list](simple-documents-and-sheets.md#get-documents) · [get](simple-documents-and-sheets.md#get-documentsdocnum) · [create](simple-documents-and-sheets.md#post-documents) · [update](simple-documents-and-sheets.md#put-documentsdocnum) · [delete](simple-documents-and-sheets.md#delete-documentsdocnum) |  |
-| `/eformdefs` | [list](simple-documents-and-sheets.md#get-eformdefs) · [delete](simple-documents-and-sheets.md#delete-eformdefseformdefnum) | [`createEFormDefs`](documents-and-sheets.md#post-eformdefssavenew) (create), [`saveEFormDef`](documents-and-sheets.md#post-eformdefssave) |
+| `/eformdefs` | [list](simple-documents-and-sheets.md#get-eformdefs) · [get](simple-documents-and-sheets.md#get-eformdefseformdefnum) · [delete](simple-documents-and-sheets.md#delete-eformdefseformdefnum) | [`createEFormDefs`](documents-and-sheets.md#post-eformdefssavenew) (create), [`saveEFormDef`](documents-and-sheets.md#post-eformdefssave) |
+| `/eformfielddefs` | [list](simple-documents-and-sheets.md#get-eformfielddefs) · [get](simple-documents-and-sheets.md#get-eformfielddefseformfielddefnum) | [`saveEFormDef`](documents-and-sheets.md#post-eformdefssave) |
+| `/eformfields` | [list](simple-documents-and-sheets.md#get-eformfields) · [get](simple-documents-and-sheets.md#get-eformfieldseformfieldnum) | [`saveEForm`](documents-and-sheets.md#post-eformssave) |
 | `/eforms` | [list](simple-documents-and-sheets.md#get-eforms) · [get](simple-documents-and-sheets.md#get-eformseformnum) · [delete](simple-documents-and-sheets.md#delete-eformseformnum) | [`saveEForm`](documents-and-sheets.md#post-eformssave) |
-| `/mountdefs` | [list](simple-documents-and-sheets.md#get-mountdefs) · [delete](simple-documents-and-sheets.md#delete-mountdefsmountdefnum) | [`saveMountDef`](documents-and-sheets.md#post-mountdefssave) |
-| `/mounts` | [update](simple-documents-and-sheets.md#put-mountsmountnum) · [delete](simple-documents-and-sheets.md#delete-mountsmountnum) | [`createMountFromDef`](documents-and-sheets.md#post-mountsfromdef) (create), [`saveMount`](documents-and-sheets.md#post-mountssave) (update) |
-| `/sheetdefs` | [list](simple-documents-and-sheets.md#get-sheetdefs) · [delete](simple-documents-and-sheets.md#delete-sheetdefssheetdefnum) | [`saveSheetDef`](documents-and-sheets.md#post-sheetdefssave) |
+| `/mountdefs` | [list](simple-documents-and-sheets.md#get-mountdefs) · [get](simple-documents-and-sheets.md#get-mountdefsmountdefnum) · [delete](simple-documents-and-sheets.md#delete-mountdefsmountdefnum) | [`saveMountDef`](documents-and-sheets.md#post-mountdefssave) |
+| `/mountitems` | [list](simple-documents-and-sheets.md#get-mountitems) · [get](simple-documents-and-sheets.md#get-mountitemsmountitemnum) | [`saveMount`](documents-and-sheets.md#post-mountssave) |
+| `/mounts` | [list](simple-documents-and-sheets.md#get-mounts) · [get](simple-documents-and-sheets.md#get-mountsmountnum) · [update](simple-documents-and-sheets.md#put-mountsmountnum) · [delete](simple-documents-and-sheets.md#delete-mountsmountnum) | [`createMountFromDef`](documents-and-sheets.md#post-mountsfromdef) (create), [`saveMount`](documents-and-sheets.md#post-mountssave) (update) |
+| `/sheetdefs` | [list](simple-documents-and-sheets.md#get-sheetdefs) · [get](simple-documents-and-sheets.md#get-sheetdefssheetdefnum) · [delete](simple-documents-and-sheets.md#delete-sheetdefssheetdefnum) | [`saveSheetDef`](documents-and-sheets.md#post-sheetdefssave) |
+| `/sheetfielddefs` | [list](simple-documents-and-sheets.md#get-sheetfielddefs) · [get](simple-documents-and-sheets.md#get-sheetfielddefssheetfielddefnum) | [`saveSheetDef`](documents-and-sheets.md#post-sheetdefssave) |
+| `/sheetfields` | [list](simple-documents-and-sheets.md#get-sheetfields) · [get](simple-documents-and-sheets.md#get-sheetfieldssheetfieldnum) | [`saveSheet`](documents-and-sheets.md#post-sheetssave) |
 | `/sheets` | [list](simple-documents-and-sheets.md#get-sheets) · [get](simple-documents-and-sheets.md#get-sheetssheetnum) · [delete](simple-documents-and-sheets.md#delete-sheetssheetnum) | [`createSheets`](documents-and-sheets.md#post-sheetssavenew) (create), [`saveSheet`](documents-and-sheets.md#post-sheetssave) |
 
 ## Operations
+
+### `GET /documentimports`
+
+**List imports from imaging programs, quarantined ones first.**
+
+The API's own record of every import, kept with its reasons; staff work the quarantined ones.
+
+Operation: `listDocumentImports` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Status` | query | one of `Accepted`, `AlreadyImported`, `Quarantined`, `Completed`, `Released`, `Discarded`, `Expired` | Only imports in this state. |
+| `PatNum` | query | integer (int64) | Only items of this patient. |
+| `ExternalSource` | query | string | Only imports from this kind of program. |
+| `DateFrom` | query | string (date-time) | Only imports started on or after this time. |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DocumentImportList](#documentimportlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /documentimports/{ImportNum}`
+
+**Get one import.**
+
+Operation: `getDocumentImport` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ImportNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DocumentImport](#documentimport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /documentimports/{ImportNum}/Complete`
+
+**Record an accepted import once its file is written.**
+
+Checks the file at the allocated path (and its SHA-256 when the request gave one) and records the document with the import's details. If the file is missing or differs the import stays accepted and the call is refused (409 `file_missing`, 422 `hash_mismatch`). Sent again, it answers the completed import; one in any other state is refused (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`).
+
+Operation: `completeDocumentImport` · since 1.0 · permission: `ImageCreate` · can answer with `getImagesModule` (`Openpms-Screen`)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ImportNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DocumentImport](#documentimport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /documentimports/{ImportNum}/Discard`
+
+**Discard a quarantined import.**
+
+Removes the quarantined file and closes the import and its alert; the decision is logged. `ImageDelete` keeps its date limit, against the day the import began. An import in any other state is refused (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`), and one whose release was stopped after the image was in a chart is not discarded (409 `import_in_chart`): release it to the same patient again, and delete the image there.
+
+Operation: `discardDocumentImport` · since 1.0 · permission: `ImageDelete`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ImportNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DocumentImport](#documentimport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /documentimports/{ImportNum}/Release`
+
+**Attach a quarantined import to the patient a person confirmed.**
+
+Staff decide which patient the file belongs to (the one named, or another). The server moves the file from quarantine into that patient's folder under a new name, records the document, and clears the workflow alert. The decision is logged with the user. A release that was stopped is finished by the same request. One in any other state is refused (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`), and so is a file that the importer has not written yet (409 `file_missing`) or that is not the one described (422 `hash_mismatch`).
+
+Operation: `releaseDocumentImport` · since 1.0 · permission: `ImageCreate` · can answer with `getImagesModule` (`Openpms-Screen`)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ImportNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DocumentImport](#documentimport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
 
 ### `POST /documents/Adjustments`
 
@@ -47,7 +175,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ImageAdjustmentsSaved](#imageadjustmentssaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -74,12 +202,38 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [DocumentsAdopted](#documentsadopted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
+
+### `POST /documents/Allocate`
+
+**Get the folder and file name for a new document.**
+
+Gives the patient an image folder if they have none (as the client does: the letters of the last and first name and the patient number, under the folder of its first letter) and returns a file name unique in the folder and never used by a record: the label, the time and a random part, with the extension. Nothing is recorded until `POST /documents`; an unused name is simply not used. Paths are relative to the file store's root (`Store`). For a store of the kind `Folder` alone, where the client writes the file itself: 409 `store_not_folder` for any other, where the client gives the file with `uploadDocumentFile`.
+
+Operation: `allocateDocument` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DocumentAllocation](#documentallocation)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/Captures`
 
@@ -134,7 +288,7 @@ Request body (`application/json`): [ImageCapture](#imagecapture)
 | `200` | The result. (application/json: [ImageCaptureFiled](#imagecapturefiled)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -160,7 +314,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -185,7 +339,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [CapturesFound](#capturesfound)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -208,7 +362,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -249,7 +403,7 @@ Request body (`application/json`): [CaptureOriginal](#captureoriginal)
 | `200` | The result. (application/json: [CaptureOriginalAdded](#captureoriginaladded)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -276,7 +430,7 @@ Operation: `listChartLetters` · since 1.0 · permission: `ChartModule`
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -303,7 +457,7 @@ Request body (`multipart/form-data`): object
 | `200` | The letter. (application/json: [ChartLetter](#chartletter)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -334,7 +488,7 @@ Request body (`multipart/form-data`): object
 | `200` | What became of it. (application/json: [ChartLetterRecovered](#chartletterrecovered)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -361,7 +515,7 @@ Request body (`application/json`): [ImagesCopy](#imagescopy)
 | `200` | The result. (application/json: [ImagesCopied](#imagescopied)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -372,7 +526,7 @@ Request body (`application/json`): [ImagesCopy](#imagescopy)
 
 **Give the API a new file for a patient.**
 
-`multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it the patient's image folder, made if they have none, and a name that is unique in the folder and never used by a record: the label, the time and a random part, with the extension. It writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `TreatPlanCopy` is no PDF, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles` is false. What a file is, its extension says. Nothing in it is checked against that: a `.dcm` file that cannot be read as DICOM is kept too, as a file whose picture nobody can show (`fileCapture` is stricter).
+`multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `TreatPlanCopy` is no PDF, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles` is false. What a file is, its extension says. Nothing in it is checked against that: a `.dcm` file that cannot be read as DICOM is kept too, as a file whose picture nobody can show (`fileCapture` is stricter).
 Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe to repeat at any time later: the same key and content are answered with the same name, and no second file is made (409 `file_key_used` for another content or patient). A file that nobody records within 24 hours is recorded by the API in the first image category, as one found in the patient's folder is (`adoptPatientFiles`), so that no image is lost; `discardDocumentFile` takes one back that is not wanted.
 **Permission.** `ImageCreate` (403 `not_granted`); with `Origin`, what is asked where the file comes from, and nothing else (`DocumentOrigin`). With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about to be filed for another patient. Such a file shows nowhere until `fileCapture` files it with a `Recovery` of the kind `Reassigned`; nothing else can record it (409 `for_reassign`), and after 24 hours without it the file is removed, not recorded: the client still has the capture.
 `Purpose` `TreatPlanCopy` is the practice's own copy of a treatment plan that is about to be signed (`signTreatPlan`, `PdfFileKey`); `TreatPlanSign` is enough for it, and it is a `.pdf`. Only that operation takes it, for the same user and patient; anything else is refused with 409 `for_treat_plan`. It waits apart from the patients' files and shows nowhere, and 24 hours after it was given it is removed if no signature took it. The purpose of a file never changes: the same `FileKey` with another one is 409 `file_key_used`, and so is a `TreatPlanCopy` given again by another user.
@@ -390,7 +544,7 @@ Request body (`multipart/form-data`): object
 | `200` | The result. (application/json: [DocumentFileStored](#documentfilestored)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -416,12 +570,69 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `POST /documents/Import`
+
+**Bring in a file from an imaging program, after checking the patient.**
+
+For programs that bring captures from imaging devices into patients' charts. The importer says which
+patient it believes the file belongs to (`PatNum`) and what the device recorded about the patient
+(`Identity`); the server decides. **A file is never attached to the wrong patient: on any doubt it
+is quarantined.** The checks, in order:
+
+1. `ExternalGUID` (one per capture) is the importer's idempotency key. If a document already has it
+   for this patient, the answer is `AlreadyImported` with that document; if it belongs to another
+   patient, the import is quarantined (`guid_on_other_patient`).
+2. The patient exists and is not deleted; a patient merged into another is not followed
+   (`patient_merged`): the importer must fix its own link.
+3. The identity matches the chart: last name and first name compared without case, accents, spaces
+   and punctuation (a preferred name in parentheses ignored; a chart with no first name matched on
+   the last name; names the device shortened compared on the shortened length), and the birth date
+   equal, or unknown on both sides. Every field that differs is a reason (`last_name`,
+   `first_name`, `birthdate`); reasons name fields, never values.
+4. Where the importer knows that more than one of its own patient records claims this chart, it says
+   so (`ClaimantCount`), and the import is quarantined (`ambiguous_link`).
+
+Accepted: the answer carries the folder and file name, as `Allocate` does; the importer writes the
+file there and calls `documentimports/{ImportNum}/Complete`. Quarantined: the answer carries a path
+in the store's quarantine folder, outside every patient's folder; the importer writes the file
+there, and a workflow alert asks staff to decide (`documentimports/{ImportNum}/Release` or
+`Discard`). An accepted import that is not completed within 24 hours expires, unless its file is there
+and is the one described: then the server completes it.
+
+The same capture sent again while its import is open is checked anew, under the same `ImportNum`: one
+that was quarantined is accepted once the chart or the importer's link was put right. The answer then
+has the new place, the file at the old one is deleted, and the importer writes it again. One that staff
+released to another patient is `AlreadyImported` with that document. One that staff discarded, or whose
+document was deleted since, is answered as it is and not brought in again.
+
+The importer writes the file itself, so this needs a store that is a folder (409 `store_not_folder`).
+
+Operation: `importDocument` · since 1.0 · permission: `ImageCreate` · can answer with `getImagesModule` (`Openpms-Screen`)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+
+Request body (`application/json`): [DocumentImportRequest](#documentimportrequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DocumentImport](#documentimport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
 
 ### `POST /documents/MaintenanceCheck`
 
@@ -450,7 +661,7 @@ Request body (`application/json`): object
 | `200` | What the check found or fixed. (application/json: [ImagesMaintenanceCheckResult](#imagesmaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -477,7 +688,7 @@ Request body (`application/json`): [ImagesMove](#imagesmove)
 | `200` | The result. (application/json: [ImagesMoved](#imagesmoved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -488,7 +699,7 @@ Request body (`application/json`): [ImagesMove](#imagesmove)
 
 **Describe the practice's file store.**
 
-Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give their files to the API (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice's image folder setting, as each kind of client reaches it) and how paths are written in it. No address, account or credential of an SFTP server or a Dropbox account is ever answered. `uploadDocumentFile` works with every kind once `AcceptsFiles` is true.
+Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give their files to the API (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice's image folder setting, as each kind of client reaches it) and how paths are written in it. No address, account or credential of an SFTP server or a Dropbox account is ever answered. `Allocate` and a file written by the client itself work with `Folder` alone; `uploadDocumentFile` works with every kind once `AcceptsFiles` is true.
 
 From the version that serves `getTreatPlanModule`, any signed-in member of the staff asks (403 `staff_only`): every program that gives a file goes by `AcceptsFiles` and `MaxFileBytes`. `Roots` and `QuarantineFolder` are left out for a caller without `ImagingModule`. An older version asks for `ImagingModule` for the whole answer (403) and answers `Kind` and `Roots` alone. The answer never waits for a slow store: `IsAvailable` is what the last check saw.
 
@@ -499,7 +710,7 @@ Operation: `getDocumentStore` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [DocumentStore](#documentstore)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -542,7 +753,7 @@ Operation: `getImageAnalysis` · since 1.0 · permission: `ImagingModule`
 | `200` | The result. (application/json: [ImageAnalysis](#imageanalysis)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -567,7 +778,7 @@ Request body (`application/json`): [ImageAnalysisSave](#imageanalysissave)
 | `200` | The result. (application/json: [ImageAnalysis](#imageanalysis)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -594,7 +805,7 @@ Operation: `deleteImageAnalysis` · since 1.0 · permission: `ImageEdit` · can 
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -617,7 +828,7 @@ Operation: `getChartLetter` · since 1.0 · permission: `ChartModule`
 | `200` | The result. (application/json: [ChartLetterState](#chartletterstate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -647,7 +858,7 @@ Request body (`application/json`): [ChartLetterChange](#chartletterchange)
 | `200` | The letter. (application/json: [ChartLetter](#chartletter)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -675,7 +886,7 @@ Operation: `deleteChartLetter` · since 1.0 · permission: `ProcCompleteNote` ·
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -699,7 +910,7 @@ Operation: `logChartLetterMismatch` · since 1.0 · permission: `ChartModule`
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -733,7 +944,7 @@ Request body (`multipart/form-data`): object
 | `200` | The current version. (application/json: [ChartLetter](#chartletter)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -761,7 +972,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Document](#document)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -813,10 +1024,33 @@ Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `Cha
 | `200` | The file, or the picture that was asked for. (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `GET /documents/{DocNum}/Location`
+
+**Get where a document's file is, and whether it is there.**
+
+For a client that reads the file from the practice's folder itself. 409 `store_not_folder` for a store of any other kind (`getDocumentStore`): `getDocumentFile` gives the file there, as it does for a folder.
+
+Operation: `getDocumentLocation` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `Hash` | query | boolean | true: also compute the file's SHA-256. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DocumentLocation](#documentlocation)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/{DocNum}/Prepare`
@@ -839,11 +1073,38 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Document](#document)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+
+### `POST /documents/{DocNum}/Rename`
+
+**Give a document's file a new name.**
+
+For a file whose label no longer fits (an image re-classified after its teeth were tagged): the server renames the file in the patient's folder and the record together, keeping the extension, and removes the stale thumbnail. Refused with 409 `name_taken` if another file or record has the new name (compared without case, as the practice's file server does), `file_missing` if the file is not in the folder, and `file_in_use` if it cannot be renamed. `ImageEdit` keeps its date limit, and a signed document needs `SignedImageEdit` as well. When a document of another patient has the new name already, the document's number is added to it (`_<DocNum>`), so that a name still means one document; the answer has the name. The `DocNum` stays. A chart letter keeps its name (409 `chart_letter`).
+
+Operation: `renameDocument` · since 1.0 · permission: `ImageEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Document](#document)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/{DocNum}/Sign`
 
@@ -866,7 +1127,7 @@ Request body (`application/json`): [DocumentSignature](#documentsignature)
 | `200` | The result. (application/json: [Document](#document)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -891,7 +1152,7 @@ Operation: `getDocumentSignature` · since 1.0 · permission: `ImagingModule`
 | `200` | The result. (application/json: [DocumentSignatureState](#documentsignaturestate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -924,7 +1185,7 @@ Operation: `getDocumentThumbnail` · since 1.0 · permission: `ImagingModule` or
 | `200` | The small picture (JPEG or PNG). (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
@@ -952,7 +1213,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -993,7 +1254,7 @@ Operation: `getDocumentView` · since 1.0 · permission: `AppointmentsModule` or
 | `200` | The image as a screen shows it. (application/json: [DocumentView](#documentview)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1030,7 +1291,7 @@ Operation: `getEFormKind` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [EFormKind](#eformkind)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1064,7 +1325,7 @@ Request body (`application/json`): [EFormDefSave](#eformdefsave)
 | `200` | The definition as stored. (application/json: [EFormDefWhole](#eformdefwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1090,7 +1351,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1113,7 +1374,7 @@ Operation: `getEFormDefWhole` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [EFormDefWhole](#eformdefwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1135,7 +1396,7 @@ Request body (`application/json`): object
 | `200` | The filled form; nothing is stored. (application/json: [EFormFilled](#eformfilled)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -1194,7 +1455,7 @@ Request body (`application/json`): [EFormSaveWhole](#eformsavewhole)
 | `200` | The form as stored. (application/json: [EFormWhole](#eformwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1218,7 +1479,7 @@ Operation: `getEFormWhole` · since 1.0 · permission: `AppointmentsModule` or `
 | `200` | The result. (application/json: [EFormWhole](#eformwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1275,7 +1536,7 @@ Request body (`application/json`): object
 | `200` | What was saved. (application/json: [ImageSharesSaved](#imagesharessaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1329,7 +1590,7 @@ Operation: `getImagesModule` · since 1.0 · permission: `ImagingModule`
 | `200` | The images screen's data. (application/json: [ImagesModule](#imagesmodule)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1352,7 +1613,7 @@ Request body (`application/json`): object
 | `204` | Moved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -1376,7 +1637,7 @@ Request body (`application/json`): [MountDefSave](#mountdefsave)
 | `200` | The record as stored. (application/json: [MountDefWhole](#mountdefwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1399,7 +1660,7 @@ Operation: `getMountDefWhole` · since 1.0 · permission: `ImagingModule` or `Se
 |---|---|
 | `200` | The record with its rows. (application/json: [MountDefWhole](#mountdefwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1423,7 +1684,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [MountItem](#mountitem)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1449,7 +1710,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Mount](#mount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1475,7 +1736,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Mount](#mount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1502,7 +1763,7 @@ Request body (`application/json`): [MountSave](#mountsave)
 | `200` | The record as stored. (application/json: [MountWhole](#mountwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1531,7 +1792,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1558,7 +1819,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1592,7 +1853,7 @@ Request body (`application/json`): [MountImagePlace](#mountimageplace)
 | `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1619,7 +1880,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1646,7 +1907,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1673,7 +1934,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1707,7 +1968,7 @@ Operation: `getMountThumbnail` · since 1.0 · permission: `ImagingModule` or `C
 | `200` | The small picture (JPEG or PNG). (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
@@ -1733,7 +1994,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1772,7 +2033,7 @@ Operation: `getMountView` · since 1.0 · permission: `AppointmentsModule` or `F
 | `200` | The mount as a screen shows it. (application/json: [MountView](#mountview)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1792,7 +2053,7 @@ Operation: `getMountWhole` · since 1.0 · permission: `ImagingModule`
 |---|---|
 | `200` | The record with its rows. (application/json: [MountWhole](#mountwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1817,7 +2078,7 @@ Operation: `listPracticeFiles` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [PracticeFileList](#practicefilelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -1851,7 +2112,7 @@ Operation: `getPracticeFile` · since 1.0 · permission: any signed-in user
 | `200` | The file. (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
@@ -1882,7 +2143,7 @@ Request body (`multipart/form-data`): object
 | `200` | The file as stored. (application/json: [PracticeFile](#practicefile)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1906,7 +2167,7 @@ Operation: `convertUserDashboard` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1951,7 +2212,7 @@ Operation: `getSheetKind` · since 1.0 · permission: any signed-in user
 | `200` | What this kind can have. (application/json: [SheetKind](#sheetkind)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1985,7 +2246,7 @@ Request body (`application/json`): [SheetDefSave](#sheetdefsave)
 | `200` | The definition as stored. (application/json: [SheetDefWhole](#sheetdefwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2009,7 +2270,7 @@ Operation: `getSheetDefWhole` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [SheetDefWhole](#sheetdefwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -2032,7 +2293,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2121,7 +2382,7 @@ Request body (`application/json`): [SheetFill](#sheetfill)
 | `200` | The filled sheet; nothing is stored. (application/json: [SheetFilled](#sheetfilled)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -2142,7 +2403,32 @@ Request body (`application/json`): [SheetsFill](#sheetsfill)
 | `200` | The filled sheets; nothing is stored. (application/json: [SheetsFilled](#sheetsfilled)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheets/FromDef`
+
+**Create a patient's sheet from a sheet definition, filled from their records.**
+
+Makes the sheet that `fillSheet` answers with, and saves it with its fields. Consent forms, letters, patient forms, medical histories and exam sheets can be made this way; a kind that needs more than the patient is filled with `fillSheet` and saved with `saveSheet`.
+
+Operation: `createSheetFromDef` · since 1.0 · permission: `SheetEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SheetWithFields](#sheetwithfields)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -2165,7 +2451,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2223,7 +2509,7 @@ Request body (`application/json`): [SheetSave](#sheetsave)
 | `200` | The sheet as stored. (application/json: [SheetWhole](#sheetwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -2249,7 +2535,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2281,7 +2567,7 @@ Operation: `getSheetWhole` · since 1.0 · permission: `AppointmentsModule` or `
 | `200` | The result. (application/json: [SheetWhole](#sheetwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -2408,6 +2694,15 @@ Represents a single document in the imaging module.
 
 Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 
+### DocumentAllocation
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Folder` | string | **required** · The patient's folder, relative to the store root, with `/` separators (for example `S/SampleJane1001`). |
+| `FileName` | string | **required** |
+| `Path` | string | **required** · Folder and file name together. |
+
 ### DocumentFileStored
 
 Where the file is. `FileName` goes into `createDocument`.
@@ -2421,14 +2716,73 @@ All of: [DocumentAllocation](#documentallocation), the fields below.
 | `Sha256` | string | **required** |
 | `DocNum` | integer (int64), or null | The document that has it already, when the call is a repeated one. |
 
-### DocumentAllocation
+### DocumentImport
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64) | **required** |
-| `Folder` | string | **required** · The patient's folder, relative to the store root, with `/` separators (for example `S/SampleJane1001`). |
-| `FileName` | string | **required** |
-| `Path` | string | **required** · Folder and file name together. |
+| `ImportNum` | integer (int64) | **required** |
+| `Status` | one of `Accepted`, `AlreadyImported`, `Quarantined`, `Completed`, `Released`, `Discarded`, `Expired` | **required** |
+| `PatNum` | integer (int64) | **required** · The chart the importer named. |
+| `Reasons` | array of one of `guid_on_other_patient`, `patient_not_found`, `patient_deleted`, `patient_merged`, `last_name`, `first_name`, `birthdate`, `ambiguous_link`, `file_missing`, `hash_mismatch` | Why it was quarantined. |
+| `ExternalGUID` | string | **required** |
+| `ExternalSource` | string |  |
+| `ExternalPatientId` | string |  |
+| `Allocation` | [DocumentAllocation](#documentallocation) or null | Where to write the file, when accepted. |
+| `QuarantinePath` | string, or null | Where to write the file, when quarantined. |
+| `DocNum` | integer (int64), or null | The document, once recorded (or the existing one). |
+| `DateTimeCreated` | string (date-time) | **required** |
+| `DateTimeResolved` | string (date-time), or null |  |
+| `ResolvedByUserNum` | integer (int64), or null |  |
+| `Request` | [DocumentImportRequest](#documentimportrequest) |  |
+
+### DocumentImportList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DocumentImport](#documentimport) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### DocumentImportRequest
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** · The chart the importer believes the file belongs to. |
+| `Identity` | [DocumentImportIdentity](#documentimportidentity) | **required** |
+| `ClaimantCount` | integer | How many of the importer's own patient records point at this chart, when it knows. |
+| `ExternalGUID` | string, at most 255 characters | **required** · The capture's identity in the importing program, unique per capture (for example `image:4711`). |
+| `ExternalSource` | string, at most 255 characters | Which kind of program imported it. |
+| `Extension` | string | **required** · By the rule of `uploadDocumentFile`. |
+| `Label` | string, at most 160 characters | The start of the file name (for example the image type and teeth); `File_` comes before some, as in `Allocate`. |
+| `DocCategory` | integer (int64) | **required** · An image-category definition. |
+| `ImgType` | [ImageType](enums.md#imagetype) |  |
+| `Description` | string, at most 255 characters |  |
+| `DateCreated` | string (date-time) | When the image was taken. |
+| `ToothNumbers` | string, at most 255 characters | Comma-separated teeth in universal numbering. |
+| `ProvNum` | integer (int64), or null |  |
+| `Note` | string |  |
+| `Sha256` | string | The content's SHA-256, checked on completion. |
+
+### DocumentImportIdentity
+
+What the imaging program recorded about the patient.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LName` | string | **required** |
+| `FName` | string |  |
+| `Birthdate` | string (date), or null |  |
+| `ExternalPatientId` | string | The program's own patient identifier, kept on the import for staff. |
+
+### DocumentLocation
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocNum` | integer (int64) | **required** |
+| `Path` | string | **required** · Relative to the store root. |
+| `Exists` | boolean | **required** |
+| `Size` | integer (int64), or null |  |
+| `Sha256` | string, or null |  |
 
 ### DocumentSignature
 
@@ -3443,6 +3797,10 @@ A document in a mount. `IsSigned` is left out when it is `false`.
 | `HasSmallPicture` | boolean | As in `ImagesModuleRow`. |
 | `SmallPictureVersion` | string | As in `ImagesModuleRow`. |
 
+### NextLink
+
+The URL of the next page, or null on the last page.
+
 ### PatientFamily
 
 A family (every patient sharing a guarantor), and its super family.
@@ -3681,6 +4039,10 @@ A patient as a picker shows them, from the patient table.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [PracticeFile](#practicefile) | **required** |
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.
 
 ### SheetDefSave
 
@@ -4132,6 +4494,13 @@ The Sheet fields to change; fields left out keep their value. As part of a whole
 | `Text` | string | Of a valid electronic signature: the words that stand in the box. |
 | `IsTypedInWebForms` | boolean | `true` with `Strokes` that only stand for a name typed in a web form: the program writes "Typed Signature in Webforms:" in place of "Signed:". Left out otherwise. |
 | `SignedBy` | string | The name of `UserSigned` of the field, for "By:" below the signature, also of one that is no longer valid. Blank when that user is gone; left out when the field names nobody. |
+
+### SheetWithFields
+
+| Field | Type | Notes |
+|---|---|---|
+| `Sheet` | [Sheet](#sheet) | **required** |
+| `Fields` | array of [SheetField](#sheetfield) | **required** |
 
 ### SheetsFill
 

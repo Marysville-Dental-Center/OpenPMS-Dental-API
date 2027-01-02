@@ -6,7 +6,7 @@ Call history from the phone system, calls placed and answered by a client's soft
 
 [Reference index](README.md) · Messages and calls
 
-**Other operations:** [`listCommCalls`](#get-commcalls) · [`listCommLiveCalls`](#get-commcallslive) · [`getCommCall`](#get-commcallscallnum) · [`assignCommCallNumber`](#post-commcallscallnumassignnumber) · [`getCommCallRecording`](#get-commcallscallnumrecording) · [`listCommVoicemails`](#get-commvoicemails) · [`getCommVoicemailAudio`](#get-commvoicemailsvoicemailnumaudio) · [`listCommPlacedCalls`](#get-commplacedcalls) · [`createCommPlacedCall`](#post-commplacedcalls) · [`getCommPlacedCall`](#get-commplacedcallsplacedcallnum) · [`updateCommPlacedCall`](#put-commplacedcallsplacedcallnum)
+**Other operations:** [`listCommCalls`](#get-commcalls) · [`listCommLiveCalls`](#get-commcallslive) · [`getCommCall`](#get-commcallscallnum) · [`assignCommCallNumber`](#post-commcallscallnumassignnumber) · [`getCommCallRecording`](#get-commcallscallnumrecording) · [`listCommVoicemails`](#get-commvoicemails) · [`getCommVoicemail`](#get-commvoicemailsvoicemailnum) · [`getCommVoicemailAudio`](#get-commvoicemailsvoicemailnumaudio) · [`listCommPlacedCalls`](#get-commplacedcalls) · [`createCommPlacedCall`](#post-commplacedcalls) · [`getCommPlacedCall`](#get-commplacedcallsplacedcallnum) · [`updateCommPlacedCall`](#put-commplacedcallsplacedcallnum)
 
 ## Operations
 
@@ -38,7 +38,7 @@ Operation: `listCommCalls` · since 1.0 · permission: `CommContacts`
 | `200` | A page of calls. (application/json: [CommCallList](#commcalllist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /comm/calls/Live`
@@ -63,7 +63,7 @@ Operation: `listCommLiveCalls` · since 1.0 · permission: `CommContacts` · the
 |---|---|
 | `200` | The live calls. (application/json: [CommLiveCallList](#commlivecalllist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /comm/calls/{CallNum}`
@@ -80,7 +80,7 @@ Operation: `getCommCall` · since 1.0 · permission: `CommContacts`
 |---|---|
 | `200` | The call. (application/json: [CommCall](#commcall)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -104,7 +104,7 @@ Request body (`application/json`): object
 | `200` | The call, now on its number's contact. (application/json: [CommCall](#commcall)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -128,7 +128,7 @@ Operation: `getCommCallRecording` · since 1.0 · permission: `CallRecordingList
 | `200` | The recording. (audio/mpeg: string) (audio/wav: string) |
 | `206` | Part of the recording, for a `Range` request. (audio/mpeg: string) (audio/wav: string) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
@@ -154,7 +154,25 @@ Operation: `listCommVoicemails` · since 1.0 · permission: any signed-in user
 | `200` | A page of voicemails. (application/json: [CommVoicemailList](#commvoicemaillist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /comm/voicemails/{VoicemailNum}`
+
+**Get one voicemail.**
+
+Operation: `getCommVoicemail` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `VoicemailNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The voicemail. (application/json: [CommVoicemail](#commvoicemail)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /comm/voicemails/{VoicemailNum}/audio`
@@ -175,7 +193,7 @@ Operation: `getCommVoicemailAudio` · since 1.0 · permission: any signed-in use
 | `200` | The audio. (audio/mpeg: string) (audio/wav: string) |
 | `206` | Part of the audio, for a `Range` request. (audio/mpeg: string) (audio/wav: string) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
@@ -202,7 +220,7 @@ Operation: `listCommPlacedCalls` · since 1.0 · permission: `CommContacts`
 | `200` | A page of softphone calls. (application/json: [CommPlacedCallList](#commplacedcalllist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /comm/placedcalls`
@@ -245,7 +263,7 @@ Request body (`application/json`): [CommPlacedCallCreate](#commplacedcallcreate)
 | `201` | Recorded. (application/json: [CommPlacedCall](#commplacedcall)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -265,7 +283,7 @@ Operation: `getCommPlacedCall` · since 1.0 · permission: `CommContacts`
 |---|---|
 | `200` | The softphone call. (application/json: [CommPlacedCall](#commplacedcall)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -289,7 +307,7 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 | `200` | The updated softphone call. (application/json: [CommPlacedCall](#commplacedcall)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -406,14 +424,6 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 | `EndReason` | [CommPlacedCallEndReason](enums.md#commplacedcallendreason) |  |
 | `Phone` | string, at most 32 characters | The number a caller with no caller ID gave. |
 
-### CommVoicemailList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [CommVoicemail](#commvoicemail) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### CommVoicemail
 
 | Field | Type | Notes |
@@ -431,6 +441,14 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 | `HeardByUserNums` | array of integer (int64) |  |
 | `IsAvailable` | boolean | False once the phone system no longer has the audio. |
 | `DateTimeLeft` | string (date-time) | **required** |
+
+### CommVoicemailList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CommVoicemail](#commvoicemail) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### NextLink
 

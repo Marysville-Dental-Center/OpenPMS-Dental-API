@@ -6,7 +6,7 @@ Patients who want an earlier time. Joining flags their next appointment as ASAP 
 
 [Reference index](README.md) · Appointments and schedule
 
-**Other operations:** [`listSchedulingWaitlist`](#get-schedulingwaitlist) · [`joinSchedulingWaitlist`](#post-schedulingwaitlist) · [`leaveSchedulingWaitlist`](#post-schedulingwaitlistwaitlistnumleave)
+**Other operations:** [`listSchedulingWaitlist`](#get-schedulingwaitlist) · [`joinSchedulingWaitlist`](#post-schedulingwaitlist) · [`getSchedulingWaitlistEntry`](#get-schedulingwaitlistwaitlistnum) · [`leaveSchedulingWaitlist`](#post-schedulingwaitlistwaitlistnumleave)
 
 ## Operations
 
@@ -28,7 +28,7 @@ Operation: `listSchedulingWaitlist` · since 1.0 · permission: `AppointmentsMod
 |---|---|
 | `200` | A page of entries. (application/json: [SchedulingWaitlistList](#schedulingwaitlistlist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /scheduling/waitlist`
@@ -50,9 +50,27 @@ Request body (`application/json`): object
 | `201` | Joined. (application/json: [SchedulingWaitlistEntry](#schedulingwaitlistentry)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /scheduling/waitlist/{WaitlistNum}`
+
+**Get one waitlist entry.**
+
+Operation: `getSchedulingWaitlistEntry` · since 1.0 · permission: `AppointmentsModule` · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `WaitlistNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The entry. (application/json: [SchedulingWaitlistEntry](#schedulingwaitlistentry)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /scheduling/waitlist/{WaitlistNum}/Leave`
@@ -72,7 +90,7 @@ Operation: `leaveSchedulingWaitlist` · since 1.0 · permission: `AppointmentEdi
 |---|---|
 | `200` | Left. (application/json: [SchedulingWaitlistEntry](#schedulingwaitlistentry)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 

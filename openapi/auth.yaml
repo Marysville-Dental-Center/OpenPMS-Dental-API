@@ -60,6 +60,30 @@ x-events:
   - {Type: grouppermission.updated, Resource: /grouppermissions, Description: 'A group permission was updated. `Resource` is the row''s path with its key; `Key` is null.', Permission: [SecurityAdmin]}
   - {Type: grouppermission.deleted, Resource: /grouppermissions, Description: 'A group permission was deleted. `Resource` is the row''s path with its key; `Key` is null.', Permission: [SecurityAdmin]}
 paths:
+  /auth/methods:
+    get:
+      operationId: listAuthMethods
+      summary: List the ways this client may open sessions.
+      description: >-
+        Needs only a client certificate. `Client` (the client opens a session for a user it signed in itself)
+        is `Enabled` for a client registered to authenticate its users, and not for any other.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      security:
+        - clientCertificate: []
+      responses:
+        "200":
+          description: The methods.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/AuthMethod'}}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /auth/sessions:
     get:
       operationId: listAuthSessions
@@ -257,6 +281,28 @@ paths:
         "204": {description: Signed out.}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/sessions/RevokeOthers:
+    post:
+      operationId: revokeOtherAuthSessions
+      summary: End every other session of the caller (sign out everywhere else).
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: How many sessions were ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Revoked]
+                properties:
+                  Revoked: {type: integer}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /auth/sessions/LastSignIns:
     get:
       operationId: listLastSignIns
@@ -285,6 +331,24 @@ paths:
         in: path
         required: true
         schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getAuthSession
+      summary: Get one session (the caller's own; anyone's with SecurityAdmin).
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The session.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthSession'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
     delete:
       operationId: revokeAuthSession
       summary: Revoke a session (one's own; anyone's with SecurityAdmin or CloseOtherSessions).
@@ -385,6 +449,48 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/AuthMe'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/me/Check:
+    get:
+      operationId: checkAuthMePermission
+      summary: Ask whether the caller may do one thing, for a given date and clinic.
+      description: >-
+        Runs the server's own check: the permission (with its key, such as a report or a definition), its
+        date limit against `Date`, the global lock date for the permissions it covers, and the clinic
+        restriction. The answer says why when the caller may not, with the same codes a refused request
+        would carry.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - name: PermType
+          in: query
+          required: true
+          description: An `EnumPermType` name.
+          schema: {type: string}
+        - name: Date
+          in: query
+          description: The date of the record the action concerns (for date-limited permissions).
+          schema: {type: string, format: date}
+        - name: FKey
+          in: query
+          description: The permission's key, where it has one (a report, an adjustment type).
+          schema: {type: integer, format: int64, minimum: 0}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+      responses:
+        "200":
+          description: The answer.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Allowed]
+                properties:
+                  Allowed: {type: boolean}
+                  Code: {type: [string, 'null'], enum: [not_granted, date_limit, lock_date, clinic_restricted, patient_scope, null], description: Why not.}
+                  DateLimit: {type: [string, 'null'], format: date, description: 'The earliest date the caller may act on (exclusive), when date-limited.'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /auth/signinscreen:
@@ -811,6 +917,70 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createGroupPermission
+      summary: Create a group permission.
+      description: >-
+        The server writes the row to `forkgrouppermission` when `PermType` is 10000 or more (the program's own
+        permissions), otherwise to `grouppermission`, and answers with its `GroupPermKey`. Emits
+        `grouppermission.created`.
+
+        Refused as the program's `GroupPermissions.Insert` refuses: a permission reserved to Open Dental's
+        headquarters (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a
+        permission that takes no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a
+        group that has hidden users is `409` `hidden_users`, and for the practice's `DefaultUserGroup` `409`
+        `default_group_admin`; any grant of a group of the Central Manager is `409` `central_group` (2026-12-25). Before the program's FORK-ROWS step A is recorded, every row is written to
+        `grouppermission`.
+
+        A group has a permission once for each `FKey` (2026-12-25, within `v1`). A grant it has already is changed to the date
+        or days sent and answered with `200`; other rows that say the same are deleted with it. For `Reports`,
+        `DashboardWidget` and `AdjustmentTypeDeny` an `FKey` of 0 means every record, and the group then has that grant alone:
+        a create with 0 deletes the group's grants of that permission for single records, and one for a single record beside
+        a 0 is `409` `duplicate`.
+
+        Some grants come together, as in the program's Security window: with `ProcExistingEdit` those of
+        `ProcCompleteNote`, `ProcCompleteAddAdj` and `ProcCompleteEditMisc`, with the same date or days; with `FeeSchedEdit`
+        that of `AllowFeeEditWhileReceivingClaim`, without a date or days, which neither of the two takes. Only those the
+        group lacks are added, by a `200` as by a `201`; one that is there keeps its date or days. The answer is the grant
+        asked for.
+
+        Each row added, changed or deleted has its own event, and each permission granted, changed or taken away a line in the
+        security log, also when only the date or days change; a request that changes nothing has neither.
+
+        Every change of users, user groups and their permissions waits for another one to end; when that takes too
+        long, `409` `record_busy`.
+      tags: [Staff and Security]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupPermissionCreate'}
+      responses:
+        "200":
+          description: The group had the grant already; it is changed.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupPermission'}
+        "201":
+          description: Created.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupPermission'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /grouppermissions/SetItems:
     post:
       operationId: setItemPermissions
@@ -892,6 +1062,99 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/GroupPermissionsOfGroup'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /grouppermissions/{GroupPermKey}:
+    parameters:
+      - name: GroupPermKey
+        in: path
+        required: true
+        description: >-
+          The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does
+          not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with
+          no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`.
+        schema: {type: string, maxLength: 39, pattern: '^(grouppermission|forkgrouppermission)-[1-9][0-9]{0,18}$'}
+    get:
+      operationId: getGroupPermission
+      summary: Get one group permission.
+      tags: [Staff and Security]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      responses:
+        "200":
+          description: The item.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupPermission'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateGroupPermission
+      summary: 'Update a group permission: only the fields sent change.'
+      description: >-
+        A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused,
+        `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. An update
+        is refused as a create is (`permission_reserved`, `hidden_users`, `default_group_admin`, the date rules) and as a
+        delete is: changing a group's `SecurityAdmin` to another permission when no visible user would keep it is `409`
+        `last_admin` (decision 2026-12-14; the program's own update checks only the dates). `409` `duplicate` when the
+        group has the grant it would become already, for that `FKey` or, where 0 means every record, for all; one changed to
+        such a 0 deletes the group's grants for single records, as a create does. `409` `central_group` when the grant's group, or
+        the one it would move to, is the Central Manager's (2026-12-25). A request that changes nothing writes
+        nothing. The grants that come or go with another one follow as for a create
+        and a delete. Emits `grouppermission.updated`.
+      tags: [Staff and Security]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupPermissionUpdate'}
+      responses:
+        "200":
+          description: The updated item.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupPermission'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: deleteGroupPermission
+      summary: Delete a group permission.
+      description: >-
+        A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`, counted as by
+        `setUserGroupPermissions`), and nothing of a group of the Central Manager (`409` `central_group`, 2026-12-25). A row of a
+        reserved permission stays (`422` `permission_reserved`). With `ProcCompleteNote`, `ProcCompleteAddAdj` or
+        `ProcCompleteEditMisc` the group's `ProcExistingEdit` goes too; `AllowFeeEditWhileReceivingClaim` cannot go while
+        the group has `FeeSchedEdit` (`409` `needed_by_other`). Emits `grouppermission.deleted` for each.
+      tags: [Staff and Security]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Deleted.}
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}

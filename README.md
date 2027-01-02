@@ -17,7 +17,7 @@ flowchart LR
   S --> D[("The practice's<br/>database")]
 ```
 
-It describes 2,548 operations on 1,897 paths: patients, appointments, insurance and claims, the ledger, the chart, documents, forms, communication, workflow,
+It describes 2,561 operations on 1,909 paths: patients, appointments, insurance and claims, the ledger, the chart, documents, forms, communication, workflow,
 reports and setup. [What it covers](docs/what-it-covers.md) has each part with its numbers, how much of it the server has, and the design in brief.
 
 **Local to the practice.** The API runs on the practice's own server and network, and is never on the internet. Nothing in it needs a vendor's servers: no license
@@ -50,9 +50,6 @@ python3 tools/check.py         # the house rules (docs/style.md)
 ```
 
 Examples use synthetic data only, and the specification names no practice, vendor or payer: it is written for any practice.
-
-Every push runs the same in GitHub Actions, plus OpenAPI 3.1 validation, Spectral, and a breaking-change
-check against `main` (`.github/workflows/spec.yml`). Within `v1`, changes are additive only. Once, on January 1, 2027, 336 operations that no program used were taken out ([the list](tools/taken-out.tsv), reason `unused`; [guide](docs/guide.md), section 8).
 
 ## Documents
 

@@ -38,6 +38,26 @@ Answer: [ProcApptColor](#procapptcolor)
 
 Operation: `deleteProcApptColor` · since 1.0 · permission: `Setup`
 
+## `/procbuttonitems`
+
+### `GET /procbuttonitems`
+
+Operation: `listProcButtonItems` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcButtonNum` | query | integer (int64) | Only items whose ProcButtonNum is this value. |
+| `CodeNum` | query | integer (int64) | Only items whose CodeNum is this value. |
+| `AutoCodeNum` | query | integer (int64) | Only items whose AutoCodeNum is this value. |
+
+Answer: [ProcButtonItemList](#procbuttonitemlist)
+
+### `GET /procbuttonitems/{ProcButtonItemNum}`
+
+Operation: `getProcButtonItem` · since 1.0 · permission: any signed-in user
+
+Answer: [ProcButtonItem](#procbuttonitem)
+
 ## `/procbuttonquicks`
 
 ### `GET /procbuttonquicks`
@@ -73,6 +93,24 @@ Answer: [ProcButtonQuick](#procbuttonquick)
 Operation: `deleteProcButtonQuick` · since 1.0 · permission: `Setup`
 
 ## `/procbuttons`
+
+Better saved with [`saveProcButton`](chart-setup.md#post-procbuttonssave).
+
+### `GET /procbuttons`
+
+Operation: `listProcButtons` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Category` | query | integer (int64) | Only items whose Category is this value. |
+
+Answer: [ProcButtonList](#procbuttonlist)
+
+### `GET /procbuttons/{ProcButtonNum}`
+
+Operation: `getProcButton` · since 1.0 · permission: any signed-in user
+
+Answer: [ProcButton](chart-setup.md#procbutton)
 
 ### `DELETE /procbuttons/{ProcButtonNum}`
 
@@ -248,6 +286,37 @@ The ProcApptColor fields to change; fields left out keep their value.
 | `CodeRange` | string, at most 255 characters | Procedure code range defined by user. Includes commas and dashes, but no spaces. The codes need not be valid since they are ranges |
 | `ShowPreviousDate` | boolean | Adds most recent completed date to ProcsColored |
 | `ColorText` | integer (int32) | Color that shows in appointments |
+
+### ProcButtonItem
+
+One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button charts, in `ItemOrder`; exactly one of the two is set. Written with its button (`saveProcButton`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcButtonItemNum` | integer (int64) | read-only · Primary key |
+| `ProcButtonNum` | integer (int64), or null | refers to `procbutton.ProcButtonNum` · FK to procbutton.ProcButtonNum |
+| `AutoCodeNum` | integer (int64), or null | refers to `autocode.AutoCodeNum` · FK to autocode.AutoCodeNum. 0 if this is a procedure code |
+| `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum. 0 if this is an autocode |
+| `ItemOrder` | integer (int64) | Unusual ItemOrder column. Set implicitly based on the order procedures were added to the procedure button. This should prevent "random" ordered procedures on buttons with multiple procedures |
+| `Visit` | integer (int32), or null | read-only · The visit of the treatment the code is done at, 1 to 99, as `getProcButtonWhole` has it in `Codes`; null for none and for an auto code. A save of the visits alone changes the list `ProcButtonItems` of `getReferenceData` too and emits `procbutton.updated`. From the version that serves `getTreatPlanModule`. |
+
+Never returned: `OldCode`.
+
+### ProcButtonItemList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ProcButtonItem](#procbuttonitem) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ProcButtonList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ProcButton](chart-setup.md#procbutton) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ProcButtonQuick
 

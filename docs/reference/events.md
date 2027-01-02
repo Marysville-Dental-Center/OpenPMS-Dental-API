@@ -94,7 +94,7 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `treatplanattach.deleted` | `/treatplanattaches` | A treatment plan procedure was deleted. | `TPModule` |
 | `toothinitial.created` | `/toothinitials` | A tooth chart mark was created. | `ChartModule` |
 | `toothinitial.updated` | `/toothinitials` | A tooth chart mark was updated. | `ChartModule` |
-| `toothinitial.deleted` | `/toothinitials` | A tooth chart mark was deleted. | `ChartModule` |
+| `toothinitial.deleted` | `/toothinitials` | A tooth chart mark was removed. | `ChartModule` |
 | `perioexam.created` | `/perioexams` | A perio exam was created. | `ChartModule` |
 | `perioexam.updated` | `/perioexams` | A perio exam was updated. | `ChartModule` |
 | `perioexam.deleted` | `/perioexams` | A perio exam was deleted. | `ChartModule` |
@@ -176,13 +176,13 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `document.created` | `/documents` | A document was created. | `ImagingModule` |
 | `document.updated` | `/documents` | A document was updated. | `ImagingModule` |
 | `document.deleted` | `/documents` | A document was deleted. | `ImagingModule` |
-| `documentimport.created` | `/documents` | An imaging program started an import (accepted or quarantined). | `ImagingModule` |
 | `document.signed` | `/documents` | A document was signed, its signature cleared or its note changed. | `ImagingModule` |
+| `documentimport.created` | `/documents` | An imaging program started an import (accepted or quarantined). | `ImagingModule` |
 | `imagecomparison.updated` | `/imageshares` | A before and after was made by the server, changed, put away or deleted, or ended with one of its images. The event names it and its patient. | `ImagingModule` |
 | `imageshare.updated` | `/imageshares` | Something was shared with a patient, drawn anew or ended, its words were changed, or the patient looked at it for the first time. The event names the sharing and its patient. | `ImagingModule` |
-| `documentimport.discarded` | `/documentimports` | A quarantined import was discarded by staff. | `ImagingModule` |
-| `documentimport.released` | `/documentimports` | A quarantined import was attached to a patient by staff. | `ImagingModule` |
 | `documentimport.completed` | `/documentimports` | An import was recorded as a document. | `ImagingModule` |
+| `documentimport.released` | `/documentimports` | A quarantined import was attached to a patient by staff. | `ImagingModule` |
+| `documentimport.discarded` | `/documentimports` | A quarantined import was discarded by staff. | `ImagingModule` |
 | `mount.created` | `/mounts` | A mount was created. | `ImagingModule` |
 | `mount.updated` | `/mounts` | A mount was changed. | `ImagingModule` |
 | `mount.deleted` | `/mounts` | A mount was deleted. | `ImagingModule` |
@@ -765,8 +765,8 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `wikipage.deleted` | `/wikipages` | A wiki page was deleted. | any signed-in user |
 | `wikipagehist.updated` | `/wikipagehists` | A wiki page version was updated. | any signed-in user |
 | `wikilistheaderwidth.updated` | `/wikilistheaderwidths` | A wiki list column was updated. | any signed-in user |
-| `wikilisthist.created` | `/wikilisthists` | A version of a wiki list was saved. | any signed-in user |
 | `wikilisthist.updated` | `/wikilisthists` | A wiki list version was updated. | any signed-in user |
+| `wikilisthist.created` | `/wikilisthists` | A version of a wiki list was saved. | any signed-in user |
 | `patient.created` | `/patients` | A patient was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule`, `ImagingModule`, `ManageModule`, `ClaimView` |
 | `patient.updated` | `/patients` | A patient was updated. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule`, `ImagingModule`, `ManageModule`, `ClaimView` |
 | `patient.deleted` | `/patients` | A patient was deleted. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule`, `ImagingModule`, `ManageModule`, `ClaimView` |

@@ -4,7 +4,64 @@
 
 What is each table's own. All else is alike for every table: [simple operations](../simple-operations.md). · [Automation](automation.md) · [All tables](tables.md)
 
+## `/autocodeconds`
+
+### `GET /autocodeconds`
+
+Operation: `listAutoCodeConds` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AutoCodeItemNum` | query | integer (int64) | Only items whose AutoCodeItemNum is this value. |
+
+Answer: [AutoCodeCondList](#autocodecondlist)
+
+### `GET /autocodeconds/{AutoCodeCondNum}`
+
+Operation: `getAutoCodeCond` · since 1.0 · permission: any signed-in user
+
+Answer: [AutoCodeCond](#autocodecond)
+
+## `/autocodeitems`
+
+Better saved with [`saveAutoCode`](automation.md#post-autocodessave).
+
+### `GET /autocodeitems`
+
+Operation: `listAutoCodeItems` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AutoCodeNum` | query | integer (int64) | Only items whose AutoCodeNum is this value. |
+| `CodeNum` | query | integer (int64) | Only items whose CodeNum is this value. |
+
+Answer: [AutoCodeItemList](#autocodeitemlist)
+
+### `GET /autocodeitems/{AutoCodeItemNum}`
+
+Operation: `getAutoCodeItem` · since 1.0 · permission: any signed-in user
+
+Answer: [AutoCodeItem](automation.md#autocodeitem)
+
 ## `/autocodes`
+
+Better saved with [`saveAutoCode`](automation.md#post-autocodessave).
+
+### `GET /autocodes`
+
+Operation: `listAutoCodes` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+
+Answer: [AutoCodeList](#autocodelist)
+
+### `GET /autocodes/{AutoCodeNum}`
+
+Operation: `getAutoCode` · since 1.0 · permission: any signed-in user
+
+Answer: [AutoCode](automation.md#autocode)
 
 ### `DELETE /autocodes/{AutoCodeNum}`
 
@@ -12,7 +69,46 @@ Deletes the auto code with its items and their conditions. Refused with 409 whil
 
 Operation: `deleteAutoCode` · since 1.0 · permission: `Setup`
 
+## `/automationconditions`
+
+Better saved with [`saveAutomation`](automation.md#post-automationssave).
+
+### `GET /automationconditions`
+
+Operation: `listAutomationConditions` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AutomationNum` | query | integer (int64) | Only items whose AutomationNum is this value. |
+
+Answer: [AutomationConditionList](#automationconditionlist)
+
+### `GET /automationconditions/{AutomationConditionNum}`
+
+Operation: `getAutomationCondition` · since 1.0 · permission: any signed-in user
+
+Answer: [AutomationCondition](automation.md#automationcondition)
+
 ## `/automations`
+
+Better saved with [`saveAutomation`](automation.md#post-automationssave).
+
+### `GET /automations`
+
+Operation: `listAutomations` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Autotrigger` | query | [EnumAutomationTrigger](enums.md#enumautomationtrigger) | Only items whose Autotrigger is this value. |
+| `AutoAction` | query | [AutomationAction](enums.md#automationaction) | Only items whose AutoAction is this value. |
+
+Answer: [AutomationList](#automationlist)
+
+### `GET /automations/{AutomationNum}`
+
+Operation: `getAutomation` · since 1.0 · permission: any signed-in user
+
+Answer: [Automation](automation.md#automation)
 
 ### `DELETE /automations/{AutomationNum}`
 
@@ -21,3 +117,61 @@ Deletes the automation and its conditions. Its rows go with it. `If-Match` is th
 Operation: `deleteAutomation` · since 1.0 · permission: `Setup`
 
 ## Schemas
+
+### AutoCodeCond
+
+One condition of an auto code item (a number of surfaces, anterior or posterior, primary or permanent, and the like). Written with its auto code (`saveAutoCode`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `AutoCodeCondNum` | integer (int64) | read-only · Primary key |
+| `AutoCodeItemNum` | integer (int64), or null | refers to `autocodeitem.AutoCodeItemNum` · FK to autocodeitem.AutoCodeItemNum |
+| `Cond` | [AutoCondition](enums.md#autocondition) |  |
+
+### AutoCodeCondList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AutoCodeCond](#autocodecond) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AutoCodeItemList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AutoCodeItem](automation.md#autocodeitem) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AutoCodeList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AutoCode](automation.md#autocode) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AutomationConditionList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AutomationCondition](automation.md#automationcondition) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AutomationList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Automation](automation.md#automation) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.

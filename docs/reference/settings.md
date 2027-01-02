@@ -44,14 +44,14 @@ Operation: `getSettingValues` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The part's values. (application/json: [SystemSettingValues](#systemsettingvalues)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `PUT /settings/values`
 
 **Change some of one part's settings.**
 
-Send only the keys to change, with the part's `ETag` in `If-Match` (`412` when the part changed since it was read). The caller needs the `Permission` of every key sent (`403` names none of the values). All or nothing: `422` with code `unknown_setting` for a key the catalog does not have, `not_a_setting` for a `Derived` or `Constant` entry, `invalid_setting_value` for a value of the wrong type or outside the entry's limits, or a reference to a record that does not exist, `red_not_after_amber` when a message in the inbox would turn red no later than amber; the problem's `Errors` name each key, and within a `ProcedureCodeGroups` value the group by its index and the field, as `<key>[i].Name`, `<key>[i].PrepCodes` or `<key>[i].SeatCodes` (`i` from 0; a code in the `PrepCodes` of two groups names the later group). `null` puts a nullable entry back to none; to go back to the default, send the `Default`. Emits `settings.updated` with the part and the keys changed.
+Send only the keys to change, with the part's `ETag` in `If-Match` (`412` when the part changed since it was read). The caller needs the `Permission` of every key sent (`403` names none of the values). All or nothing: `422` with code `unknown_setting` for a key the catalog does not have, `not_a_setting` for a `Derived` or `Constant` entry, `invalid_setting_value` for a value of the wrong type or outside the entry's limits, or a reference to a record that does not exist; the problem's `Errors` name each key, and within a `ProcedureCodeGroups` value the group by its index and the field, as `<key>[i].Name`, `<key>[i].PrepCodes` or `<key>[i].SeatCodes` (`i` from 0; a code in the `PrepCodes` of two groups names the later group). `null` puts a nullable entry back to none; to go back to the default, send the `Default`. Emits `settings.updated` with the part and the keys changed.
 
 Operation: `updateSettingValues` · since 1.0 · permission: `Setup` or `SecurityAdmin` or `WorkflowSetup` or `MaintenanceSetup` or `PatientServicesSetup` or `GraphicalReportSetup`
 
@@ -67,7 +67,7 @@ Request body (`application/json`): [SystemSettingValuesUpdate](#systemsettingval
 | `200` | The part's values after the change. (application/json: [SystemSettingValues](#systemsettingvalues)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |

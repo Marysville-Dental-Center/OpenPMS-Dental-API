@@ -31,7 +31,7 @@ x-tags:
         `FamilyModule`; `CommContacts`; `TextMessageView`; `TextMessageSend`, each group by a switch of the settings catalog
         (`Frontdesk.PersonalPhones.Schedule`, `.MedicalAlerts`, `.FollowUp`, `.ReadTexts`, `.SendTexts`). A switch counts at the next
         request, and for an event stream that is open. An administrator's phone has no other.
-      - It reaches these operations and no others (403 `personal_phone_scope`): `getFrontdeskDeviceMe`,
+      - It reaches these operations and no others (403 `personal_phone_scope`): `getFrontdeskDeviceMe`, `getFrontdeskSession`,
         `listFrontdeskSessions`, `keepaliveFrontdeskSession`, `endFrontdeskSession`, `listFrontdeskDevices`, `revokeFrontdeskDevice`,
         `getAuthMe`, `getCapabilities`, `streamEvents`, `getReferenceData`, `getAppointmentPeriod`, `getFrontdeskSchedule`,
         `getCommSettings`, `getCommStatus`, `listCommInbox`, `countCommInbox`, `putCommContactInInbox`, `handleCommInboxContact`,
@@ -658,6 +658,26 @@ paths:
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "423": {$ref: 'common.yaml#/components/responses/Locked'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/sessions/{SessionNum}:
+    parameters:
+      - {$ref: '#/components/parameters/FrontdeskSessionNum'}
+    get:
+      operationId: getFrontdeskSession
+      summary: Get a device session (its own token, the device's token, or SecurityAdmin).
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskSession'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /frontdesk/sessions/{SessionNum}/Keepalive:
     parameters:

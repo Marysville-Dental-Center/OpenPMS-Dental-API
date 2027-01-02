@@ -143,7 +143,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `ProcCodeNotes` | [ProcCodeNote](#proccodenote) |  |  | `proccodenote.*` |
 | `ProcMultiVisits` | [ProcMultiVisit](#procmultivisit) |  | Only those of groups in process (`IsInProcess`). Without `PatNum`, `SecDateTEntry`, `SecDateTEdit`. | `referencedata.procmultivisits.changed` |
 | `ProcedureCodes` | [ProcedureCode](#procedurecode) | `ProcCat`, `ProcCode` |  | `procedurecode.*` |
-| `ProgramProperties` | [ProgramProperty](#programproperty) |  | For every caller: the `PropertyValue` of a credential is left out, and that of one marked `IsHighSecurity` for a caller without `Setup`. A row without a value always has `IsMasked` or `IsHighSecurity` true; `getPatientForProgramLink` answers it with a link that the program has a bridge for. Depends on who asks. | `referencedata.programproperties.changed` |
+| `ProgramProperties` | [ProgramProperty](#programproperty) |  | As `listProgramProperties` answers them to the caller, but without its permission: the `PropertyValue` of a credential is left out, and that of one marked `IsHighSecurity` for a caller without `Setup`. A row without a value always has `IsMasked` or `IsHighSecurity` true; `getPatientForProgramLink` answers it with a link that the program has a bridge for. Depends on who asks. | `referencedata.programproperties.changed` |
 | `Programs` | [Program](#program) | `ProgDesc` |  | `program.*` |
 | `ProviderClinicLinks` | [ProviderClinicLink](#providercliniclink) |  |  | `providercliniclink.*` |
 | `ProviderErxs` | [ProviderErx](#providererx) | `NationalProviderID` |  | `referencedata.providererxs.changed` |
@@ -184,7 +184,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `200` | The lists asked for, in the order of the table. (application/json: [ReferenceLists](#referencelists)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /records/Names`
@@ -213,7 +213,7 @@ Request body (`application/json`): [ReferenceRecordNameRequest](#referencerecord
 | `200` | The records, named for the caller. (application/json: [ReferenceRecordNames](#referencerecordnames)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -2123,7 +2123,7 @@ One column of a wiki list (`ListName`, `ColName`): its width, whether it is hidd
 
 ### WikiPage
 
-The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). Saving a page keeps the version it replaces in `wikipagehists`. A locked page (`IsLocked`) can only be changed by users with `WikiAdmin`. `PageContentPlainText` is the content without markup, for searching.
+The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). The versions before it are in `wikipagehists`. `IsLocked` says that only users with `WikiAdmin` could change it. `PageContentPlainText` is the content without markup, for searching.
 
 | Field | Type | Notes |
 |---|---|---|

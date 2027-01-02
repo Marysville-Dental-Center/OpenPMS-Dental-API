@@ -2,7 +2,7 @@
 
 # Email
 
-The practice's email: its sending and receiving addresses (without their credentials), every email sent, received or saved as a draft, with its attachments, and the templates and autographs used to write them. With the feature `EmailArea` listed on `/emailmessages`, the API is the one writer of the email area (`emailaddress`, `emailmessage`, `emailattach`, `emailmessageuid`, `emailtemplate`, `emailautograph`, the files of the email attachments folder it writes, and the email part of `ehrsummaryccd`; decision 2026-12-12): it keeps each address's password or sign-in and its Direct certificates in its key store, sends every email through the address's own mail account (`sendEmailMessage`), downloads every inbox at the practice's interval (workflow job type `EmailInbox`) and on request (`receiveEmailMessages`), sends Direct acknowledgements, and records what it sends and receives here. Clients read these records, and the attachment files in the practice's file store, directly; they write through these operations only. Email the communication part sends (the workflow's messages) goes the same way. Without the feature, the client sends and downloads email itself and records it here.
+The practice's email: its sending and receiving addresses (without their credentials), every email sent, received or saved as a draft, with its attachments, and the templates and autographs used to write them. With the feature `EmailArea` listed on `/emailmessages`, the API is the one writer of the email area (`emailaddress`, `emailmessage`, `emailattach`, `emailmessageuid`, `emailtemplate`, `emailautograph`, the files of the email attachments folder it writes, and the email part of `ehrsummaryccd`; decision 2026-12-12): it keeps each address's password or sign-in and its Direct certificates in its key store, sends every email through the address's own mail account (`sendEmailMessage`), downloads every inbox at the practice's interval (workflow job type `EmailInbox`) and on request (`receiveEmailMessages`), sends Direct acknowledgements, and records what it sends and receives here. Clients read these records, and the attachment files in the practice's file store, directly; they write through these operations only. Email the communication part sends (`comm/emails`, the workflow's messages) goes the same way. Without the feature, the client sends and downloads email itself and records it here.
 
 [Reference index](README.md) · Messages and calls
 
@@ -39,7 +39,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailTrustList](#emailtrustlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -56,7 +56,7 @@ Operation: `listEmailOAuthClients` · since 1.0 · permission: any signed-in use
 | `200` | The result. (application/json: [EmailOAuthClientList](#emailoauthclientlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -79,7 +79,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailOAuthClientList](#emailoauthclientlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -104,7 +104,7 @@ Operation: `getEmailTrust` · since 1.0 · permission: `EmailSend`
 | `200` | The result. (application/json: [EmailTrustList](#emailtrustlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -136,7 +136,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailTrustList](#emailtrustlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -155,7 +155,7 @@ Operation: `listEmailTrustAnchors` · since 1.0 · permission: `Setup`
 | `200` | The result. (application/json: [EmailCertificateList](#emailcertificatelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -178,7 +178,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailCertificateImport](#emailcertificateimport)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -201,7 +201,7 @@ Operation: `listEmailAddressCertificates` · since 1.0 · permission: `Setup` or
 | `200` | The result. (application/json: [EmailCertificateList](#emailcertificatelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -236,7 +236,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailCertificateImport](#emailcertificateimport)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -279,7 +279,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailSignIn](#emailsignin)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -305,7 +305,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailAddress](#emailaddress)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -328,7 +328,7 @@ Operation: `getEmailAddressSignIn` · since 1.0 · permission: `Setup`
 | `200` | The result. (application/json: [EmailSignIn](#emailsignin)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -371,7 +371,7 @@ Request body (`application/json`): [EmailSignInRequest](#emailsigninrequest)
 | `200` | The result. (application/json: [EmailSignIn](#emailsignin)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -395,7 +395,7 @@ Operation: `signOutEmailAddress` · since 1.0 · permission: `Setup`
 | `200` | The result. (application/json: [EmailAddress](#emailaddress)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -420,7 +420,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailAttachAllocation](#emailattachallocation)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -446,7 +446,7 @@ Request body (`multipart/form-data`): object
 | `200` | The result. (application/json: [EmailAttachFileStored](#emailattachfilestored)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -472,7 +472,7 @@ Operation: `getEmailAttachFile` · since 1.0 · permission: `EmailSend` or `Char
 | `200` | The file. (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
@@ -497,7 +497,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailRecipientCheck](#emailrecipientcheck)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -520,7 +520,7 @@ Request body (`application/json`): [EmailContactsQuery](#emailcontactsquery)
 | `200` | The addresses. (application/json: [EmailContacts](#emailcontacts)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -543,7 +543,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -587,7 +587,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -638,7 +638,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailReceiveResult](#emailreceiveresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -679,7 +679,7 @@ Request body (`application/json`): [EmailMessageSearch](#emailmessagesearch)
 | `200` | One page of the matching messages. (application/json: [EmailMessageSearchResult](#emailmessagesearchresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -688,7 +688,7 @@ Request body (`application/json`): [EmailMessageSearch](#emailmessagesearch)
 **Send an email from one of the practice's addresses, and record it.**
 
 The one sending path for every email of the practice (feature `EmailArea`): the program's windows and
-lists, and the server's own jobs (statements, the workflow's messages, the recurring
+lists, `comm/emails`, and the server's own jobs (statements, the workflow's messages, the recurring
 charges' failure email) all send this way, as the program's `EmailMessages.SendEmail` did.
 
 - *The message:* a saved draft (`EmailMessageNum`, its fields first changed by those sent), or a new
@@ -728,7 +728,7 @@ charges' failure email) all send this way, as the program's `EmailMessages.SendE
 - *The purpose* (`Purpose`, decision 2026-12-12): one rule for every email sent to patients in bulk,
   whoever sends it. `Individual` (the default: a person writing to one patient or address, a reply, a
   receipt, a form, a referral letter) is sent as asked. `Recall`, `Confirmation`, `Reminder` and
-  `General` (the program's Recall List and Confirmation List, and the workflow's messages)
+  `General` (the program's Recall List and Confirmation List, `comm/emails` and the workflow's messages)
   are bulk email to a patient: `PatNum` is required (422 `patient_required`), and the patient is
   skipped, nothing sent or recorded, when any recipient address has unsubscribed (`comm/optouts`) or
   the patient opted out of email in the chart (`commoptout`, mode `Email`, `All` or the purpose's own
@@ -793,7 +793,7 @@ Request body (`application/json`): [EmailMessageSend](#emailmessagesend)
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -820,7 +820,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -848,7 +848,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -875,7 +875,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -902,7 +902,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -927,7 +927,7 @@ Operation: `reprocessEmailMessage` · since 1.0 · permission: `EmailSend` · ca
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1027,7 +1027,7 @@ All of: [EmailAttachAllocation](#emailattachallocation), the fields below.
 
 ### EmailMessage
 
-One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain or HTML, `HtmlType`), the patient it is filed under, and the appointment it is about. Received email keeps its raw message (`RawEmailIn`). `HideIn` hides a message from some lists.  The mailboxes the inbox shows the caller need no permission: the one of the caller's own address, that of the practice's default address, and among the addresses that belong to no user those of the clinics the caller may use and those of no clinic. In a mailbox are the messages received for its address and those sent from it. Each operation that serves them says so. A message in another user's mailbox that is filed under no patient is refused to everyone else, `403` `another_mailbox`, whatever their permissions; one filed under a patient is read with the permission named, or with `AccountModule`, but neither marked read or unread (`setEmailMessageRead`) nor filed under another patient (`setEmailMessagePatient`).  With the feature `EmailArea` (decision 2026-12-12) the API is the one writer of this table and of `emailattach`: the implementation lists `EmailArea` on this resource only once it does everything this domain's operations, the workflow job type `EmailInbox` describes for every kind of address, Direct included. A client routes its email writes through the API only when the feature is listed; without it, a client that keeps no email rule of its own refuses them with a message saying the API must be updated. Feature `EmailDateCheck`, only together with `EmailArea`: `runEmailMaintenance` takes `DatesNoZeros`.
+One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain or HTML, `HtmlType`), the patient it is filed under, and the appointment it is about. Received email keeps its raw message (`RawEmailIn`). `HideIn` hides a message from some lists.  The mailboxes the inbox shows the caller need no permission: the one of the caller's own address, that of the practice's default address, and among the addresses that belong to no user those of the clinics the caller may use and those of no clinic. In a mailbox are the messages received for its address and those sent from it. Each operation that serves them says so. A message in another user's mailbox that is filed under no patient is refused to everyone else, `403` `another_mailbox`, whatever their permissions; one filed under a patient is read with the permission named, or with `AccountModule`, but neither marked read or unread (`setEmailMessageRead`) nor filed under another patient (`setEmailMessagePatient`).  With the feature `EmailArea` (decision 2026-12-12) the API is the one writer of this table and of `emailattach`: the implementation lists `EmailArea` on this resource only once it does everything this domain's operations, the workflow job type `EmailInbox` and `comm/emails` describe for every kind of address, Direct included. A client routes its email writes through the API only when the feature is listed; without it, a client that keeps no email rule of its own refuses them with a message saying the API must be updated. Feature `EmailDateCheck`, only together with `EmailArea`: `runEmailMaintenance` takes `DatesNoZeros`.
 
 | Field | Type | Notes |
 |---|---|---|

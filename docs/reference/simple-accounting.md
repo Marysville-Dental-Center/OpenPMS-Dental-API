@@ -4,11 +4,59 @@
 
 What is each table's own. All else is alike for every table: [simple operations](../simple-operations.md). · [Accounting](accounting.md) · [All tables](tables.md)
 
+## `/journalentries`
+
+Better saved with [`saveTransaction`](accounting.md#post-transactionssave).
+
+### `GET /journalentries`
+
+With `AccountNum`, an account's register; with `TransactionNum`, the entries of one transaction. The client's register computes running balances from these.
+
+Operation: `listJournalEntries` · since 1.0 · permission: `Accounting`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TransactionNum` | query | integer (int64) | Only items whose TransactionNum is this value. |
+| `AccountNum` | query | integer (int64) | Only items whose AccountNum is this value. |
+| `ReconcileNum` | query | integer (int64) | Only items whose ReconcileNum is this value. No index: use it beside another filter. |
+| `CheckNumber` | query | string | Only items whose CheckNumber is this value. No index: use it beside another filter. |
+| `NeedsReview` | query | boolean | Only items whose NeedsReview is this value. No index: use it beside another filter. |
+| `DateFrom` | query | string (date) | Only entries whose DateDisplayed is on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only entries whose DateDisplayed is on or before this date. No index: use it beside another filter. |
+| `Uncleared` | query | boolean | true: only entries not attached to any reconciliation (with AccountNum, the ones a new reconciliation can take). No index: use it beside another filter. |
+
+Answer: [JournalEntryList](#journalentrylist)
+
+### `GET /journalentries/{JournalEntryNum}`
+
+Operation: `getJournalEntry` · since 1.0 · permission: `Accounting`
+
+Answer: [JournalEntry](accounting.md#journalentry)
+
 ## `/reconciles`
+
+Better saved with [`saveReconcile`](accounting.md#post-reconcilessave).
+
+### `GET /reconciles`
+
+Operation: `listReconciles` · since 1.0 · permission: `Accounting`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AccountNum` | query | integer (int64) | Only items whose AccountNum is this value. No index: use it beside another filter. |
+| `IsLocked` | query | boolean | Only items whose IsLocked is this value. No index: use it beside another filter. |
+
+Answer: [ReconcileList](#reconcilelist)
+
+### `GET /reconciles/{ReconcileNum}`
+
+Operation: `getReconcile` · since 1.0 · permission: `Accounting`
+
+Answer: [Reconcile](accounting.md#reconcile)
 
 ### `DELETE /reconciles/{ReconcileNum}`
 
-Refused with 409 `reconcile_locked` while it is locked ("Reconcile is locked. Unlock first to delete."). Its journal entries are detached first, then it is deleted. A stop leaves it without entries; the same request with the same `If-Match`, the `ETag` of `getReconcileWhole`, finishes it.
+Refused with 409 `reconcile_locked` while it is locked ("Reconcile is locked. Unlock first to delete."). Its journal entries are detached first, then it is deleted. A stop leaves it without entries; the same request with the same `If-Match`, the `ETag` of `getReconcile` or `getReconcileWhole`, finishes it.
 
 Operation: `deleteReconcile` · since 1.0 · permission: `AccountingEdit` · can answer with `listReconcilesShown` or `getAccountRegister` or `listAccountChoices` (`Openpms-Screen`)
 
@@ -39,13 +87,36 @@ Answer: [TransactionInvoice](#transactioninvoice)
 
 ## `/transactions`
 
+Better saved with [`saveTransaction`](accounting.md#post-transactionssave).
+
+### `GET /transactions`
+
+Operation: `listTransactions` · since 1.0 · permission: `Accounting`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DepositNum` | query | integer (int64) | Only items whose DepositNum is this value. No index: use it beside another filter. |
+| `PayNum` | query | integer (int64) | Only items whose PayNum is this value. No index: use it beside another filter. |
+| `TransactionInvoiceNum` | query | integer (int64) | Only items whose TransactionInvoiceNum is this value. |
+| `NeedsReview` | query | boolean | Only items whose NeedsReview is this value. No index: use it beside another filter. |
+| `DateFrom` | query | string (date) | Only transactions entered on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only transactions entered on or before this date. No index: use it beside another filter. |
+
+Answer: [TransactionList](#transactionlist)
+
+### `GET /transactions/{TransactionNum}`
+
+Operation: `getTransaction` · since 1.0 · permission: `Accounting`
+
+Answer: [Transaction](accounting.md#transaction)
+
 ### `DELETE /transactions/{TransactionNum}`
 
 Deletes the transaction with its journal entries and its document, also one that was made for a deposit or a payment: that is how staff free an older deposit or payment, which itself stays.
 
 **Refused,** before anything is written: without `AccountingEdit` for its date; in the locked time (409 `accounting_locked`); while any of its entries is on a locked reconciliation (409 `reconcile_locked`, "Not allowed to delete transactions because it is attached to a reconcile that is locked.").
 
-**Written, in this order:** one security log entry (`AccountingEdit`: "Deleted", the date, the accounts and the sum), the entries, the document, the transaction. This is saved like a ledger save (docs/style.md), known by the transaction and the `ETag`, that of `getTransactionWhole`. A stop leaves a transaction without some of its entries or its document; the same request with the same `If-Match` finishes it and answers 204, also when the transaction itself is gone already.
+**Written, in this order:** one security log entry (`AccountingEdit`: "Deleted", the date, the accounts and the sum), the entries, the document, the transaction. This is saved like a ledger save (docs/style.md), known by the transaction and the `ETag`, that of `getTransaction` or `getTransactionWhole`. A stop leaves a transaction without some of its entries or its document; the same request with the same `If-Match` finishes it and answers 204, also when the transaction itself is gone already.
 
 Operation: `deleteTransaction` · since 1.0 · permission: `AccountingEdit` · can answer with `getAccountRegister` or `listAccountChoices` (`Openpms-Screen`)
 
@@ -59,6 +130,26 @@ Operation: `deleteTransaction` · since 1.0 · permission: `AccountingEdit` · c
 | `204` | Deleted. |
 
 ## Schemas
+
+### JournalEntryList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [JournalEntry](accounting.md#journalentry) | **required** |
+| `Next` | [NextLink](accounting.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ReconcileList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Reconcile](accounting.md#reconcile) | **required** |
+| `Next` | [NextLink](accounting.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.
 
 ### TransactionInvoice
 
@@ -79,6 +170,10 @@ A document (an invoice or a receipt) attached to an accounting transaction, eith
 | `Next` | [NextLink](accounting.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### ServerDateTime
+### TransactionList
 
-The server's time when the response was produced; use it as the next `DateTStamp`.
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Transaction](accounting.md#transaction) | **required** |
+| `Next` | [NextLink](accounting.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |

@@ -13,7 +13,7 @@ domains:
       (workflow job type `EmailInbox`) and on request (`receiveEmailMessages`), sends Direct acknowledgements, and
       records what it sends and receives here. Clients read these records, and the attachment files in the
       practice's file store, directly; they write through these operations only. Email the communication part
-      sends (the workflow's messages) goes the same way. Without the feature, the client sends and
+      sends (`comm/emails`, the workflow's messages) goes the same way. Without the feature, the client sends and
       downloads email itself and records it here.
     resources:
       - path: emailaddresses
@@ -492,7 +492,7 @@ domains:
           With the feature
           `EmailArea` (decision 2026-12-12) the API is the one writer of this table and of `emailattach`: the
           implementation lists `EmailArea` on this resource only once it does everything this domain's operations,
-          the workflow job type `EmailInbox` describes for every kind of address, Direct included.
+          the workflow job type `EmailInbox` and `comm/emails` describe for every kind of address, Direct included.
           A client routes its email writes through the API only when the feature is listed; without it, a client
           that keeps no email rule of its own refuses them with a message saying the API must be updated.
           Feature `EmailDateCheck`, only together with `EmailArea`: `runEmailMaintenance` takes `DatesNoZeros`.
@@ -657,7 +657,7 @@ domains:
             summary: Send an email from one of the practice's addresses, and record it.
             description: |
               The one sending path for every email of the practice (feature `EmailArea`): the program's windows and
-              lists, and the server's own jobs (statements, the workflow's messages, the recurring
+              lists, `comm/emails`, and the server's own jobs (statements, the workflow's messages, the recurring
               charges' failure email) all send this way, as the program's `EmailMessages.SendEmail` did.
 
               - *The message:* a saved draft (`EmailMessageNum`, its fields first changed by those sent), or a new
@@ -697,7 +697,7 @@ domains:
               - *The purpose* (`Purpose`, decision 2026-12-12): one rule for every email sent to patients in bulk,
                 whoever sends it. `Individual` (the default: a person writing to one patient or address, a reply, a
                 receipt, a form, a referral letter) is sent as asked. `Recall`, `Confirmation`, `Reminder` and
-                `General` (the program's Recall List and Confirmation List, and the workflow's messages)
+                `General` (the program's Recall List and Confirmation List, `comm/emails` and the workflow's messages)
                 are bulk email to a patient: `PatNum` is required (422 `patient_required`), and the patient is
                 skipped, nothing sent or recorded, when any recipient address has unsubscribed (`comm/optouts`) or
                 the patient opted out of email in the chart (`commoptout`, mode `Email`, `All` or the purpose's own

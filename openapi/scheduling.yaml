@@ -211,6 +211,35 @@ paths:
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /scheduling/visittypes:
+    get:
+      operationId: listSchedulingVisitTypes
+      summary: List the visit types the caller may book or request online.
+      description: >-
+        The appointment types the applicable rule set offers to this audience, with their patient-facing
+        names, lengths and whether they can be booked directly or only requested. A patient token gets the
+        types for existing patients; an intake token those for new patients; a staff caller who sends no
+        `Audience`, the `Staff` ones. Empty when no enabled rule set covers the clinic and audience.
+      tags: [SchedulingSlots]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/SchedulingAudience'}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+      responses:
+        "200":
+          description: The visit types.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/SchedulingVisitType'}}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /scheduling/slots:
     get:
       operationId: listSchedulingSlots
@@ -296,6 +325,41 @@ paths:
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /scheduling/hours:
+    get:
+      operationId: listSchedulingHours
+      summary: List the practice's open hours by day, with closures.
+      description: >-
+        For each day: open or closed, the earliest start and latest end of the providers' schedules, and the
+        closure that closes it, if any (a closure with `Hours` opens the day for those hours only). For a
+        patient-facing "open now" notice and for workflow's calendar.
+      tags: [SchedulingSlots]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - name: From
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: Days
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 62, default: 14}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+      responses:
+        "200":
+          description: One row per day.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/SchedulingDayHours'}}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /scheduling/closures:
     get:
@@ -418,6 +482,35 @@ paths:
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /scheduling/bookings:
+    get:
+      operationId: listSchedulingBookings
+      summary: List a patient's upcoming appointments with what the rules allow for each.
+      description: >-
+        Scheduled appointments from now on, for the patient (and, with a patient token, the family members
+        it reaches), each with its cancellation deadline, whether cancelling now would be late, and whether
+        it may be moved or confirmed online.
+      tags: [SchedulingBookings]
+      x-since: "1.0"
+      x-permission: [AppointmentsModule]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: IncludeFamily
+          in: query
+          description: With a patient token, include every family member the token reaches.
+          schema: {type: boolean, default: false}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of bookings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SchedulingBookingList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
     post:
       operationId: createSchedulingBooking
       summary: Book an open time (a scheduled appointment).
@@ -496,6 +589,28 @@ paths:
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /scheduling/bookings/{AptNum}:
+    parameters:
+      - {$ref: '#/components/parameters/SchedulingAptNum'}
+    get:
+      operationId: getSchedulingBooking
+      summary: Get one appointment with what the rules allow for it.
+      tags: [SchedulingBookings]
+      x-since: "1.0"
+      x-permission: [AppointmentsModule]
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The booking.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SchedulingBooking'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /scheduling/bookings/{AptNum}/Cancel:
     parameters:
@@ -783,6 +898,49 @@ paths:
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /scheduling/requests/{RequestNum}/Book:
+    parameters:
+      - {$ref: '#/components/parameters/SchedulingRequestNum'}
+    post:
+      operationId: bookSchedulingRequest
+      summary: Confirm a request at a time (staff).
+      description: >-
+        Turns the request's unscheduled appointment into a scheduled one at the given time, keeping its
+        procedures. Staff are not bound by the online rules, only by overlaps (409 `slot_taken`). When the
+        appointment left the Unscheduled List meanwhile (staff scheduled or broke it in the client), nothing is
+        changed and the answer is 409 `appointment_changed`. The request
+        closes as `Booked`, its task is marked done, and `scheduling.request.closed` and
+        `scheduling.booking.created` are emitted. **Clinics:** when a user books it, for the operatory as in `moveAppointment`.
+      tags: [SchedulingRequests]
+      x-since: "1.0"
+      x-permission: [AppointmentCreate, AppointmentEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [DateTimeStart, OperatoryNum]
+              properties:
+                DateTimeStart: {type: string, format: date-time}
+                OperatoryNum: {type: integer, format: int64}
+                ProvNum: {type: [integer, 'null'], format: int64}
+                ProvHyg: {type: [integer, 'null'], format: int64}
+      responses:
+        "200":
+          description: Booked.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SchedulingRequest'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /scheduling/requests/{RequestNum}/Withdraw:
     parameters:
       - {$ref: '#/components/parameters/SchedulingRequestNum'}
@@ -811,6 +969,68 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /scheduling/requests/{RequestNum}/Decline:
+    parameters:
+      - {$ref: '#/components/parameters/SchedulingRequestNum'}
+    post:
+      operationId: declineSchedulingRequest
+      summary: Decline a request (staff), for example when it is not a fit.
+      description: As withdrawing, with the reason recorded and the request closed as `Declined`.
+      tags: [SchedulingRequests]
+      x-since: "1.0"
+      x-permission: [AppointmentEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Reason]
+              properties:
+                Reason: {type: string, minLength: 1, maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
+      responses:
+        "200":
+          description: Declined.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SchedulingRequest'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /scheduling/requests/CloseBooked:
+    post:
+      operationId: closeBookedSchedulingRequests
+      summary: Close the open requests of patients who now have a scheduled appointment.
+      description: >-
+        The work behind workflow's "close booked requests" job, also run at once whenever this part books a
+        patient. For each open request whose patient has a scheduled appointment from now on (made by any
+        client), the request closes as `Booked` with that appointment, its unscheduled appointment is
+        removed from the unscheduled list (broken with a "booked" stamp, its procedures moved to the booked
+        appointment where they are not already on it), and its task is marked done. Returns what it closed.
+      tags: [SchedulingRequests]
+      x-since: "1.0"
+      x-permission: [AppointmentEdit]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: The requests closed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Closed]
+                properties:
+                  Closed: {type: array, items: {type: integer, format: int64}, description: RequestNums.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /scheduling/waitlist:
     get:
@@ -881,6 +1101,28 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /scheduling/waitlist/{WaitlistNum}:
+    parameters:
+      - {$ref: '#/components/parameters/SchedulingWaitlistNum'}
+    get:
+      operationId: getSchedulingWaitlistEntry
+      summary: Get one waitlist entry.
+      tags: [SchedulingWaitlist]
+      x-since: "1.0"
+      x-permission: [AppointmentsModule]
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The entry.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SchedulingWaitlistEntry'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /scheduling/waitlist/{WaitlistNum}/Leave:
     parameters:
@@ -1329,6 +1571,31 @@ paths:
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /scheduling/links:
+    get:
+      operationId: listSchedulingLinks
+      summary: List issued one-time links.
+      tags: [SchedulingLinks]
+      x-since: "1.0"
+      x-permission: [AppointmentsModule]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: Purpose
+          in: query
+          schema: {$ref: '#/components/schemas/SchedulingLinkPurpose'}
+        - name: State
+          in: query
+          schema: {type: string, enum: [Active, Used, Expired, Revoked]}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of links (without their tokens).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SchedulingLinkList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
     post:
       operationId: createSchedulingLink
       summary: Issue a one-time link for one patient and one offer.
@@ -1387,6 +1654,55 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /scheduling/links/{LinkNum}:
+    parameters:
+      - name: LinkNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getSchedulingLink
+      summary: Get one link's state.
+      tags: [SchedulingLinks]
+      x-since: "1.0"
+      x-permission: [AppointmentsModule]
+      responses:
+        "200":
+          description: The link.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SchedulingLink'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /scheduling/links/{LinkNum}/Revoke:
+    parameters:
+      - name: LinkNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: revokeSchedulingLink
+      summary: Revoke a link before it expires.
+      tags: [SchedulingLinks]
+      x-since: "1.0"
+      x-permission: [AppointmentEdit]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: Revoked.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SchedulingLink'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /scheduling/links/Resolve:
     post:

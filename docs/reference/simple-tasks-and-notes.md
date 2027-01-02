@@ -209,6 +209,79 @@ Request body (`application/json`): [PopupUpdate](#popupupdate)
 
 Answer: [Popup](tasks-and-notes.md#popup)
 
+## `/quickpastecats`
+
+### `GET /quickpastecats`
+
+Operation: `listQuickPasteCats` · since 1.0 · permission: any signed-in user
+
+Answer: [QuickPasteCatList](#quickpastecatlist)
+
+### `GET /quickpastecats/{QuickPasteCatNum}`
+
+Operation: `getQuickPasteCat` · since 1.0 · permission: any signed-in user
+
+Answer: [QuickPasteCat](tasks-and-notes.md#quickpastecat)
+
+### `POST /quickpastecats`
+
+Operation: `createQuickPasteCat` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
+
+Request body (`application/json`): [QuickPasteCatCreate](#quickpastecatcreate)
+
+Answer: [QuickPasteCat](tasks-and-notes.md#quickpastecat)
+
+### `PUT /quickpastecats/{QuickPasteCatNum}`
+
+Operation: `updateQuickPasteCat` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
+
+Request body (`application/json`): [QuickPasteCatUpdate](#quickpastecatupdate)
+
+Answer: [QuickPasteCat](tasks-and-notes.md#quickpastecat)
+
+### `DELETE /quickpastecats/{QuickPasteCatNum}`
+
+Operation: `deleteQuickPasteCat` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
+
+## `/quickpastenotes`
+
+### `GET /quickpastenotes`
+
+Operation: `listQuickPasteNotes` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `QuickPasteCatNum` | query | integer (int64) | Only items whose QuickPasteCatNum is this value. |
+| `Abbreviation` | query | string | Only items whose Abbreviation is this value. |
+
+Answer: [QuickPasteNoteList](#quickpastenotelist)
+
+### `GET /quickpastenotes/{QuickPasteNoteNum}`
+
+Operation: `getQuickPasteNote` · since 1.0 · permission: any signed-in user
+
+Answer: [QuickPasteNote](#quickpastenote)
+
+### `POST /quickpastenotes`
+
+Operation: `createQuickPasteNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
+
+Request body (`application/json`): [QuickPasteNoteCreate](#quickpastenotecreate)
+
+Answer: [QuickPasteNote](#quickpastenote)
+
+### `PUT /quickpastenotes/{QuickPasteNoteNum}`
+
+Operation: `updateQuickPasteNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
+
+Request body (`application/json`): [QuickPasteNoteUpdate](#quickpastenoteupdate)
+
+Answer: [QuickPasteNote](#quickpastenote)
+
+### `DELETE /quickpastenotes/{QuickPasteNoteNum}`
+
+Operation: `deleteQuickPasteNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
+
 ## `/refattaches`
 
 ### `GET /refattaches`
@@ -335,6 +408,19 @@ Answer: [Referral](tasks-and-notes.md#referral)
 Refused with `409` `in_use` while a patient, a claim or a procedure names it. Its clinics and its commlog entries go with it. Emits `referral.deleted`.
 
 Operation: `deleteReferral` · since 1.0 · permission: `ReferralEdit`
+
+## `/taskancestors`
+
+### `GET /taskancestors`
+
+Operation: `listTaskAncestors` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
+| `TaskListNum` | query | integer (int64) | Only items whose TaskListNum is this value. |
+
+Answer: [TaskAncestorList](#taskancestorlist)
 
 ## `/tasklists`
 
@@ -588,6 +674,19 @@ Operation: `deleteTaskSubscription` · since 1.0 · permission: any signed-in us
 | `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 
+## `/taskunreads`
+
+### `GET /taskunreads`
+
+Operation: `listTaskUnreads` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
+| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
+
+Answer: [TaskUnreadList](#taskunreadlist)
+
 ## Schemas
 
 ### AutoNote
@@ -782,6 +881,76 @@ The Popup fields to change; fields left out keep their value.
 | `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
 | `IsArchived` | boolean | Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
 
+### QuickPasteCatCreate
+
+Fields for a new QuickPasteCat.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Description` | string, at most 255 characters | **required** |
+| `ItemOrder` | integer (int32) | The order of this category within the list. 0-based |
+| `DefaultForTypes` | string, at most 65,535 bytes | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
+
+### QuickPasteCatList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [QuickPasteCat](tasks-and-notes.md#quickpastecat) | **required** |
+| `Next` | [NextLink](tasks-and-notes.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](tasks-and-notes.md#serverdatetime) | **required** |
+
+### QuickPasteCatUpdate
+
+The QuickPasteCat fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Description` | string, at most 255 characters |  |
+| `ItemOrder` | integer (int32) | The order of this category within the list. 0-based |
+| `DefaultForTypes` | string, at most 65,535 bytes | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
+
+### QuickPasteNote
+
+A saved piece of text staff paste into notes, or expand by typing `?` and its `Abbreviation`. The client saves the notes with their categories, as a whole: `setQuickPasteNotes`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `QuickPasteNoteNum` | integer (int64) | read-only · Primary key |
+| `QuickPasteCatNum` | integer (int64), or null | refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
+| `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
+| `Note` | string, at most 65,535 bytes | The actual note. Can be multiple lines and possibly very long |
+| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
+
+### QuickPasteNoteCreate
+
+Fields for a new QuickPasteNote.
+
+| Field | Type | Notes |
+|---|---|---|
+| `QuickPasteCatNum` | integer (int64), or null | **required** · refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
+| `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
+| `Note` | string, at most 65,535 bytes | **required** · The actual note. Can be multiple lines and possibly very long |
+| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
+
+### QuickPasteNoteList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [QuickPasteNote](#quickpastenote) | **required** |
+| `Next` | [NextLink](tasks-and-notes.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](tasks-and-notes.md#serverdatetime) | **required** |
+
+### QuickPasteNoteUpdate
+
+The QuickPasteNote fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `QuickPasteCatNum` | integer (int64), or null | refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
+| `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
+| `Note` | string, at most 65,535 bytes | The actual note. Can be multiple lines and possibly very long |
+| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
+
 ### RefAttachCreate
 
 Fields for a new RefAttach.
@@ -915,6 +1084,24 @@ The Referral fields to change; fields left out keep their value.
 | `IsPreferred` | boolean | True if the referral is a preferred referral. The only purpose is to allow filtering in the list of referrals so that the list can be much shorter |
 | `BusinessName` | string, at most 255 characters | Represents the name of the business that the referral works for |
 | `DisplayNote` | string, at most 4,000 characters | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
+
+### TaskAncestorList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [TaskAncestor](#taskancestor) | **required** |
+| `Next` | [NextLink](tasks-and-notes.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](tasks-and-notes.md#serverdatetime) | **required** |
+
+### TaskAncestor
+
+One list a task sits in or under: one row per list from the task's own up to the trunk. Kept by the API on every task write; read-only.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskAncestorNum` | integer (int64) | read-only · Primary key |
+| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum |
+| `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum |
 
 ### TaskChange
 
@@ -1106,6 +1293,24 @@ Fields for a new TaskSubscription.
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `TaskListNum` | integer (int64), or null | **required** · refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum When this is not 0 then TaskNum will be 0 |
 | `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. When this is not 0 then TaskListNum will be 0 |
+
+### TaskUnreadList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [TaskUnread](#taskunread) | **required** |
+| `Next` | [NextLink](tasks-and-notes.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](tasks-and-notes.md#serverdatetime) | **required** |
+
+### TaskUnread
+
+A task one user has not read. Kept by the API on task and task note writes; changed with the tasks' `MarkRead` and `MarkUnread`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskUnreadNum` | integer (int64) | read-only · Primary key |
+| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 
 ### TaskUpdate
 

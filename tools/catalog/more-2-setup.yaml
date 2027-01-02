@@ -405,7 +405,8 @@ domains:
           One link to another program: built in (`ProgName` names the bridge; it cannot change) or added by the
           practice, with whether it is enabled, the program's path and command line, a note, an optional plugin
           and button picture, and, for links the practice adds, a file to write before launching.
-        ops: [create, update, delete]
+        ops: [list, get, create, update, delete]
+        filters: [ProgName, Enabled]
         exclude: [IsDisabledByHq, CustErr]
         create_required: [ProgDesc]
         read_only: [ProgName]
@@ -1002,7 +1003,8 @@ domains:
           A row without a value always has `IsMasked` or `IsHighSecurity` true, from the next version of the server on
           also where the setting is only named or stored like a credential.
           Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
-        ops: [update]
+        ops: [list, get, update]
+        filters: [ProgramNum, PropertyDesc, ComputerName]
         read_only: [ProgramNum, PropertyDesc, IsMasked, IsHighSecurity]
         computed:
           IsSet: {type: boolean, description: 'Whether there is a value that is not empty, also where `PropertyValue` is left out: a button that needs a credential is shown by it. From the next version of the server on.'}
@@ -1022,8 +1024,8 @@ domains:
         label_one: program link button
         event: toolbutitem
         description: A button that launches a program link from one of the client's toolbars (`ToolBar`), with its text.
-        ops: []
-        also_emits: [created, updated, deleted]
+        ops: [list, get, create, update, delete]
+        filters: [ProgramNum, ToolBar]
         create_required: [ProgramNum, ToolBar, ButtonText]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
@@ -1037,7 +1039,8 @@ domains:
         description: >-
           Whether the provider with a national provider ID may prescribe electronically through the practice's
           electronic prescribing integration, with identity proofing and controlled-substance status.
-        ops: []
+        ops: [list, get, update]
+        filters: [NationalProviderID, IsEnabled, ErxType]
         exclude: [PatNum, IsSentToHq, RegistrationKeyNum, UserId, AccountId]
         read_only: [NationalProviderID, ErxType]
         field_descriptions:
@@ -1514,7 +1517,8 @@ domains:
         description: >-
           A letter merge: the word processor template and the data file it merges from, in a category (a
           definition), and the image category the merged letter is saved to. Its fields are `lettermergefields`.
-        ops: [delete]
+        ops: [list, get, delete]
+        filters: [Category]
         create_required: [Description, TemplateName, DataFileName, Category]
         field_descriptions:
           TemplateName: The file name of the word processor template, in the letter merge folder.
@@ -1592,7 +1596,8 @@ domains:
         label_one: letter merge field
         event: lettermergefield
         description: One field a letter merge writes to its data file. Written with its letter merge (`saveLetterMerge`).
-        ops: []
+        ops: [list, get]
+        filters: [LetterMergeNum, FieldName]
         create_required: [LetterMergeNum, FieldName]
         permissions: {read: []}
 
@@ -1606,12 +1611,13 @@ domains:
         description: >-
           One phrase of the client's own text that can be translated, by the part of the program it is in
           (`ClassType`) and its English text. The client adds phrases as it first shows them.
-        ops: [list]
-        also_emits: [created]
+        ops: [list, get, create]
         filters: [ClassType, IsObsolete]
         exclude: [EnglishComments]
         create_required: [ClassType, English]
         permissions: {read: [], create: [Setup]}
+        descriptions:
+          create: Returns the existing phrase with 409 when the same class and English text are already there.
         actions:
           - name: Add
             scope: collection
@@ -1685,8 +1691,9 @@ domains:
         description: >-
           The practice's translation, into a patient's preferred language, of a text shown or sent to patients:
           a message template preference (`PrefName`) or an eForm field (`EFormFieldDefNum`).
-        ops: []
+        ops: [list, get]
         also_emits: [created, deleted]
+        filters: [PrefName, Language, EFormFieldDefNum]
         field_descriptions:
           Language: The language, as a three-letter ISO 639-2 code or the practice's own name for a language.
         create_required: [Language, Translation]
@@ -1794,8 +1801,9 @@ domains:
           A field that must be filled in on a patient, insurance or claim payment window (`FieldType`,
           `FieldName`), always or when its conditions (`requiredfieldconditions`) hold. The API checks the same
           rules on writes to those records.
-        ops: []
+        ops: [list, get]
         also_emits: [created, deleted]
+        filters: [FieldType, FieldName]
         create_required: [FieldType, FieldName]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         actions:
@@ -1882,8 +1890,8 @@ domains:
         description: >-
           One condition of a required field (another field's value compared with an operator), joined to the
           field's other conditions with `ConditionRelationship`. The field is required when its conditions hold.
-        ops: []
-        also_emits: [created, updated, deleted]
+        ops: [list, get, create, update, delete]
+        filters: [RequiredFieldNum, ConditionType]
         create_required: [RequiredFieldNum, ConditionType, Operator]
         read_only: [RequiredFieldNum]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
@@ -1899,7 +1907,7 @@ domains:
         description: >-
           The printer one workstation uses for one print situation (statements, claims, labels and so on),
           whether to ask first, and whether it prints to a file of a given type instead.
-        ops: [list]
+        ops: [list, get]
         also_emits: [created, deleted]
         filters: [ComputerNum]
         create_required: [ComputerNum]
@@ -1953,7 +1961,7 @@ domains:
         label_one: user's last appointment view
         event: userodapptview
         description: The appointment view a user last used, per clinic, so the Appointments module opens with it.
-        ops: [list]
+        ops: [list, get]
         also_emits: [created, deleted]
         filters: [UserNum, ApptViewNum]
         create_required: [UserNum, ApptViewNum]
@@ -2008,8 +2016,9 @@ domains:
         description: >-
           Limits a provider to the clinics linked here; a provider with no links works in every clinic. Not the
           per-clinic provider overrides (`providerclinics`). Written with the provider (`saveProvider`).
-        ops: []
+        ops: [list, get]
         also_emits: [created, deleted]
+        filters: [ProvNum]
         create_required: [ProvNum, ClinicNum]
         permissions: {read: [], create: [ProviderEdit], delete: [ProviderEdit]}
 
@@ -2038,8 +2047,9 @@ domains:
         description: >-
           A supplemental ID number a payer requires for a provider (`SuppIDType`), for claims to the payer with
           `PayorID`; printed or sent on those claims. Written with the provider (`saveProvider`).
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [ProvNum, PayorID, SuppIDType]
         create_required: [ProvNum, SuppIDType, IDNumber]
         permissions: {read: [], create: [ProviderEdit], update: [ProviderEdit], delete: [ProviderEdit]}
 
@@ -2121,7 +2131,8 @@ domains:
         description: >-
           A copy of a task as it was before one edit, with who made the edit (`UserNumHist`) and when, and
           whether only its notes changed. Written whenever a task changes.
-        ops: []
+        ops: [list, get]
+        filters: [TaskNum, UserNumHist, IsNoteChange]
         exclude: [TriagePosition]
         field_descriptions:
           Category: Copied from the task's category.

@@ -49,7 +49,7 @@ Request body (`application/json`): [FormsRuleCreate](#formsrulecreate)
 | `201` | Created. (application/json: [FormsRule](#formsrule)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -90,7 +90,7 @@ Request body (`application/json`): [FormsRuleUpdate](#formsruleupdate)
 | `200` | The updated rule. (application/json: [FormsRule](#formsrule)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -113,7 +113,7 @@ Operation: `deleteFormsRule` · since 1.0 · permission: `PatientServicesSetup`
 |---|---|
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
@@ -152,7 +152,7 @@ Request body (`application/json`): [FormsSettings](#formssettings)
 | `200` | The updated settings. (application/json: [FormsSettings](#formssettings)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
@@ -265,7 +265,7 @@ A task to file when the form is signed, because a person must act on it. It is f
 | `Languages` | array of string | The languages forms are offered in (ISO 639-2). |
 | `ImageCategories` | object | The image categories (definitions) the documents patients bring are filed in, named once here so a renamed category moves nothing. An implementation seeds them on first use from the categories it would have found: one named for insurance, one named for patient information (else a miscellaneous one), and for treatment plans the category marked for them, else one named for them. Null: none named (uploads fall back as `uploadPatientMeImage` says). |
 | `PdfRetryEvery` | string (duration-hms) | How often a signed form's PDF that could not be archived is made again on its own (at least a minute). |
-| `PdfRetryTries` | integer | How many times in all; then it isn't tried again. |
+| `PdfRetryTries` | integer | How many times in all; then only `remakeFormDocument` makes it. |
 | `DraftHours` | integer | How long a form being filled and not yet signed is kept, in hours; then it is dropped and the form starts again. |
 | `SheetMakerHours` | integer | How long the user who made a sheet with `saveSheet` may go on saving it without `SheetEdit` while nobody has signed it, and read it signed or not, in hours; both only while nobody else has changed it. |
 | `PlannedTeethFields` | array of string, at most 100 characters | The `ReportableName`s of a consent's text fields the server fills with the planned teeth, as patterns compared without regard to case: `#` stands for one digit and `*` for any characters (`consent##_tooth` matches `consent01_tooth`). So a practice's own forms need no renaming. An implementation may seed it with the names the practice's forms use. |

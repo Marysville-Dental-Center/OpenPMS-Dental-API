@@ -736,7 +736,7 @@ paths:
           database whose setting already chose `Service` is snapshotted from then on (owner, 2026-12-12: "Run at once").
           A person may pause it, but not delete it (`409` `job_required`).
         - *What the run shows:* `Considered` counts the procedures completed that day. Each snapshot written is an item
-          (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`, which is the kind of record and its key, no address); a
+          (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`); a
           procedure without one is counted, not itemized. A snapshot that cannot be written is a `Failed` `InternalError`
           item, and the run goes on (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the
           counts: procedures completed that day, snapshots written, already taken, no primary claim procedure, left out by
@@ -814,10 +814,10 @@ paths:
         - *Queueing:* while an HIE setting is on, the implementation adds a `hiequeue` row for the patient (`PatNum`) in
           the same transaction as each of its own writes after which the program queues one: an appointment made,
           changed, moved, scheduled from a planned one, completed, broken, sent to the Unscheduled list or deleted
-          (`createAppointment`, `createPlannedAppointment`, `saveAppointmentEdit`, `moveAppointment`,
+          (`createAppointment`, `createPlannedAppointment`, `updateAppointment`, `moveAppointment`,
           `schedulePlannedAppointment`, `completeAppointment`, `breakAppointment`, `unscheduleAppointment`,
-          `deleteAppointments`, and the bookings that make or cancel one: `createSchedulingBooking`,
-          `cancelSchedulingBooking`, `bookSchedulingRelease`,
+          `deleteAppointment`, and the bookings that make, move or cancel one: `createSchedulingBooking`,
+          `moveSchedulingBooking`, `cancelSchedulingBooking`, `bookSchedulingRequest`, `bookSchedulingRelease`,
           `bookSchedulingLink`); a chart made or a patient's information saved (`createPatient`, `updatePatient`,
           `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,
           `createCommContactPatient`), one row for each patient. Confirming, arriving, seating, dismissing, notes,
@@ -1055,7 +1055,7 @@ paths:
           `Statements`. So a practice's nightly billing posts its charges, ages the accounts and then bills them, as Open
           Dental's manual asks of the times ("after the Pay Plan, Repeating and Recurring charge run times").
         - *Aging* (the run of `Aging`, and the first step of every statement run): every family's aging as of today
-          (practice date), computed as `updateAccountAging` computes one family's (the program's `Ledgers.ComputeAging`: the
+          (practice date), computed as `getAccountAging` computes one family's (the program's `Ledgers.ComputeAging`: the
           30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest
           charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch
           read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,
@@ -1959,7 +1959,7 @@ paths:
       summary: List message templates.
       description: >-
         Templates belong to a job and step, or are shared (`JobNum: null`), such as the email templates staff
-        pick from when sending a one-off email (`sendEmailMessage`).
+        pick from when sending a one-off email through `comm/emails`.
       tags: [Workflow templates]
       x-since: "1.0"
       x-permission: [WorkflowSetup, EmailSend, TextMessageSend]
@@ -2131,6 +2131,59 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/settings:
+    get:
+      operationId: getWorkflowSettings
+      summary: Get the workflow part's practice settings.
+      deprecated: true
+      description: >-
+        **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+      tags: [Workflow sending]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowSettings'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateWorkflowSettings
+      summary: Change the workflow part's practice settings.
+      deprecated: true
+      description: >-
+        **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
+        Only the fields sent change. Choosing `ActsAsUserNum` needs `SecurityAdmin` besides `WorkflowSetup`, and an
+        active user (or the implementation's own user for the claims jobs, which is hidden; see the claims jobs under
+        the job types).
+      tags: [Workflow sending]
+      x-since: "1.0"
+      x-permission: [WorkflowSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowSettings'}
+      responses:
+        "200":
+          description: The updated settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowSettings'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /workflow/calendar:
     get:

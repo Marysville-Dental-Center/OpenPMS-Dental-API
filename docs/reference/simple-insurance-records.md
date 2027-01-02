@@ -22,6 +22,73 @@ Operation: `getInsBlueBookLog` · since 1.0 · permission: `ClaimView`
 
 Answer: [InsBlueBookLog](#insbluebooklog)
 
+## `/insbluebooks`
+
+### `GET /insbluebooks`
+
+Operation: `listInsBlueBooks` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
+| `CarrierNum` | query | integer (int64) | Only items whose CarrierNum is this value. |
+| `PlanNum` | query | integer (int64) | Only items whose PlanNum is this value. |
+| `ProcCodeNum` | query | integer (int64) | Only items whose ProcCodeNum is this value. |
+| `ClaimNum` | query | integer (int64) | Only items whose ClaimNum is this value. |
+| `GroupNum` | query | string | Only items whose GroupNum is this value. No index: use it beside another filter. |
+
+Answer: [InsBlueBookList](#insbluebooklist)
+
+### `GET /insbluebooks/{InsBlueBookNum}`
+
+Operation: `getInsBlueBook` · since 1.0 · permission: `ClaimView`
+
+Answer: [InsBlueBook](#insbluebook)
+
+## `/inseditlogs`
+
+### `GET /inseditlogs`
+
+Operation: `listInsEditLogs` · since 1.0 · permission: `FamilyModule` or `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
+| `LogType` | query | [InsEditLogType](enums.md#inseditlogtype) | Only items whose LogType is this value. |
+| `FKey` | query | integer (int64) | Only items whose FKey is this value. No index: use it beside another filter. |
+| `ParentKey` | query | integer (int64) | Only items whose ParentKey is this value. |
+| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
+
+Answer: [InsEditLogList](#inseditloglist)
+
+### `GET /inseditlogs/{InsEditLogNum}`
+
+Operation: `getInsEditLog` · since 1.0 · permission: `FamilyModule` or `ClaimView`
+
+Answer: [InsEditLog](#inseditlog)
+
+## `/inseditpatlogs`
+
+### `GET /inseditpatlogs`
+
+Operation: `listInsEditPatLogs` · since 1.0 · permission: `FamilyModule` or `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
+| `LogType` | query | [InsEditPatLogType](enums.md#inseditpatlogtype) | Only items whose LogType is this value. No index: use it beside another filter. |
+| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
+| `ParentKey` | query | integer (int64) | Only items whose ParentKey is this value. |
+| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
+
+Answer: [InsEditPatLogList](#inseditpatloglist)
+
+### `GET /inseditpatlogs/{InsEditPatLogNum}`
+
+Operation: `getInsEditPatLog` · since 1.0 · permission: `FamilyModule` or `ClaimView`
+
+Answer: [InsEditPatLog](#inseditpatlog)
+
 ## `/inspendings`
 
 ### `GET /inspendings`
@@ -79,6 +146,34 @@ Operation: `deleteInsPending` · since 1.0 · permission: `InsPlanEdit` · can a
 
 ## Schemas
 
+### InsBlueBook
+
+What a plan paid (and the allowed amount, if overridden) for one procedure on a received claim to an out-of-network plan, used to estimate what the plan, group or carrier will allow next time. Kept by the program as claims are received; read only.
+
+| Field | Type | Notes |
+|---|---|---|
+| `InsBlueBookNum` | integer (int64) | read-only · Primary key |
+| `ProcCodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum. The code of the procedure |
+| `CarrierNum` | integer (int64), or null | refers to `insplan.CarrierNum` · FK to insplan.CarrierNum. The carrier that the insurance plan belongs to |
+| `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. The insurance plan for which the claim was made |
+| `GroupNum` | string, at most 25 characters | The insplan.GroupNum. May be blank |
+| `InsPayAmt` | number, money | The sum of InsPayAmt per claim for received and supplemental claimprocs of the procedure that are associated to the insurance plan |
+| `AllowedOverride` | number, money | The AllowedOverride of the received claimproc on the claim |
+| `DateTEntry` | string (date-time), or null | read-only · The date and time of entry. Not editable by user |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
+| `ProcDate` | string (date), or null | The date of service, derived from claimproc.ProcDate of the received claimproc on the claim |
+| `ClaimType` | string, at most 10 characters | The claim.ClaimType. Currently only gathering data for primary and secondary claims, so this will be "P"(Primary) or "S"(Secondary) |
+| `ClaimNum` | integer (int64), or null | refers to `claim.ClaimNum` · FK to claim.ClaimNum |
+| `DateTStamp` | string (date-time), or null | read-only · When the row was last changed, set by the database. |
+
+### InsBlueBookList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [InsBlueBook](#insbluebook) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### InsBlueBookLog
 
 A change the out-of-network estimate rules made to a claim procedure's allowed fee, with why. Read only.
@@ -96,6 +191,60 @@ A change the out-of-network estimate rules made to a claim procedure's allowed f
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [InsBlueBookLog](#insbluebooklog) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### InsEditLog
+
+One change to a plan, its carrier, benefits or employer (`LogType`, the changed row `FKey`, its plan `ParentKey`): the field, the old and new value, who and when. Written by the API as those records change; read only.
+
+| Field | Type | Notes |
+|---|---|---|
+| `InsEditLogNum` | integer (int64) | read-only · Primary key |
+| `FKey` | integer (int64) | Key to the foreign table |
+| `LogType` | [InsEditLogType](enums.md#inseditlogtype) | 0 - InsPlan, 1 - Carrier, 2 - Benefit, 3 - Employer |
+| `FieldName` | string, at most 255 characters | The name of the column that was altered |
+| `OldValue` | string, at most 255 characters | The old value of this field |
+| `NewValue` | string, at most 255 characters | The new value of this field |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user that made this change |
+| `DateTStamp` | string (date-time), or null | read-only · Time that the row was inserted into the DB |
+| `ParentKey` | integer (int64) | Stores the key to the parent table (insplan.PlanNum) when LogType = 2 (Benefit) |
+| `Description` | string, at most 255 characters | The string describing this entry. Displays different information depending on the LogType: 0 - InsPlan: GroupNum and GroupName 1 - Carrier: CarrierNum and CarrierName 2 - Benefit: CovCat Description 3 - Employer: Employer Name |
+| `OldValueBig` | string, at most 65,535 bytes | The old value when it is longer than 255 characters; empty otherwise. |
+| `NewValueBig` | string, at most 65,535 bytes | The new value when it is longer than 255 characters; empty otherwise. |
+
+### InsEditLogList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [InsEditLog](#inseditlog) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### InsEditPatLog
+
+One change to a patient's coverage or its estimates (`LogType`, the changed row `FKey`, the patient's coverage `ParentKey`): the field, the old and new value, who and when. Read only.
+
+| Field | Type | Notes |
+|---|---|---|
+| `InsEditPatLogNum` | integer (int64) | read-only · Primary key |
+| `FKey` | integer (int64) | Foreign key to the field flagged with the PriKey attributed for the corresponding table type which is specified by LogType. Note, some logs do not use table type objects that are directly related to the LogType. E.g. Adjustment LogType uses a claimproc entity. 0 - PatPlan: patplan.PatPlanNum. 1 - Subscriber: inssub.InsSubNum. 2 - Adjustment: claimproc.ClaimProcNum |
+| `LogType` | [InsEditPatLogType](enums.md#inseditpatlogtype) | 0 - PatPlan, 1 - Subscriber, 2 - Adjustment |
+| `FieldName` | string, at most 255 characters | The name of the column that was altered |
+| `OldValue` | string, at most 255 characters | The old value of this field |
+| `NewValue` | string, at most 255 characters | The new value of this field |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user that made this change |
+| `DateTStamp` | string (date-time), or null | read-only · Time that the row was inserted into the DB |
+| `ParentKey` | integer (int64) | Used to store another foreign key link to another entity based off of the current LogType. 0 - PatPlan: Not used. 1 - Subscriber: Not used. 2 - Adjustment: claimproc.InsSubNum |
+| `Description` | string, at most 255 characters | The string describing this entry. Displays different information depending on the LogType: 1 - Subscriber: Subscriber's Name, 2 - Adjustment: Insurance Benefit |
+| `OldValueBig` | string, at most 65,535 bytes | The old value when it is longer than 255 characters; empty otherwise. |
+| `NewValueBig` | string, at most 65,535 bytes | The new value when it is longer than 255 characters; empty otherwise. |
+
+### InsEditPatLogList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [InsEditPatLog](#inseditpatlog) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 

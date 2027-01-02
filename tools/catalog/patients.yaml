@@ -451,7 +451,8 @@ domains:
             summary: Get the patient's family and super family.
             description: >-
               Every member of the patient's family, guarantor first and then by age, and the guarantors of the super
-              family if the family belongs to one. The family's aging is on the guarantor's row.
+              family if the family belongs to one. The family's aging is on the guarantor's row. A patient-facing application reads a patient's own family with
+              `listPatientMeFamily`.
             permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule, ImagingModule, ManageModule, ClaimView]
             response: PatientFamily
             response_description: The family.
@@ -3697,8 +3698,9 @@ domains:
           A custom patient field the practice has defined. `FieldName` is unique. A picklist's items are in
           `patfieldpickitems`; the `PickList` column is no longer used. Renaming a field renames it on every
           patient's value. A definition in use cannot be deleted (409); hide it instead.
-        ops: [delete]
+        ops: [list, get, delete]
         reorder: ItemOrder
+        filters: [FieldType, IsHidden]
         create_required: [FieldName, FieldType]
         descriptions:
           delete: >-
@@ -3742,7 +3744,8 @@ domains:
         label: patient field picklist items
         label_one: patient field picklist item
         description: One choice of a picklist patient field. An item in use is hidden rather than deleted. Written with its field (`savePatFieldDef`).
-        ops: []
+        ops: [list, get]
+        filters: [PatFieldDefNum, IsHidden]
         create_required: [PatFieldDefNum, Name]
         permissions:
           read: []
@@ -3755,19 +3758,19 @@ domains:
         description: >-
           One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCode`). A patient may have
           several, and all of them are saved at once. The old `Race` column is kept for reading only.
-        ops: [list]
+        ops: [list, get]
         create_required: [PatNum, CdcrecCode]
         read_only: [Race]
         descriptions:
           list: >-
-            With `PatNum`, `ChartModule` is enough: the summary of care, which the Chart makes, names the patient's races. The list of all patients needs the permission listed here.
+            With `PatNum`, `ChartModule` is enough: the summary of care, which the Chart makes, names the patient's races. The list of all patients and `getPatientRace` need the permission listed here.
         computed:
           Description:
             type: string
             description: >-
               What the practice's list of the CDC's race and ethnicity codes calls `CdcrecCode`. Empty for a code that the list doesn't have, and for the program's own codes `ASKU-RACE`
               and `ASKU-ETHNICITY` (the patient declined to tell the race, or the ethnicity) and `MULTI-RACE` (more than one race): for those three the client has words of its own.
-              Like the two members beside it in the answers of `listPatientRaces` and `replacePatientRaces`. It isn't stored, `replacePatientRaces` doesn't take it, and
+              Like the two members beside it in the answers of `listPatientRaces`, `getPatientRace` and `replacePatientRaces`. It isn't stored, `replacePatientRaces` doesn't take it, and
               it is no part of the `ETag`.
           HeirarchicalCode: {type: string, description: 'The place of `CdcrecCode` in the order of the codes, such as `R5` or `E1.06`, spelled as in the list. Empty where `Description` has no entry of the list.'}
           IsEthnicity: {type: boolean, description: 'An ethnicity and no race: the code''s place begins with `E`, or it is `ASKU-ETHNICITY`. `false` for a code that the list doesn''t have.'}

@@ -41,6 +41,21 @@ MedLab Abnormal Flags. Similar to EhrLabResult.HL70078 abnormal flag enum.
 | `PayPlanCredit` |  |
 | `Statement` |  |
 
+## AccountModuleEntryType
+
+The kind of account entry.
+
+| Value | Stored as |
+|---|---|
+| `Procedure` |  |
+| `PaySplit` |  |
+| `Adjustment` |  |
+| `InsPayment` |  |
+| `WriteOff` |  |
+| `PayPlanCharge` |  |
+| `PayPlanCredit` |  |
+| `Statement` |  |
+
 ## AccountModulePart
 
 A part of `getAccountModule`:  - `CommLog`: `CommLog`. - `Insurance`: `Insurance`, the patient's own coverage, `BenefitsLeft` of its first two, and `DiscountPlanSub` with `DiscountPlan`. - `HiddenSplits`: `HiddenSplits`. - `Ortho`: `Ortho`. - `SuperFamily`: `SuperFamilyMembers`. - `PatFields`: `PatFields`. - `Breakdown`: `Breakdown` of the procedures. - `Signatures`: `IsSigned` of the procedures. - `ServiceDateView`: `ServiceDateView`, with `IsFamily` of the family. - `PopUps`: `PopUps`.
@@ -301,6 +316,38 @@ Vertical or Horizontal
 |---|---|
 | `Vertical` | 0 |
 | `Horizontal` | 1 |
+
+## AsapCommFKeyType
+
+
+
+| Value | Stored as |
+|---|---|
+| `None` | 0 |
+| `ScheduledAppt` | 1 |
+| `UnscheduledAppt` | 2 |
+| `PlannedAppt` | 3 |
+| `Recall` | 4 |
+| `Broken` | 5 |
+
+## AsapRSVPStatus
+
+
+
+| Value | Stored as |
+|---|---|
+| `UnableToSend` | 0 |
+| `AwaitingTransmit` | 1 |
+| `PendingRsvp` | 2 |
+| `Viewed` | 3 |
+| `ViewedNotAvailable` | 4 |
+| `AcceptedAndMoved` | 5 |
+| `AcceptedAndNotAvailable` | 6 |
+| `Declined` | 7 |
+| `ChoseDifferentSlot` | 8 |
+| `Expired` | 9 |
+| `Failed` | 10 |
+| `DeclinedStopComm` | 11 |
 
 ## AuthClientKind
 
@@ -1099,6 +1146,17 @@ Whether the practice's staff have reached the contact, worked out from its calls
 | `Inbound` |  |
 | `Outbound` |  |
 
+## CommEmailState
+
+
+
+| Value | Stored as |
+|---|---|
+| `Queued` |  |
+| `Sent` |  |
+| `Failed` |  |
+| `Bounced` |  |
+
 ## CommFaxState
 
 Outgoing: `Queued`, `Sending`, `Sent` (confirmed by the receiving machine), `Failed`. Incoming: `Received`.
@@ -1319,6 +1377,14 @@ How forwarding the message to the practice's inbox address went: `Pending` (to b
 | `Failed` |  |
 | `NotConfigured` |  |
 
+## CommlogHistSource
+
+Main events throughout the program that trigger commloghist entries to be made.
+
+| Value | Stored as |
+|---|---|
+| `WrapUp` | 0 |
+
 ## ConditionOperator
 
 
@@ -1380,6 +1446,25 @@ How forwarding the message to the practice's inbox address went: `Pending` (to b
 | `MeetInTheCloudTerminal` | 23 |
 | `MeetInTheCloudPaymentPortal` | 25 |
 | `MeetInTheCloudPaymentPortalGuest` | 26 |
+
+## DashboardCellType
+
+Represents each type of graph which is available in graphic reports. Will be stored as string in DashboardCell unless specified otherwise.
+
+| Value | Stored as |
+|---|---|
+| `NotDefined` | 0 |
+| `ProductionGraph` | 1 |
+| `IncomeGraph` | 2 |
+| `AccountsReceivableGraph` | 3 |
+| `NewPatientsGraph` | 4 |
+| `BrokenApptGraph` | 5 |
+| `HQMtMessage` | 6 |
+| `HQBillingInboundOutbound` | 7 |
+| `HQBillingUsageAccess` | 8 |
+| `HQMoMessage` | 9 |
+| `HQPhone` | 10 |
+| `HQSignups` | 12 |
 
 ## DataSubtype
 
@@ -1603,7 +1688,7 @@ What the user did, with the fields it changes. `ImageEdit` with its date limit a
 
 ## DocumentOrigin
 
-Where the document comes from, when it is part of other work than bringing images in. It then needs that work's permission instead of `ImageCreate` (403 `not_granted`). Left out for a scan, an import, a photo and everything else. The same is sent with `uploadDocumentFile` and `createDocument`. Not for a file with a `Purpose` or a `Reassign`, and with `MountItemNum` only `MountDrop` (400).  "The patient" below stands for any of the permissions of `getPatient`.  - `TreatPlan`: the copy of a printed or e-mailed treatment plan. `TPModule`. The copy of a signed one is `signTreatPlan`'s; a client that does not sign through the API gives it here. - `PayPlan`: the signed sheet of a payment plan. `PayPlanEdit`. - `Sheet`: the copy of a sheet or a lab slip, and the PDF of a referral letter. `SheetEdit`, or the patient, as any signed-in user may fill in a new sheet. - `EForm`: a form saved as a document. `EFormEdit`, or the patient, for the same reason. - `LetterMerge`: a merged letter. The patient. A chart letter is `createChartLetter`'s. - `MedLab`: the report of a medical lab's results. `ChartModule`. The files a lab sends are `importMedLabMessage`'s. - `PerioChart`: a picture of the perio chart, or of the graphical one. `ToothChart`: one of the tooth chart. `ChartModule`. - `TaskAttachment`: a file picked for a task about the patient. Any signed-in user, as with `createTaskAttachment`. With `TaskNum` once the task is saved. - `ClaimAttachment`: a picture or a file kept with a claim or a preauthorization. `ClaimView`; for a client without a user `ClaimSend`, `AccountModule` or `TPModule` too. - `ClaimResponse`: a printed response of a Canadian carrier. `ClaimSend`, `ClaimView`, `FamilyModule` or `InsuranceVerification` (eligibility asked from the insurance verification list). - `ServiceDateView`: the account by date of service. `AccountModule`. - `ImagesForm`: one of the practice's blank forms, from the images module's menu. `ImagingModule` and `ImageCreate`, as the program asks from its version 1.0.4 on. - `MountDrop`: a file dropped on a mount. `ImagingModule`; from the version that serves `listSpeechRecordings`, `ImageCreate` too. - `NoteFile`: a file fetched from the address in a document's note, for `convertDocumentNote`. `ImagingModule`. Only with `uploadDocumentFile`. - `TigerView`: a file that this imaging program left in the folder of its bridge. Any signed-in user, while its program link is enabled (403 `program_disabled`), and only a file with the extension `.tig`. - `StatementCsv`: the CSV file of a statement (`getStatementCsv`), with the extension `.csv`. `StatementCSV`.  A statement or a receipt is `createStatementDocument`'s, and a scanned EOB is `attachEob`'s.
+Where the document comes from, when it is part of other work than bringing images in. It then needs that work's permission instead of `ImageCreate` (403 `not_granted`). Left out for a scan, an import, a photo and everything else. The same is sent with `uploadDocumentFile` and `createDocument`. Not for a file with a `Purpose` or a `Reassign`, and with `MountItemNum` only `MountDrop` (400).  "The patient" below stands for any of the permissions of `getPatient`.  - `TreatPlan`: the copy of a printed or e-mailed treatment plan. `TPModule`. The copy of a signed one is `signTreatPlan`'s; a client that does not sign through the API gives it here. - `PayPlan`: the signed sheet of a payment plan. `PayPlanEdit`. - `Sheet`: the copy of a sheet or a lab slip, and the PDF of a referral letter. `SheetEdit`, or the patient, as any signed-in user may fill in a new sheet. - `EForm`: a form saved as a document. `EFormEdit`, or the patient, for the same reason. - `LetterMerge`: a merged letter. The patient. A chart letter is `createChartLetter`'s. - `MedLab`: the report of a medical lab's results. `ChartModule`. The files a lab sends are `importMedLabMessage`'s. - `PerioChart`: a picture of the perio chart, or of the graphical one. `ToothChart`: one of the tooth chart. `ChartModule`. - `TaskAttachment`: a file picked for a task about the patient. Any signed-in user, as with `createTaskAttachment`. With `TaskNum` once the task is saved. - `ClaimAttachment`: a picture or a file kept with a claim or a preauthorization. `ClaimView`; for a client without a user `ClaimSend`, `AccountModule` or `TPModule` too. - `ClaimResponse`: a printed response of a Canadian carrier. `ClaimSend`, `ClaimView`, `FamilyModule` or `InsuranceVerification` (eligibility asked from the insurance verification list). - `ServiceDateView`: the account by date of service. `AccountModule`. - `ImagesForm`: one of the practice's blank forms, from the images module's menu. `ImagingModule` and `ImageCreate`, as the program asks from its version 1.0.4 on. - `MountDrop`: a file dropped on a mount. `ImagingModule`; from the version that serves `listSpeechRecordings`, `ImageCreate` too. - `NoteFile`: a file fetched from the address in a document's note, for `convertDocumentNote`. `ImagingModule`. Only with `uploadDocumentFile`. - `TigerView`: a file that this imaging program left in the folder of its bridge. Any signed-in user, while its program link is enabled (403 `program_disabled`), and only a file with the extension `.tig`.   Not for `importDocument`: such a file tells only the patient's number, no name and no birth date to compare. - `StatementCsv`: the CSV file of a statement (`getStatementCsv`), with the extension `.csv`. `StatementCSV`.  A statement or a receipt is `createStatementDocument`'s, and a scanned EOB is `attachEob`'s.
 
 | Value | Stored as |
 |---|---|
@@ -1793,6 +1878,49 @@ EhrCriterion: Problem,Medication,Allergy,Age,Gender,LabResult
 | `SyndromicSurveillance` | 20 |
 | `PatientList` | 21 |
 | `ClinicalInterventionRules` | 22 |
+
+## EhrMeasureType
+
+
+
+| Value | Stored as |
+|---|---|
+| `ProblemList` | 0 |
+| `MedicationList` | 1 |
+| `AllergyList` | 2 |
+| `Demographics` | 3 |
+| `Education` | 4 |
+| `TimelyAccess` | 5 |
+| `ProvOrderEntry` | 6 |
+| `CPOE_MedOrdersOnly` | 7 |
+| `CPOE_PreviouslyOrdered` | 8 |
+| `Rx` | 9 |
+| `VitalSigns` | 10 |
+| `VitalSignsBMIOnly` | 11 |
+| `VitalSignsBPOnly` | 12 |
+| `Smoking` | 13 |
+| `Lab` | 14 |
+| `ElectronicCopy` | 15 |
+| `ClinicalSummaries` | 16 |
+| `Reminders` | 17 |
+| `MedReconcile` | 18 |
+| `SummaryOfCare` | 19 |
+| `CPOE_LabOrdersOnly` | 20 |
+| `CPOE_RadiologyOrdersOnly` | 21 |
+| `ElectronicCopyAccess` | 22 |
+| `SummaryOfCareElectronic` | 23 |
+| `SecureMessaging` | 24 |
+| `FamilyHistory` | 25 |
+| `ElectronicNote` | 26 |
+| `LabImages` | 27 |
+| `VitalSigns2014` | 28 |
+| `DrugDrugInteractChecking` | 29 |
+| `DrugFormularyChecking` | 30 |
+| `ProtectElectHealthInfo` | 31 |
+| `ImmunizationRegistries` | 32 |
+| `SyndromicSurveillance` | 33 |
+| `PatientList` | 34 |
+| `ClinicalInterventionRules` | 35 |
 
 ## ElectronicClaimFormat
 
@@ -3663,6 +3791,43 @@ Feature `ClaimsLegacySending`. `Sending`: begun, its result awaited until `DateT
 | `Sent` |  |
 | `NotSent` |  |
 
+## LogSources
+
+Known entities that create security logs.
+
+| Value | Stored as |
+|---|---|
+| `None` | 0 |
+| `WebSched` | 1 |
+| `InsPlanImport834` | 2 |
+| `HL7` | 3 |
+| `DBM` | 4 |
+| `FHIR` | 5 |
+| `PatientPortal` | 6 |
+| `WebSchedNewPatAppt` | 7 |
+| `AutoConfirmations` | 8 |
+| `Diagnostic` | 9 |
+| `MobileWeb` | 10 |
+| `CanadaEobAutoImport` | 11 |
+| `WebSchedASAP` | 12 |
+| `OpenDentalService` | 13 |
+| `BroadcastMonitor` | 14 |
+| `AutoLogOff` | 15 |
+| `ODMobile` | 16 |
+| `TextMessaging` | 17 |
+| `CareCredit` | 18 |
+| `WebSchedExistingPatient` | 19 |
+| `eRx` | 20 |
+| `SignupPortal` | 21 |
+| `EmployerImport834` | 22 |
+| `API` | 23 |
+| `ClaimReceiveAutomatic` | 24 |
+| `PaymentPortal` | 25 |
+| `Era835Import` | 26 |
+| `ODTouch` | 27 |
+| `eClipboard` | 28 |
+| `ToldByClient` | 100 |
+
 ## LogicalOperator
 
 
@@ -3816,6 +3981,16 @@ What kind of picture a mount slot takes (mountitemdefguide.SlotKind and mountite
 | `InitialClaimOnly` | 0 |
 | `InitialPlusVisit` | 1 |
 | `InitialPlusPeriodic` | 2 |
+
+## OrthoPlanLinkType
+
+
+
+| Value | Stored as |
+|---|---|
+| `OrthoSchedule` | 0 |
+| `InsPayPlan` | 1 |
+| `PatPayPlan` | 2 |
 
 ## OrthoProcType
 
@@ -4179,6 +4354,22 @@ Payment plan debit charge types. Used to keep track of payment splits made towar
 | `Probing` |  |
 | `BleedSupPlaqCalc` |  |
 
+## PerioSequenceType
+
+In perio, the type of measurements for a given row.
+
+| Value | Stored as |
+|---|---|
+| `Mobility` | 0 |
+| `Furcation` | 1 |
+| `GingMargin` | 2 |
+| `MGJ` | 3 |
+| `Probing` | 4 |
+| `SkipTooth` | 5 |
+| `BleedSupPlaqCalc` | 6 |
+| `CAL` | 7 |
+| `AttGing` | 8 |
+
 ## PlaceOfService
 
 
@@ -4230,6 +4421,1240 @@ Files of the practice that belong to no patient. `SheetImages`: the pictures of 
 | `Wiki` |  |
 | `LetterTemplates` |  |
 | `Forms` |  |
+
+## PrefName
+
+Because this enum is stored in the database as strings rather than as numbers, we can do the order alphabetically. Deprecated preferences will start with "Deprecated" in the summary section. Preferences that are missing in general will start with "Missing in general" in the summary section. A deprecated preference is marked [Obsolete(...,false)], never with IsError true: PrefName travels through the Middle Tier's XmlSerializer, which on .NET 10 throws while it builds a serializer for a member marked that way. NoHqTests/ObsoletePrefNamesTests.cs checks both rules: no member with IsError true, and no code outside this file naming one of the 25 that were errors (docs/port-notes/S3a-9.md, section 4).
+
+| Value | Stored as |
+|---|---|
+| `NotApplicable` | 0 |
+| `AccountingCashIncomeAccount` | 1 |
+| `AccountingCashPaymentType` | 2 |
+| `AccountingDepositAccounts` | 3 |
+| `AccountingIncomeAccount` | 4 |
+| `AccountingInvoiceAttachmentsSaveInDatabase` | 5 |
+| `AccountingLockDate` | 6 |
+| `AccountingSoftware` | 7 |
+| `AccountAllowFutureDebits` | 8 |
+| `AccountShowCompletedPaymentPlans` | 9 |
+| `AccountShowPaymentNums` | 10 |
+| `AccountShowQuestionnaire` | 11 |
+| `AccountShowTrojanExpressCollect` | 12 |
+| `ADAComplianceDateTime` | 13 |
+| `ADAdescriptionsReset` | 14 |
+| `AddFamilyInheritsEmail` | 15 |
+| `AddressVerifyWithUSPS` | 16 |
+| `AdjustmentBlockNegativeExceedingPatPortion` | 17 |
+| `AdjustmentsForceAttachToProc` | 18 |
+| `AdjustmentsOffsetEachOther` | 19 |
+| `ADPCompanyCode` | 20 |
+| `ADPRunIID` | 21 |
+| `AgingBeginDateTime` | 22 |
+| `AgingCalculatedMonthlyInsteadOfDaily` | 23 |
+| `AgingCalculateOnBatchClaimReceipt` | 24 |
+| `AgingIsEnterprise` | 25 |
+| `AgingNegativeAdjsByAdjDate` | 26 |
+| `AgingProcLifo` | 27 |
+| `AgingReportShowAgePatPayplanPayments` | 28 |
+| `AgingServiceTimeDue` | 29 |
+| `AlertCheckFrequencySeconds` | 30 |
+| `AlertInactiveMinutes` | 31 |
+| `AllergiesIndicateNone` | 32 |
+| `AllowEmailCCReceipt` | 33 |
+| `AllowedFeeSchedsAutomate` | 34 |
+| `AllowFutureInsPayments` | 35 |
+| `AllowPrepayProvider` | 36 |
+| `AllowProcAdjFromClaim` | 37 |
+| `AllowSettingProcsComplete` | 38 |
+| `ApiPaymentType` | 39 |
+| `AppointmentBubblesDisabled` | 40 |
+| `AppointmentBubblesNoteLength` | 41 |
+| `AppointmentClinicTimeReset` | 42 |
+| `AppointmentMakeRecallSearchesOpenings` | 43 |
+| `AppointmentSearchBehavior` | 44 |
+| `AppointmentTimeArrivedTrigger` | 45 |
+| `AppointmentTimeDismissedTrigger` | 46 |
+| `AppointmentTimeIncrement` | 47 |
+| `AppointmentTimeIsLocked` | 48 |
+| `AppointmentTimeLineColor` | 49 |
+| `AppointmentTimeSeatedTrigger` | 50 |
+| `AppointmentTypeShowPrompt` | 51 |
+| `AppointmentTypeShowWarning` | 52 |
+| `AppointmentWithoutProcsDefaultLength` | 53 |
+| `ApptAllowEmptyComplete` | 54 |
+| `ApptAllowFutureComplete` | 55 |
+| `ApptAutoRefreshRange` | 56 |
+| `ApptBubbleDelay` | 57 |
+| `ApptArrivalAutoEnabled` | 58 |
+| `ApptArrivalUseDefaults` | 59 |
+| `ApptConfirmAutoEnabled` | 60 |
+| `ApptConfirmAutoSignedUp` | 61 |
+| `ApptConfirmByodEnabled` | 62 |
+| `ApptConfirmEnableForClinicZero` | 63 |
+| `ApptConfirmExcludeArrivalResponse` | 64 |
+| `ApptConfirmExcludeArrivalSend` | 65 |
+| `ApptConfirmExcludeEclipboard` | 66 |
+| `ApptConfirmExcludeEConfirm` | 67 |
+| `ApptConfirmExcludeERemind` | 68 |
+| `ApptConfirmExcludeESend` | 69 |
+| `ApptConfirmExcludeEThankYou` | 70 |
+| `ApptConfirmExcludeGeneralMessage` | 71 |
+| `ApptConfirmExcludeNewPatThankYou` | 72 |
+| `ApptConfirmUseDefaults` | 73 |
+| `ApptEConfirm2ClickConfirmation` | 74 |
+| `ApptEConfirmStatusSent` | 75 |
+| `ApptEConfirmStatusAccepted` | 76 |
+| `ApptEConfirmStatusDeclined` | 77 |
+| `ApptEConfirmStatusSendFailed` | 78 |
+| `ApptExclamationShowForUnsentIns` | 79 |
+| `ApptFontSize` | 80 |
+| `ApptGeneralMessageAutoEnabled` | 81 |
+| `ApptGeneralMessageUseDefaults` | 82 |
+| `ApptMirrorSecondary` | 83 |
+| `ApptModuleAdjustmentsInProd` | 84 |
+| `ApptModuleDefaultToWeek` | 85 |
+| `ApptModuleProductionUsesOps` | 86 |
+| `ApptModuleProviderPrompt` | 87 |
+| `ApptModuleShowOrthoChartItem` | 88 |
+| `ApptModuleRefreshesEveryMinute` | 89 |
+| `ApptModuleUses2019Overhaul` | 90 |
+| `ApptNewPatientThankYouEnabled` | 91 |
+| `ApptNewPatientThankYouUseDefaults` | 92 |
+| `ApptNewPatientThankYouWebSheetDefID` | 93 |
+| `ApptPreventChangesToCompleted` | 94 |
+| `ApptPrintColumnsPerPage` | 95 |
+| `ApptPrintFontSize` | 96 |
+| `ApptPrintIsLandscape` | 97 |
+| `ApptPrintTimeStart` | 98 |
+| `ApptPrintTimeStop` | 99 |
+| `ApptProvbarWidth` | 100 |
+| `ApptRemindAutoEnabled` | 101 |
+| `ApptReminderDayInterval` | 102 |
+| `ApptReminderDayMessage` | 103 |
+| `ApptReminderEmailMessage` | 104 |
+| `ApptReminderHourInterval` | 105 |
+| `ApptReminderHourMessage` | 106 |
+| `ApptReminderPremedTemplate` | 107 |
+| `ApptReminderSendAll` | 108 |
+| `ApptReminderSendOrder` | 109 |
+| `ApptReminderUseDefaults` | 110 |
+| `ApptSchedEnforceSpecialty` | 111 |
+| `ApptsAllowOverlap` | 112 |
+| `ApptsRequireProc` | 113 |
+| `ApptsCheckFrequency` | 114 |
+| `ApptPrintColorBehavior` | 115 |
+| `ApptSecondaryProviderConsiderOpOnly` | 116 |
+| `ApptThankYouAutoEnabled` | 117 |
+| `ApptThankYouCalendarTitle` | 118 |
+| `ApptThankYouUseDefaults` | 119 |
+| `ApptWeekViewStartDay` | 120 |
+| `ArchiveDate` | 121 |
+| `ArchiveDoBackupFirst` | 122 |
+| `ArchiveKey` | 123 |
+| `ArchivePassHash` | 124 |
+| `ArchiveServerName` | 125 |
+| `ArchiveServerURI` | 126 |
+| `ArchiveUserName` | 127 |
+| `ArManagerBillingTypes` | 128 |
+| `ArManagerExcludeBadAddresses` | 129 |
+| `ArManagerExcludeIfUnsentProcs` | 130 |
+| `ArManagerExcludeInsPending` | 131 |
+| `ArManagerLastTransTypes` | 132 |
+| `ArManagerSentAgeOfAccount` | 133 |
+| `ArManagerSentDaysSinceLastPay` | 134 |
+| `ArManagerSentMinBal` | 135 |
+| `ArManagerUnsentAgeOfAccount` | 136 |
+| `ArManagerUnsentDaysSinceLastPay` | 137 |
+| `ArManagerUnsentMinBal` | 138 |
+| `ArManagerExcludedExcludeBadAddresses` | 139 |
+| `ArManagerExcludedExcludeIfUnsentProcs` | 140 |
+| `ArManagerExcludedExcludeInsPending` | 141 |
+| `ArManagerExcludedDaysSinceLastPay` | 142 |
+| `ArManagerExcludedMinBal` | 143 |
+| `ArManagerExcludedAgeOfAccount` | 144 |
+| `AsapPromptEnabled` | 145 |
+| `ASAPTextTemplate` | 146 |
+| `AsteriskConferenceApplication` | 147 |
+| `AsteriskHighVolumeMode` | 148 |
+| `AsteriskServerHeartbeat` | 149 |
+| `AsteriskServerIp` | 150 |
+| `AtoZfolderNotRequired` | 151 |
+| `AtoZfolderUsed` | 152 |
+| `AuditTrailEntriesDisplayed` | 153 |
+| `AuditTrailUseReportingServer` | 154 |
+| `AutoCommNumClinicsParallel` | 155 |
+| `AutoCommUnder18SendToGuarantor` | 156 |
+| `AutoImportFolder` | 157 |
+| `AutomaticCommunicationTimeStart` | 158 |
+| `AutomaticCommunicationTimeEnd` | 159 |
+| `AutomaticSummaryOfCareWebmail` | 160 |
+| `AutoMsgingUseDefaultPref` | 161 |
+| `AutoResetTPEntryStatus` | 162 |
+| `AutoSplitLogic` | 163 |
+| `BackupIndexesDisabled` | 164 |
+| `BackupExcludeImageFolder` | 165 |
+| `BackupFromPath` | 166 |
+| `BackupReminderLastDateRun` | 167 |
+| `BackupRestoreAtoZToPath` | 168 |
+| `BackupRestoreFromPath` | 169 |
+| `BackupRestoreToPath` | 170 |
+| `BackupToPath` | 171 |
+| `BadDebtAdjustmentTypes` | 172 |
+| `BalancesDontSubtractIns` | 173 |
+| `BankAddress` | 174 |
+| `BankRouting` | 175 |
+| `BillingAgeOfAccount` | 176 |
+| `BillingChargeAdjustmentType` | 177 |
+| `BillingChargeAmount` | 178 |
+| `BillingChargeLastRun` | 179 |
+| `BillingChargeOrFinanceIsDefault` | 180 |
+| `BillingDaysExcludeInsPending` | 181 |
+| `BillingDefaultServiceDateView` | 182 |
+| `BillingDefaultsInvoiceNote` | 183 |
+| `BillingDefaultsIntermingle` | 184 |
+| `BillingDefaultsLastDays` | 185 |
+| `BillingDefaultsModesToText` | 186 |
+| `BillingDefaultsNote` | 187 |
+| `BillingDefaultsSinglePatient` | 188 |
+| `BillingDefaultsSmsTemplate` | 189 |
+| `BillingElectBatchMax` | 190 |
+| `BillingElectClientAcctNumber` | 191 |
+| `BillingElectCreatePDF` | 192 |
+| `BillingElectCreditCardChoices` | 193 |
+| `BillingElectIncludeAdjustDescript` | 194 |
+| `BillingElectIncludeClinicNums` | 195 |
+| `BillingElectPassword` | 196 |
+| `BillingElectSaveHistory` | 197 |
+| `BillingElectStmtOutputPathClaimX` | 198 |
+| `BillingElectStmtOutputPathEds` | 199 |
+| `BillingElectStmtOutputPathPos` | 200 |
+| `BillingElectStmtUploadURL` | 201 |
+| `BillingElectUserName` | 202 |
+| `BillingElectVendorId` | 203 |
+| `BillingElectVendorPMSCode` | 204 |
+| `BillingEmailBodyText` | 205 |
+| `BillingEmailIncludeAutograph` | 206 |
+| `BillingEmailSubject` | 207 |
+| `BillingEmailType` | 208 |
+| `BillingExcludeBadAddresses` | 209 |
+| `BillingExcludeIfUnsentProcs` | 210 |
+| `BillingExcludeInactive` | 211 |
+| `BillingExcludeInsPending` | 212 |
+| `BillingExcludeLessThan` | 213 |
+| `BillingExcludeNegative` | 214 |
+| `BillingIgnoreInPerson` | 215 |
+| `BillingIncludeChanged` | 216 |
+| `BillingUseBillingCycleDay` | 217 |
+| `BillingSelectBillingTypes` | 218 |
+| `BillingSelectInsFilingCodes` | 219 |
+| `BillingShowSendProgress` | 220 |
+| `BillingShowTransSinceBalZero` | 221 |
+| `BillingUseElectronic` | 222 |
+| `BirthdayPostcardMsg` | 223 |
+| `BirthdayPromotionsEnabled` | 224 |
+| `BirthdayPromotionsUseDefaults` | 225 |
+| `BroadcasterErrorAlertEmailSecret` | 226 |
+| `BroadcasterErrorAlertEmailSmtpPort` | 227 |
+| `BroadcasterErrorAlertEmailSmtpServer` | 228 |
+| `BroadcasterErrorAlertEmailUserName` | 229 |
+| `BrokenAppointmentAdjustmentType` | 230 |
+| `BrokenApptProcedure` | 231 |
+| `BrokenApptCommLogNotAdjustment` | 232 |
+| `BrokenApptCommLog` | 233 |
+| `BrokenApptAdjustment` | 234 |
+| `BrokenApptRequiredOnMove` | 235 |
+| `BytesPerSmsHeader` | 236 |
+| `BytesPerSmsMessagePart` | 237 |
+| `CareCreditBatchProcessDateTime` | 238 |
+| `CareCreditBatchPullbackDateTime` | 239 |
+| `CanadaCreatePpoLabEst` | 240 |
+| `CanadaODAMemberNumber` | 241 |
+| `CanadaODAMemberPass` | 242 |
+| `CentralManagerSecurityLock` | 243 |
+| `CentralManagerPassHash` | 244 |
+| `CentralManagerPassSalt` | 245 |
+| `CentralManagerSyncCode` | 246 |
+| `CentralManagerUseDynamicMode` | 247 |
+| `CentralManagerIsAutoLogon` | 248 |
+| `ChartQuickAddHideAmalgam` | 249 |
+| `ChartAddProcNoRefreshGrid` | 250 |
+| `ChartNonPatientWarn` | 251 |
+| `ChartOrthoTabAutomaticCheckboxes` | 252 |
+| `ChildDaycare` | 253 |
+| `ClaimAttachExportPath` | 254 |
+| `ClaimEditRequireNoMissingData` | 255 |
+| `ClaimEditShowPatResponsibility` | 256 |
+| `ClaimFinalizeWarning` | 257 |
+| `ClaimEditShowPayTracking` | 258 |
+| `ClaimIdPrefix` | 259 |
+| `ClaimFormTreatDentSaysSigOnFile` | 260 |
+| `ClaimMedProvTreatmentAsOrdering` | 261 |
+| `ClaimMedReceivedPromptForPrimaryClaim` | 262 |
+| `ClaimMedReceivedForcePrimaryStatus` | 263 |
+| `ClaimMedTypeIsInstWhenInsPlanIsMedical` | 264 |
+| `ClaimCobInsPaidBehavior` | 265 |
+| `ClaimPayByTotalSplitsAuto` | 266 |
+| `ClaimPaymentBatchOnly` | 267 |
+| `ClaimPaymentNoShowZeroDate` | 268 |
+| `ClaimPaymentPickStatementType` | 269 |
+| `ClaimPrintProcChartedDesc` | 270 |
+| `ClaimPrimaryReceivedRecalcSecondary` | 271 |
+| `ClaimPrimaryRecievedForceSecondaryStatus` | 272 |
+| `ClaimProcAllowCreditsGreaterThanProcFee` | 273 |
+| `ClaimProcsAllowedToBackdate` | 274 |
+| `ClaimProcsNotBilledToInsAutoGroup` | 275 |
+| `ClaimReportComputerName` | 276 |
+| `ClaimReportReceivedByService` | 277 |
+| `ClaimReportReceiveInterval` | 278 |
+| `ClaimReportReceiveLastDateTime` | 279 |
+| `ClaimReportReceiveTime` | 280 |
+| `ClaimsSendWindowValidatesOnLoad` | 281 |
+| `ClaimSnapshotEnabled` | 282 |
+| `ClaimSnapshotRunTime` | 283 |
+| `ClaimSnapshotTriggerType` | 284 |
+| `PriClaimAllowSetToHoldUntilPriReceived` | 285 |
+| `ClaimTrackingRequiresError` | 286 |
+| `ClaimTrackingStatusExcludesNone` | 287 |
+| `ClaimZeroDollarProcBehavior` | 288 |
+| `ClaimsValidateACN` | 289 |
+| `ClearinghouseDefaultDent` | 290 |
+| `ClearinghouseDefaultEligibility` | 291 |
+| `ClearinghouseDefaultMed` | 292 |
+| `ClinicAllowPatientsAtHeadquarters` | 293 |
+| `ClinicListIsAlphabetical` | 294 |
+| `ClinicTrackLast` | 295 |
+| `ClockEventAllowBreak` | 296 |
+| `CloneCreateSuperFamily` | 297 |
+| `CloudPasswordNeedsReset` | 298 |
+| `CloudAlertWithinLimit` | 299 |
+| `CloudAllowedIpAddresses` | 300 |
+| `CloudSessionLimitCap` | 301 |
+| `CloudSessionLimit` | 302 |
+| `CloudIsAppStream` | 303 |
+| `CloudFileWatcherDirectory` | 304 |
+| `CloudFileWatcherDirectoryAPI` | 305 |
+| `ColorTheme` | 306 |
+| `CommLogAutoSave` | 307 |
+| `ConfirmEmailMessage` | 308 |
+| `ConfirmEmailFamMessage` | 309 |
+| `ConfirmEmailSubject` | 310 |
+| `ConfirmGroupByFamily` | 311 |
+| `ConfirmPostcardMessage` | 312 |
+| `ConfirmPostcardFamMessage` | 313 |
+| `ConfirmStatusEmailed` | 314 |
+| `ConfirmStatusTextMessaged` | 315 |
+| `ConfirmTextMessage` | 316 |
+| `ConfirmTextFamMessage` | 317 |
+| `ConnGroupCEMT` | 318 |
+| `ConnectionSettingsHQ` | 319 |
+| `CoPay_FeeSchedule_BlankLikeZero` | 320 |
+| `CorruptedDatabase` | 321 |
+| `CQMDefaultEncounterCodeValue` | 322 |
+| `CQMDefaultEncounterCodeSystem` | 323 |
+| `CropDelta` | 324 |
+| `CustListenerConnectionRequestTimeoutMS` | 325 |
+| `CustListenerHeartbeatFrequencyMinutes` | 326 |
+| `CustListenerPort` | 327 |
+| `CustListenerSocketTimeoutMS` | 328 |
+| `CustListenerTransmissionTimeoutMS` | 329 |
+| `CustomersHQDatabase` | 330 |
+| `CustomersHQMySqlPassHash` | 331 |
+| `CustomersHQMySqlUser` | 332 |
+| `CustomersHQServer` | 333 |
+| `CustomizedForPracticeWeb` | 334 |
+| `DatabaseConvertedForMySql41` | 335 |
+| `DatabaseGlobalVariablesDontSet` | 336 |
+| `DatabaseIntegritiesWhiteList` | 337 |
+| `DatabaseMaintenanceDisableOptimize` | 338 |
+| `DatabaseMaintenanceSkipCheckTable` | 339 |
+| `DatabaseMode` | 340 |
+| `DataBaseVersion` | 341 |
+| `DateDepositsStarted` | 342 |
+| `DateLastAging` | 343 |
+| `DefaultCCProcs` | 344 |
+| `DefaultClaimForm` | 345 |
+| `DefaultImageImportFolder` | 346 |
+| `DefaultProcedurePlaceService` | 347 |
+| `DefaultUserGroup` | 348 |
+| `DevAutoApproveDevice` | 349 |
+| `DirectX11ToothChartUseIfAvail` | 350 |
+| `DiscountPlanExamCodes` | 351 |
+| `DiscountPlanXrayCodes` | 352 |
+| `DiscountPlanProphyCodes` | 353 |
+| `DiscountPlanFluorideCodes` | 354 |
+| `DiscountPlanPerioCodes` | 355 |
+| `DiscountPlanLimitedCodes` | 356 |
+| `DiscountPlanPACodes` | 357 |
+| `DisplayRenamedPatFields` | 358 |
+| `DistributorKey` | 359 |
+| `DockPhonePanelShow` | 360 |
+| `DocPath` | 361 |
+| `DoLimitTaskSignals` | 362 |
+| `DomainLoginEnabled` | 363 |
+| `DomainLoginPath` | 364 |
+| `DomainObjectGuid` | 365 |
+| `DoseSpotDateLastAccessCheck` | 366 |
+| `DxIcdVersion` | 367 |
+| `DynamicPayPlanLastDateTime` | 368 |
+| `DynamicPayPlanPrepaymentUnearnedType` | 369 |
+| `DynamicPayPlanRunTime` | 370 |
+| `DynamicPayPlanStartDateTime` | 371 |
+| `EasyBasicModules` | 372 |
+| `EasyHideAdvancedIns` | 373 |
+| `EasyHideCapitation` | 374 |
+| `EasyHideClinical` | 375 |
+| `EasyHideDentalSchools` | 376 |
+| `EasyHideHospitals` | 377 |
+| `EasyHideInsurance` | 378 |
+| `EasyHideMedicaid` | 379 |
+| `EasyHidePrinters` | 380 |
+| `EasyHidePublicHealth` | 381 |
+| `EasyHideRepeatCharges` | 382 |
+| `EasyNoClinics` | 383 |
+| `EConfirmExcludeDaysUseHQ` | 384 |
+| `EConfirmExcludeDays` | 385 |
+| `EclaimsSeparateTreatProv` | 386 |
+| `EclaimsSubscIDUsesPatID` | 387 |
+| `EClipboardAllowPaymentOnCheckin` | 388 |
+| `EClipboardAllowSelfCheckIn` | 389 |
+| `EClipboardAllowSelfPortraitOnCheckIn` | 390 |
+| `EClipboardAppendByodToArrivalResponseSms` | 391 |
+| `EClipboardByodSmsTemplate` | 392 |
+| `EClipboardClinicalValidationFrequency` | 393 |
+| `EClipboardCreateMissingFormsOnCheckIn` | 394 |
+| `EClipboardDoTwoFactorAuth` | 395 |
+| `EClipboardEnableByodSms` | 396 |
+| `EClipboardHasMultiPageCheckIn` | 397 |
+| `EClipboardImageCaptureDefs` | 398 |
+| `EClipboardMessageComplete` | 399 |
+| `EClipboardPopupKioskOnCheckIn` | 400 |
+| `EClipboardPresentAvailableFormsOnCheckIn` | 401 |
+| `EClipboardUseDefaults` | 402 |
+| `EClipboardClinicsSignedUp` | 403 |
+| `EClipboardShowPerioGraphical` | 404 |
+| `EClipClinicalAutoLogin` | 405 |
+| `EConnectorEnabled` | 406 |
+| `EConnectorCleanupLoggerIntervalDays` | 407 |
+| `EConnectorSmsNotificationFrequency` | 408 |
+| `EConnectorStatistics` | 409 |
+| `EformsSpaceBelowEachField` | 410 |
+| `EformsSpaceToRightEachField` | 411 |
+| `EHREmailFromAddress` | 412 |
+| `EHREmailPassword` | 413 |
+| `EHREmailPOPserver` | 414 |
+| `EHREmailPort` | 415 |
+| `EhrRxAlertHighSeverity` | 416 |
+| `ElectronicRxClinicUseSelected` | 417 |
+| `EHREmailToAddress` | 418 |
+| `ElectronicRxDateStartedUsing131` | 419 |
+| `EmailAlertMaxConsecutiveFails` | 420 |
+| `EmailDefaultAddressNum` | 421 |
+| `EmailDefaultSendPlatform` | 422 |
+| `EmailDisclaimerIsOn` | 423 |
+| `EmailDisclaimerTemplate` | 424 |
+| `EmailHostingAlias` | 425 |
+| `EmailHostingEndpoint` | 426 |
+| `EmailHostingSignatureHtml` | 427 |
+| `EmailHostingSignaturePlainText` | 428 |
+| `EmailHostingUseNoReply` | 429 |
+| `EmailInboxComputerName` | 430 |
+| `EmailInboxCheckInterval` | 431 |
+| `EmailMasterTemplate` | 432 |
+| `EmailNotifyAddressNum` | 433 |
+| `EmailPassword` | 434 |
+| `EmailPort` | 435 |
+| `EmailSecureAlert` | 436 |
+| `EmailSecureDefaultClinic` | 437 |
+| `EmailSecureDownloadInterval` | 438 |
+| `EmailSecureDownloadTimeoutSeconds` | 439 |
+| `EmailSecureStatus` | 440 |
+| `EmailSenderAddress` | 441 |
+| `EmailSendExternalManagerTimeoutMs` | 442 |
+| `EmailSendExternalTimeoutMs` | 443 |
+| `EmailSMTPserver` | 444 |
+| `EmailStatementsSecure` | 445 |
+| `EmailUsername` | 446 |
+| `EmailUseSSL` | 447 |
+| `EhrEmergencyNow` | 448 |
+| `EhrProvKeyGeneratorPath` | 449 |
+| `EnableAnesthMod` | 450 |
+| `EnableEmailAddressAutoComplete` | 451 |
+| `EnforceMedicaidIDLength` | 452 |
+| `EnterpriseAllowRefreshWhileTyping` | 453 |
+| `EnterpriseApptList` | 454 |
+| `EnterpriseCommlogOmitDefaults` | 455 |
+| `EnterpriseExactMatchPhone` | 456 |
+| `EnterpriseExactMatchPhoneNumDigits` | 457 |
+| `EnterpriseHygProcUsePriProvFee` | 458 |
+| `EnterpriseManualRefreshMainTaskLists` | 459 |
+| `EnterpriseNoneApptViewDefaultDisabled` | 460 |
+| `EraAchPaymentType` | 461 |
+| `EraAllowTotalPayments` | 462 |
+| `EraAutomationBehavior` | 463 |
+| `EraAutoPostWriteOff` | 464 |
+| `EraChkPaymentType` | 465 |
+| `EraDefaultPaymentType` | 466 |
+| `EraFwtPaymentType` | 467 |
+| `EraPrintOneClaimPerPage` | 468 |
+| `EraIncludeWOPercCoPay` | 469 |
+| `EraNoAutoProcessCarcCodes` | 470 |
+| `EraRefreshOnLoad` | 471 |
+| `EraShowControlIdFilter` | 472 |
+| `EraShowStatusAndClinic` | 473 |
+| `EraStrictClaimMatching` | 474 |
+| `EserviceLogUploadTimeNext` | 475 |
+| `EServiceListenerEnabled` | 476 |
+| `ExportPath` | 477 |
+| `FamilyBalancerChangedSinceNumDays` | 478 |
+| `FamilyBalancerChangedSinceUseLastDayRun` | 479 |
+| `FamilyBalancerDateLastRun` | 480 |
+| `FamilyBalancerDeleteAllTransfers` | 481 |
+| `FamilyBalancerEnabled` | 482 |
+| `FamilyBalancerTimeRun` | 483 |
+| `FamilyBalancerUseFIFO` | 484 |
+| `FamPhiAccess` | 485 |
+| `FeesUseCache` | 486 |
+| `FinanceChargeAdjustmentType` | 487 |
+| `FinanceChargeAPR` | 488 |
+| `FinanceChargeAtLeast` | 489 |
+| `FinanceChargeLastRun` | 490 |
+| `FinanceChargeOnlyIfOver` | 491 |
+| `FixedBenefitBlankLikeZero` | 492 |
+| `FormClickDelay` | 493 |
+| `FuchsListSelectionColor` | 494 |
+| `FuchsOptionsOn` | 495 |
+| `FutureTransDatesAllowed` | 496 |
+| `GenericEClaimsForm` | 497 |
+| `GlobalUpdateWriteOffLastClinicCompleted` | 498 |
+| `GsmCharSet` | 499 |
+| `GsmExtendedCharSet` | 500 |
+| `HasVerboseLogging` | 501 |
+| `HelpKey` | 502 |
+| `HL7FolderOut` | 503 |
+| `HL7FolderIn` | 504 |
+| `HQTriageCoordinator` | 505 |
+| `HQVideoToken` | 506 |
+| `ICD9DefaultForNewProcs` | 507 |
+| `ImageCategoryDefault` | 508 |
+| `ImagesModuleTreeIsCollapsed` | 509 |
+| `ImagesModuleUsesOld2020` | 510 |
+| `ImageWindowingMax` | 511 |
+| `ImageWindowingMin` | 512 |
+| `ImagingAllowPdfJavascript` | 513 |
+| `ImagingDefaultScaleValue` | 514 |
+| `ImagingOrderDescending` | 515 |
+| `ImeCompositionCompatibility` | 516 |
+| `IncomeTransfersLimitToPatPayments` | 517 |
+| `IncomeTransfersMadeUponClaimReceived` | 518 |
+| `IncomeTransfersTreatNegativeProductionAsIncome` | 519 |
+| `Ins834DropExistingPatPlans` | 520 |
+| `Ins834ImportPath` | 521 |
+| `Ins834IsEmployerCreate` | 522 |
+| `Ins834IsPatientCreate` | 523 |
+| `InsAutoReceiveNoAssign` | 524 |
+| `InsBatchVerifyCheckAnnualMax` | 525 |
+| `InsBatchVerifyCheckDeductible` | 526 |
+| `InsBatchVerifyCreateAdjustments` | 527 |
+| `InsBatchVerifyChangeInsHist` | 528 |
+| `InsBatchVerifyChangeEffectiveDates` | 529 |
+| `InsBenBWCodes` | 530 |
+| `InsBenExamCodes` | 531 |
+| `InsBenPanoCodes` | 532 |
+| `InsBenCancerScreeningCodes` | 533 |
+| `InsBenProphyCodes` | 534 |
+| `InsBenFlourideCodes` | 535 |
+| `InsBenSealantCodes` | 536 |
+| `InsBenCrownCodes` | 537 |
+| `InsBenSRPCodes` | 538 |
+| `InsBenFullDebridementCodes` | 539 |
+| `InsBenPerioMaintCodes` | 540 |
+| `InsBenDenturesCodes` | 541 |
+| `InsBenImplantCodes` | 542 |
+| `InsBillingProv` | 543 |
+| `InsBlueBookAllowedFeeMethod` | 544 |
+| `InsBlueBookAnonShareEnable` | 545 |
+| `InsBlueBookUsePlanNumOverride` | 546 |
+| `InsBlueBookUcrFeePercent` | 547 |
+| `InsDefaultCobRule` | 548 |
+| `InsDefaultPPOpercent` | 549 |
+| `InsDefaultShowUCRonClaims` | 550 |
+| `InsDefaultAssignBen` | 551 |
+| `InsEstRecalcReceived` | 552 |
+| `InsHistBWCodes` | 553 |
+| `InsHistDebridementCodes` | 554 |
+| `InsHistExamCodes` | 555 |
+| `InsHistPanoCodes` | 556 |
+| `InsHistPerioMaintCodes` | 557 |
+| `InsHistPerioLLCodes` | 558 |
+| `InsHistPerioLRCodes` | 559 |
+| `InsHistPerioULCodes` | 560 |
+| `InsHistPerioURCodes` | 561 |
+| `InsHistProphyCodes` | 562 |
+| `InsOutOfNetworkBlankLikeZero` | 563 |
+| `InsPayNoInitialPrimaryMoreThanProc` | 564 |
+| `InsPayNoWriteoffMoreThanProc` | 565 |
+| `InsPlanConverstion_7_5_17_AutoMergeYN` | 566 |
+| `InsPlanMergeInProgress` | 567 |
+| `InsPlanUseUcrFeeForExclusions` | 568 |
+| `InsPlanExclusionsMarkDoNotBillIns` | 569 |
+| `InsPlansZeroWriteOffsOnAnnualMax` | 570 |
+| `InsPlansZeroWriteOffsOnFreqOrAging` | 571 |
+| `InsPpoAlwaysUseUcrFee` | 572 |
+| `InsPPOsecWriteoffs` | 573 |
+| `InsChecksFrequency` | 574 |
+| `InsurancePlansShared` | 575 |
+| `InsVerifyAppointmentScheduledDays` | 576 |
+| `InsVerifyAppointmentScheduledDaysMedicaid` | 577 |
+| `InsVerifyBenefitEligibilityDays` | 578 |
+| `InsVerifyBenefitEligibilityDaysMedicaid` | 579 |
+| `InsVerifyDaysFromPastDueAppt` | 580 |
+| `InsVerifyDaysFromPastDueApptMedicaid` | 581 |
+| `InsVerifyDefaultToCurrentUser` | 582 |
+| `InsVerifyExcludePatientClones` | 583 |
+| `InsVerifyExcludePatVerify` | 584 |
+| `InsVerifyFutureDateBenefitYear` | 585 |
+| `InsVerifyFutureDatePatEnrollmentYear` | 586 |
+| `InsVerifyMedicaidFilingCodes` | 587 |
+| `InsVerifyPatientEnrollmentDays` | 588 |
+| `InsVerifyPatientEnrollmentDaysMedicaid` | 589 |
+| `InsWriteoffDescript` | 590 |
+| `IntermingleFamilyDefault` | 591 |
+| `IntrospectionItems` | 592 |
+| `InvoicePaymentsGridShowNetProd` | 593 |
+| `IsAlertRadiologyProcsEnabled` | 594 |
+| `IsODTouchEnabled` | 595 |
+| `ItransImportFields` | 596 |
+| `JobManagerDefaultEmail` | 597 |
+| `JobManagerDefaultBillingMsg` | 598 |
+| `LabelPatientDefaultSheetDefNum` | 599 |
+| `LanguageAndRegion` | 600 |
+| `LanguagesIndicateNone` | 601 |
+| `LanguagesUsedByPatients` | 602 |
+| `LateChargeAdjustmentType` | 603 |
+| `LateChargeDateRangeStart` | 604 |
+| `LateChargeDateRangeEnd` | 605 |
+| `LateChargeExcludeAccountNoTil` | 606 |
+| `LateChargeExcludeBalancesLessThan` | 607 |
+| `LateChargeExcludeExistingLateCharges` | 608 |
+| `LateChargeLastRunDate` | 609 |
+| `LateChargeMax` | 610 |
+| `LateChargeMin` | 611 |
+| `LateChargePercent` | 612 |
+| `LateChargeDefaultBillingTypes` | 613 |
+| `LetterMergePath` | 614 |
+| `LicenseAgreementAccepted` | 615 |
+| `LocalTimeOverridesServerTime` | 616 |
+| `MainWindowTitle` | 617 |
+| `MassEmailStatus` | 618 |
+| `MassEmailGuid` | 619 |
+| `MassEmailSecret` | 620 |
+| `AdvertisingPostCardGuid` | 621 |
+| `MeaningfulUseTwo` | 622 |
+| `MedDefaultStopDays` | 623 |
+| `MedicalFeeUsedForNewProcs` | 624 |
+| `MedicationsIndicateNone` | 625 |
+| `MedLabReconcileDone` | 626 |
+| `MiddleTierCacheFees` | 627 |
+| `MobileAutoUnlockCode` | 628 |
+| `MobileSyncDateTimeLastRun` | 629 |
+| `MobileSynchNewTables79Done` | 630 |
+| `MobileSynchNewTables112Done` | 631 |
+| `MobileSynchNewTables121Done` | 632 |
+| `MobileSyncIntervalMinutes` | 633 |
+| `MobileSyncServerURL` | 634 |
+| `MobileSyncWorkstationName` | 635 |
+| `MobileExcludeApptsBeforeDate` | 636 |
+| `MobileUserName` | 637 |
+| `MobileWebClinicsSignedUp` | 638 |
+| `MsgToPaySendThreadFrequency` | 639 |
+| `MySqlVersion` | 640 |
+| `NetProdDetailUseSnapshotToday` | 641 |
+| `NewCropAccountId` | 642 |
+| `NewCropDateLastAccessCheck` | 643 |
+| `NewCropIsLegacy` | 644 |
+| `NewCropIsLexiData` | 645 |
+| `NewCropName` | 646 |
+| `NewCropPartnerName` | 647 |
+| `NewCropPassword` | 648 |
+| `NistTimeServerUrl` | 649 |
+| `NotesProviderSignatureOnly` | 650 |
+| `OCRClinicsSignedUp` | 651 |
+| `ODMobileCacheDurationHours` | 652 |
+| `ODTouchDeviceLimit` | 653 |
+| `OmhNy` | 654 |
+| `OnlinePaymentsMarkAsProcessed` | 655 |
+| `OpenDentalHelpCaptureFormName` | 656 |
+| `OpenDentalServiceComputerName` | 657 |
+| `OpenDentalServiceHeartbeat` | 658 |
+| `OpenDentalVendor` | 659 |
+| `OracleInsertId` | 660 |
+| `OrthoAutoProcCodeNum` | 661 |
+| `OrthoBandingCodes` | 662 |
+| `OrthoCaseInfoInOrthoChart` | 663 |
+| `OrthoChartLoggingOn` | 664 |
+| `OrthoClaimMarkAsOrtho` | 665 |
+| `OrthoClaimUseDatePlacement` | 666 |
+| `OrthoDebondCodes` | 667 |
+| `OrthoDebondProcCompletedSetsMonthsTreat` | 668 |
+| `OrthoDefaultMonthsTreat` | 669 |
+| `OrthoEnabled` | 670 |
+| `OrthoInsPayConsolidated` | 671 |
+| `OrthoPlacementProcsList` | 672 |
+| `OrthoShowInChart` | 673 |
+| `OrthoVisitCodes` | 674 |
+| `OutstandingInsReportDateFilterTab` | 675 |
+| `PasswordsMustBeStrong` | 676 |
+| `PasswordsStrongIncludeSpecial` | 677 |
+| `PasswordsWeakChangeToStrong` | 678 |
+| `PatientAllSuperFamilySync` | 679 |
+| `PatientCommunicationDateFormat` | 680 |
+| `ERoutingUseHQDefaults` | 681 |
+| `PatientFormsShowConsent` | 682 |
+| `PatientMaintainedOnUserChange` | 683 |
+| `PatientPhoneUsePhonenumberTable` | 684 |
+| `PatientPortalInviteEnabled` | 685 |
+| `PatientPortalInviteUseDefaults` | 686 |
+| `PatientPortalNotifyBody` | 687 |
+| `PatientPortalNotifySubject` | 688 |
+| `PatientPortalSignedUp` | 689 |
+| `PatientPortalURL` | 690 |
+| `PatientSelectFilterRestrictedClinics` | 691 |
+| `PatientSelectSearchMinChars` | 692 |
+| `PatientSelectSearchPauseMs` | 693 |
+| `PatientSelectSearchWithEmptyParams` | 694 |
+| `PatientSelectShowInactive` | 695 |
+| `PatientSelectUseFNameForPreferred` | 696 |
+| `PatientSelectUsesSearchButton` | 697 |
+| `PatientSelectWindowShowGetAll` | 698 |
+| `PatientDOBMasked` | 699 |
+| `PatientSSNMasked` | 700 |
+| `PatInitBillingTypeFromPriInsPlan` | 701 |
+| `PaymentPortalSubDomain` | 702 |
+| `PaymentsPromptForAutoSplit` | 703 |
+| `PaymentsPromptForPayType` | 704 |
+| `PaymentsTransferPatientIncomeOnly` | 705 |
+| `PaymentClinicSetting` | 706 |
+| `PaymentsCompletedDisableMerchantButtons` | 707 |
+| `PaymentWindowDefaultHideSplits` | 708 |
+| `PayPeriodIntervalSetting` | 709 |
+| `PayPeriodPayAfterNumberOfDays` | 710 |
+| `PayPeriodPayDateBeforeWeekend` | 711 |
+| `PayPeriodPayDateExcludesWeekends` | 712 |
+| `PayPeriodPayDay` | 713 |
+| `PayPlanAdjType` | 714 |
+| `PayPlanHideDueNow` | 715 |
+| `PayPlanRequireLockForAPR` | 716 |
+| `PayPlansBillInAdvanceDays` | 717 |
+| `PayPlanItemDateShowProc` | 718 |
+| `PayPlansExcludePastActivity` | 719 |
+| `PayPlansUseSheets` | 720 |
+| `PayPlansVersion` | 721 |
+| `PayPlanSaveSignedToPdf` | 722 |
+| `PayPlanTermsAndConditions` | 723 |
+| `PaymentPortalMsgToPayEmailMessageTemplate` | 724 |
+| `PaymentPortalMsgToPaySubjectTemplate` | 725 |
+| `PaymentPortalMsgToPayTextMessageTemplate` | 726 |
+| `PdfLaunchWindow` | 727 |
+| `PerioColorCAL` | 728 |
+| `PerioColorFurcations` | 729 |
+| `PerioColorFurcationsRed` | 730 |
+| `PerioColorGM` | 731 |
+| `PerioColorMGJ` | 732 |
+| `PerioColorProbing` | 733 |
+| `PerioColorProbingRed` | 734 |
+| `PerioRedCAL` | 735 |
+| `PerioRedFurc` | 736 |
+| `PerioRedGing` | 737 |
+| `PerioRedMGJ` | 738 |
+| `PerioRedMob` | 739 |
+| `PerioRedProb` | 740 |
+| `PerioSkipMissingTeeth` | 741 |
+| `PerioTreatImplantsAsNotMissing` | 742 |
+| `PerVisitInsAmountProcCode` | 743 |
+| `PerVisitPatAmountProcCode` | 744 |
+| `PlannedApptDaysFuture` | 745 |
+| `PlannedApptDaysPast` | 746 |
+| `PlannedApptTreatedAsRegularAppt` | 747 |
+| `PracticeAddress` | 748 |
+| `PracticeAddress2` | 749 |
+| `PracticeBankNumber` | 750 |
+| `PracticeBillingAddress` | 751 |
+| `PracticeBillingAddress2` | 752 |
+| `PracticeBillingCity` | 753 |
+| `PracticeBillingPhone` | 754 |
+| `PracticeBillingST` | 755 |
+| `PracticeBillingZip` | 756 |
+| `PracticeCity` | 757 |
+| `PracticeDefaultBillType` | 758 |
+| `PracticeDefaultProv` | 759 |
+| `PracticeFax` | 760 |
+| `PracticeIsMedicalOnly` | 761 |
+| `PracticePayToAddress` | 762 |
+| `PracticePayToAddress2` | 763 |
+| `PracticePayToCity` | 764 |
+| `PracticePayToPhone` | 765 |
+| `PracticePayToST` | 766 |
+| `PracticePayToZip` | 767 |
+| `PracticePhone` | 768 |
+| `PracticeST` | 769 |
+| `PracticeTitle` | 770 |
+| `PracticeZip` | 771 |
+| `ShowPreferedReferrals` | 772 |
+| `PortalWebEmailTemplateType` | 773 |
+| `PerioDefaultProbeDepths` | 774 |
+| `PopupsDisableTimeSpan` | 775 |
+| `PregnancyDefaultCodeValue` | 776 |
+| `PregnancyDefaultCodeSystem` | 777 |
+| `PrePayAllowedForTpProcs` | 778 |
+| `PrepaymentUnearnedType` | 779 |
+| `PrintStatementsAlphabetically` | 780 |
+| `PriProvDefaultToSelectProv` | 781 |
+| `ProblemsIndicateNone` | 782 |
+| `ProblemListIsAlpabetical` | 783 |
+| `ProcCodeListSortOrder` | 784 |
+| `ProcCodeListShowHidden` | 785 |
+| `ProcEditRequireAutoCodes` | 786 |
+| `ProcFeeUpdatePrompt` | 787 |
+| `ProcLockingIsAllowed` | 788 |
+| `ProcNoteConcurrencyMerge` | 789 |
+| `ProcNoteSigsBlockedAutoNoteIncomplete` | 790 |
+| `ProcPromptForAutoNote` | 791 |
+| `ProcProvChangesClaimProcWithClaim` | 792 |
+| `ProcessSigsIntervalInSecs` | 793 |
+| `ProcGroupNoteDoesAggregate` | 794 |
+| `ProgramAdditionalFeatures` | 795 |
+| `ProgramLinksDisabledForWeb` | 796 |
+| `ProgramVersionLastUpdated` | 797 |
+| `ProgramVersion` | 798 |
+| `PromptForSecondaryClaim` | 799 |
+| `ProviderIncomeTransferShows` | 800 |
+| `ProviderPayrollAllowToday` | 801 |
+| `PublicHealthScreeningSheet` | 802 |
+| `PublicHealthScreeningUsePat` | 803 |
+| `QuickBooksClassRefs` | 804 |
+| `QuickBooksClassRefsEnabled` | 805 |
+| `QuickBooksCompanyFile` | 806 |
+| `QuickBooksDepositAccounts` | 807 |
+| `QuickBooksIncomeAccount` | 808 |
+| `RadiologyDateStartedUsing154` | 809 |
+| `RandomPrimaryKeys` | 810 |
+| `ReactivationContactInterval` | 811 |
+| `ReactivationCountContactMax` | 812 |
+| `ReactivationDaysPast` | 813 |
+| `ReactivationEmailFamMsg` | 814 |
+| `ReactivationEmailMessage` | 815 |
+| `ReactivationEmailSubject` | 816 |
+| `ReactivationGroupByFamily` | 817 |
+| `ReactivationPostcardFamMsg` | 818 |
+| `ReactivationPostcardMessage` | 819 |
+| `ReactivationPostcardsPerSheet` | 820 |
+| `ReactivationStatusEmailed` | 821 |
+| `ReactivationStatusEmailedTexted` | 822 |
+| `ReactivationStatusMailed` | 823 |
+| `ReactivationStatusTexted` | 824 |
+| `ReadOnlyServerCompName` | 825 |
+| `ReadOnlyServerDbName` | 826 |
+| `ReadOnlyServerSslCa` | 827 |
+| `ReadOnlyServerMySqlUser` | 828 |
+| `ReadOnlyServerMySqlPassHash` | 829 |
+| `ReadOnlyServerURI` | 830 |
+| `RecallAdjustDown` | 831 |
+| `RecallAdjustRight` | 832 |
+| `RecallAgeAdult` | 833 |
+| `RecallCardsShowReturnAdd` | 834 |
+| `RecallDaysFuture` | 835 |
+| `RecallDaysPast` | 836 |
+| `RecallEmailFamMsg` | 837 |
+| `RecallEmailFamMsg2` | 838 |
+| `RecallEmailFamMsg3` | 839 |
+| `RecallEmailMessage` | 840 |
+| `RecallEmailMessage2` | 841 |
+| `RecallEmailMessage3` | 842 |
+| `RecallEmailSubject` | 843 |
+| `RecallEmailSubject2` | 844 |
+| `RecallEmailSubject3` | 845 |
+| `RecallExcludeIfAnyFutureAppt` | 846 |
+| `RecallGroupByFamily` | 847 |
+| `RecallMaxNumberAutoReminders` | 848 |
+| `RecallMaxNumberReminders` | 849 |
+| `RecallPostcardFamMsg` | 850 |
+| `RecallPostcardFamMsg2` | 851 |
+| `RecallPostcardFamMsg3` | 852 |
+| `RecallPostcardMessage` | 853 |
+| `RecallPostcardMessage2` | 854 |
+| `RecallPostcardMessage3` | 855 |
+| `RecallPostcardsPerSheet` | 856 |
+| `RecallShowIfDaysFirstReminder` | 857 |
+| `RecallShowIfDaysSecondReminder` | 858 |
+| `RecallStatusEmailed` | 859 |
+| `RecallStatusEmailedTexted` | 860 |
+| `RecallStatusMailed` | 861 |
+| `RecallStatusTexted` | 862 |
+| `RecallTypeSpecialChildProphy` | 863 |
+| `RecallTypeSpecialPerio` | 864 |
+| `RecallTypeSpecialProphy` | 865 |
+| `RecallTypesShowingInList` | 866 |
+| `RecallUseEmailIfHasEmailAddress` | 867 |
+| `RecurringChargesAllowedWhenNoPatBal` | 868 |
+| `RecurringChargesAutomatedLastDateTime` | 869 |
+| `RecurringChargesAutomatedEnabled` | 870 |
+| `RecurringChargesAutomatedTime` | 871 |
+| `RecurringChargesBeginDateTime` | 872 |
+| `RecurringChargesFailEmailBody` | 873 |
+| `RecurringChargesFailEmailEnabled` | 874 |
+| `RecurringChargesFailEmailSubject` | 875 |
+| `RecurringChargesInactivateDeclinedCards` | 876 |
+| `RecurringChargesPayTypeCC` | 877 |
+| `RecurringChargesShowInactive` | 878 |
+| `RecurringChargesUsePriProv` | 879 |
+| `RecurringChargesUseTransDate` | 880 |
+| `RedirectShortURLsFromHQ` | 881 |
+| `RefundAdjustmentType` | 882 |
+| `RegistrationKey` | 883 |
+| `RegistrationKeyIsDisabled` | 884 |
+| `RegistrationNumberClaim` | 885 |
+| `RenaissanceLastBatchNumber` | 886 |
+| `RepeatingChargesAllowBackdating` | 887 |
+| `RepeatingChargesAutomated` | 888 |
+| `RepeatingChargesAutomatedTime` | 889 |
+| `RepeatingChargesBeginDateTime` | 890 |
+| `RepeatingChargesLastDateTime` | 891 |
+| `RepeatingChargesRunAging` | 892 |
+| `ReplaceExistingBlockout` | 893 |
+| `ReplicationFailureAtServer_id` | 894 |
+| `ReplicationUserQueryServer` | 895 |
+| `ReportFolderName` | 896 |
+| `ReportingServerCompName` | 897 |
+| `ReportingServerDbName` | 898 |
+| `ReportingServerMySqlUser` | 899 |
+| `ReportingServerMySqlPassHash` | 900 |
+| `ReportingServerSslCa` | 901 |
+| `ReportingServerURI` | 902 |
+| `ReportPandIhasClinicBreakdown` | 903 |
+| `ReportPandIhasClinicInfo` | 904 |
+| `ReportPandIschedProdSubtractsWO` | 905 |
+| `ReportsDoShowHiddenTPPrepayments` | 906 |
+| `ReportsIncompleteProcsExcludeCodes` | 907 |
+| `ReportsIncompleteProcsNoNotes` | 908 |
+| `ReportsIncompleteProcsUnsigned` | 909 |
+| `ReportsPPOwriteoffDefaultToProcDate` | 910 |
+| `ReportsWrapColumns` | 911 |
+| `ReportsShowHistory` | 912 |
+| `ReportsShowPatNum` | 913 |
+| `RequiredFieldColor` | 914 |
+| `RigorousAccounting` | 915 |
+| `RigorousAdjustments` | 916 |
+| `RxHasProc` | 917 |
+| `RxHideProvsWithoutDEA` | 918 |
+| `RxSendNewToQueue` | 919 |
+| `SalesTaxAdjustmentType` | 920 |
+| `SalesTaxDefaultProvider` | 921 |
+| `SalesTaxDoAutomate` | 922 |
+| `SalesTaxPercentage` | 923 |
+| `SameForFamilyCheckboxesUnchecked` | 924 |
+| `SaveDXCAttachments` | 925 |
+| `SaveDXCSOAPAsXML` | 926 |
+| `SaveEDSAttachments` | 927 |
+| `ScannerCompression` | 928 |
+| `ScannerResolution` | 929 |
+| `ScannerSuppressDialog` | 930 |
+| `ScheduleProvEmpSelectAll` | 931 |
+| `ScheduleProvUnassigned` | 932 |
+| `ScreeningsUseSheets` | 933 |
+| `SecurityBadgesRequirePassword` | 934 |
+| `SecurityGroupForInstructors` | 935 |
+| `SecurityGroupForStudents` | 936 |
+| `SecurityLockDate` | 937 |
+| `SecurityLockDays` | 938 |
+| `SecurityLockIncludesAdmin` | 939 |
+| `SecurityLogOffAfterMinutes` | 940 |
+| `SecurityLogOffAllowUserOverride` | 941 |
+| `SecurityLogOffWithWindows` | 942 |
+| `SendEmailsInDiffProcess` | 943 |
+| `SendUnhandledExceptionsToHQ` | 944 |
+| `ServicesHqDoNotConnect` | 945 |
+| `ServicesHqDatabase` | 946 |
+| `ServicesHqServer` | 947 |
+| `ServicesHqMySqlUser` | 948 |
+| `ServicesHqMySqpPasswordObf` | 949 |
+| `SheetsDefaultChartModule` | 950 |
+| `SheetsDefaultConsent` | 951 |
+| `SheetsDefaultDepositSlip` | 952 |
+| `SheetsDefaultExamSheet` | 953 |
+| `SheetsDefaultInvoice` | 954 |
+| `SheetsDefaultLabSlip` | 955 |
+| `SheetsDefaultLabelAppointment` | 956 |
+| `SheetsDefaultLabelCarrier` | 957 |
+| `SheetsDefaultLabelPatient` | 958 |
+| `SheetsDefaultLabelReferral` | 959 |
+| `SheetsDefaultLimited` | 960 |
+| `SheetsDefaultMedicalHistory` | 961 |
+| `SheetsDefaultMedLabResults` | 962 |
+| `SheetsDefaultPatientForm` | 963 |
+| `SheetsDefaultPatientLetter` | 964 |
+| `SheetsDefaultPaymentPlan` | 965 |
+| `SheetsDefaultReceipt` | 966 |
+| `SheetsDefaultReferralLetter` | 967 |
+| `SheetsDefaultReferralSlip` | 968 |
+| `SheetsDefaultRoutingSlip` | 969 |
+| `SheetsDefaultRx` | 970 |
+| `SheetsDefaultRxInstruction` | 971 |
+| `SheetsDefaultRxMulti` | 972 |
+| `SheetsDefaultScreening` | 973 |
+| `SheetsDefaultStatement` | 974 |
+| `SheetsDefaultTreatmentPlan` | 975 |
+| `ShortCodeApptReminderTypes` | 976 |
+| `ShortCodeOptInClinicTitle` | 977 |
+| `ShortCodeOptInOnApptComplete` | 978 |
+| `ShortCodeOptInOnApptCompleteOffScript` | 979 |
+| `ShortCodeOptInScript` | 980 |
+| `ShortCodeOptedOutScript` | 981 |
+| `ShowAccountFamilyCommEntries` | 982 |
+| `ShowAllocateUnearnedPaymentPrompt` | 983 |
+| `ShowAutoDeposit` | 984 |
+| `ShowFeatureEhr` | 985 |
+| `ShowFeatureEnterprise` | 986 |
+| `ShowFeatureGoogleMaps` | 987 |
+| `ShowFeatureLateCharges` | 988 |
+| `ShowFeatureMedicalInsurance` | 989 |
+| `ShowFeaturePatientClone` | 990 |
+| `ShowFeatureReactivations` | 991 |
+| `ShowFeatureSuperfamilies` | 992 |
+| `ShowFeeSchedGroups` | 993 |
+| `ShowIDinTitleBar` | 994 |
+| `ShowIncomeTransferManager` | 995 |
+| `ShowPlannedAppointmentPrompt` | 996 |
+| `ShowPreferredPronounsForPats` | 997 |
+| `ShowProgressNotesInsteadofCommLog` | 998 |
+| `ShowProviderPayrollReport` | 999 |
+| `ShowUrgFinNoteInProgressNotes` | 1000 |
+| `SignatureAllowDigital` | 1001 |
+| `SignalInactiveMinutes` | 1002 |
+| `SignalLastClearedDate` | 1003 |
+| `SmsContractDate` | 1004 |
+| `SmsContractName` | 1005 |
+| `SmsMonthlyLimit` | 1006 |
+| `SoftwareName` | 1007 |
+| `SolidBlockouts` | 1008 |
+| `SpellCheckIsEnabled` | 1009 |
+| `StatementAccountsUseChartNumber` | 1010 |
+| `StatementsCalcDueDate` | 1011 |
+| `StatementShowCreditCard` | 1012 |
+| `StatementShowNotes` | 1013 |
+| `StatementShowAdjNotes` | 1014 |
+| `StatementShowProcBreakdown` | 1015 |
+| `StatementShowReturnAddress` | 1016 |
+| `StatementSummaryShowInsInfo` | 1017 |
+| `StatementsUseSheets` | 1018 |
+| `StopWebCamSnapshot` | 1019 |
+| `StoreCCnumbers` | 1020 |
+| `StoreCCtokens` | 1021 |
+| `SubscriberAllowChangeAlways` | 1022 |
+| `SuperFamSortStrategy` | 1023 |
+| `SuperFamNewPatAddIns` | 1024 |
+| `SupplementalBackupEnabled` | 1025 |
+| `SupplementalBackupDateLastComplete` | 1026 |
+| `SupplementalBackupNetworkPath` | 1027 |
+| `SupplementalBackupUploadMaxByteCount` | 1028 |
+| `SupplementalBackupUploadTimeoutSeconds` | 1029 |
+| `TaskAncestorsAllSetInVersion55` | 1030 |
+| `TaskAttachmentCategory` | 1031 |
+| `TaskCategoryShow` | 1032 |
+| `TaskListAlwaysShowsAtBottom` | 1033 |
+| `TasksCheckOnStartup` | 1034 |
+| `TasksForApptAllowMultiple` | 1035 |
+| `TasksGlobalFilterType` | 1036 |
+| `TasksNewTrackedByUser` | 1037 |
+| `TasksShowOpenTickets` | 1038 |
+| `TaskSortApptDateTime` | 1039 |
+| `TasksUseRepeating` | 1040 |
+| `TempFolderDateFirstCleaned` | 1041 |
+| `TerminalClosePassword` | 1042 |
+| `TextMsgOkStatusTreatAsNo` | 1043 |
+| `TextOptOutSendNotification` | 1044 |
+| `TextingDefaultClinicNum` | 1045 |
+| `TextPaymentLinkAppointmentBalance` | 1046 |
+| `TextPaymentLinkAccountBalance` | 1047 |
+| `ThankYouTitleUseDefault` | 1048 |
+| `ThemeSetByUser` | 1049 |
+| `TimeCardADPExportIncludesName` | 1050 |
+| `TimeCardOvertimeFirstDayOfWeek` | 1051 |
+| `TimecardSecurityEnabled` | 1052 |
+| `TimeCardShowSeconds` | 1053 |
+| `TimeCardsMakesAdjustmentsForOverBreaks` | 1054 |
+| `TimeCardsUseDecimalInsteadOfColon` | 1055 |
+| `TimecardUsersCantEditPastPayPeriods` | 1056 |
+| `TimecardUsersDontEditOwnCard` | 1057 |
+| `TitleBarClinicUseAbbr` | 1058 |
+| `TitleBarShowSite` | 1059 |
+| `TitleBarShowSpecialty` | 1060 |
+| `ToothChartExternalProcess` | 1061 |
+| `ToothChartMoveMenuToRight` | 1062 |
+| `TpPrePayIsNonRefundable` | 1063 |
+| `TpUnearnedType` | 1064 |
+| `TransworldDateTimeLastUpdated` | 1065 |
+| `TransworldServiceSendFrequency` | 1066 |
+| `TransworldServiceTimeDue` | 1067 |
+| `TransworldPaidInFullBillingType` | 1068 |
+| `TreatFinderProcsAllGeneral` | 1069 |
+| `TreatmentPlanNote` | 1070 |
+| `TreatPlanDiscountAdjustmentType` | 1071 |
+| `TreatPlanDiscountPercent` | 1072 |
+| `TreatPlanItemized` | 1073 |
+| `TreatPlanPriorityForDeclined` | 1074 |
+| `TreatPlanPromptSave` | 1075 |
+| `TreatPlanSaveSignedToPdf` | 1076 |
+| `TreatPlanShowCompleted` | 1077 |
+| `TreatPlanShowGraphics` | 1078 |
+| `TreatPlanShowIns` | 1079 |
+| `TreatPlanSortByTooth` | 1080 |
+| `TreatPlanUseSheets` | 1081 |
+| `TriageCalls` | 1082 |
+| `TriageCallsWarning` | 1083 |
+| `TriageRedCalls` | 1084 |
+| `TriageRedTime` | 1085 |
+| `TriageTime` | 1086 |
+| `TriageTimeWarning` | 1087 |
+| `TrojanExpressCollectBillingType` | 1088 |
+| `TrojanExpressCollectPassword` | 1089 |
+| `TrojanExpressCollectPath` | 1090 |
+| `TrojanExpressCollectPreviousFileNumber` | 1091 |
+| `UdsPlusDentalLineCodes` | 1092 |
+| `UnschedDaysFuture` | 1093 |
+| `UnschedDaysPast` | 1094 |
+| `UnscheduledListNoRecalls` | 1095 |
+| `UpdateAlterLargeTablesDirectly` | 1096 |
+| `UpdateCode` | 1097 |
+| `UpdateInProgressOnComputerName` | 1098 |
+| `UpdateMultipleDatabases` | 1099 |
+| `UpdateServerAddress` | 1100 |
+| `UpdateShowMsiButtons` | 1101 |
+| `UpdateDateTime` | 1102 |
+| `UpdateStreamLinePassword` | 1103 |
+| `UpdateWebProxyAddress` | 1104 |
+| `UpdateWebProxyPassword` | 1105 |
+| `UpdateWebProxyUserName` | 1106 |
+| `UpdateWebsitePath` | 1107 |
+| `UpdateWindowShowsClassicView` | 1108 |
+| `UseAlternateOpenFileDialogWindow` | 1109 |
+| `UseBillingAddressOnClaims` | 1110 |
+| `UseInternationalToothNumbers` | 1111 |
+| `UseProviderColorsInChart` | 1112 |
+| `UserNameManualEntry` | 1113 |
+| `UserQueryDefaultRaw` | 1114 |
+| `VideoImageCategoryDefault` | 1115 |
+| `VoiceMailArchivePath` | 1116 |
+| `VoicemailCalls` | 1117 |
+| `VoiceMailCreatePath` | 1118 |
+| `VoiceMailDeleteAfterDays` | 1119 |
+| `VoiceMailMonitorHeartBeat` | 1120 |
+| `VoiceMailOriginationPath` | 1121 |
+| `VoiceMailSMB2Enabled` | 1122 |
+| `VoiceMailSMB2Password` | 1123 |
+| `VoiceMailSMB2UserName` | 1124 |
+| `VoicemailTime` | 1125 |
+| `WaitingRoomAlertColor` | 1126 |
+| `WaitingRoomAlertTime` | 1127 |
+| `WaitingRoomFilterByView` | 1128 |
+| `WebAppClinicGuid` | 1129 |
+| `WebAppDomain` | 1130 |
+| `WebCamFrequencyMS` | 1131 |
+| `WebFormsAutoFillNameAndBirthdate` | 1132 |
+| `WebFormsDownloadAlertFrequency` | 1133 |
+| `WebFormsDownloadAutomcatically` | 1134 |
+| `WebHostSynchServerURL` | 1135 |
+| `WebSchedAggregatedTextMessage` | 1136 |
+| `WebSchedAggregatedEmailBody` | 1137 |
+| `WebSchedAggregatedEmailSubject` | 1138 |
+| `WebSchedAsapEmailSubj` | 1139 |
+| `WebSchedAsapEmailTemplate` | 1140 |
+| `WebSchedAsapEmailTemplateType` | 1141 |
+| `WebSchedExistingPatDoAuthEmail` | 1142 |
+| `WebSchedExistingPatDoAuthText` | 1143 |
+| `WebSchedExistingPatRecallName` | 1144 |
+| `WebSchedAsapEnabled` | 1145 |
+| `WebSchedAsapTextLimit` | 1146 |
+| `WebSchedAsapTextTemplate` | 1147 |
+| `WebSchedAutomaticSendSetting` | 1148 |
+| `WebSchedAutomaticSendTextSetting` | 1149 |
+| `WebSchedExistingPatConfirmStatus` | 1150 |
+| `WebSchedExistingPatDoubleBooking` | 1151 |
+| `WebSchedExistingPatIgnoreBlockoutTypes` | 1152 |
+| `WebSchedExistingPatMessage` | 1153 |
+| `WebSchedExistingPatAllowDisabledRecalls` | 1154 |
+| `WebSchedExistingPatAllowProvSelection` | 1155 |
+| `WebSchedExistingPatRequestInsurance` | 1156 |
+| `WebSchedExistingPatSearchAfterDays` | 1157 |
+| `WebSchedExistingPatWebFormsURL` | 1158 |
+| `WebSchedManualSendTriggered` | 1159 |
+| `WebSchedMessage` | 1160 |
+| `WebSchedMessageText` | 1161 |
+| `WebSchedMessage2` | 1162 |
+| `WebSchedMessageText2` | 1163 |
+| `WebSchedMessage3` | 1164 |
+| `WebSchedMessageText3` | 1165 |
+| `WebSchedTextsPerBatch` | 1166 |
+| `WebSchedNewPatAllowChildren` | 1167 |
+| `WebSchedNewPatAllowProvSelection` | 1168 |
+| `WebSchedNewPatApptDoubleBooking` | 1169 |
+| `WebSchedNewPatApptEnabled` | 1170 |
+| `WebSchedNewPatApptForcePhoneFormatting` | 1171 |
+| `WebSchedNewPatApptIgnoreBlockoutTypes` | 1172 |
+| `WebSchedNewPatApptMessage` | 1173 |
+| `WebSchedNewPatApptProcs` | 1174 |
+| `WebSchedNewPatApptTimePattern` | 1175 |
+| `WebSchedNewPatApptSearchAfterDays` | 1176 |
+| `WebSchedNewPatConfirmStatus` | 1177 |
+| `WebSchedNewPatDoAuthEmail` | 1178 |
+| `WebSchedNewPatDoAuthText` | 1179 |
+| `WebSchedNewPatRequestInsurance` | 1180 |
+| `WebSchedNewPatVerifyInfo` | 1181 |
+| `WebSchedNewPatWebFormsURL` | 1182 |
+| `WebSchedProviderRule` | 1183 |
+| `WebSchedRecallDoubleBooking` | 1184 |
+| `WebSchedRecallAllowProvSelection` | 1185 |
+| `WebSchedRecallApptSearchAfterDays` | 1186 |
+| `WebSchedRecallApptSearchMaximumMonths` | 1187 |
+| `WebSchedRecallConfirmStatus` | 1188 |
+| `WebSchedRecallEmailTemplateType` | 1189 |
+| `WebSchedRecallEmailTemplateType2` | 1190 |
+| `WebSchedRecallEmailTemplateType3` | 1191 |
+| `WebSchedRecallEmailTemplateTypeAgg` | 1192 |
+| `WebSchedRecallIgnoreBlockoutTypes` | 1193 |
+| `WebSchedSendThreadFrequency` | 1194 |
+| `WebSchedSendASAPThreadFrequency` | 1195 |
+| `WebSchedService` | 1196 |
+| `WebSchedSubject` | 1197 |
+| `WebSchedSubject2` | 1198 |
+| `WebSchedSubject3` | 1199 |
+| `WebSchedVerifyASAPEmailBody` | 1200 |
+| `WebSchedVerifyASAPEmailSubj` | 1201 |
+| `WebSchedVerifyAsapEmailTemplateType` | 1202 |
+| `WebSchedVerifyASAPText` | 1203 |
+| `WebSchedVerifyASAPType` | 1204 |
+| `WebSchedVerifyExistingPatEmailBody` | 1205 |
+| `WebSchedVerifyExistingPatEmailSubj` | 1206 |
+| `WebSchedVerifyExistingPatEmailTemplateType` | 1207 |
+| `WebSchedVerifyExistingPatText` | 1208 |
+| `WebSchedVerifyExistingPatType` | 1209 |
+| `WebSchedVerifyNewPatEmailBody` | 1210 |
+| `WebSchedVerifyNewPatEmailSubj` | 1211 |
+| `WebSchedVerifyNewPatEmailTemplateType` | 1212 |
+| `WebSchedVerifyNewPatText` | 1213 |
+| `WebSchedVerifyNewPatType` | 1214 |
+| `WebSchedVerifyRecallEmailBody` | 1215 |
+| `WebSchedVerifyRecallEmailSubj` | 1216 |
+| `WebSchedVerifyRecallEmailTemplateType` | 1217 |
+| `WebSchedVerifyRecallText` | 1218 |
+| `WebSchedVerifyRecallType` | 1219 |
+| `WebServiceHQServerURL` | 1220 |
+| `WebServiceServerName` | 1221 |
+| `WebServiceServerNameCanBeBlank` | 1222 |
+| `WikiDetectLinks` | 1223 |
+| `WikiCreatePageFromLink` | 1224 |
+| `WordProcessorPath` | 1225 |
+| `XRayExposureLevel` | 1226 |
 
 ## PrintSituation
 
@@ -5290,6 +6715,20 @@ What the dictation is for. `Note`: a note, word for word or summarised. `Templat
 | `Email` | 2 |
 | `Electronic` | 3 |
 | `API` | 4 |
+
+## StmtLinkTypes
+
+
+
+| Value | Stored as |
+|---|---|
+| `Proc` | 0 |
+| `PaySplit` | 1 |
+| `Adj` | 2 |
+| `ClaimPay` | 3 |
+| `PayPlanCharge` | 4 |
+| `PatNum` | 5 |
+| `MsgToPaySent` | 6 |
 
 ## StmtType
 

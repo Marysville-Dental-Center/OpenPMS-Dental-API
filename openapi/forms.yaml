@@ -441,6 +441,24 @@ paths:
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: discardForm
+      summary: Discard an open form.
+      description: A signed form cannot be discarded (422). Emits `forms.form.discarded`.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [EFormEdit]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Discarded.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /forms/{FormNum}/Sign:
     parameters:
       - {$ref: '#/components/parameters/FormsFormNum'}
@@ -537,6 +555,84 @@ paths:
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /forms/{FormNum}/document:
+    parameters:
+      - {$ref: '#/components/parameters/FormsFormNum'}
+    get:
+      operationId: getFormDocument
+      summary: Get the archived PDF's document record.
+      description: The document's metadata (file name and path in the file store, category, date). Staff clients read the file from the file store; a patient token reads it through `.../document/file`.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [ImagingModule]
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The document.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: 'core.gen.yaml#/components/schemas/Document'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /forms/{FormNum}/document/Remake:
+    parameters:
+      - {$ref: '#/components/parameters/FormsFormNum'}
+    post:
+      operationId: remakeFormDocument
+      summary: Make a signed form's PDF again, when it could not be archived.
+      description: >-
+        For a signed form whose PDF is missing (`DocNum` null, the alert `form_pdf_failed.<FormNum>`): the PDF is made
+        from the stored copy as at signing and archived as signing would have; the form's `DocNum` is set and the
+        alert resolves itself. A form with its PDF already is `409` `document_exists`; while the PDF is being made (by
+        workflow or another request) `409` `remake_in_progress`, so no form gets two documents. Workflow also tries each
+        missing one again on its own (the forms settings' `PdfRetryEvery` and `PdfRetryTries`: every 15 minutes, 12
+        times, by default), so a person rarely needs this.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [EFormEdit]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: The form, with its document.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsForm'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /forms/{FormNum}/document/file:
+    parameters:
+      - {$ref: '#/components/parameters/FormsFormNum'}
+    get:
+      operationId: getFormDocumentFile
+      summary: Download the signed form's PDF.
+      description: >-
+        For callers that cannot reach the practice's file store (patient tokens): the server streams the
+        file. Refused for a self check-in session on a shared device (403). Audited.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [ImagingModule]
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The PDF.
+          content:
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
 components:
@@ -677,7 +773,7 @@ components:
             TreatmentPlan: {type: [integer, 'null'], format: int64, description: Signed treatment plans' PDFs.}
             MedicalHistory: {type: [integer, 'null'], format: int64, description: 'The health history''s archived PDFs (`updatePatientMeHealthHistory`); seeded from a category named for medical or health history.'}
         PdfRetryEvery: {type: string, format: duration-hms, default: '00:15:00', description: 'How often a signed form''s PDF that could not be archived is made again on its own (at least a minute).'}
-        PdfRetryTries: {type: integer, minimum: 0, default: 12, description: How many times in all; then it isn't tried again.}
+        PdfRetryTries: {type: integer, minimum: 0, default: 12, description: How many times in all; then only `remakeFormDocument` makes it.}
         DraftHours: {type: integer, minimum: 1, maximum: 720, default: 24, description: 'How long a form being filled and not yet signed is kept, in hours; then it is dropped and the form starts again.'}
         SheetMakerHours: {type: integer, minimum: 1, maximum: 72, default: 12, description: 'How long the user who made a sheet with `saveSheet` may go on saving it without `SheetEdit` while nobody has signed it, and read it signed or not, in hours; both only while nobody else has changed it.'}
         PlannedTeethFields:

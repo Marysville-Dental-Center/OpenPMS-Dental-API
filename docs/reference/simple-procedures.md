@@ -117,6 +117,50 @@ Operation: `deletePerioExam` · since 1.0 · permission: `PerioEdit` · can answ
 | `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 
+## `/periomeasures`
+
+### `GET /periomeasures`
+
+One row per exam, tooth (1 to 32) and kind of measurement; attachment levels are computed, never stored.
+
+Operation: `listPerioMeasures` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PerioExamNum` | query | integer (int64) | Only items whose PerioExamNum is this value. |
+| `SequenceType` | query | [PerioSequenceType](enums.md#periosequencetype) | Only items whose SequenceType is this value. No index: use it beside another filter. |
+| `IntTooth` | query | integer (int32) | Only items whose IntTooth is this value. No index: use it beside another filter. |
+
+Answer: [PerioMeasureList](#periomeasurelist)
+
+### `GET /periomeasures/{PerioMeasureNum}`
+
+Operation: `getPerioMeasure` · since 1.0 · permission: `ChartModule`
+
+Answer: [PerioMeasure](#periomeasure)
+
+### `POST /periomeasures`
+
+At most one row per exam, tooth and kind. Mobility and skipped teeth use `ToothValue`; the others use the six site values (`null` for not measured): probing depths, gingival margins (negative values for hyperplasia), mucogingival junctions (facial only on upper teeth), furcations, and bleeding, suppuration, plaque and calculus as flags.
+
+Operation: `createPerioMeasure` · since 1.0 · permission: `PerioEdit`
+
+Request body (`application/json`): [PerioMeasureCreate](#periomeasurecreate)
+
+Answer: [PerioMeasure](#periomeasure)
+
+### `PUT /periomeasures/{PerioMeasureNum}`
+
+Operation: `updatePerioMeasure` · since 1.0 · permission: `PerioEdit`
+
+Request body (`application/json`): [PerioMeasureUpdate](#periomeasureupdate)
+
+Answer: [PerioMeasure](#periomeasure)
+
+### `DELETE /periomeasures/{PerioMeasureNum}`
+
+Operation: `deletePerioMeasure` · since 1.0 · permission: `PerioEdit`
+
 ## `/procedurecodes`
 
 ### `GET /procedurecodes`
@@ -595,6 +639,65 @@ The PerioExam fields to change; fields left out keep their value.
 | `ExamDate` | string (date), or null |  |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Note` | string, at most 65,535 bytes | Note box for exam based notes |
+
+### PerioMeasure
+
+One row can hold up to six measurements for one tooth, all of the same type. Always attached to a perioexam.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PerioMeasureNum` | integer (int64) | read-only · Primary key |
+| `PerioExamNum` | integer (int64), or null | set on create only · refers to `perioexam.PerioExamNum` · FK to perioexam.PerioExamNum |
+| `SequenceType` | [PerioSequenceType](enums.md#periosequencetype) | set on create only · eg probing, mobility, recession, etc |
+| `IntTooth` | integer (int32) | set on create only · Valid values are 1-32. Every measurement must be associated with a tooth |
+| `ToothValue` | integer (int32) | This is used when the measurement does not apply to a surface(mobility and skiptooth). Valid values for all surfaces are 0 through 19, or -1 to represent no measurement taken |
+| `MBvalue` | integer (int32) | -1 represents no measurement. Values of 100+ represent negative values (only used for Gingival Margins). e.g. To use a value of 105, subtract it from 100. (100 - 105 = -5) |
+| `Bvalue` | integer (int32) |  |
+| `DBvalue` | integer (int32) |  |
+| `MLvalue` | integer (int32) |  |
+| `Lvalue` | integer (int32) |  |
+| `DLvalue` | integer (int32) |  |
+| `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+
+### PerioMeasureCreate
+
+Fields for a new PerioMeasure.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PerioExamNum` | integer (int64), or null | **required** · set on create only · refers to `perioexam.PerioExamNum` · FK to perioexam.PerioExamNum |
+| `SequenceType` | [PerioSequenceType](enums.md#periosequencetype) | **required** · set on create only · eg probing, mobility, recession, etc |
+| `IntTooth` | integer (int32) | **required** · set on create only · Valid values are 1-32. Every measurement must be associated with a tooth |
+| `ToothValue` | integer (int32) | This is used when the measurement does not apply to a surface(mobility and skiptooth). Valid values for all surfaces are 0 through 19, or -1 to represent no measurement taken |
+| `MBvalue` | integer (int32) | -1 represents no measurement. Values of 100+ represent negative values (only used for Gingival Margins). e.g. To use a value of 105, subtract it from 100. (100 - 105 = -5) |
+| `Bvalue` | integer (int32) |  |
+| `DBvalue` | integer (int32) |  |
+| `MLvalue` | integer (int32) |  |
+| `Lvalue` | integer (int32) |  |
+| `DLvalue` | integer (int32) |  |
+
+### PerioMeasureList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PerioMeasure](#periomeasure) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
+
+### PerioMeasureUpdate
+
+The PerioMeasure fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ToothValue` | integer (int32) | This is used when the measurement does not apply to a surface(mobility and skiptooth). Valid values for all surfaces are 0 through 19, or -1 to represent no measurement taken |
+| `MBvalue` | integer (int32) | -1 represents no measurement. Values of 100+ represent negative values (only used for Gingival Margins). e.g. To use a value of 105, subtract it from 100. (100 - 105 = -5) |
+| `Bvalue` | integer (int32) |  |
+| `DBvalue` | integer (int32) |  |
+| `MLvalue` | integer (int32) |  |
+| `Lvalue` | integer (int32) |  |
+| `DLvalue` | integer (int32) |  |
 
 ### ProcNoteList
 

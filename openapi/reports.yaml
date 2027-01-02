@@ -11,7 +11,7 @@ paths:
       summary: List the reports, with what each one takes and answers.
       description: |
         For each report that the server runs: who may run it, its choices with their defaults, its tables with every column that can come,
-        its sums and its order. The answer is the same for every user and practice. What the practice offers in its menu is in `getAllDisplayReports`.
+        its sums and its order. The answer is the same for every user and practice. What the practice offers in its menu is in `listDisplayReports`.
         It is for users with any permission that a report asks for.
 
         A client doesn't need it to run a report. It is for a client's tests, which can compare its headings and choices with it.
@@ -215,7 +215,7 @@ components:
       in: path
       required: true
       description: >-
-        The report's name as `listReportDefinitions` has it. A report with one entry in `getAllDisplayReports` has that entry's `InternalName` without the `OD` at the start, for example `AgingAR`. Any other is `404`.
+        The report's name as `listReportDefinitions` has it. A report with one entry in `listDisplayReports` has that entry's `InternalName` without the `OD` at the start, for example `AgingAR`. Any other is `404`.
       schema: {type: string, pattern: '^[A-Za-z][A-Za-z0-9.]*$', maxLength: 60}
     ReportRunId:
       name: RunId
@@ -424,8 +424,8 @@ components:
           type: array
           items: {$ref: '#/components/schemas/ReportEntry'}
           description: >-
-            The report's entries in `getAllDisplayReports`. `Reports` for any of them that is not hidden (`IsHidden`) is enough (the `FKey` of `/grouppermissions` is the entry's `DisplayReportNum`, or 0 for all). Empty for a report
-            without `Reports` in `Permissions`, and for one that isn't in `getAllDisplayReports`.
+            The report's entries in `listDisplayReports`. `Reports` for any of them that is not hidden (`IsHidden`) is enough (the `FKey` of `/grouppermissions` is the entry's `DisplayReportNum`, or 0 for all). Empty for a report
+            without `Reports` in `Permissions`, and for one that isn't in `listDisplayReports`.
         IsLogged: {type: boolean, description: 'Whether running it has a line in the audit trail (`runReport` says when).'}
         AllProviders:
           type: [string, 'null']

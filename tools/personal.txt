@@ -57,5 +57,6 @@ listSnomeds.Search
 listUcums.Search
 listSupplies.Search
 listSuppliesShown.Search
+listWikiPages.Search
 listClearinghousePayers.Q
 listTaskLists.Descript

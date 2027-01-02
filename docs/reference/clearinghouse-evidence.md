@@ -6,9 +6,76 @@ Every transaction with its raw payloads and any other evidence of what the payer
 
 [Reference index](README.md) · Insurance and claims
 
-**Other operations:** [`listClearinghouseInterventions`](#get-clearinghouseinterventions) · [`getClearinghouseIntervention`](#get-clearinghouseinterventionsinterventionnum) · [`respondClearinghouseIntervention`](#post-clearinghouseinterventionsinterventionnumrespond)
+**Other operations:** [`listClearinghouseTransactions`](#get-clearinghousetransactions) · [`getClearinghouseTransaction`](#get-clearinghousetransactionstransactionnum) · [`getClearinghouseTransactionPayload`](#get-clearinghousetransactionstransactionnumpayloadspayloadindex) · [`listClearinghouseInterventions`](#get-clearinghouseinterventions) · [`getClearinghouseIntervention`](#get-clearinghouseinterventionsinterventionnum) · [`respondClearinghouseIntervention`](#post-clearinghouseinterventionsinterventionnumrespond)
 
 ## Operations
+
+### `GET /clearinghouse/transactions`
+
+**List transactions with payers, newest first.**
+
+Every exchange the implementation had for the practice: what the client sent, what went to the payer and how, what came back, the replies built from it and whether they passed validation. Kept as patient data, never deleted through the API.
+
+Operation: `listClearinghouseTransactions` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Kind` | query | [ClearinghouseTransactionKind](enums.md#clearinghousetransactionkind) |  |
+| `PayerNum` | query | integer (int64) |  |
+| `ClaimIdentifier` | query | string, at most 20 characters |  |
+| `PatNum` | query | integer (int64) | Only items of this patient. |
+| `Validation` | query | one of `Passed`, `Failed` | Only transactions whose built reply passed or failed validation. |
+| `From` | query | string (date-time) |  |
+| `To` | query | string (date-time) |  |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of transactions. (application/json: [ClearinghouseTransactionList](#clearinghousetransactionlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /clearinghouse/transactions/{TransactionNum}`
+
+**Get one transaction, with its payloads and validation result.**
+
+Operation: `getClearinghouseTransaction` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TransactionNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The transaction. (application/json: [ClearinghouseTransaction](#clearinghousetransaction)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /clearinghouse/transactions/{TransactionNum}/payloads/{PayloadIndex}`
+
+**Fetch one payload of a transaction (raw X12, a payer's reply, a page image, a PDF).**
+
+Streamed with its stored media type. Each fetch is recorded in the audit log.
+
+Operation: `getClearinghouseTransactionPayload` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TransactionNum` | path | integer (int64) | **required** ·  |
+| `PayloadIndex` | path | integer | **required** · The payload's position in the transaction's `Payloads`, from 1. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The payload. (application/octet-stream: string) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
 
 ### `GET /clearinghouse/interventions`
 
@@ -38,7 +105,7 @@ Operation: `listClearinghouseInterventions` · since 1.0 · permission: `ClaimSe
 | `200` | A page of interventions. (application/json: [ClearinghouseInterventionList](#clearinghouseinterventionlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /clearinghouse/interventions/{InterventionNum}`
@@ -55,7 +122,7 @@ Operation: `getClearinghouseIntervention` · since 1.0 · permission: `ClaimSend
 |---|---|
 | `200` | The intervention. (application/json: [ClearinghouseIntervention](#clearinghouseintervention)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -79,7 +146,7 @@ Request body (`application/json`): object
 | `200` | The intervention. (application/json: [ClearinghouseIntervention](#clearinghouseintervention)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -110,6 +177,59 @@ Request body (`application/json`): object
 | `Items` | array of [ClearinghouseIntervention](#clearinghouseintervention) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ClearinghouseTransaction
+
+| Field | Type | Notes |
+|---|---|---|
+| `TransactionNum` | integer (int64) | **required** |
+| `Kind` | [ClearinghouseTransactionKind](enums.md#clearinghousetransactionkind) | **required** |
+| `Channel` | [ClearinghouseChannel](enums.md#clearinghousechannel) | **required** |
+| `PayerNum` | integer (int64), or null |  |
+| `PatNums` | array of integer (int64) |  |
+| `ClaimIdentifiers` | array of string |  |
+| `BatchNum` | integer (int64), or null |  |
+| `InquiryNum` | integer (int64), or null |  |
+| `DeliveryNum` | integer (int64), or null |  |
+| `ReportNums` | array of integer (int64) |  |
+| `Outcome` | one of `Succeeded`, `Failed`, `Held`, `Pending` |  |
+| `FailReason` | string, or null |  |
+| `Validation` | [ClearinghouseValidation](#clearinghousevalidation) or null |  |
+| `RunItemNum` | integer (int64), or null | The workflow item that did it. |
+| `UserNum` | integer (int64), or null |  |
+| `Payloads` | array of [ClearinghousePayload](#clearinghousepayload) | **required** |
+| `DateTimeStart` | string (date-time) | **required** |
+| `DateTimeEnd` | string (date-time), or null |  |
+
+### ClearinghousePayload
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayloadIndex` | integer | **required** |
+| `Role` | one of `ClientRequest`, `PayerRequest`, `PayerResponse`, `BuiltReply`, `PageCapture`, `Document` | **required** · `ClientRequest` (what the client sent), `PayerRequest` (what went to the payer), `PayerResponse` (what the payer returned, as it came), `BuiltReply` (the X12 the implementation built), `PageCapture` (an image or saved copy of a page the payer showed), `Document` (a file the payer provided, such as a payment voucher or a benefits summary). |
+| `ContentType` | string | **required** |
+| `Bytes` | integer | **required** |
+| `Sha256` | string | Hex digest, so the evidence can be shown unaltered. |
+| `DateTimeCaptured` | string (date-time) |  |
+
+### ClearinghouseTransactionList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ClearinghouseTransaction](#clearinghousetransaction) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ClearinghouseValidation
+
+The result of checking a reply the implementation built before releasing it: X12 syntax and the implementation guide, the identifiers the client matches on (`CLM01`, `GS06`), and for an 835 that it balances (each claim's charge, payment and adjustments agree with its service lines, and the claims and provider adjustments add up to the payment total in `BPR02`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `Result` | one of `Passed`, `Failed`, `NotApplicable` | **required** |
+| `Balanced` | boolean, or null | For an 835. |
+| `Errors` | array of object |  |
+| `DateTimeValidated` | string (date-time) |  |
 
 ### NextLink
 

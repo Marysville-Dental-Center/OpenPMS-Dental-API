@@ -171,8 +171,9 @@ domains:
           For one payment type (`PayType`, a definition in PaymentTypes), the accounts (`PickList`, account numbers
           separated by commas) offered when a payment of that type is entered, so the matching journal entry is
           made at the same time. The lists are saved together with the rest of the accounting setup (`saveAccountingSetup`).
-        ops: []
+        ops: [list, get]
         also_emits: [created, deleted]
+        filters: [PayType]
         create_required: [PayType, PickList]
         field_descriptions:
           PickList: The `AccountNum`s offered for this payment type, separated by commas.
@@ -479,9 +480,18 @@ domains:
         label_one: dispensed supply
         event: dispsupply
         description: A quantity of one supply dispensed to a provider on a date.
-        ops: []
-        also_emits: [created, deleted]
+        ops: [list, get, create, update, delete]
+        filters:
+          - SupplyNum
+          - ProvNum
+          - name: DateStart
+            description: Only items dispensed on or after this date.
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only items dispensed on or before this date.
+            schema: {type: string, format: date}
         create_required: [SupplyNum, ProvNum, DateDispensed, DispQuantity]
+        screens: {create: [listDispSuppliesShown], update: [listDispSuppliesShown], delete: [listDispSuppliesShown]}
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         actions:
           - name: Shown

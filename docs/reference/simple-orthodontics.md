@@ -93,6 +93,65 @@ Operation: `getOrthoChart` · since 1.0 · permission: `ChartModule`
 
 Answer: [OrthoChart](orthodontics.md#orthochart)
 
+## `/orthocharttablinks`
+
+### `GET /orthocharttablinks`
+
+Operation: `listOrthoChartTabLinks` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `OrthoChartTabNum` | query | integer (int64) | Only items whose OrthoChartTabNum is this value. |
+| `DisplayFieldNum` | query | integer (int64) | Only items whose DisplayFieldNum is this value. |
+
+Answer: [OrthoChartTabLinkList](#orthocharttablinklist)
+
+### `GET /orthocharttablinks/{OrthoChartTabLinkNum}`
+
+Operation: `getOrthoChartTabLink` · since 1.0 · permission: any signed-in user
+
+Answer: [OrthoChartTabLink](#orthocharttablink)
+
+### `POST /orthocharttablinks`
+
+Operation: `createOrthoChartTabLink` · since 1.0 · permission: `Setup`
+
+Request body (`application/json`): [OrthoChartTabLinkCreate](#orthocharttablinkcreate)
+
+Answer: [OrthoChartTabLink](#orthocharttablink)
+
+### `PUT /orthocharttablinks/{OrthoChartTabLinkNum}`
+
+Operation: `updateOrthoChartTabLink` · since 1.0 · permission: `Setup`
+
+Request body (`application/json`): [OrthoChartTabLinkUpdate](#orthocharttablinkupdate)
+
+Answer: [OrthoChartTabLink](#orthocharttablink)
+
+### `DELETE /orthocharttablinks/{OrthoChartTabLinkNum}`
+
+Operation: `deleteOrthoChartTabLink` · since 1.0 · permission: `Setup`
+
+## `/orthocharttabs`
+
+Better saved with [`replaceOrthoChartTabs`](orthodontics.md#post-orthocharttabsreplace).
+
+### `GET /orthocharttabs`
+
+Operation: `listOrthoChartTabs` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+
+Answer: [OrthoChartTabPage](#orthocharttabpage)
+
+### `GET /orthocharttabs/{OrthoChartTabNum}`
+
+Operation: `getOrthoChartTab` · since 1.0 · permission: any signed-in user
+
+Answer: [OrthoChartTab](orthodontics.md#orthocharttab)
+
 ## `/orthohardwares`
 
 Better saved with [`addOrthoHardwares`](orthodontics.md#post-orthohardwaresadd) (create), [`deleteOrthoHardwares`](orthodontics.md#post-orthohardwaresdelete) (delete).
@@ -196,6 +255,28 @@ Refused with 409 while charted hardware or a prescription uses it; hide it inste
 
 Operation: `deleteOrthoHardwareSpec` · since 1.0 · permission: `Setup`
 
+## `/orthoplanlinks`
+
+### `GET /orthoplanlinks`
+
+Operation: `listOrthoPlanLinks` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `OrthoCaseNum` | query | integer (int64) | Only items whose OrthoCaseNum is this value. |
+| `LinkType` | query | [OrthoPlanLinkType](enums.md#orthoplanlinktype) | Only items whose LinkType is this value. No index: use it beside another filter. |
+| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
+| `IsActive` | query | boolean | Only items whose IsActive is this value. No index: use it beside another filter. |
+| `OrthoCaseNums` | query | array of integer (int64) | Only items whose OrthoCaseNum is one of these (at most 1000). |
+
+Answer: [OrthoPlanLinkList](#orthoplanlinklist)
+
+### `GET /orthoplanlinks/{OrthoPlanLinkNum}`
+
+Operation: `getOrthoPlanLink` · since 1.0 · permission: `AccountModule`
+
+Answer: [OrthoPlanLink](#orthoplanlink)
+
 ## `/orthoproclinks`
 
 ### `GET /orthoproclinks`
@@ -255,6 +336,25 @@ Answer: [OrthoRx](#orthorx)
 
 Operation: `deleteOrthoRx` · since 1.0 · permission: `Setup`
 
+## `/orthoschedules`
+
+### `GET /orthoschedules`
+
+Operation: `listOrthoSchedules` · since 1.0 · permission: `AccountModule` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `IsActive` | query | boolean | Only items whose IsActive is this value. No index: use it beside another filter. |
+| `OrthoScheduleNums` | query | array of integer (int64) | Only items whose OrthoScheduleNum is one of these (at most 1000). |
+
+Answer: [OrthoScheduleList](#orthoschedulelist)
+
+### `GET /orthoschedules/{OrthoScheduleNum}`
+
+Operation: `getOrthoSchedule` · since 1.0 · permission: `AccountModule` or `ChartModule`
+
+Answer: [OrthoSchedule](orthodontics.md#orthoschedule)
+
 ## Schemas
 
 ### OrthoCaseList
@@ -282,6 +382,56 @@ The URL of the next page, or null on the last page.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [OrthoChartRow](orthodontics.md#orthochartrow) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### OrthoChartTabLink
+
+Puts one ortho chart display field in one tab, in `ItemOrder`, with an optional column width for that tab. A field can be in several tabs.
+
+| Field | Type | Notes |
+|---|---|---|
+| `OrthoChartTabLinkNum` | integer (int64) | read-only · Primary key |
+| `ItemOrder` | integer (int32) | Overrides the displayfield ItemOrder, so that each display field can have a different order in each ortho chart tab |
+| `OrthoChartTabNum` | integer (int64), or null | refers to `orthocharttab.OrthoChartTabNum` · FK to orthocharttab.OrthoChartTabNum |
+| `DisplayFieldNum` | integer (int64), or null | refers to `displayfield.DisplayFieldNum` · FK to displayfield.DisplayFieldNum |
+| `ColumnWidthOverride` | integer (int32) | The column's width in this tab, in pixels at 100% scale; 0 uses the display field's width. |
+
+### OrthoChartTabLinkCreate
+
+Fields for a new OrthoChartTabLink.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ItemOrder` | integer (int32) | Overrides the displayfield ItemOrder, so that each display field can have a different order in each ortho chart tab |
+| `OrthoChartTabNum` | integer (int64), or null | **required** · refers to `orthocharttab.OrthoChartTabNum` · FK to orthocharttab.OrthoChartTabNum |
+| `DisplayFieldNum` | integer (int64), or null | **required** · refers to `displayfield.DisplayFieldNum` · FK to displayfield.DisplayFieldNum |
+| `ColumnWidthOverride` | integer (int32) | The column's width in this tab, in pixels at 100% scale; 0 uses the display field's width. |
+
+### OrthoChartTabLinkList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [OrthoChartTabLink](#orthocharttablink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### OrthoChartTabLinkUpdate
+
+The OrthoChartTabLink fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ItemOrder` | integer (int32) | Overrides the displayfield ItemOrder, so that each display field can have a different order in each ortho chart tab |
+| `OrthoChartTabNum` | integer (int64), or null | refers to `orthocharttab.OrthoChartTabNum` · FK to orthocharttab.OrthoChartTabNum |
+| `DisplayFieldNum` | integer (int64), or null | refers to `displayfield.DisplayFieldNum` · FK to displayfield.DisplayFieldNum |
+| `ColumnWidthOverride` | integer (int32) | The column's width in this tab, in pixels at 100% scale; 0 uses the display field's width. |
+
+### OrthoChartTabPage
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [OrthoChartTab](orthodontics.md#orthocharttab) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
@@ -363,6 +513,28 @@ The OrthoHardware fields to change; fields left out keep their value.
 | `Note` | string, at most 255 characters |  |
 | `IsHidden` | boolean |  |
 
+### OrthoPlanLink
+
+Attaches a payment plan (a patient or insurance plan) or the production schedule to an ortho case (`LinkType` and `FKey`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `OrthoPlanLinkNum` | integer (int64) | read-only · Primary key |
+| `OrthoCaseNum` | integer (int64), or null | set on create only · refers to `orthocase.OrthoCaseNum` · FK to orthocase.OrthoCaseNum |
+| `LinkType` | [OrthoPlanLinkType](enums.md#orthoplanlinktype) | set on create only · Holds the type of object that is being linked |
+| `FKey` | integer (int64) | set on create only · Holds the FKey of the object from the LinkType |
+| `IsActive` | boolean | Denotes if plan link is active or not |
+| `SecDateTEntry` | string (date-time), or null | read-only · DateTime. Date plan link was added. Not editable by user |
+| `SecUserNumEntry` | integer (int64), or null | read-only · refers to `userod.UseNum` · FK to userod.UseNum. User that added the plan link |
+
+### OrthoPlanLinkList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [OrthoPlanLink](#orthoplanlink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### OrthoProcLink
 
 A procedure attached to an ortho case, as its banding, a visit or the debond (`ProcLinkType`). The procedure's fee and insurance estimate then come from the case.
@@ -425,6 +597,14 @@ The OrthoRx fields to change; fields left out keep their value.
 | `Description` | string, at most 255 characters | The description used for picking the prescription from a list |
 | `ToothRange` | string, at most 255 characters | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets and elastics, always use tooth numbers separated by commas, like 2,3,4,5,6. For wires, must use a range like 2-15 |
 | `ItemOrder` | integer (int32) | 0 indexed. User controls it with arrows |
+
+### OrthoScheduleList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [OrthoSchedule](orthodontics.md#orthoschedule) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ServerDateTime
 

@@ -406,6 +406,94 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/metrics/{MetricNum}:
+    parameters:
+      - {$ref: '#/components/parameters/AnalyticsMetricNum'}
+    get:
+      operationId: getAnalyticsMetric
+      summary: Get one metric's definition, groupings, filters and freshness.
+      tags: [Analytics]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      responses:
+        "200":
+          description: The metric.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsMetric'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/metrics/{MetricNum}/Values:
+    parameters:
+      - {$ref: '#/components/parameters/AnalyticsMetricNum'}
+    get:
+      operationId: getAnalyticsMetricValues
+      x-as-of: none
+      summary: Get a metric's values for a date range, grouped and filtered.
+      description: |
+        Returns one row per group (for example per month and provider), each with the value and, for a
+        ratio, its numerator and denominator, plus the total over the whole range. Only counts and
+        amounts are returned, never patients.
+
+        - A **flow** metric (production, collections) sums what happened in each period; a **snapshot**
+          metric (accounts receivable, outstanding claims) gives the state at the end of each period, or at
+          `To` when not grouped by time; a **ratio** is computed from its numerator and denominator over
+          the group, never averaged from smaller groups.
+        - Time groupings use the practice's calendar and time zone; weeks start on Monday.
+        - The caller needs the metric's own `Permission`. Production and collections metrics need
+          `ReportProdInc`; grouping by or filtering on a provider other than the caller's own also needs
+          `ReportProdIncAllProviders`. Clinic limits apply: values are computed only over the clinics the
+          caller may see, and asking for another clinic is 403.
+        - `Compare` adds the same groups for the previous period or the same period a year earlier.
+        - Values come from precomputed tables where the implementation keeps them; `AsOf` says when they
+          were computed. A range not covered by precomputed values that would need a heavy query during
+          clinic hours is refused with 503 (`not_precomputed`) and `Retry-After`.
+      tags: [Analytics]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      parameters:
+        - {$ref: '#/components/parameters/AnalyticsFrom'}
+        - {$ref: '#/components/parameters/AnalyticsTo'}
+        - {$ref: '#/components/parameters/AnalyticsGroupBy'}
+        - {$ref: '#/components/parameters/AnalyticsProvNum'}
+        - {$ref: '#/components/parameters/AnalyticsOperatoryNum'}
+        - {$ref: '#/components/parameters/AnalyticsAppointmentTypeNum'}
+        - {$ref: '#/components/parameters/AnalyticsCarrierNum'}
+        - {$ref: '#/components/parameters/AnalyticsProcCat'}
+        - {$ref: '#/components/parameters/AnalyticsClinicNums'}
+        - {$ref: '#/components/parameters/AnalyticsCompare'}
+      responses:
+        "200":
+          description: The values.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsValues'}
+              example:
+                MetricNum: 2
+                Key: production.completed
+                Unit: Money
+                From: '2026-01-01'
+                To: '2026-03-31'
+                GroupBy: [Month]
+                Rows:
+                  - {Group: {Period: '2026-01-01'}, Value: 84210.50}
+                  - {Group: {Period: '2026-02-01'}, Value: 79002.00}
+                  - {Group: {Period: '2026-03-01'}, Value: 91330.25}
+                Total: {Value: 254542.75}
+                AsOf: '2026-03-31T06:00:00Z'
+                Source: Precomputed
+                Error: null
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /analytics/metrics/{MetricNum}/Patients:
     parameters:
       - {$ref: '#/components/parameters/AnalyticsMetricNum'}
@@ -466,6 +554,43 @@ paths:
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/metrics/{MetricNum}/Refresh:
+    parameters:
+      - {$ref: '#/components/parameters/AnalyticsMetricNum'}
+    post:
+      operationId: refreshAnalyticsMetric
+      summary: Ask for a precomputed metric to be refreshed now.
+      description: >-
+        Queues a refresh of the metric's precomputed values for a range (by default the current month).
+        During clinic hours the refresh is scheduled for the next quiet window unless the implementation can
+        compute it from its own tables without loading the live database; the answer says when it will run.
+        `analytics.metric.refreshed` is emitted when it is done. A live metric needs no refresh (422,
+        `not_precomputed`).
+      tags: [Analytics]
+      x-since: "1.0"
+      x-permission: [GraphicalReportSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                From: {type: string, format: date}
+                To: {type: string, format: date}
+      responses:
+        "202":
+          description: Queued; the metric's freshness shows the refresh.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsFreshness'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /analytics/metrics/{MetricNum}/Target:
     parameters:
       - {$ref: '#/components/parameters/AnalyticsMetricNum'}
@@ -503,6 +628,159 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/freshness:
+    get:
+      operationId: listAnalyticsFreshness
+      x-as-of: none
+      summary: List how fresh each metric's numbers are.
+      description: >-
+        For each metric: whether it is computed live or precomputed, when its values were last computed,
+        the next scheduled refresh, the range the precomputed values cover, and whether the last refresh
+        failed.
+      tags: [Analytics]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      responses:
+        "200":
+          description: Freshness per metric.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/AnalyticsFreshness'}}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/dashboards:
+    get:
+      operationId: listAnalyticsDashboards
+      summary: List the dashboards the caller can see.
+      description: Shared dashboards and the caller's own.
+      tags: [AnalyticsDashboards]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      parameters:
+        - name: IsShared
+          in: query
+          description: Only shared dashboards (true) or only the caller's own (false).
+          schema: {type: boolean}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of dashboards.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsDashboardList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createAnalyticsDashboard
+      summary: Save a dashboard.
+      description: >-
+        A user may save dashboards of their own with any of the read permissions; sharing one with the
+        practice (`IsShared: true`) needs `GraphicalReportSetup`. Every widget's metric must exist and
+        support the widget's grouping and filters. A viewer sees only the widgets whose metric they may read;
+        the others are shown as not permitted.
+      tags: [AnalyticsDashboards]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AnalyticsDashboardCreate'}
+      responses:
+        "201":
+          description: Saved.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsDashboard'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/dashboards/{DashboardNum}:
+    parameters:
+      - name: DashboardNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getAnalyticsDashboard
+      summary: Get one dashboard with its widgets and layout.
+      tags: [AnalyticsDashboards]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      responses:
+        "200":
+          description: The dashboard.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsDashboard'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateAnalyticsDashboard
+      summary: Change a dashboard's name, widgets, layout or sharing.
+      description: >-
+        The owner may change their own dashboard; a shared dashboard needs `GraphicalReportSetup`.
+        `Widgets`, when sent, replaces the whole list.
+      tags: [AnalyticsDashboards]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget, GraphicalReportSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AnalyticsDashboardUpdate'}
+      responses:
+        "200":
+          description: The updated dashboard.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsDashboard'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: deleteAnalyticsDashboard
+      summary: Delete a dashboard.
+      description: The owner may delete their own dashboard; a shared dashboard needs `GraphicalReportSetup`.
+      tags: [AnalyticsDashboards]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget, GraphicalReportSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Deleted.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
 components:
   parameters:

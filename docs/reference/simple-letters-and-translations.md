@@ -47,6 +47,28 @@ Answer: [LanguageForeign](#languageforeign)
 
 Operation: `deleteLanguageForeign` · since 1.0 · permission: `Setup`
 
+## `/languagepats`
+
+Better saved with [`setLanguagePat`](letters-and-translations.md#post-languagepatsset).
+
+### `GET /languagepats`
+
+Operation: `listLanguagePats` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PrefName` | query | string | Only items whose PrefName is this value. |
+| `Language` | query | string | Only items whose Language is this value. |
+| `EFormFieldDefNum` | query | integer (int64) | Only items whose EFormFieldDefNum is this value. |
+
+Answer: [LanguagePatList](#languagepatlist)
+
+### `GET /languagepats/{LanguagePatNum}`
+
+Operation: `getLanguagePat` · since 1.0 · permission: any signed-in user
+
+Answer: [LanguagePat](#languagepat)
+
 ## `/languages`
 
 ### `GET /languages`
@@ -60,7 +82,64 @@ Operation: `listLanguages` · since 1.0 · permission: any signed-in user
 
 Answer: [LanguageList](#languagelist)
 
+### `GET /languages/{LanguageNum}`
+
+Operation: `getLanguage` · since 1.0 · permission: any signed-in user
+
+Answer: [Language](#language)
+
+### `POST /languages`
+
+Returns the existing phrase with 409 when the same class and English text are already there.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `createLanguage` · since 1.0 · permission: `Setup`
+
+Request body (`application/json`): [LanguageCreate](#languagecreate)
+
+Answer: [Language](#language)
+
+## `/lettermergefields`
+
+Better saved with [`saveLetterMerge`](letters-and-translations.md#post-lettermergessave).
+
+### `GET /lettermergefields`
+
+Operation: `listLetterMergeFields` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LetterMergeNum` | query | integer (int64) | Only items whose LetterMergeNum is this value. |
+| `FieldName` | query | string | Only items whose FieldName is this value. |
+
+Answer: [LetterMergeFieldList](#lettermergefieldlist)
+
+### `GET /lettermergefields/{FieldNum}`
+
+Operation: `getLetterMergeField` · since 1.0 · permission: any signed-in user
+
+Answer: [LetterMergeField](letters-and-translations.md#lettermergefield)
+
 ## `/lettermerges`
+
+Better saved with [`saveLetterMerge`](letters-and-translations.md#post-lettermergessave).
+
+### `GET /lettermerges`
+
+Operation: `listLetterMerges` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Category` | query | integer (int64) | Only items whose Category is this value. |
+
+Answer: [LetterMergeList](#lettermergelist)
+
+### `GET /lettermerges/{LetterMergeNum}`
+
+Operation: `getLetterMerge` · since 1.0 · permission: any signed-in user
+
+Answer: [LetterMerge](letters-and-translations.md#lettermerge)
 
 ### `DELETE /lettermerges/{LetterMergeNum}`
 
@@ -103,6 +182,29 @@ Answer: [Letter](#letter)
 Operation: `deleteLetter` · since 1.0 · permission: any signed-in user
 
 ## Schemas
+
+### Language
+
+One phrase of the client's own text that can be translated, by the part of the program it is in (`ClassType`) and its English text. The client adds phrases as it first shows them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LanguageNum` | integer (int64) | read-only · Primary key |
+| `ClassType` | string, at most 65,535 bytes | A string representing the class where the translation is used |
+| `English` | string, at most 65,535 bytes | The English version of the phrase, case sensitive |
+| `IsObsolete` | boolean | As this gets more sophisticated, we will use this field to mark some phrases obsolete instead of just deleting them outright. That way, translators will still have access to them. For now, this is not used at all |
+
+Never returned: `EnglishComments`.
+
+### LanguageCreate
+
+Fields for a new Language.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClassType` | string, at most 65,535 bytes | **required** · A string representing the class where the translation is used |
+| `English` | string, at most 65,535 bytes | **required** · The English version of the phrase, case sensitive |
+| `IsObsolete` | boolean | As this gets more sophisticated, we will use this field to mark some phrases obsolete instead of just deleting them outright. That way, translators will still have access to them. For now, this is not used at all |
 
 ### LanguageForeign
 
@@ -154,18 +256,25 @@ The LanguageForeign fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### Language
+### LanguagePat
 
-One phrase of the client's own text that can be translated, by the part of the program it is in (`ClassType`) and its English text. The client adds phrases as it first shows them.
+The practice's translation, into a patient's preferred language, of a text shown or sent to patients: a message template preference (`PrefName`) or an eForm field (`EFormFieldDefNum`).
 
 | Field | Type | Notes |
 |---|---|---|
-| `LanguageNum` | integer (int64) | read-only · Primary key |
-| `ClassType` | string, at most 65,535 bytes | A string representing the class where the translation is used |
-| `English` | string, at most 65,535 bytes | The English version of the phrase, case sensitive |
-| `IsObsolete` | boolean | As this gets more sophisticated, we will use this field to mark some phrases obsolete instead of just deleting them outright. That way, translators will still have access to them. For now, this is not used at all |
+| `LanguagePatNum` | integer (int64) | read-only · Primary key |
+| `PrefName` | string, at most 255 characters | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
+| `Language` | string, at most 255 characters | The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
+| `Translation` | string, at most 65,535 bytes | The translated text. Max 65,000 characters. Might store complex email templates |
+| `EFormFieldDefNum` | integer (int64), or null | refers to `eformfielddef.EFormFieldDefNum` · FK to eformfielddef.EFormFieldDefNum. This is how eForms get translated. Once a def is converted to an eForm, this is not needed. The eForm fields have all the translated text. Will be 0 if this is a pref translation |
 
-Never returned: `EnglishComments`.
+### LanguagePatList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [LanguagePat](#languagepat) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### Letter
 
@@ -191,6 +300,22 @@ Fields for a new Letter.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [Letter](#letter) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### LetterMergeFieldList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [LetterMergeField](letters-and-translations.md#lettermergefield) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### LetterMergeList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [LetterMerge](letters-and-translations.md#lettermerge) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 

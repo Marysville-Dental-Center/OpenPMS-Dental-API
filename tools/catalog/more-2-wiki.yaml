@@ -20,14 +20,31 @@ domains:
         label_one: wiki page
         event: wikipage
         description: >-
-          The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). Saving a page
-          keeps the version it replaces in `wikipagehists`. A locked page (`IsLocked`) can only be changed by
-          users with `WikiAdmin`. `PageContentPlainText` is the content without markup, for searching.
-        ops: []
-        also_emits: [created, updated, deleted]
+          The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). The versions
+          before it are in `wikipagehists`. `IsLocked` says that only users with `WikiAdmin` could change it. `PageContentPlainText` is the content without markup, for searching.
+        ops: [list, get]
+        retired:
+          create: &why Open PMS - Dental has no wiki since version 1.0, and nothing else writes one.
+          update: *why
+          delete: *why
+        filters:
+          - PageTitle
+          - IsDraft
+          - IsDeleted
+          - IsLocked
+          - {name: Search, description: 'Only pages whose title or keywords, or (with SearchContent) content, contain this text.', schema: {type: string, minLength: 1, maxLength: 255}}
+          - {name: SearchContent, description: 'With Search, also search the content.', schema: {type: boolean, default: false}}
+          - {name: LinksTo, description: 'Only pages that link to the page with this title (incoming links).', schema: {type: string, maxLength: 255}}
         create_required: [PageTitle, PageContent]
         read_only: [UserNum, DateTimeSaved, KeyWords, IsDeleted, PageContentPlainText]
+        create_request: WikiPageSave
+        create_if_match: The `ETag` of the page saved over, as it was read; refused with 412 if it was saved since. Without it the page is saved whatever is there now.
+        update_request: WikiPageDraftSave
         permissions: {read: [], create: [], update: [], delete: []}
+        descriptions:
+          list: >-
+            In pages, by key. `Search` looks for each of its words in one place: the keywords, the title or, with
+            `SearchContent`, the text; it leaves out drafts and pages whose title starts with an underscore.
         schemas:
           WikiPageSave:
             type: object
@@ -77,10 +94,60 @@ domains:
             properties:
               NumberPages: {type: integer, format: int64}
               NumberLists: {type: integer, format: int64}
+        actions:
+          - name: Rename
+            operationId: renameWikiPage
+            summary: Rename a wiki page.
+            retired: *why
+            permission: []
+            request:
+              type: object
+              required: [PageTitle]
+              properties:
+                PageTitle: {type: string, minLength: 1, maxLength: 255}
+            response: self
+            etag: true
+          - name: Restore
+            operationId: restoreWikiPage
+            summary: Restore an archived wiki page.
+            retired: *why
+            permission: []
+            response: self
+            etag: true
+          - name: ReplaceLink
+            operationId: replaceWikiPageLink
+            summary: Point a wiki page's link to another page.
+            retired: *why
+            permission: []
+            request: WikiPageLinkReplace
+            response: self
+            etag: true
+          - name: SaveMaster
+            scope: collection
+            operationId: saveWikiMasterPage
+            summary: Save the wiki's master page.
+            retired: *why
+            permission: [WikiAdmin]
+            request: WikiMasterPageSave
+            response: self
+            etag: true
+          - name: RebuildText
+            scope: collection
+            operationId: rebuildWikiPageText
+            summary: Rebuild the text the wiki is searched by.
+            retired: *why
+            permission: [SecurityAdmin]
+            response: WikiTextRebuilt
+          - name: DeleteHistory
+            scope: collection
+            operationId: deleteWikiHistory
+            summary: Delete old versions of wiki pages and wiki lists.
+            retired: *why
+            permission: [SecurityAdmin]
+            request: WikiHistoryDelete
+            response: WikiHistoryDeleted
 
       - path: wikipagehists
-        more_events:
-          - {Type: wikipagehist.updated, Description: "A wiki page version was updated.", Permission: []}
         table: WikiPageHist
         key: WikiPageNum
         noun: WikiPageHist
@@ -91,8 +158,21 @@ domains:
           One earlier version of a wiki page, by title, with who saved it and when; an entry with `IsDeleted`
           records that the page was deleted. Its key `WikiPageNum` numbers history rows; it is not the page's
           number in `wikipages`. Written when a page is saved or deleted.
-        ops: []
+        ops: [list, get]
+        filters:
+          - PageTitle
+          - IsDeleted
+          - UserNum
         permissions: {read: []}
+        descriptions:
+          list: Versions newest first. `PageContent` is blank in the list; get a version for its content.
+        actions:
+          - name: Restore
+            operationId: restoreWikiPageHist
+            summary: Restore an earlier version of a wiki page.
+            retired: *why
+            permission: []
+            response: {$ref: '#/components/schemas/WikiPage'}
 
       - path: wikilistheaderwidths
         table: WikiListHeaderWidth
@@ -105,15 +185,13 @@ domains:
           One column of a wiki list (`ListName`, `ColName`): its width, whether it is hidden, and the choices it
           offers (`PickList`, one per line). The lists' rows are kept in a table per list and are not served by
           this resource.
-        ops: []
-        also_emits: [updated]
+        ops: [list, get]
+        retired: {update: *why}
+        filters: [ListName]
         read_only: [ListName, ColName]
         permissions: {read: [], update: [WikiListSetup]}
 
       - path: wikilisthists
-        more_events:
-          - {Type: wikilisthist.created, Description: "A version of a wiki list was saved.", Permission: []}
-          - {Type: wikilisthist.updated, Description: "A wiki list version was updated.", Permission: []}
         table: WikiListHist
         key: WikiListHistNum
         noun: WikiListHist
@@ -123,5 +201,17 @@ domains:
         description: >-
           A saved version of a whole wiki list (its columns and rows as text), with who saved it and when. A
           version is saved whenever the list changes.
-        ops: []
+        ops: [list, get]
+        filters: [ListName, UserNum]
         permissions: {read: []}
+        descriptions:
+          list: Versions newest first. `ListHeaders` and `ListContent` are left out of the list; get a version for them.
+        actions:
+          - name: Revert
+            operationId: revertWikiListHist
+            summary: Revert a wiki list to a saved version.
+            retired: *why
+            permission: [WikiListSetup]
+            event: wikilisthist.created
+            event_description: A version of a wiki list was saved.
+            response: self

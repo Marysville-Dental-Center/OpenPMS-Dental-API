@@ -318,7 +318,7 @@ audio, which stays on the practice's file share until the service deletes it.
 
 ### 5.1 URLs and versioning
 
-- Base path `/api/v1`. Changes inside `v1` are additive only, but for operations that no client uses ([guide](guide.md), section 8) (new resources, new optional fields, new
+- Base path `/api/v1`. Changes inside `v1` are additive only (new resources, new optional fields, new
   enum values). A breaking change is a new major version, served alongside the old one.
 - Resources are lowercase plural Open Dental names (`/appointments`); actions on a resource are a
   PascalCase sub-path (`POST /appointments/{AptNum}/Confirm`), as Open Dental does.

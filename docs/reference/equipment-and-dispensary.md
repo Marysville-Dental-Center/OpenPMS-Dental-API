@@ -14,6 +14,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
+| `/dispsupplies` | [list](simple-equipment-and-dispensary.md#get-dispsupplies) · [get](simple-equipment-and-dispensary.md#get-dispsuppliesdispsupplynum) · [create](simple-equipment-and-dispensary.md#post-dispsupplies) · [update](simple-equipment-and-dispensary.md#put-dispsuppliesdispsupplynum) · [delete](simple-equipment-and-dispensary.md#delete-dispsuppliesdispsupplynum) |  |
 | `/equipments` | [list](simple-equipment-and-dispensary.md#get-equipments) · [get](simple-equipment-and-dispensary.md#get-equipmentsequipmentnum) · [create](simple-equipment-and-dispensary.md#post-equipments) · [update](simple-equipment-and-dispensary.md#put-equipmentsequipmentnum) · [delete](simple-equipment-and-dispensary.md#delete-equipmentsequipmentnum) |  |
 
 ## Operations
@@ -41,7 +42,7 @@ Operation: `listDispSuppliesShown` · since 1.0 · permission: any signed-in use
 | `200` | What was dispensed. (application/json: [DispSuppliesShown](#dispsuppliesshown)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 

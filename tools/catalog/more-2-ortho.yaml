@@ -182,8 +182,9 @@ domains:
           How an ortho case's fee is spread: the amounts for banding, each visit and the debond, with optional
           overrides of the banding and debond dates. Linked to its case through `orthoplanlinks` (`LinkType`
           OrthoSchedule). Created with the case.
-        ops: []
+        ops: [list, get]
         also_emits: [updated]
+        filters: [IsActive, OrthoScheduleNums]
         read_only: [SecDateTEdit]
         permissions: {read: [AccountModule, ChartModule], update: [AccountModule]}
 
@@ -197,8 +198,9 @@ domains:
         description: >-
           Attaches a payment plan (a patient or insurance plan) or the production schedule to an ortho case
           (`LinkType` and `FKey`).
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [OrthoCaseNum, LinkType, FKey, IsActive, OrthoCaseNums]
         create_required: [OrthoCaseNum, LinkType, FKey]
         read_only: [OrthoCaseNum, LinkType, FKey, SecDateTEntry, SecUserNumEntry]
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
@@ -375,8 +377,9 @@ domains:
         label_one: ortho chart tab
         event: orthocharttab
         description: A tab of the ortho chart; its columns are the display fields linked to it in `orthocharttablinks`.
-        ops: []
+        ops: [list, get]
         also_emits: [created, deleted]
+        filters: [IsHidden]
         create_required: [TabName]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         actions:
@@ -491,8 +494,8 @@ domains:
         description: >-
           Puts one ortho chart display field in one tab, in `ItemOrder`, with an optional column width for that
           tab. A field can be in several tabs.
-        ops: []
-        also_emits: [created, updated, deleted]
+        ops: [list, get, create, update, delete]
+        filters: [OrthoChartTabNum, DisplayFieldNum]
         create_required: [OrthoChartTabNum, DisplayFieldNum]
         field_descriptions:
           ColumnWidthOverride: The column's width in this tab, in pixels at 100% scale; 0 uses the display field's width.

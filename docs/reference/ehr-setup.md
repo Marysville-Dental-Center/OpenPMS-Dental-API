@@ -22,6 +22,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/drugmanufacturers` | [list](simple-ehr-setup.md#get-drugmanufacturers) · [get](simple-ehr-setup.md#get-drugmanufacturersdrugmanufacturernum) · [create](simple-ehr-setup.md#post-drugmanufacturers) · [update](simple-ehr-setup.md#put-drugmanufacturersdrugmanufacturernum) · [delete](simple-ehr-setup.md#delete-drugmanufacturersdrugmanufacturernum) |  |
 | `/drugunits` | [list](simple-ehr-setup.md#get-drugunits) · [get](simple-ehr-setup.md#get-drugunitsdrugunitnum) · [create](simple-ehr-setup.md#post-drugunits) · [update](simple-ehr-setup.md#put-drugunitsdrugunitnum) · [delete](simple-ehr-setup.md#delete-drugunitsdrugunitnum) |  |
 | `/eduresources` | [list](simple-ehr-setup.md#get-eduresources) · [get](simple-ehr-setup.md#get-eduresourceseduresourcenum) · [create](simple-ehr-setup.md#post-eduresources) · [update](simple-ehr-setup.md#put-eduresourceseduresourcenum) · [delete](simple-ehr-setup.md#delete-eduresourceseduresourcenum) |  |
+| `/ehrmeasures` | [list](simple-ehr-setup.md#get-ehrmeasures) · [get](simple-ehr-setup.md#get-ehrmeasuresehrmeasurenum) |  |
 | `/ehrprovkeys` | [list](simple-ehr-setup.md#get-ehrprovkeys) · [get](simple-ehr-setup.md#get-ehrprovkeysehrprovkeynum) · [create](simple-ehr-setup.md#post-ehrprovkeys) · [update](simple-ehr-setup.md#put-ehrprovkeysehrprovkeynum) · [delete](simple-ehr-setup.md#delete-ehrprovkeysehrprovkeynum) |  |
 | `/ehrtriggers` | [list](simple-ehr-setup.md#get-ehrtriggers) · [get](simple-ehr-setup.md#get-ehrtriggersehrtriggernum) · [create](simple-ehr-setup.md#post-ehrtriggers) · [update](simple-ehr-setup.md#put-ehrtriggersehrtriggernum) · [delete](simple-ehr-setup.md#delete-ehrtriggersehrtriggernum) |  |
 | `/hieclinics` | [list](simple-ehr-setup.md#get-hieclinics) · [get](simple-ehr-setup.md#get-hieclinicshieclinicnum) · [create](simple-ehr-setup.md#post-hieclinics) · [update](simple-ehr-setup.md#put-hieclinicshieclinicnum) · [delete](simple-ehr-setup.md#delete-hieclinicshieclinicnum) | [`replaceHieClinics`](ehr-setup.md#put-hieclinics) |
@@ -47,7 +48,7 @@ Request body (`application/json`): object
 | `200` | The rows of those users. (application/json: [CdsPermissionRows](#cdspermissionrows)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -78,7 +79,7 @@ Request body (`application/json`): object
 | `200` | The rules that hold, for each thing entered. (application/json: [MatchedRules](#matchedrules)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -102,7 +103,7 @@ Request body (`application/json`): [HieClinicWholeListUpdate](#hieclinicwholelis
 | `200` | The list as stored. (application/json: [HieClinicWholeList](#hieclinicwholelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -120,7 +121,7 @@ Operation: `getAllHieClinics` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The whole list. (application/json: [HieClinicWholeList](#hieclinicwholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ## Schemas

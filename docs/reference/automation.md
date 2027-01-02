@@ -18,8 +18,11 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/autocodes` | [delete](simple-automation.md#delete-autocodesautocodenum) |  |
-| `/automations` | [delete](simple-automation.md#delete-automationsautomationnum) |  |
+| `/autocodeconds` | [list](simple-automation.md#get-autocodeconds) · [get](simple-automation.md#get-autocodecondsautocodecondnum) |  |
+| `/autocodeitems` | [list](simple-automation.md#get-autocodeitems) · [get](simple-automation.md#get-autocodeitemsautocodeitemnum) | [`saveAutoCode`](automation.md#post-autocodessave) |
+| `/autocodes` | [list](simple-automation.md#get-autocodes) · [get](simple-automation.md#get-autocodesautocodenum) · [delete](simple-automation.md#delete-autocodesautocodenum) | [`saveAutoCode`](automation.md#post-autocodessave) |
+| `/automationconditions` | [list](simple-automation.md#get-automationconditions) · [get](simple-automation.md#get-automationconditionsautomationconditionnum) | [`saveAutomation`](automation.md#post-automationssave) |
+| `/automations` | [list](simple-automation.md#get-automations) · [get](simple-automation.md#get-automationsautomationnum) · [delete](simple-automation.md#delete-automationsautomationnum) | [`saveAutomation`](automation.md#post-automationssave) |
 
 ## Operations
 
@@ -42,7 +45,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -68,7 +71,7 @@ Request body (`application/json`): [AutoCodeSave](#autocodesave)
 | `200` | The record as stored. (application/json: [AutoCodeWhole](#autocodewhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -91,7 +94,7 @@ Operation: `getAutoCodeWhole` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The record with its rows. (application/json: [AutoCodeWhole](#autocodewhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -115,7 +118,7 @@ Request body (`application/json`): [AutomationSave](#automationsave)
 | `200` | The record as stored. (application/json: [AutomationWhole](#automationwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -160,7 +163,7 @@ Operation: `listAutomationsToRun` · since 1.0 · permission: any signed-in user
 | `200` | The automations, in their order. (application/json: [AutomationsToRun](#automationstorun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -180,7 +183,7 @@ Operation: `getAutomationWhole` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The record with its rows. (application/json: [AutomationWhole](#automationwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 

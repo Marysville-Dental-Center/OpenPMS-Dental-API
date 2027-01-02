@@ -2181,14 +2181,19 @@ domains:
           The value of one custom appointment field on one appointment. `FieldName` names an `apptfielddefs`
           entry; for a picklist field the value must be one of its items. An appointment has at most one value per
           field.
-        ops: []
-        also_emits: [created, updated, deleted]
+        ops: [list, get, create, update, delete]
+        filters: [AptNum, FieldName, AptNums]
         create_required: [AptNum, FieldName, FieldValue]
+        screens: {create: [getAppointmentEdit], update: [getAppointmentEdit], delete: [getAppointmentEdit]}
         permissions:
           read: [AppointmentsModule]
           create: [AppointmentEdit, AppointmentCompleteEdit]
           update: [AppointmentEdit, AppointmentCompleteEdit]
           delete: [AppointmentEdit, AppointmentCompleteEdit]
+        descriptions:
+          create: On a completed appointment this needs `AppointmentCompleteEdit` from the program's next release, until then either permission; on any other `AppointmentEdit`.
+          update: On a completed appointment this needs `AppointmentCompleteEdit` from the program's next release, until then either permission; on any other `AppointmentEdit`.
+          delete: On a completed appointment this needs `AppointmentCompleteEdit` from the program's next release, until then either permission; on any other `AppointmentEdit`.
 
       - path: apptfielddefs
         table: ApptFieldDef
@@ -2255,8 +2260,18 @@ domains:
           for the opening to the schedule; the message itself is sent by the
           communication part, after the patient's consent and opt-outs are checked, and the send times and
           statuses are filled in as it goes. A record can be updated with the patient's answer or a note.
-        ops: []
-        also_emits: [created, updated]
+        ops: [list, get, create, update]
+        filters:
+          - FKey
+          - FKeyType
+          - ScheduleNum
+          - ResponseStatus
+          - name: DateStart
+            description: Only records entered on or after this date.
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only records entered on or before this date.
+            schema: {type: string, format: date}
         create_required: [FKey, FKeyType, PatNum, DateTimeOrig, DateTimeExpire]
         read_only: [DateTimeSmsSent, DateTimeEmailSent, SmsSendStatus, EmailSendStatus, EmailMessageNum, UserNum]
         exclude: [ShortGUID, GuidMessageToMobile]

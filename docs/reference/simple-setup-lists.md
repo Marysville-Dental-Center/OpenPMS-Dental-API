@@ -6,6 +6,20 @@ What is each table's own. All else is alike for every table: [simple operations]
 
 ## `/chartviews`
 
+Better saved with [`saveChartView`](setup-lists.md#post-chartviewssave).
+
+### `GET /chartviews`
+
+Operation: `listChartViews` · since 1.0 · permission: any signed-in user
+
+Answer: [ChartViewList](#chartviewlist)
+
+### `GET /chartviews/{ChartViewNum}`
+
+Operation: `getChartView` · since 1.0 · permission: any signed-in user
+
+Answer: [ChartView](setup-lists.md#chartview)
+
 ### `DELETE /chartviews/{ChartViewNum}`
 
 Deletes the view with its columns. Entered in the security log. Its rows go with it. `If-Match` is the `ETag` of `getChartViewWhole` or of the chart view alone.
@@ -91,6 +105,67 @@ Refused with 409 `in_use` while a patient lives in the county.
 
 Operation: `deleteCounty` · since 1.0 · permission: `Setup`
 
+## `/dashboardcells`
+
+### `GET /dashboardcells`
+
+Operation: `listDashboardCells` · since 1.0 · permission: `GraphicalReports`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DashboardLayoutNum` | query | integer (int64) | Only items whose DashboardLayoutNum is this value. |
+| `CellType` | query | [DashboardCellType](enums.md#dashboardcelltype) | Only items whose CellType is this value. No index: use it beside another filter. |
+
+Answer: [DashboardCellList](#dashboardcelllist)
+
+### `GET /dashboardcells/{DashboardCellNum}`
+
+Operation: `getDashboardCell` · since 1.0 · permission: `GraphicalReports`
+
+Answer: [DashboardCell](#dashboardcell)
+
+### `POST /dashboardcells`
+
+Operation: `createDashboardCell` · since 1.0 · permission: `GraphicalReportSetup`
+
+Request body (`application/json`): [DashboardCellCreate](#dashboardcellcreate)
+
+Answer: [DashboardCell](#dashboardcell)
+
+### `PUT /dashboardcells/{DashboardCellNum}`
+
+Operation: `updateDashboardCell` · since 1.0 · permission: `GraphicalReportSetup`
+
+Request body (`application/json`): [DashboardCellUpdate](#dashboardcellupdate)
+
+Answer: [DashboardCell](#dashboardcell)
+
+### `DELETE /dashboardcells/{DashboardCellNum}`
+
+Operation: `deleteDashboardCell` · since 1.0 · permission: `GraphicalReportSetup`
+
+## `/dashboardlayouts`
+
+Better saved with [`setDashboardGroup`](setup-lists.md#put-dashboardlayoutsgroupsdashboardgroupname).
+
+### `GET /dashboardlayouts`
+
+Operation: `listDashboardLayouts` · since 1.0 · permission: `GraphicalReports`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
+| `UserGroupNum` | query | integer (int64) | Only items whose UserGroupNum is this value. |
+| `DashboardGroupName` | query | string | Only items whose DashboardGroupName is this value. No index: use it beside another filter. |
+
+Answer: [DashboardLayoutList](#dashboardlayoutlist)
+
+### `GET /dashboardlayouts/{DashboardLayoutNum}`
+
+Operation: `getDashboardLayout` · since 1.0 · permission: `GraphicalReports`
+
+Answer: [DashboardLayout](setup-lists.md#dashboardlayout)
+
 ## `/dictcustoms`
 
 ### `GET /dictcustoms`
@@ -131,7 +206,96 @@ Answer: [DictCustom](#dictcustom)
 
 Operation: `deleteDictCustom` · since 1.0 · permission: any signed-in user
 
+## `/displayreports`
+
+### `GET /displayreports`
+
+Operation: `listDisplayReports` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Category` | query | [DisplayReportCategory](enums.md#displayreportcategory) | Only items whose Category is this value. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+| `InternalName` | query | string | Only items whose InternalName is this value. |
+
+Answer: [DisplayReportList](#displayreportlist)
+
+### `GET /displayreports/{DisplayReportNum}`
+
+Operation: `getDisplayReport` · since 1.0 · permission: any signed-in user
+
+Answer: [DisplayReport](setup-lists.md#displayreport)
+
+### `PUT /displayreports/{DisplayReportNum}`
+
+Operation: `updateDisplayReport` · since 1.0 · permission: `Setup`
+
+Request body (`application/json`): [DisplayReportUpdate](#displayreportupdate)
+
+Answer: [DisplayReport](setup-lists.md#displayreport)
+
+## `/eformimportrules`
+
+### `GET /eformimportrules`
+
+Operation: `listEFormImportRules` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `FieldName` | query | string | Only items whose FieldName is this value. |
+| `Situation` | query | [EnumEFormImportSituation](enums.md#enumeformimportsituation) | Only items whose Situation is this value. |
+
+Answer: [EFormImportRuleList](#eformimportrulelist)
+
+### `GET /eformimportrules/{EFormImportRuleNum}`
+
+Operation: `getEFormImportRule` · since 1.0 · permission: any signed-in user
+
+Answer: [EFormImportRule](#eformimportrule)
+
+## `/fielddeflinks`
+
+Better saved with [`replaceFieldDefLinks`](setup-lists.md#put-fielddeflinks).
+
+### `GET /fielddeflinks`
+
+Operation: `listFieldDefLinks` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `FieldDefNum` | query | integer (int64) | Only items whose FieldDefNum is this value. |
+| `FieldDefType` | query | [FieldDefTypes](enums.md#fielddeftypes) | Only items whose FieldDefType is this value. |
+| `FieldLocation` | query | [FieldLocations](enums.md#fieldlocations) | Only items whose FieldLocation is this value. |
+
+Answer: [FieldDefLinkList](#fielddeflinklist)
+
+### `GET /fielddeflinks/{FieldDefLinkNum}`
+
+Operation: `getFieldDefLink` · since 1.0 · permission: any signed-in user
+
+Answer: [FieldDefLink](setup-lists.md#fielddeflink)
+
+### `POST /fielddeflinks`
+
+Operation: `createFieldDefLink` · since 1.0 · permission: `Setup`
+
+Request body (`application/json`): [FieldDefLinkCreate](#fielddeflinkcreate)
+
+Answer: [FieldDefLink](setup-lists.md#fielddeflink)
+
+### `DELETE /fielddeflinks/{FieldDefLinkNum}`
+
+Operation: `deleteFieldDefLink` · since 1.0 · permission: `Setup`
+
 ## Schemas
+
+### ChartViewList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ChartView](setup-lists.md#chartview) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### Contact
 
@@ -217,6 +381,64 @@ The County fields to change; fields left out keep their value.
 | `CountyName` | string, at most 255 characters | Frequently used as the primary key of this table. But it's allowed to change. Change is programmatically synchronized |
 | `CountyCode` | string, at most 255 characters | Optional. Usage varies |
 
+### DashboardCell
+
+One chart or grid on a dashboard tab, at a row and column, with its settings and how often it refreshes. `LastQueryTime` and `LastQueryData` keep the last result so the tab opens quickly.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DashboardCellNum` | integer (int64) | read-only · PK |
+| `DashboardLayoutNum` | integer (int64), or null | refers to `dashboardlayout.DashboardLayoutNum` · FK to dashboardlayout.DashboardLayoutNum. This foreign key object will include the 0 based DashboardTabOrder, which is used to place this DashboardCell |
+| `CellRow` | integer (int32) | The row to which this DashboardCell belongs. 0 based |
+| `CellColumn` | integer (int32) | The column to which this DashboardCell belongs. 0 based |
+| `CellType` | [DashboardCellType](enums.md#dashboardcelltype) | Determines what type of control will be docked in this cell |
+| `CellSettings` | string, at most 65,535 bytes | Typically a serialized string that the control will accept in order to change view attributes |
+| `LastQueryTime` | string (date-time), or null | read-only · Not used yet. Timestamp at which the cached data behind this cell was last retrieved |
+| `LastQueryData` | string, at most 65,535 bytes | read-only · Not used yet. Cached data behind this cell |
+| `RefreshRateSeconds` | integer (int32) | Not used yet. Frequency at which the cached data behind this cell should be retrieved |
+
+### DashboardCellCreate
+
+Fields for a new DashboardCell.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DashboardLayoutNum` | integer (int64), or null | **required** · refers to `dashboardlayout.DashboardLayoutNum` · FK to dashboardlayout.DashboardLayoutNum. This foreign key object will include the 0 based DashboardTabOrder, which is used to place this DashboardCell |
+| `CellRow` | integer (int32) | The row to which this DashboardCell belongs. 0 based |
+| `CellColumn` | integer (int32) | The column to which this DashboardCell belongs. 0 based |
+| `CellType` | [DashboardCellType](enums.md#dashboardcelltype) | **required** · Determines what type of control will be docked in this cell |
+| `CellSettings` | string, at most 65,535 bytes | Typically a serialized string that the control will accept in order to change view attributes |
+| `RefreshRateSeconds` | integer (int32) | Not used yet. Frequency at which the cached data behind this cell should be retrieved |
+
+### DashboardCellList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DashboardCell](#dashboardcell) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### DashboardCellUpdate
+
+The DashboardCell fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DashboardLayoutNum` | integer (int64), or null | refers to `dashboardlayout.DashboardLayoutNum` · FK to dashboardlayout.DashboardLayoutNum. This foreign key object will include the 0 based DashboardTabOrder, which is used to place this DashboardCell |
+| `CellRow` | integer (int32) | The row to which this DashboardCell belongs. 0 based |
+| `CellColumn` | integer (int32) | The column to which this DashboardCell belongs. 0 based |
+| `CellType` | [DashboardCellType](enums.md#dashboardcelltype) | Determines what type of control will be docked in this cell |
+| `CellSettings` | string, at most 65,535 bytes | Typically a serialized string that the control will accept in order to change view attributes |
+| `RefreshRateSeconds` | integer (int32) | Not used yet. Frequency at which the cached data behind this cell should be retrieved |
+
+### DashboardLayoutList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DashboardLayout](setup-lists.md#dashboardlayout) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### DictCustom
 
 A word added to the office's shared spelling dictionary, so the spelling check accepts it everywhere.
@@ -249,6 +471,63 @@ The DictCustom fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `WordText` | string, at most 255 characters | No space or punctuation allowed |
+
+### DisplayReportList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DisplayReport](setup-lists.md#displayreport) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### DisplayReportUpdate
+
+The DisplayReport fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ItemOrder` | integer (int32) |  |
+| `Description` | string, at most 255 characters |  |
+| `Category` | [DisplayReportCategory](enums.md#displayreportcategory) | 0 - ProdInc; 1 - Daily, 2 - Monthly, 3 - Lists, 4 - PublicHealth, 5 - ArizonaPrimaryCare |
+| `IsHidden` | boolean |  |
+| `IsVisibleInSubMenu` | boolean | When true and IsHidden is false, will show this report in a pop out sub menu |
+
+### EFormImportRule
+
+How one field (`FieldName`; empty: every field) is imported from a filled form into the patient's record in one situation (`Situation`, such as a new patient, or a changed or an empty value): import it, review it, or ignore it. A rule for a field wins over the rule for every field. No import reads these rules any more, so they are not written.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormImportRuleNum` | integer (int64) | read-only · Primary key |
+| `FieldName` | string, at most 255 characters | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
+| `Situation` | [EnumEFormImportSituation](enums.md#enumeformimportsituation) |  |
+| `Action` | [EnumEFormImportAction](enums.md#enumeformimportaction) |  |
+
+### EFormImportRuleList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [EFormImportRule](#eformimportrule) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### FieldDefLinkCreate
+
+Fields for a new FieldDefLink.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FieldDefNum` | integer (int64), or null | **required** · A generic FieldDefNum FK to any particular field def item that will be defined by the FieldDefType column |
+| `FieldDefType` | [FieldDefTypes](enums.md#fielddeftypes) | **required** · Defines what FieldDefNum represents |
+| `FieldLocation` | [FieldLocations](enums.md#fieldlocations) | **required** · Defines where this particular field def needs to be hidden |
+
+### FieldDefLinkList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [FieldDefLink](setup-lists.md#fielddeflink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### NextLink
 

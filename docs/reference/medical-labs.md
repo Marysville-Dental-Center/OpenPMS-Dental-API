@@ -10,6 +10,18 @@ Medical lab orders and results received from a lab's HL7 interface (structured f
 
 **Other operations:** [`getMedLabResultHistory`](#get-medlabresultsmedlabresultnumhistory) · [`importMedLabMessage`](#post-medlabsimport) · [`reconcileMedLabs`](#post-medlabsreconcile) · [`deleteMedLabReport`](#post-medlabsmedlabnumdeletereport) · [`getMedLabMessage`](#get-medlabsmedlabnummessage) · [`moveMedLabsToPatient`](#post-medlabsmedlabnumpatient) · [`setMedLabProvider`](#post-medlabsmedlabnumprovider)
 
+## Simple operations
+
+How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-medical-labs.md](simple-medical-labs.md).
+
+| Table | Operations | Better saved with |
+|---|---|---|
+| `/medlabfacattaches` | [list](simple-medical-labs.md#get-medlabfacattaches) · [get](simple-medical-labs.md#get-medlabfacattachesmedlabfacattachnum) |  |
+| `/medlabfacilities` | [list](simple-medical-labs.md#get-medlabfacilities) · [get](simple-medical-labs.md#get-medlabfacilitiesmedlabfacilitynum) |  |
+| `/medlabresults` | [list](simple-medical-labs.md#get-medlabresults) · [get](simple-medical-labs.md#get-medlabresultsmedlabresultnum) |  |
+| `/medlabs` | [list](simple-medical-labs.md#get-medlabs) · [get](simple-medical-labs.md#get-medlabsmedlabnum) |  |
+| `/medlabspecimens` | [list](simple-medical-labs.md#get-medlabspecimens) · [get](simple-medical-labs.md#get-medlabspecimensmedlabspecimennum) |  |
+
 ## Operations
 
 ### `GET /medlabresults/{MedLabResultNum}/History`
@@ -29,7 +41,7 @@ Operation: `getMedLabResultHistory` · since 1.0 · permission: `ChartModule`
 | `200` | The result. (application/json: [MedLabResultList](#medlabresultlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -62,7 +74,7 @@ Request body (`application/json`): object
 | `200` | What the message became. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -104,7 +116,7 @@ Operation: `listMedLabOrders` · since 1.0 · permission: `ChartModule`
 | `200` | The orders. (application/json: [MedLabOrders](#medlaborders)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -131,7 +143,7 @@ Operation: `reconcileMedLabs` · since 1.0 · permission: `ChartModule`
 | `200` | What was done. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -158,7 +170,7 @@ Operation: `deleteMedLabReport` · since 1.0 · permission: `ChartModule`
 | `200` | What was deleted. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -183,7 +195,7 @@ Operation: `getMedLabMessage` · since 1.0 · permission: `ChartModule`
 | `200` | The result. (application/json: [MedLabMessage](#medlabmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -211,7 +223,7 @@ Request body (`application/json`): object
 | `200` | The orders as stored. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -239,7 +251,7 @@ Request body (`application/json`): object
 | `200` | The orders as stored. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -255,7 +267,7 @@ Facts, not words: which results a report shows and the numbers its laboratories 
 
 **Another patient:** `PatientDifference` of an order says when its message names another patient than the chart it is in.
 
-**Masks:** of the patient, `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` left out without `PatientDOBView`; both for everybody while the preference `PatientSSNMasked` or `PatientDOBMasked` is on. `showPatientField` with `Place` `MedLabEdit` answers the one that somebody asks to see. `OriginalPIDSegment` and `PatAge` of the orders go by the two permissions alone: a field that is empty there is no difference to the patient, and `PatientDifference` says whether there is one.
+**Masks:** of the patient, `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` left out without `PatientDOBView`; both for everybody while the preference `PatientSSNMasked` or `PatientDOBMasked` is on. `showPatientField` with `Place` `MedLabEdit` answers the one that somebody asks to see. `OriginalPIDSegment` and `PatAge` of the orders go by the two permissions alone, as in `getMedLab`: a field that is empty there is no difference to the patient, and `PatientDifference` says whether there is one.
 
 Reading is no entry in the security log. 404 for a number that is no order. The report of a deleted or merged patient is answered, as is one of another clinic. A window in which somebody types says that the report has changed, and does not fill itself in again.
 
@@ -278,7 +290,7 @@ Operation: `getMedLabReport` · since 1.0 · permission: `ChartModule`
 | `200` | The report. (application/json: [MedLabReport](#medlabreport)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -361,13 +373,13 @@ A lab facility that performed tests, with its address, phone and director, as re
 
 ### MedLabReportOrder
 
-An order of the report.
+An order of the report, as `getMedLab` has it.
 
 All of: [MedLab](#medlab), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ETag` | string | **required** · Of the order, for `If-Match`. |
+| `ETag` | string | **required** · The `ETag` that `getMedLab` answers with. |
 | `PatientDifference` | one of `Name`, `Birthdate`, `NameAndBirthdate`, `None`, or null | **required** · What of the patient whom the order's message names is not the chart's, by the rule of the alert of `importMedLabMessage`: the name, the birth date or both, never what either has. Both are compared as stored, also for a caller who sees a mask or no birth date, and the names and birth dates of the charts that were merged into the patient count as the patient's. A message without a name differs in the name, and one without a birth date in the birth date, unless one of these charts has none either; one that has nothing of the patient differs in the same way. The message is read by the lab interface that is enabled, or by the built-in one while none is.  `null` has two meanings: nothing differs, or nothing was compared, because the order is attached to no patient or the patient's record is gone. A client tells them apart by the order's `PatNum` (and `Patient`, which is `null` where the record is gone). |
 
 ### MedLab
@@ -426,7 +438,7 @@ One medical lab order with its status, as reported by the lab: the patient (0 un
 
 ### MedLabReportResult
 
-A result of the report.
+A result of the report, as `getMedLabResult` has it.
 
 All of: [MedLabResult](#medlabresult), the fields below.
 

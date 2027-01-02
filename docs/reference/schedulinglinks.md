@@ -6,9 +6,30 @@ One-time booking links for messages (a recall reminder, unscheduled treatment, a
 
 [Reference index](README.md) · Appointments and schedule
 
-**Other operations:** [`createSchedulingLink`](#post-schedulinglinks) · [`resolveSchedulingLink`](#post-schedulinglinksresolve) · [`listSchedulingLinkSlots`](#post-schedulinglinksslots) · [`bookSchedulingLink`](#post-schedulinglinksbook) · [`requestSchedulingLink`](#post-schedulinglinksrequest) · [`confirmSchedulingLink`](#post-schedulinglinksconfirm)
+**Other operations:** [`listSchedulingLinks`](#get-schedulinglinks) · [`createSchedulingLink`](#post-schedulinglinks) · [`getSchedulingLink`](#get-schedulinglinkslinknum) · [`revokeSchedulingLink`](#post-schedulinglinkslinknumrevoke) · [`resolveSchedulingLink`](#post-schedulinglinksresolve) · [`listSchedulingLinkSlots`](#post-schedulinglinksslots) · [`bookSchedulingLink`](#post-schedulinglinksbook) · [`requestSchedulingLink`](#post-schedulinglinksrequest) · [`confirmSchedulingLink`](#post-schedulinglinksconfirm)
 
 ## Operations
+
+### `GET /scheduling/links`
+
+**List issued one-time links.**
+
+Operation: `listSchedulingLinks` · since 1.0 · permission: `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | Only items of this patient. |
+| `Purpose` | query | [SchedulingLinkPurpose](enums.md#schedulinglinkpurpose) |  |
+| `State` | query | one of `Active`, `Used`, `Expired`, `Revoked` |  |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of links (without their tokens). (application/json: [SchedulingLinkList](#schedulinglinklist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
 
 ### `POST /scheduling/links`
 
@@ -52,9 +73,46 @@ Request body (`application/json`): [SchedulingLinkCreate](#schedulinglinkcreate)
 | `201` | Issued; the token is shown once. (application/json: [SchedulingLink](#schedulinglink) and object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /scheduling/links/{LinkNum}`
+
+**Get one link's state.**
+
+Operation: `getSchedulingLink` · since 1.0 · permission: `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LinkNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The link. (application/json: [SchedulingLink](#schedulinglink)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /scheduling/links/{LinkNum}/Revoke`
+
+**Revoke a link before it expires.**
+
+Operation: `revokeSchedulingLink` · since 1.0 · permission: `AppointmentEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LinkNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+| Response | Meaning |
+|---|---|
+| `200` | Revoked. (application/json: [SchedulingLink](#schedulinglink)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /scheduling/links/Resolve`
@@ -99,7 +157,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken)
 | `200` | What the link offers. (application/json: [SchedulingLinkOffer](#schedulinglinkoffer)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `429` | Rate limited. |
 | `default` | An error. |
 
@@ -122,7 +180,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken) a
 | `200` | The open times. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
 | `default` | An error. |
@@ -146,7 +204,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken) a
 | `201` | Booked. (application/json: [SchedulingBooking](#schedulingbooking)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
@@ -171,7 +229,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken) a
 | `201` | Filed. (application/json: [SchedulingRequest](#schedulingrequest)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
@@ -196,7 +254,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken)
 | `200` | Confirmed. (application/json: [SchedulingBooking](#schedulingbooking)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -279,6 +337,18 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken)
 | `ExpiresAt` | string (date-time), or null | Defaults from the rule set. |
 | `JobNum` | integer (int64), or null | The workflow job that issued it, for its history. |
 
+### SchedulingLinkList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SchedulingLink](#schedulinglink) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
+
 ### SchedulingLinkOffer
 
 | Field | Type | Notes |
@@ -359,3 +429,7 @@ A part of the week the patient can come: a part of the day, or a time window (`F
 | `Mode` | one of `Book`, `Request`, `Both` | **required** |
 | `IsHygiene` | boolean |  |
 | `IsDefault` | boolean |  |
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.

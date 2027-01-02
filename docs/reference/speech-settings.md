@@ -6,9 +6,49 @@ The practice's dictation settings that are not per workstation, edited in the Op
 
 [Reference index](README.md) · Chart and procedures
 
-**Other operations:** [`listSpeechReviewAssistants`](#get-speechreviewassistants) · [`setSpeechReviewAssistants`](#put-speechreviewassistants)
+**Other operations:** [`getSpeechSettings`](#get-speechsettings) · [`updateSpeechSettings`](#put-speechsettings) · [`listSpeechReviewAssistants`](#get-speechreviewassistants) · [`setSpeechReviewAssistants`](#put-speechreviewassistants)
 
 ## Operations
+
+### `GET /speech/settings`
+
+**Get the practice's dictation settings.**
+
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+Readable by anyone signed in, so every workstation knows whether drafts and ambient recording are offered. The ambient appointment types are seeded the first time the settings are read (see `AmbientAppointmentTypes`).
+
+Operation: `getSpeechSettings` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The settings. (application/json: [SpeechSettings](#speechsettings)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `default` | An error. |
+
+### `PUT /speech/settings`
+
+**Change the practice's dictation settings.**
+
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+Send only the fields to change. A changed `AmbientConsentText` counts a new `AmbientConsentVersion`, so answers given to the old text stay recorded against it. Appointment types and users must exist (`422`).
+
+Operation: `updateSpeechSettings` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
+
+Request body (`application/json`): [SpeechSettings](#speechsettings)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated settings. (application/json: [SpeechSettings](#speechsettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
 
 ### `GET /speech/reviewassistants`
 
@@ -43,7 +83,7 @@ Request body (`application/json`): [SpeechReviewAssistantsUpdate](#speechreviewa
 | `200` | The list as saved. (application/json: [SpeechReviewAssistantList](#speechreviewassistantlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -78,3 +118,25 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [SpeechReviewAssistant](#speechreviewassistant) | **required** |
+
+### SpeechSettings
+
+| Field | Type | Notes |
+|---|---|---|
+| `DraftsEnabled` | boolean | Drafts by the language model (`createSpeechDraft`). Off until the practice turns it on, once its agreement with the provider covers patient information. |
+| `Model` | string | The model drafts of every kind are made with; `claude-opus-5-5` by default, for every kind. |
+| `Efforts` | object | How hard the model thinks, per kind of draft (lower for summaries, higher for treatment plans). |
+| `Fast` | object | Fast output per kind of draft, a setting staff change: the provider's fast mode, faster at a premium price, on by default for the kinds a reviewer waits for chairside (treatment plans and completed procedures). Asked only on a model that has fast mode; on another the draft is made at standard speed. |
+| `AmbientEnabled` | boolean | Ambient recording of conversations is offered. |
+| `AmbientAppointmentTypes` | array of integer (int64) | The appointment types (`AppointmentTypeNum`) ambient recording is offered on. Seeded the first time the settings are read, from the practice's appointment types whose names read as a consultation (`consult`), a new patient's exam (`new patient`, `new pt`, `np `, `comprehensive`) or an emergency or limited exam (`emerg`, `limited`, `urgent`); changed freely after. |
+| `AmbientConsentText` | string, at most 4,000 characters | The practice's own consent wording, shown to the patient before the first recording. |
+| `AmbientConsentVersion` | integer | read-only · Counts each change of `AmbientConsentText`; 0 before any. |
+| `AmbientAnnouncement` | string, at most 2,000 characters | What the provider reads aloud as a recording starts, so it is the start of the recording. |
+| `AmbientResumeLine` | string, at most 500 characters |  |
+| `AmbientMaxMinutes` | integer | A recording stops on its own after this long. |
+| `RetentionDays` | integer | An open job expires this long after it was made; a closed job's record is deleted this long after it closed. |
+| `LeaseSeconds` | integer | How long a claim lasts unless renewed. |
+| `MaxAttempts` | integer | Claims that may lapse before a job fails (`lease_lapsed`). |
+| `PhraseTimeoutMs` | integer | How long a live phrase waits for its text: long enough for the phrases of a few rooms ahead of it (5000 until 2026-12-21). |
+| `ReviewAssistants` | array of object | Users who may review the jobs of the providers named, besides each job's author. |
+| `DateTimeModified` | string (date-time), or null | read-only |

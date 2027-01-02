@@ -14,7 +14,7 @@ Message text per job, step, channel and language, with the variables it may use,
 
 **List message templates.**
 
-Templates belong to a job and step, or are shared (`JobNum: null`), such as the email templates staff pick from when sending a one-off email (`sendEmailMessage`).
+Templates belong to a job and step, or are shared (`JobNum: null`), such as the email templates staff pick from when sending a one-off email through `comm/emails`.
 
 Operation: `listWorkflowTemplates` · since 1.0 · permission: `WorkflowSetup` or `EmailSend` or `TextMessageSend`
 
@@ -32,7 +32,7 @@ Operation: `listWorkflowTemplates` · since 1.0 · permission: `WorkflowSetup` o
 | `200` | A page of templates. (application/json: [WorkflowTemplateList](#workflowtemplatelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /workflow/templates`
@@ -54,7 +54,7 @@ Request body (`application/json`): [WorkflowTemplateCreate](#workflowtemplatecre
 | `201` | Created. (application/json: [WorkflowTemplate](#workflowtemplate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -73,7 +73,7 @@ Operation: `getWorkflowTemplate` · since 1.0 · permission: `WorkflowSetup` or 
 |---|---|
 | `200` | The template. (application/json: [WorkflowTemplate](#workflowtemplate)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -97,7 +97,7 @@ Request body (`application/json`): [WorkflowTemplateUpdate](#workflowtemplateupd
 | `200` | The updated template. (application/json: [WorkflowTemplate](#workflowtemplate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -120,7 +120,7 @@ Operation: `deleteWorkflowTemplate` · since 1.0 · permission: `WorkflowSetup`
 |---|---|
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -146,7 +146,7 @@ Request body (`application/json`): [WorkflowTemplatePreviewRequest](#workflowtem
 | `200` | The rendered message. (application/json: [WorkflowTemplatePreview](#workflowtemplatepreview)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |

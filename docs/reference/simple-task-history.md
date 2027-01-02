@@ -67,6 +67,27 @@ Operation: `deleteTaskAttachment` · since 1.0 · permission: `TaskEdit` · can 
 | `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 
+## `/taskhists`
+
+### `GET /taskhists`
+
+Operation: `listTaskHists` · since 1.0 · permission: `TaskEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
+| `UserNumHist` | query | integer (int64) | Only items whose UserNumHist is this value. No index: use it beside another filter. |
+| `IsNoteChange` | query | boolean | Only items whose IsNoteChange is this value. No index: use it beside another filter. |
+
+Answer: [TaskHistList](#taskhistlist)
+
+### `GET /taskhists/{TaskHistNum}`
+
+Operation: `getTaskHist` · since 1.0 · permission: `TaskEdit`
+
+Answer: [TaskHist](#taskhist)
+
 ## Schemas
 
 ### TaskAttachment
@@ -117,3 +138,46 @@ The TaskAttachment fields to change; fields left out keep their value.
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
 | `TextValue` | string, at most 65,535 bytes | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 | `Description` | string, at most 255 characters | A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+
+### TaskHist
+
+A copy of a task as it was before one edit, with who made the edit (`UserNumHist`) and when, and whether only its notes changed. Written whenever a task changes.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskHistNum` | integer (int64) | read-only · Primary key |
+| `UserNumHist` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum Identifies the user that changed this task from this state, not the person who originally wrote it |
+| `DateTStamp` | string (date-time), or null | read-only · The date and time that this task was edited and added to the Hist table. This value will not be updated by MySQL whenever the row changes |
+| `IsNoteChange` | boolean | True if the note was changed when this historical copy was created |
+| `TaskNum` | integer (int64) | Copied from Task |
+| `TaskListNum` | integer (int64) | Copied from Task |
+| `DateTask` | string (date), or null | Copied from Task |
+| `KeyNum` | integer (int64) | Copied from Task |
+| `Descript` | string, at most 65,535 bytes | Copied from Task |
+| `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | Copied from Task |
+| `IsRepeating` | boolean | Copied from Task |
+| `DateType` | [TaskDateType](enums.md#taskdatetype) | Copied from Task |
+| `FromNum` | integer (int64) | Copied from Task |
+| `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | Copied from Task |
+| `DateTimeEntry` | string (date-time), or null | Copied from Task |
+| `UserNum` | integer (int64) | Copied from Task |
+| `DateTimeFinished` | string (date-time), or null | Copied from Task |
+| `PriorityDefNum` | integer (int64) | Copied from Task |
+| `ReminderGroupId` | string, at most 20 characters | Copied from Task |
+| `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Copied from Task |
+| `ReminderFrequency` | integer (int32) | Copied from Task |
+| `DateTimeOriginal` | string (date-time), or null | Copied from Task |
+| `SecDateTEdit` | string (date-time), or null | read-only · Not copied from Task. Automatically updated by MySQL every time a row is added or changed |
+| `DescriptOverride` | string, at most 255 characters | Copied from Task |
+| `IsReadOnly` | boolean | Copied from Task |
+| `Category` | integer (int64) | Copied from the task's category. |
+
+Never returned: `TriagePosition`.
+
+### TaskHistList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [TaskHist](#taskhist) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |

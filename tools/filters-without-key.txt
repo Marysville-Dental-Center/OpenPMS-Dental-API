@@ -1,6 +1,8 @@
 # Filters of lists whose column begins no index of the program's table, so that alone they read the whole table (docs/style.md, `x-filter`).
 # They are published; tools/check.py lets no new one in. The list only gets shorter.
 listAdjustments.AdjType
+listAlertItems.Type
+listAlertItems.Types
 listAllergies.DateTStamp
 listAllergies.StatusIsActive
 listAllergyDefs.DateTStamp
@@ -11,6 +13,11 @@ listAppointments.IsHygiene
 listAppointments.IsNewPatient
 listAppointments.NoteContains
 listAppointments.SecDateTEntryFrom
+listApptFields.FieldName
+listAsapComms.DateEnd
+listAsapComms.DateStart
+listAsapComms.FKeyType
+listAsapComms.ResponseStatus
 listCerts.CertCategoryNum
 listCerts.IsHidden
 listClaimCondCodeLogs.ClaimNum
@@ -30,6 +37,7 @@ listClaims.SecDateTEdit
 listClockEvents.ClockStatus
 listClockEvents.IsOpen
 listCommlogHists.DateTStamp
+listCommlogHists.HistSource
 listCommlogs.CommSource
 listCommlogs.DateTStamp
 listCommlogs.Mode_
@@ -37,6 +45,8 @@ listCommlogs.SentOrReceived
 listComputerPrefs.ComputerName
 listContacts.Category
 listContacts.LName
+listDashboardCells.CellType
+listDashboardLayouts.DashboardGroupName
 listDefLinks.LinkType
 listDeposits.Batch
 listDeposits.DateFrom
@@ -44,6 +54,8 @@ listDeposits.DateTo
 listDiscountPlans.IsHidden
 listDiseases.DateTStamp
 listDiseases.ProbStatus
+listDispSupplies.DateEnd
+listDispSupplies.DateStart
 listDocuments.DateCreatedFrom
 listDocuments.DateCreatedTo
 listDocuments.DateTStamp
@@ -53,6 +65,9 @@ listDocuments.ImgType
 listDocuments.ProvNum
 listDunnings.AgeAccount
 listDunnings.BillingType
+listEFormFields.DbLink
+listEFormFields.FieldType
+listEFormFields.ReportableName
 listEForms.DateShownFrom
 listEForms.DateShownTo
 listEForms.FormType
@@ -63,6 +78,7 @@ listEhrLabs.ResultStatus
 listEhrMeasureEvents.DateEnd
 listEhrMeasureEvents.DateStart
 listEhrMeasureEvents.EventType
+listEhrMeasures.MeasureType
 listEhrProvKeys.FName
 listEhrProvKeys.LName
 listEhrProvKeys.YearValue
@@ -90,6 +106,12 @@ listHistAppointments.DateTStamp
 listHistAppointments.HistApptAction
 listImageAdjustPresets.IsHidden
 listImageDraws.DrawType
+listInsBlueBooks.DateTStamp
+listInsBlueBooks.GroupNum
+listInsEditLogs.DateTStamp
+listInsEditLogs.FKey
+listInsEditPatLogs.DateTStamp
+listInsEditPatLogs.LogType
 listInsPlanPreferences.FKeyType
 listInsPlans.EmployerNum
 listInsPlans.GroupNum
@@ -105,6 +127,12 @@ listInsVerifyHists.VerifyType
 listInterventions.CodeSet
 listInterventions.DateFrom
 listInterventions.DateTo
+listJournalEntries.CheckNumber
+listJournalEntries.DateFrom
+listJournalEntries.DateTo
+listJournalEntries.NeedsReview
+listJournalEntries.ReconcileNum
+listJournalEntries.Uncleared
 listLabCases.DateTStamp
 listLabCases.DueFrom
 listLabCases.DueTo
@@ -123,12 +151,23 @@ listLoincs.ClassType
 listMaintItems.IsHidden
 listMaintRecordValues.IsFlagged
 listMaintRecords.IsFlagged
+listMedLabFacilities.FacilityName
+listMedLabResults.AbnormalFlag
+listMedLabResults.ObsID
+listMedLabResults.ResultStatus
+listMedLabSpecimens.SpecimenID
+listMedLabs.DateReportedTo
+listMedLabs.ResultStatus
+listMedLabs.SpecimenID
 listMedicalOrders.DateFrom
 listMedicalOrders.DateTo
 listMedicalOrders.IsDiscontinued
 listMedicalOrders.MedOrderType
 listMedicationPats.DateTStamp
 listMedicationPats.MedicationNum
+listMountItemGuides.SlotKind
+listMounts.DocCategory
+listMounts.ProvNum
 listOIDInternals.IDType
 listOrthoCases.IsActive
 listOrthoCases.IsTransfer
@@ -142,7 +181,10 @@ listOrthoHardwares.DateTo
 listOrthoHardwares.IsHidden
 listOrthoHardwares.OrthoHardwareSpecNum
 listOrthoHardwares.OrthoHardwareType
+listOrthoPlanLinks.IsActive
+listOrthoPlanLinks.LinkType
 listOrthoProcLinks.ProcLinkType
+listOrthoSchedules.IsActive
 listPatPlans.IsPending
 listPatPlans.Ordinal
 listPatRestrictions.PatRestrictType
@@ -168,6 +210,8 @@ listPayments.PaymentSource
 listPayments.SecDateTEdit
 listPerioExams.ExamDateFrom
 listPerioExams.ProvNum
+listPerioMeasures.IntTooth
+listPerioMeasures.SequenceType
 listPopups.IsArchived
 listProcNotes.DateFrom
 listProcedures.DateTPFrom
@@ -179,6 +223,8 @@ listReactivations.DoNotContact
 listRecalls.DateTStamp
 listRecalls.Priority
 listRecalls.RecallStatus
+listReconciles.AccountNum
+listReconciles.IsLocked
 listRefAttachs.DateTStamp
 listRefAttachs.RefDateEnd
 listRefAttachs.RefDateStart
@@ -211,6 +257,10 @@ listScreenGroups.DateFrom
 listScreenGroups.DateTo
 listScreens.ScreenGroupNum
 listScreens.Urgency
+listSecurityLogs.CompName
+listSecurityLogs.LogSource
+listSheetFields.FieldName
+listSheetFields.ReportableName
 listSheets.DateFrom
 listSheets.DateTo
 listSheets.IsDeleted
@@ -227,14 +277,21 @@ listStatements.DateTStamp
 listStatements.IsInvoice
 listStatements.IsReceipt
 listStatements.Mode_
+listStmtLinks.FKey
 listSupplies.BarCodeOrID
 listSupplies.Category
 listSupplies.IsHidden
 listSupplyCountLines.SupplyLotNum
+listSupplyCounts.UserNum
+listSupplyLedgers.LedgerType
+listSupplyLedgers.PatNum
 listSupplyLots.SupplyOrderItemNum
 listSupplyOrders.Received
+listSupplyProcPendings.UserNum
 listSupplySettings.IsImplant
 listSupplySettings.IsLotTracked
+listTaskHists.IsNoteChange
+listTaskHists.UserNumHist
 listTaskLists.DateType
 listTaskLists.Descript
 listTaskLists.IsRepeating
@@ -255,6 +312,11 @@ listTimeAdjusts.DateStart
 listTimeAdjusts.IsAuto
 listToothInitials.InitialType
 listToothInitials.ToothNum
+listTransactions.DateFrom
+listTransactions.DateTo
+listTransactions.DepositNum
+listTransactions.NeedsReview
+listTransactions.PayNum
 listTreatPlans.SecDateTEdit
 listTreatPlans.SignedFrom
 listTreatPlans.TPStatus
@@ -266,3 +328,6 @@ listVaccinePats.DateFrom
 listVaccinePats.DateTo
 listVitalsigns.DateTakenFrom
 listVitalsigns.DateTakenTo
+listWikiListHists.ListName
+listWikiPageHists.IsDeleted
+listWikiPageHists.PageTitle

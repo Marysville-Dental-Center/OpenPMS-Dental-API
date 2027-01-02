@@ -15,7 +15,9 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | Table | Operations | Better saved with |
 |---|---|---|
 | `/labcaseproducts` | [list](simple-chart-records.md#get-labcaseproducts) · [get](simple-chart-records.md#get-labcaseproductslabcaseproductnum) | [`saveLabCase`](clinical.md#post-labcasessave) |
-| `/procmultivisits` | [delete](simple-chart-records.md#delete-procmultivisitsprocmultivisitnum) |  |
+| `/plannedappts` | [list](simple-chart-records.md#get-plannedappts) · [get](simple-chart-records.md#get-plannedapptsplannedapptnum) |  |
+| `/procgroupitems` | [list](simple-chart-records.md#get-procgroupitems) · [get](simple-chart-records.md#get-procgroupitemsprocgroupitemnum) · [create](simple-chart-records.md#post-procgroupitems) · [delete](simple-chart-records.md#delete-procgroupitemsprocgroupitemnum) |  |
+| `/procmultivisits` | [list](simple-chart-records.md#get-procmultivisits) · [get](simple-chart-records.md#get-procmultivisitsprocmultivisitnum) · [delete](simple-chart-records.md#delete-procmultivisitsprocmultivisitnum) |  |
 | `/questions` | [list](simple-chart-records.md#get-questions) · [get](simple-chart-records.md#get-questionsquestionnum) · [update](simple-chart-records.md#put-questionsquestionnum) |  |
 
 ## Operations
@@ -40,7 +42,7 @@ Request body (`application/json`): [ProcMultiVisitProcs](#procmultivisitprocs)
 | `200` | The result. (application/json: [ProcMultiVisitGroup](#procmultivisitgroup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -66,7 +68,7 @@ Request body (`application/json`): [ProcMultiVisitProcs](#procmultivisitprocs)
 | `200` | The result. (application/json: [ProcMultiVisitGroup](#procmultivisitgroup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |

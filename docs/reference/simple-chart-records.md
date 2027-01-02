@@ -25,7 +25,78 @@ Operation: `getLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` 
 
 Answer: [LabCaseProduct](#labcaseproduct)
 
+## `/plannedappts`
+
+### `GET /plannedappts`
+
+Operation: `listPlannedAppts` · since 1.0 · permission: `ChartModule` or `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | Only items of this patient. |
+| `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
+
+Answer: [PlannedApptList](#plannedapptlist)
+
+### `GET /plannedappts/{PlannedApptNum}`
+
+Operation: `getPlannedAppt` · since 1.0 · permission: `ChartModule` or `AppointmentsModule`
+
+Answer: [PlannedAppt](#plannedappt)
+
+## `/procgroupitems`
+
+### `GET /procgroupitems`
+
+Operation: `listProcGroupItems` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `GroupNum` | query | integer (int64) | Only items whose GroupNum is this value. |
+| `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
+
+Answer: [ProcGroupItemList](#procgroupitemlist)
+
+### `GET /procgroupitems/{ProcGroupItemNum}`
+
+Operation: `getProcGroupItem` · since 1.0 · permission: `ChartModule`
+
+Answer: [ProcGroupItem](#procgroupitem)
+
+### `POST /procgroupitems`
+
+Operation: `createProcGroupItem` · since 1.0 · permission: `ProcEdit`
+
+Request body (`application/json`): [ProcGroupItemCreate](#procgroupitemcreate)
+
+Answer: [ProcGroupItem](#procgroupitem)
+
+### `DELETE /procgroupitems/{ProcGroupItemNum}`
+
+Removing a procedure from a signed group note needs `GroupNoteEditSigned`.
+
+Operation: `deleteProcGroupItem` · since 1.0 · permission: `ProcEdit` or `GroupNoteEditSigned`
+
 ## `/procmultivisits`
+
+### `GET /procmultivisits`
+
+Operation: `listProcMultiVisits` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | Only items of this patient. |
+| `GroupProcMultiVisitNum` | query | integer (int64) | Only items whose GroupProcMultiVisitNum is this value. |
+| `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
+| `IsInProcess` | query | boolean | Only items whose IsInProcess is this value. |
+
+Answer: [ProcMultiVisitList](#procmultivisitlist)
+
+### `GET /procmultivisits/{ProcMultiVisitNum}`
+
+Operation: `getProcMultiVisit` · since 1.0 · permission: `ChartModule`
+
+Answer: [ProcMultiVisit](chart-records.md#procmultivisit)
 
 ### `DELETE /procmultivisits/{ProcMultiVisitNum}`
 
@@ -89,6 +160,60 @@ Never returned: `GlidewellProduct`.
 ### NextLink
 
 The URL of the next page, or null on the last page.
+
+### PlannedAppt
+
+Links one planned appointment (`AptNum`, an appointment with status Planned) to its patient, in the order the patient's planned appointments are to be scheduled (`ItemOrder`). Created and deleted with the planned appointment.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PlannedApptNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `AptNum` | integer (int64), or null | read-only · refers to `appointment.AptNum` · FK to appointment.AptNum |
+| `ItemOrder` | integer (int32) | One-indexed order of item in group of planned appts |
+
+### PlannedApptList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PlannedAppt](#plannedappt) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ProcGroupItem
+
+Links a group note (`GroupNum`, itself a procedure of the group note code) to one procedure it documents. A group note covers procedures of one date, provider and clinic.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcGroupItemNum` | integer (int64) | read-only · Primary key |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
+| `GroupNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum.This is the group note that the procedure is in |
+
+### ProcGroupItemCreate
+
+Fields for a new ProcGroupItem.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64), or null | **required** · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
+| `GroupNum` | integer (int64), or null | **required** · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum.This is the group note that the procedure is in |
+
+### ProcGroupItemList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ProcGroupItem](#procgroupitem) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ProcMultiVisitList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ProcMultiVisit](chart-records.md#procmultivisit) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### Question
 

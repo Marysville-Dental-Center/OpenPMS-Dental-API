@@ -16,11 +16,15 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 |---|---|---|
 | `/insplanpreferences` | [list](simple-practice-lists.md#get-insplanpreferences) · [get](simple-practice-lists.md#get-insplanpreferencesinsplanprefnum) | [`setInsPlanPreferences`](practice-lists.md#post-insplanpreferencesset) |
 | `/pharmclinics` | [list](simple-practice-lists.md#get-pharmclinics) · [get](simple-practice-lists.md#get-pharmclinicspharmclinicnum) · [create](simple-practice-lists.md#post-pharmclinics) | [`savePharmacy`](clinical.md#post-pharmaciessave) |
-| `/printers` | [list](simple-practice-lists.md#get-printers) | [`setPrinter`](practice-lists.md#post-printersset) |
+| `/printers` | [list](simple-practice-lists.md#get-printers) · [get](simple-practice-lists.md#get-printersprinternum) | [`setPrinter`](practice-lists.md#post-printersset) |
+| `/providercliniclinks` | [list](simple-practice-lists.md#get-providercliniclinks) · [get](simple-practice-lists.md#get-providercliniclinksprovidercliniclinknum) | [`saveProvider`](schedule.md#post-providerssave) |
+| `/provideridents` | [list](simple-practice-lists.md#get-provideridents) · [get](simple-practice-lists.md#get-provideridentsprovideridentnum) | [`saveProvider`](schedule.md#post-providerssave) |
 | `/referralcliniclinks` | [list](simple-practice-lists.md#get-referralcliniclinks) · [get](simple-practice-lists.md#get-referralcliniclinksreferralcliniclinknum) |  |
+| `/requiredfieldconditions` | [list](simple-practice-lists.md#get-requiredfieldconditions) · [get](simple-practice-lists.md#get-requiredfieldconditionsrequiredfieldconditionnum) · [create](simple-practice-lists.md#post-requiredfieldconditions) · [update](simple-practice-lists.md#put-requiredfieldconditionsrequiredfieldconditionnum) · [delete](simple-practice-lists.md#delete-requiredfieldconditionsrequiredfieldconditionnum) |  |
+| `/requiredfields` | [list](simple-practice-lists.md#get-requiredfields) · [get](simple-practice-lists.md#get-requiredfieldsrequiredfieldnum) | [`addRequiredFields`](practice-lists.md#post-requiredfieldsadd) (create), [`removeRequiredFields`](practice-lists.md#post-requiredfieldsremove) (delete) |
 | `/scheduledprocesses` | [list](simple-practice-lists.md#get-scheduledprocesses) · [get](simple-practice-lists.md#get-scheduledprocessesscheduledprocessnum) · [create](simple-practice-lists.md#post-scheduledprocesses) · [update](simple-practice-lists.md#put-scheduledprocessesscheduledprocessnum) · [delete](simple-practice-lists.md#delete-scheduledprocessesscheduledprocessnum) |  |
 | `/stateabbrs` | [list](simple-practice-lists.md#get-stateabbrs) · [get](simple-practice-lists.md#get-stateabbrsstateabbrnum) · [create](simple-practice-lists.md#post-stateabbrs) · [update](simple-practice-lists.md#put-stateabbrsstateabbrnum) · [delete](simple-practice-lists.md#delete-stateabbrsstateabbrnum) |  |
-| `/userodapptviews` | [list](simple-practice-lists.md#get-userodapptviews) | [`setUserApptView`](practice-lists.md#post-userodapptviewsset) |
+| `/userodapptviews` | [list](simple-practice-lists.md#get-userodapptviews) · [get](simple-practice-lists.md#get-userodapptviewsuserodapptviewnum) | [`setUserApptView`](practice-lists.md#post-userodapptviewsset) |
 | `/userqueries` | [list](simple-practice-lists.md#get-userqueries) · [get](simple-practice-lists.md#get-userqueriesquerynum) · [create](simple-practice-lists.md#post-userqueries) · [update](simple-practice-lists.md#put-userqueriesquerynum) · [delete](simple-practice-lists.md#delete-userqueriesquerynum) |  |
 
 ## Operations
@@ -46,7 +50,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -71,7 +75,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -96,7 +100,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -121,7 +125,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -146,7 +150,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -169,7 +173,7 @@ Operation: `getRequiredFieldConditions` · since 1.0 · permission: any signed-i
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -195,7 +199,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -221,7 +225,7 @@ Request body (`application/json`): object
 | `200` | The user's row for the clinic. (application/json: [UserodApptView](#userodapptview)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |

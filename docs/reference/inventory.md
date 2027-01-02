@@ -21,11 +21,14 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/suppliers` | [list](simple-inventory.md#get-suppliers) · [get](simple-inventory.md#get-supplierssuppliernum) · [create](simple-inventory.md#post-suppliers) · [update](simple-inventory.md#put-supplierssuppliernum) · [delete](simple-inventory.md#delete-supplierssuppliernum) |  |
 | `/supplies` | [list](simple-inventory.md#get-supplies) · [get](simple-inventory.md#get-suppliessupplynum) · [update](simple-inventory.md#put-suppliessupplynum) · [delete](simple-inventory.md#delete-suppliessupplynum) | [`saveSupply`](inventory.md#post-suppliessave) |
 | `/supplycountlines` | [list](simple-inventory.md#get-supplycountlines) · [get](simple-inventory.md#get-supplycountlinessupplycountlinenum) · [delete](simple-inventory.md#delete-supplycountlinessupplycountlinenum) | [`saveSupplyCountLine`](inventory.md#post-supplycountlinessave) |
+| `/supplycounts` | [list](simple-inventory.md#get-supplycounts) · [get](simple-inventory.md#get-supplycountssupplycountnum) | [`saveSupplyCountLine`](inventory.md#post-supplycountlinessave) (create) |
+| `/supplyledgers` | [list](simple-inventory.md#get-supplyledgers) · [get](simple-inventory.md#get-supplyledgerssupplyledgernum) |  |
 | `/supplylots` | [list](simple-inventory.md#get-supplylots) · [get](simple-inventory.md#get-supplylotssupplylotnum) · [update](simple-inventory.md#put-supplylotssupplylotnum) |  |
 | `/supplyneededs` | [list](simple-inventory.md#get-supplyneededs) · [get](simple-inventory.md#get-supplyneededssupplyneedednum) · [create](simple-inventory.md#post-supplyneededs) · [update](simple-inventory.md#put-supplyneededssupplyneedednum) · [delete](simple-inventory.md#delete-supplyneededssupplyneedednum) |  |
 | `/supplyorderitems` | [list](simple-inventory.md#get-supplyorderitems) · [get](simple-inventory.md#get-supplyorderitemssupplyorderitemnum) · [update](simple-inventory.md#put-supplyorderitemssupplyorderitemnum) · [delete](simple-inventory.md#delete-supplyorderitemssupplyorderitemnum) | [`addSupplyOrderItems`](inventory.md#post-supplyorderssupplyordernumadditems) (create) |
 | `/supplyorders` | [list](simple-inventory.md#get-supplyorders) · [get](simple-inventory.md#get-supplyorderssupplyordernum) · [create](simple-inventory.md#post-supplyorders) · [update](simple-inventory.md#put-supplyorderssupplyordernum) · [delete](simple-inventory.md#delete-supplyorderssupplyordernum) |  |
 | `/supplyproccodes` | [list](simple-inventory.md#get-supplyproccodes) · [get](simple-inventory.md#get-supplyproccodessupplyproccodenum) | [`replaceSupplyProcCodes`](inventory.md#post-supplyproccodesreplaceforcode) |
+| `/supplyprocpendings` | [list](simple-inventory.md#get-supplyprocpendings) · [get](simple-inventory.md#get-supplyprocpendingssupplyprocpendingnum) |  |
 | `/supplysettings` | [list](simple-inventory.md#get-supplysettings) · [get](simple-inventory.md#get-supplysettingssupplysettingnum) | [`saveSupply`](inventory.md#post-suppliessave) |
 
 ## Operations
@@ -47,7 +50,7 @@ Operation: `listSuppliersShown` · since 1.0 · permission: `SupplierEdit`
 | `200` | The suppliers. (application/json: [SuppliersShown](#suppliersshown)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -69,7 +72,7 @@ Operation: `showSupplierPassword` · since 1.0 · permission: `SupplierEdit`
 | `200` | The result. (application/json: [SupplierPassword](#supplierpassword)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -92,7 +95,7 @@ Operation: `getSupplierSignIn` · since 1.0 · permission: `SupplierEdit`
 | `200` | The result. (application/json: [SupplierSignIn](#suppliersignin)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -115,7 +118,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [SuppliesMaintenanceCheckResult](#suppliesmaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -142,7 +145,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -180,7 +183,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [SupplyLedgerList](#supplyledgerlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -203,7 +206,7 @@ Operation: `repairSupplyStock` · since 1.0 · permission: `InventoryAdjust`
 | `200` | The result. (application/json: [SupplyStockRepaired](#supplystockrepaired)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -243,7 +246,7 @@ Request body (`application/json`): [SupplySave](#supplysave)
 | `200` | The result. (application/json: [SupplySaved](#supplysaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -280,7 +283,7 @@ Operation: `listSuppliesShown` · since 1.0 · permission: any signed-in user
 | `200` | The supplies. (application/json: [SuppliesShown](#suppliesshown)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -305,7 +308,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Supply](#supply)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -332,7 +335,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Supply](#supply)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -366,7 +369,7 @@ Operation: `getSupplyStock` · since 1.0 · permission: any signed-in user
 | `200` | The supply's stock. (application/json: [SupplyStock](#supplystock)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -402,7 +405,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [SupplyCountLine](#supplycountline)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -434,7 +437,7 @@ Operation: `getSupplyCountOpen` · since 1.0 · permission: any signed-in user
 | `200` | The open count. (application/json: [SupplyCountOpen](#supplycountopen)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -459,7 +462,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [SupplyCount](#supplycount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -496,7 +499,7 @@ Request body (`application/json`): object
 | `200` | The count as it is stored, and how many lines were adjusted. (application/json: [SupplyCountPosted](#supplycountposted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -521,7 +524,7 @@ Operation: `resumeSupplyCount` · since 1.0 · permission: any signed-in user ·
 | `200` | The result. (application/json: [SupplyCount](#supplycount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -548,7 +551,7 @@ Operation: `getSupplyUsageReport` · since 1.0 · permission: any signed-in user
 | `200` | The report. (application/json: [SupplyUsageReport](#supplyusagereport)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -574,7 +577,7 @@ Operation: `listSupplyNeededsShown` · since 1.0 · permission: any signed-in us
 | `200` | The needed supplies. (application/json: [SupplyNeededsShown](#supplyneededsshown)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -603,7 +606,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [SupplyOrdersCreated](#supplyorderscreated)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -630,7 +633,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [SupplyOrder](#supplyorder)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -658,7 +661,7 @@ Operation: `getSupplyOrderWhole` · since 1.0 · permission: any signed-in user
 | `200` | The order with its items. (application/json: [SupplyOrderWhole](#supplyorderwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -683,7 +686,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [SupplyProcCodesSaved](#supplyproccodessaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -728,7 +731,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [SupplyMaterialsConfirmed](#supplymaterialsconfirmed)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -758,7 +761,7 @@ Operation: `getSupplyMaterials` · since 1.0 · permission: any signed-in user
 | `200` | The materials. (application/json: [SupplyMaterials](#supplymaterials)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -785,7 +788,7 @@ Operation: `listSupplyProcPendingsShown` · since 1.0 · permission: any signed-
 | `200` | The procedures. (application/json: [SupplyProcPendingsShown](#supplyprocpendingsshown)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 

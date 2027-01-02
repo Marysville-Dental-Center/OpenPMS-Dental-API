@@ -8,7 +8,7 @@ Filling and signing one form. `POST /forms` starts a fill from a form definition
 
 **Saves:** [`saveForm`](#put-formsformnum)
 
-**Other operations:** [`listFormsDue`](#get-formsdue) · [`listForms`](#get-forms) · [`startForm`](#post-forms) · [`getForm`](#get-formsformnum) · [`signForm`](#post-formsformnumsign)
+**Other operations:** [`listFormsDue`](#get-formsdue) · [`listForms`](#get-forms) · [`startForm`](#post-forms) · [`getForm`](#get-formsformnum) · [`discardForm`](#delete-formsformnum) · [`signForm`](#post-formsformnumsign) · [`getFormDocument`](#get-formsformnumdocument) · [`remakeFormDocument`](#post-formsformnumdocumentremake) · [`getFormDocumentFile`](#get-formsformnumdocumentfile)
 
 ## Operations
 
@@ -39,7 +39,7 @@ Operation: `listFormsDue` · since 1.0 · permission: `FamilyModule` or `EFormEd
 | `200` | The forms, due first, then in the rules' order. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -60,7 +60,7 @@ Operation: `listForms` · since 1.0 · permission: `FamilyModule` or `EFormEdit`
 |---|---|
 | `200` | A page of forms (without their fields). (application/json: [FormsFormList](#formsformlist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /forms`
@@ -82,7 +82,7 @@ Request body (`application/json`): object
 | `201` | The form to fill. (application/json: [FormsForm](#formsform)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -101,7 +101,7 @@ Operation: `getForm` · since 1.0 · permission: `FamilyModule` or `EFormEdit` �
 |---|---|
 | `200` | The form. (application/json: [FormsForm](#formsform)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -125,7 +125,30 @@ Request body (`application/json`): object
 | `200` | The saved form. (application/json: [FormsForm](#formsform)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `DELETE /forms/{FormNum}`
+
+**Discard an open form.**
+
+A signed form cannot be discarded (422). Emits `forms.form.discarded`.
+
+Operation: `discardForm` · since 1.0 · permission: `EFormEdit` · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `FormNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
+
+| Response | Meaning |
+|---|---|
+| `204` | Discarded. |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -200,7 +223,7 @@ Request body (`application/json`): [FormsSignRequest](#formssignrequest)
 | `200` | Signed. (application/json: [FormsSigned](#formssigned)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -209,7 +232,109 @@ Request body (`application/json`): [FormsSignRequest](#formssignrequest)
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
+### `GET /forms/{FormNum}/document`
+
+**Get the archived PDF's document record.**
+
+The document's metadata (file name and path in the file store, category, date). Staff clients read the file from the file store; a patient token reads it through `.../document/file`.
+
+Operation: `getFormDocument` · since 1.0 · permission: `ImagingModule` · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `FormNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The document. (application/json: [Document](#document)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /forms/{FormNum}/document/Remake`
+
+**Make a signed form's PDF again, when it could not be archived.**
+
+For a signed form whose PDF is missing (`DocNum` null, the alert `form_pdf_failed.<FormNum>`): the PDF is made from the stored copy as at signing and archived as signing would have; the form's `DocNum` is set and the alert resolves itself. A form with its PDF already is `409` `document_exists`; while the PDF is being made (by workflow or another request) `409` `remake_in_progress`, so no form gets two documents. Workflow also tries each missing one again on its own (the forms settings' `PdfRetryEvery` and `PdfRetryTries`: every 15 minutes, 12 times, by default), so a person rarely needs this.
+
+Operation: `remakeFormDocument` · since 1.0 · permission: `EFormEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `FormNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The form, with its document. (application/json: [FormsForm](#formsform)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `GET /forms/{FormNum}/document/file`
+
+**Download the signed form's PDF.**
+
+For callers that cannot reach the practice's file store (patient tokens): the server streams the file. Refused for a self check-in session on a shared device (403). Audited.
+
+Operation: `getFormDocumentFile` · since 1.0 · permission: `ImagingModule` · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `FormNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The PDF. (application/pdf: string) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
 ## Schemas
+
+### Document
+
+Represents a single document in the imaging module.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocNum` | integer (int64) | read-only · Primary key |
+| `Description` | string, at most 255 characters | Description of the document |
+| `DateCreated` | string (date-time), or null | Date/time created |
+| `DocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The document will be located in the patient folder of this patient |
+| `FileName` | string, at most 255 characters | The name of the file. Does not include any directory info |
+| `ImgType` | [ImageType](enums.md#imagetype) | Document, Radiograph, Photo, File, Attachment |
+| `IsFlipped` | boolean | True if flipped horizontally. A vertical flip would be stored as a horizontal flip plus a 180 rotation |
+| `DegreesRotated` | number | Any positive or negative, including decimals |
+| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
+| `Note` | string | MediumText, so max length=16M for API upload base64 |
+| `SigIsTopaz` | boolean | True if the signature is in Topaz format rather than OD format |
+| `Signature` | string, at most 65,535 bytes | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
+| `CropX` | integer (int32) | Crop rectangle X. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
+| `CropY` | integer (int32) | Crop rectangle Y. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
+| `CropW` | integer (int32) | Crop rectangle Width in original image pixel scale. May be zero if no cropping. May be greater than original image width |
+| `CropH` | integer (int32) | Crop rectangle Height in original image pixel scale. May be zero if no cropping. May be greater than original image height |
+| `WindowingMin` | integer (int32) | The lower value of the "windowing" (contrast/brightness) for radiographs. Default is 0. Max is 255 |
+| `WindowingMax` | integer (int32) | The upper value of the "windowing" (contrast/brightness) for radiographs. Default is 0(no windowing). Max is 255. For 12 bit images with a max of 4096, the same max of 255 is used here, but it's just scaled proportionally (x16) |
+| `MountItemNum` | integer (int64), or null | refers to `mountitem.MountItemNum` · FK to mountitem.MountItemNum. If set, then this image will only show on a mount, not in the main tree. If set to 0, then no mount item is associated with this document |
+| `DateTStamp` | string (date-time), or null | read-only · Date/time last altered |
+| `ExternalGUID` | string, at most 255 characters | The primary key associated to a document hosted on an external source |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Used for radiographs |
+| `IsCropOld` | boolean | read-only · Set to true as part of conversion to 21.4. Set back to false once the crop is converted to the new scheme. It would take too long to do this conversion in the normal script because it involves loading each image to obtain width and height. So this is a lazy conversion |
+| `OcrResponseData` | string, at most 65,535 bytes | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
+| `ImageCaptureType` | [EnumOcrCaptureType](enums.md#enumocrcapturetype) | 0=Miscellaneous, 1=PrimaryInsFront, 2=PrimaryInsBack, 3=SecondaryInsFront, 4=SecondaryInsBack. Only used when patient scans their insurance card from eClipboard |
+| `PrintHeading` | boolean | Set true by default for radiographs and tooth charts. When set to true, it will print additional heading text including patient name, DOB, and today's date |
+| `ChartLetterStatus` | integer (int32) | read-only · Added in Open Dental 24.4 for chart letters. 0 for every ordinary document; any other value marks the document as a chart letter, which is listed in the Chart module instead of the Imaging tree. The meaning of the non-zero values is not published; the chart letter feature package defines them |
+| `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Added in Open Dental 24.4. Chart letters only: the user who last changed the letter. 0 for ordinary documents |
+
+Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 
 ### FormsForm
 

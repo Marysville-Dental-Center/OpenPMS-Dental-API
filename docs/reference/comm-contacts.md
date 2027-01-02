@@ -6,7 +6,7 @@ One contact per phone number (or person): who they are, what they are to the pra
 
 [Reference index](README.md) · Messages and calls
 
-**Other operations:** [`listCommContacts`](#get-commcontacts) · [`createCommContact`](#post-commcontacts) · [`searchCommContacts`](#post-commcontactssearch) · [`matchCommPhoneNumber`](#get-commcontactsmatch) · [`findCommPhoneNumber`](#post-commcontactsmatch) · [`getCommContact`](#get-commcontactscontactnum) · [`updateCommContact`](#put-commcontactscontactnum) · [`classifyCommContact`](#post-commcontactscontactnumclassify) · [`mergeCommContacts`](#post-commcontactscontactnummerge) · [`listCommContactPatientMatches`](#get-commcontactscontactnumpatientmatches) · [`linkCommContactPatient`](#post-commcontactscontactnumlinkpatient) · [`unlinkCommContactPatient`](#post-commcontactscontactnumunlinkpatient) · [`createCommContactPatient`](#post-commcontactscontactnumcreatepatient) · [`listCommContactTimeline`](#get-commcontactscontactnumtimeline)
+**Other operations:** [`listCommContacts`](#get-commcontacts) · [`createCommContact`](#post-commcontacts) · [`searchCommContacts`](#post-commcontactssearch) · [`matchCommPhoneNumber`](#get-commcontactsmatch) · [`findCommPhoneNumber`](#post-commcontactsmatch) · [`countCommContactSources`](#get-commcontactssources) · [`getCommContact`](#get-commcontactscontactnum) · [`updateCommContact`](#put-commcontactscontactnum) · [`classifyCommContact`](#post-commcontactscontactnumclassify) · [`mergeCommContacts`](#post-commcontactscontactnummerge) · [`listCommContactPatientMatches`](#get-commcontactscontactnumpatientmatches) · [`linkCommContactPatient`](#post-commcontactscontactnumlinkpatient) · [`unlinkCommContactPatient`](#post-commcontactscontactnumunlinkpatient) · [`createCommContactPatient`](#post-commcontactscontactnumcreatepatient) · [`listCommContactTimeline`](#get-commcontactscontactnumtimeline)
 
 ## Operations
 
@@ -43,7 +43,7 @@ Operation: `listCommContacts` · since 1.0 · permission: `CommContacts`
 | `200` | A page of contacts. (application/json: [CommContactList](#commcontactlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /comm/contacts`
@@ -66,7 +66,7 @@ Request body (`application/json`): [CommContactCreate](#commcontactcreate)
 | `200` | The number already had a contact; here it is. (application/json: [CommContact](#commcontact)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -87,7 +87,7 @@ Request body (`application/json`): [CommContactSearch](#commcontactsearch)
 | `200` | A page of contacts. (application/json: [CommContactSearchResult](#commcontactsearchresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /comm/contacts/Match`
@@ -114,7 +114,7 @@ Operation: `matchCommPhoneNumber` · since 1.0 · permission: `CommContacts`
 | `200` | The matches. (application/json: [CommPhoneMatch](#commphonematch)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
@@ -133,8 +133,30 @@ Request body (`application/json`): [CommPhoneLookup](#commphonelookup)
 | `200` | The matches. (application/json: [CommPhoneMatch](#commphonematch)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `GET /comm/contacts/Sources`
+
+**Count the contacts added in a period by lead source.**
+
+For reports: the contacts added (`DateTimeCreated`) from `DateFrom` to `DateTo` (practice dates, both included), one row per lead source as stored (the practice's listed sources first in the list's order, then older values, then none), each with how many of them staff have reached (`Contacted.State` `Reached`), how many have booked (`Booking.State` `Scheduled` or `FirstVisitDone`) and how many have had their first visit. Listed sources no contact has are given with zero. Counts only: no contact is named. `Stage` narrows it to one stage (as `listCommContacts`). At most 366 days.
+
+Operation: `countCommContactSources` · since 1.0 · permission: `CommContacts` or `Reports`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** ·  |
+| `DateTo` | query | string (date) | **required** ·  |
+| `Stage` | query | [CommContactStage](enums.md#commcontactstage) |  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The counts. (application/json: [CommContactSourceCounts](#commcontactsourcecounts)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /comm/contacts/{ContactNum}`
@@ -153,7 +175,7 @@ Operation: `getCommContact` · since 1.0 · permission: `CommContacts`
 |---|---|
 | `200` | The contact. (application/json: [CommContact](#commcontact)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -186,7 +208,7 @@ Request body (`application/json`): [CommContactUpdate](#commcontactupdate)
 | `200` | The updated contact. (application/json: [CommContact](#commcontact)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -229,7 +251,7 @@ Request body (`application/json`): [CommClassifyRequest](#commclassifyrequest)
 | `200` | The contact as sorted. (application/json: [CommContact](#commcontact)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -256,7 +278,7 @@ Request body (`application/json`): object
 | `200` | The merged contact. (application/json: [CommContact](#commcontact)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -278,7 +300,7 @@ Operation: `listCommContactPatientMatches` · since 1.0 · permission: `CommCont
 |---|---|
 | `200` | The candidate charts. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
@@ -304,7 +326,7 @@ Request body (`application/json`): object
 | `200` | The linked contact. (application/json: [CommContact](#commcontact)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -328,7 +350,7 @@ Operation: `unlinkCommContactPatient` · since 1.0 · permission: `PatientEdit`
 |---|---|
 | `200` | The contact, unlinked. (application/json: [CommContact](#commcontact)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -362,7 +384,7 @@ Request body (`application/json`): object
 | `201` | The chart was created and linked. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -390,7 +412,7 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | `200` | A page of timeline entries. (application/json: [CommTimelineList](#commtimelinelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -503,6 +525,15 @@ What `searchCommContacts` is asked. Every field is optional.
 |---|---|---|
 | `Items` | array of [CommContact](#commcontact) | **required** |
 | `HasMore` | boolean | **required** · There are more after these. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### CommContactSourceCounts
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateFrom` | string (date) | **required** |
+| `DateTo` | string (date) | **required** |
+| `Items` | array of object | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### CommContactUpdate

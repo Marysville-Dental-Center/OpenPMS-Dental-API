@@ -678,7 +678,7 @@ claim procedure's figures, not a billing write.
   database whose setting already chose `Service` is snapshotted from then on (owner, 2026-12-12: "Run at once").
   A person may pause it, but not delete it (`409` `job_required`).
 - *What the run shows:* `Considered` counts the procedures completed that day. Each snapshot written is an item
-  (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`, which is the kind of record and its key, no address); a
+  (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`); a
   procedure without one is counted, not itemized. A snapshot that cannot be written is a `Failed` `InternalError`
   item, and the run goes on (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the
   counts: procedures completed that day, snapshots written, already taken, no primary claim procedure, left out by
@@ -756,10 +756,10 @@ practice's exchange picks up. Nothing is sent to an outside party; the folder is
 - *Queueing:* while an HIE setting is on, the implementation adds a `hiequeue` row for the patient (`PatNum`) in
   the same transaction as each of its own writes after which the program queues one: an appointment made,
   changed, moved, scheduled from a planned one, completed, broken, sent to the Unscheduled list or deleted
-  (`createAppointment`, `createPlannedAppointment`, `saveAppointmentEdit`, `moveAppointment`,
+  (`createAppointment`, `createPlannedAppointment`, `updateAppointment`, `moveAppointment`,
   `schedulePlannedAppointment`, `completeAppointment`, `breakAppointment`, `unscheduleAppointment`,
-  `deleteAppointments`, and the bookings that make or cancel one: `createSchedulingBooking`,
-  `cancelSchedulingBooking`, `bookSchedulingRelease`,
+  `deleteAppointment`, and the bookings that make, move or cancel one: `createSchedulingBooking`,
+  `moveSchedulingBooking`, `cancelSchedulingBooking`, `bookSchedulingRequest`, `bookSchedulingRelease`,
   `bookSchedulingLink`); a chart made or a patient's information saved (`createPatient`, `updatePatient`,
   `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,
   `createCommContactPatient`), one row for each patient. Confirming, arriving, seating, dismissing, notes,
@@ -997,7 +997,7 @@ are not among the billing writes the client keeps (decision 2026-11-28); the led
   `Statements`. So a practice's nightly billing posts its charges, ages the accounts and then bills them, as Open
   Dental's manual asks of the times ("after the Pay Plan, Repeating and Recurring charge run times").
 - *Aging* (the run of `Aging`, and the first step of every statement run): every family's aging as of today
-  (practice date), computed as `updateAccountAging` computes one family's (the program's `Ledgers.ComputeAging`: the
+  (practice date), computed as `getAccountAging` computes one family's (the program's `Ledgers.ComputeAging`: the
   30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest
   charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch
   read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,
@@ -1623,7 +1623,7 @@ Operation: `listWorkflowJobTypes` · since 1.0 · permission: `WorkflowSetup`
 |---|---|
 | `200` | The job types. (application/json: [WorkflowJobTypeList](#workflowjobtypelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ## Schemas

@@ -145,7 +145,7 @@ paths:
         - {Name: ProcCodeNotes, Row: ProcCodeNote, Events: [proccodenote.*]}
         - {Name: ProcMultiVisits, Row: ProcMultiVisit, Without: [PatNum, SecDateTEntry, SecDateTEdit], Rows: Only those of groups in process (`IsInProcess`)., Events: [referencedata.procmultivisits.changed]}
         - {Name: ProcedureCodes, Row: ProcedureCode, Order: [ProcCat, ProcCode], Events: [procedurecode.*]}
-        - {Name: ProgramProperties, Row: ProgramProperty, PerUser: true, Rows: 'For every caller: the `PropertyValue` of a credential is left out, and that of one marked `IsHighSecurity` for a caller without `Setup`. A row without a value always has `IsMasked` or `IsHighSecurity` true; `getPatientForProgramLink` answers it with a link that the program has a bridge for.', Events: [referencedata.programproperties.changed]}
+        - {Name: ProgramProperties, Row: ProgramProperty, PerUser: true, Rows: 'As `listProgramProperties` answers them to the caller, but without its permission: the `PropertyValue` of a credential is left out, and that of one marked `IsHighSecurity` for a caller without `Setup`. A row without a value always has `IsMasked` or `IsHighSecurity` true; `getPatientForProgramLink` answers it with a link that the program has a bridge for.', Events: [referencedata.programproperties.changed]}
         - {Name: Programs, Row: Program, Order: [ProgDesc], Events: [program.*]}
         - {Name: ProviderClinicLinks, Row: ProviderClinicLink, Events: [providercliniclink.*]}
         - {Name: ProviderErxs, Row: ProviderErx, Order: [NationalProviderID], Events: [referencedata.providererxs.changed]}

@@ -2,7 +2,8 @@
 #
 # A document is a record and a file in the practice's file store. The store is a folder tree, an SFTP server, a Dropbox
 # account or the database, and only the API writes to it (docs/decisions.md, 2026-12-23): a client gives it the file
-# (`uploadDocumentFile`), then records the document. The API checks the patient match for files that
+# (`uploadDocumentFile`), then records the document. Where the store is a folder that clients reach, one may still write a
+# new file there itself under a name it was given (`allocateDocument`). The API checks the patient match for files that
 # imaging programs bring in, and moves, copies, renames and deletes files with their records, so the two never disagree.
 #
 # The eForm tables are served here as data. Which forms are due, filling and signing them, and the archived PDF
@@ -14,8 +15,6 @@ domains:
       programs with their patient checks, mounts, sheets and sheet layouts, and the eForm tables as data.
     resources:
       - path: documents
-        more_events:
-          - {Type: documentimport.created, Description: "An imaging program started an import (accepted or quarantined).", Permission: [ImagingModule]}
         table: Document
         store: [create, delete]
         key: DocNum
@@ -61,7 +60,8 @@ domains:
           create: >-
             While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures, drawings and findings, chart letters, scanned EOBs and the settings of images through
             the API; it is listed only when the API serves every one of them, for a practice whose settings keep its files in a store that the API serves and give the API its files (`AcceptsFiles` of `getDocumentStore`).
-            Records a file already in the store: one given with `uploadDocumentFile`. The server
+            Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients
+            reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server
             checks that the name was given for this patient and not used by another record (409 `name_taken`), that the
             file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`).
             Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document:
@@ -104,8 +104,7 @@ domains:
             operationId: uploadDocumentFile
             summary: Give the API a new file for a patient.
             description: >-
-              `multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it the patient's image folder, made if they have none, and a name that is
-              unique in the folder and never used by a record: the label, the time and a random part, with the extension. It
+              `multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does,
               writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its
               name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`,
               `empty_file` without any, `not_this_type` when a `TreatPlanCopy` is no PDF, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written:
@@ -687,6 +686,29 @@ domains:
                 Verbose: {type: boolean, default: false, description: 'A log line even when nothing is found.'}
             response: ImagesMaintenanceCheckResult
             response_description: What the check found or fixed.
+          - name: Allocate
+            scope: collection
+            method: POST
+            operationId: allocateDocument
+            store: true
+            summary: Get the folder and file name for a new document.
+            description: >-
+              Gives the patient an image folder if they have none (as the client does: the letters of the last and
+              first name and the patient number, under the folder of its first letter) and returns a file name
+              unique in the folder and never used by a record: the label, the time and a random part, with the
+              extension. Nothing is recorded until `POST /documents`; an unused name is simply not used. Paths are
+              relative to the file store's root (`Store`). For a store of the kind `Folder` alone, where the client writes the file
+              itself: 409 `store_not_folder` for any other, where the client gives the file with `uploadDocumentFile`.
+            permission: [ImageCreate]
+            request:
+              type: object
+              required: [PatNum, Extension]
+              properties:
+                PatNum: {type: integer, format: int64}
+                Extension: {type: string, pattern: '^$|^\.[^\x00-\x1F./\\:*?"<>|]{0,19}[^\x00-\x20./\\:*?"<>|]$', description: 'The file''s extension, for example `.jpg` or `.pdf`; empty for a file without one. By the rule of `uploadDocumentFile`.'}
+                Label: {type: string, maxLength: 40, description: 'A word for the start of the name, such as `Photo` or `HealthHistory`; letters and digits only are kept. A label that begins as the names of a patient''s own uploads do (`Headshot`, `PhotoId`, `InsuranceCardFront`, `InsuranceCardBack`, `Document`, in any case) gets `File_` before it: those names are only for what the patient gave (`uploadPatientMeImage`).'}
+                DateCreated: {type: string, format: date-time, description: 'The time in the name; now if left out.'}
+            response: DocumentAllocation
           - name: Store
             scope: collection
             method: GET
@@ -696,13 +718,48 @@ domains:
               Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give their files to the API
               (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice's image folder setting, as each kind of
               client reaches it) and how paths are written in it. No address, account or credential of an SFTP server or a Dropbox account is ever answered.
-              `uploadDocumentFile` works with every kind once `AcceptsFiles` is true.
+              `Allocate` and a file written by the client itself work with `Folder` alone; `uploadDocumentFile` works with every kind once `AcceptsFiles` is
+              true.
 
 
               From the version that serves `getTreatPlanModule`, any signed-in member of the staff asks (403 `staff_only`): every program that gives a file goes by `AcceptsFiles` and `MaxFileBytes`. `Roots` and `QuarantineFolder` are left out for a caller without `ImagingModule`. An older version asks for `ImagingModule` for the whole answer (403) and
               answers `Kind` and `Roots` alone. The answer never waits for a slow store: `IsAvailable` is what the last check saw.
             permission: []
             response: DocumentStore
+          - name: Location
+            scope: item
+            method: GET
+            operationId: getDocumentLocation
+            store: true
+            summary: Get where a document's file is, and whether it is there.
+            description: >-
+              For a client that reads the file from the practice's folder itself. 409 `store_not_folder` for a store of any other
+              kind (`getDocumentStore`): `getDocumentFile` gives the file there, as it does for a folder.
+            permission: [ImagingModule]
+            query:
+              - {name: Hash, description: 'true: also compute the file''s SHA-256.', schema: {type: boolean, default: false}}
+            response: DocumentLocation
+          - name: Rename
+            scope: item
+            method: POST
+            operationId: renameDocument
+            store: true
+            summary: Give a document's file a new name.
+            description: >-
+              For a file whose label no longer fits (an image re-classified after its teeth were tagged): the
+              server renames the file in the patient's folder and the record together, keeping the extension, and
+              removes the stale thumbnail. Refused with 409 `name_taken` if another file or record has the new name
+              (compared without case, as the practice's file server does), `file_missing` if the file is not in
+              the folder, and `file_in_use` if it cannot be renamed. `ImageEdit` keeps its date limit, and a signed
+              document needs `SignedImageEdit` as well. When a document of another patient has the new name already, the document's number is added to it (`_<DocNum>`), so that a name still means one document; the
+              answer has the name. The `DocNum` stays. A chart letter keeps its name (409 `chart_letter`).
+            permission: [ImageEdit]
+            request:
+              type: object
+              required: [Label]
+              properties:
+                Label: {type: string, maxLength: 160, description: 'The new name without its extension; letters, digits, `-` and `_` are kept. One that begins as a patient''s own uploads do gets `File_` before it, as in `Allocate`; the answer has the name.'}
+            response: self
           - name: Captures
             scope: collection
             method: POST
@@ -852,6 +909,50 @@ domains:
                 ReceivedAt: {type: string, format: date-time, description: 'When the image arrived.'}
                 Text: {type: string, minLength: 1, maxLength: 1000, description: 'The file in words and where it is kept now. Never a patient''s name.'}
             response: none
+          - name: Import
+            scope: collection
+            method: POST
+            operationId: importDocument
+            summary: Bring in a file from an imaging program, after checking the patient.
+            description: |
+              For programs that bring captures from imaging devices into patients' charts. The importer says which
+              patient it believes the file belongs to (`PatNum`) and what the device recorded about the patient
+              (`Identity`); the server decides. **A file is never attached to the wrong patient: on any doubt it
+              is quarantined.** The checks, in order:
+
+              1. `ExternalGUID` (one per capture) is the importer's idempotency key. If a document already has it
+                 for this patient, the answer is `AlreadyImported` with that document; if it belongs to another
+                 patient, the import is quarantined (`guid_on_other_patient`).
+              2. The patient exists and is not deleted; a patient merged into another is not followed
+                 (`patient_merged`): the importer must fix its own link.
+              3. The identity matches the chart: last name and first name compared without case, accents, spaces
+                 and punctuation (a preferred name in parentheses ignored; a chart with no first name matched on
+                 the last name; names the device shortened compared on the shortened length), and the birth date
+                 equal, or unknown on both sides. Every field that differs is a reason (`last_name`,
+                 `first_name`, `birthdate`); reasons name fields, never values.
+              4. Where the importer knows that more than one of its own patient records claims this chart, it says
+                 so (`ClaimantCount`), and the import is quarantined (`ambiguous_link`).
+
+              Accepted: the answer carries the folder and file name, as `Allocate` does; the importer writes the
+              file there and calls `documentimports/{ImportNum}/Complete`. Quarantined: the answer carries a path
+              in the store's quarantine folder, outside every patient's folder; the importer writes the file
+              there, and a workflow alert asks staff to decide (`documentimports/{ImportNum}/Release` or
+              `Discard`). An accepted import that is not completed within 24 hours expires, unless its file is there
+              and is the one described: then the server completes it.
+
+              The same capture sent again while its import is open is checked anew, under the same `ImportNum`: one
+              that was quarantined is accepted once the chart or the importer's link was put right. The answer then
+              has the new place, the file at the old one is deleted, and the importer writes it again. One that staff
+              released to another patient is `AlreadyImported` with that document. One that staff discarded, or whose
+              document was deleted since, is answered as it is and not brought in again.
+
+              The importer writes the file itself, so this needs a store that is a folder (409 `store_not_folder`).
+            permission: [ImageCreate]
+            screens: [getImagesModule]
+            event: documentimport.created
+            event_description: An imaging program started an import (accepted or quarantined).
+            request: DocumentImportRequest
+            response: DocumentImport
         schemas:
           DocumentRecord:
             description: A new document record for a file already in the store.
@@ -887,6 +988,7 @@ domains:
               - `MountDrop`: a file dropped on a mount. `ImagingModule`; from the version that serves `listSpeechRecordings`, `ImageCreate` too.
               - `NoteFile`: a file fetched from the address in a document's note, for `convertDocumentNote`. `ImagingModule`. Only with `uploadDocumentFile`.
               - `TigerView`: a file that this imaging program left in the folder of its bridge. Any signed-in user, while its program link is enabled (403 `program_disabled`), and only a file with the extension `.tig`.
+                Not for `importDocument`: such a file tells only the patient's number, no name and no birth date to compare.
               - `StatementCsv`: the CSV file of a statement (`getStatementCsv`), with the extension `.csv`. `StatementCSV`.
 
               A statement or a receipt is `createStatementDocument`'s, and a scanned EOB is `attachEob`'s.
@@ -920,7 +1022,7 @@ domains:
               Extension: {type: string, pattern: '^$|^\.[^\x00-\x1F./\\:*?"<>|]{0,19}[^\x00-\x20./\\:*?"<>|]$', description: 'The file''s extension as it is, for example `.jpg` or `.dcm`; empty for a file without one. After its dot 1 to 20 characters that a file name can have on Windows, no second dot and no blank at the end. The API need not know it (`getDocumentFile`).'}
               FileKey: {type: string, format: uuid, description: 'Made by the client once for this file, and sent again with it.'}
               Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
-              Label: {type: string, maxLength: 40, description: 'A word for the start of the name, such as `Photo` or `HealthHistory`; letters and digits only are kept. `File_` comes before one that begins as the names of a patient''s own uploads do (`Headshot`, `PhotoId`, `InsuranceCardFront`, `InsuranceCardBack`, `Document`, in any case). Never a patient''s name: file names are logged.'}
+              Label: {type: string, maxLength: 40, description: 'As in `Allocate`, with `File_` before some: a word for the start of the name. Never a patient''s name: file names are logged.'}
               DateCreated: {type: string, format: date-time, description: 'The time in the name; now if left out.'}
               Purpose: {type: string, enum: [Chart, TreatPlanCopy], default: Chart, description: 'What the file is for. `Chart`: `createDocument` or `fileCapture` records it. `TreatPlanCopy`: only `signTreatPlan` takes it. Not with `Reassign`.'}
               Origin: {$ref: '#/components/schemas/DocumentOrigin'}
@@ -1465,7 +1567,7 @@ domains:
               ExternalGUID: {type: string, maxLength: 255, description: 'The capture''s identity in the importing program, unique per capture (for example `image:4711`).'}
               ExternalSource: {type: string, description: 'Which kind of program imported it.'}
               Extension: {type: string, pattern: '^$|^\.[^\x00-\x1F./\\:*?"<>|]{0,19}[^\x00-\x20./\\:*?"<>|]$', description: 'By the rule of `uploadDocumentFile`.'}
-              Label: {type: string, maxLength: 160, description: 'The start of the file name (for example the image type and teeth); `File_` comes before some, as in `uploadDocumentFile`.'}
+              Label: {type: string, maxLength: 160, description: 'The start of the file name (for example the image type and teeth); `File_` comes before some, as in `Allocate`.'}
               DocCategory: {type: integer, format: int64, description: 'An image-category definition.'}
               ImgType: {$ref: '#/components/schemas/ImageType'}
               Description: {type: string, maxLength: 255}
@@ -1970,14 +2072,91 @@ domains:
               DegreesRotated: {type: number, minimum: 0, exclusiveMaximum: 360, description: 'The earlier picture''s own turn, clockwise. `Drawn` = `View` leaves it out, as the pixels of a camera come unturned. A client whose live picture stands upright turns `View` by it: the picture then lies as its document shows, for a document is flipped first and turned after.'}
 
       - path: documentimports
-        more_events:
-          - {Type: documentimport.discarded, Description: "A quarantined import was discarded by staff.", Permission: [ImagingModule]}
-          - {Type: documentimport.released, Description: "A quarantined import was attached to a patient by staff.", Permission: [ImagingModule]}
-          - {Type: documentimport.completed, Description: "An import was recorded as a document.", Permission: [ImagingModule]}
         composite: true
         key: ImportNum
         noun: DocumentImport
         permissions: {read: [ImagingModule]}
+        actions:
+          - name: ""
+            scope: collection
+            method: GET
+            operationId: listDocumentImports
+            summary: List imports from imaging programs, quarantined ones first.
+            description: The API's own record of every import, kept with its reasons; staff work the quarantined ones.
+            permission: [ImagingModule]
+            query:
+              - {name: Status, description: 'Only imports in this state.', schema: {type: string, enum: [Accepted, AlreadyImported, Quarantined, Completed, Released, Discarded, Expired]}}
+              - PatNum
+              - {name: ExternalSource, description: 'Only imports from this kind of program.', schema: {type: string}}
+              - {name: DateFrom, description: 'Only imports started on or after this time.', schema: {type: string, format: date-time}}
+              - {name: Offset, description: 'Number of items to skip.', schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of items to return.', schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
+            response: DocumentImportList
+          - name: ""
+            scope: item
+            method: GET
+            operationId: getDocumentImport
+            summary: Get one import.
+            permission: [ImagingModule]
+            response: DocumentImport
+          - name: Complete
+            scope: item
+            method: POST
+            operationId: completeDocumentImport
+            summary: Record an accepted import once its file is written.
+            description: >-
+              Checks the file at the allocated path (and its SHA-256 when the request gave one) and records the
+              document with the import's details. If the file is missing or differs the import stays accepted and
+              the call is refused (409 `file_missing`, 422 `hash_mismatch`). Sent again, it answers the completed import;
+              one in any other state is refused (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as
+              `ImportStatus`; the old name stays within `v1`).
+            permission: [ImageCreate]
+            screens: [getImagesModule]
+            event: documentimport.completed
+            event_description: An import was recorded as a document.
+            response: DocumentImport
+          - name: Release
+            scope: item
+            method: POST
+            operationId: releaseDocumentImport
+            summary: Attach a quarantined import to the patient a person confirmed.
+            description: >-
+              Staff decide which patient the file belongs to (the one named, or another). The server moves the file
+              from quarantine into that patient's folder under a new name, records the document, and clears the
+              workflow alert. The decision is logged with the user. A release that was stopped is finished by the same request. One in
+              any other state is refused (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`;
+              the old name stays within `v1`), and so is a file that the importer has
+              not written yet (409 `file_missing`) or that is not the one described (422 `hash_mismatch`).
+            permission: [ImageCreate]
+            screens: [getImagesModule]
+            event: documentimport.released
+            event_description: A quarantined import was attached to a patient by staff.
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, description: 'The patient the file belongs to.'}
+                DocCategory: {type: integer, format: int64}
+                Note: {type: string, description: 'Why, for the log.'}
+            response: DocumentImport
+          - name: Discard
+            scope: item
+            method: POST
+            operationId: discardDocumentImport
+            summary: Discard a quarantined import.
+            description: >-
+              Removes the quarantined file and closes the import and its alert; the decision is logged. `ImageDelete` keeps its
+              date limit, against the day the import began. An import in any other state is refused (409 `import_settled`, with
+              its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`), and one whose release was stopped after the image was in a chart is not discarded (409
+              `import_in_chart`): release it to the same patient again, and delete the image there.
+            permission: [ImageDelete]
+            event: documentimport.discarded
+            event_description: A quarantined import was discarded by staff.
+            request:
+              type: object
+              properties:
+                Note: {type: string, description: 'Why, for the log.'}
+            response: DocumentImport
 
       - path: mounts
         saved_by: {create: [createMountFromDef]}
@@ -1987,7 +2166,8 @@ domains:
         label: mounts
         label_one: mount
         event: mount
-        ops: [update, delete]
+        ops: [list, get, update, delete]
+        filters: [DocCategory, ProvNum]
         create_required: [PatNum, DocCategory]
         update_request: MountChange
         op_query:
@@ -2002,6 +2182,7 @@ domains:
         permissions: {read: [ImagingModule], create: [ImageCreate], update: [ImageEdit], delete: [ImageDelete, ImagingModule]}
         screens: {update: [getImagesModule], delete: [getImagesModule], save: [getMountView, getImagesModule]}
         descriptions:
+          list: A mount arranges a series of images (a full-mouth series, bitewings) in one layout; its positions are `mountitems`.
           update: >-
             Changes the mount's own fields. `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when it holds a signed image; a later `DateCreated` needs `ImageDelete` for the present date
             as well (403). `If-Match` is the `ETag` of `getMountWhole` or of the mount alone. A new category is that of its images too. Nothing changed is not logged; otherwise it is entered in the security log, and so is each signed image whose category changed.
@@ -2334,11 +2515,14 @@ domains:
         label: mount positions
         label_one: mount position
         event: mountitem
-        ops: []
+        ops: [list, get]
         also_emits: [created, deleted]
+        filters: [MountNum]
         create_required: [MountNum]
         read_only: [MountNum]
         permissions: {read: [ImagingModule], create: [ImageEdit], update: [ImageEdit], delete: [ImageEdit]}
+        descriptions:
+          list: A mount's positions in `ItemOrder`; the document in a position has that `MountItemNum`. -1 is an unmounted item, which holds an image out of the slots; 0 a text. An event names the patient whose mount it is.
         actions:
           - name: RotateOnAcquire
             scope: item
@@ -2366,7 +2550,7 @@ domains:
         label: mount layouts
         label_one: mount layout
         event: mountdef
-        ops: [list, delete]
+        ops: [list, get, delete]
         reorder: ItemOrder
         permissions: {read: [ImagingModule], whole: [ImagingModule, Setup], update: [Setup], delete: [Setup]}
         field_descriptions:
@@ -2432,7 +2616,7 @@ domains:
         create_required: [SheetType]
         permissions: {read: [FamilyModule, ChartModule], create: [SheetEdit], update: [SheetEdit], delete: []}
         descriptions:
-          list: Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are with the sheet in `getSheetWhole`.
+          list: Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`, or with the sheet in `getSheetWhole`. The fields of all sheets of a page come with one more request, `listSheetFields` with `SheetNums`.
           delete: >-
             Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the
             shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes
@@ -2666,6 +2850,28 @@ domains:
                 Description: {type: string, maxLength: 255}
                 DateTimeSheet: {type: string, format: date-time}
             response: none
+          - name: FromDef
+            scope: collection
+            method: POST
+            operationId: createSheetFromDef
+            summary: Create a patient's sheet from a sheet definition, filled from their records.
+            description: >-
+              Makes the sheet that `fillSheet` answers with, and saves it with its fields. Consent forms, letters, patient
+              forms, medical histories and exam sheets can be made this way; a kind that needs more than the patient is
+              filled with `fillSheet` and saved with `saveSheet`.
+            permission: [SheetEdit]
+            event: sheet.created
+            event_description: A sheet was created.
+            request:
+              type: object
+              required: [SheetDefNum, PatNum]
+              properties:
+                SheetDefNum: {type: integer, format: int64}
+                PatNum: {type: integer, format: int64}
+                InternalNote: {type: string}
+                ShowInTerminal: {type: boolean, default: false, description: 'Queue it for the patient on a shared device.'}
+                ClinicNum: {type: [integer, "null"], format: int64}
+            response: SheetWithFields
         schemas:
           SheetWithFields:
             type: object
@@ -2918,11 +3124,15 @@ domains:
         label: sheet fields
         label_one: sheet field
         event: sheetfield
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [SheetNum, FieldType, FieldName, ReportableName, SheetFieldDefNum, SheetNums]
         create_required: [SheetNum, FieldType]
         read_only: [SheetNum, FieldType]
         permissions: {read: [FamilyModule, ChartModule], create: [SheetEdit], update: [SheetEdit], delete: [SheetEdit]}
+        descriptions:
+          list: >-
+            A sheet's fields are in the order of `SheetFieldNum`. A signature box's value is bound to the values of all others in that order, so they are written only together (`saveSheet`).
 
       - path: sheetdefs
         saved_by: {create: [saveSheetDef], update: [saveSheetDef]}
@@ -2932,7 +3142,7 @@ domains:
         label: sheet definitions
         label_one: sheet definition
         event: sheetdef
-        ops: [list, delete]
+        ops: [list, get, delete]
         also_emits: [created]
         filters: [SheetType, HasMobileLayout]
         create_required: [Description, SheetType]
@@ -3165,11 +3375,14 @@ domains:
         label: sheet field definitions
         label_one: sheet field definition
         event: sheetfielddef
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [SheetDefNum, FieldType, Language]
         create_required: [SheetDefNum, FieldType]
         read_only: [SheetDefNum]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          list: A definition's fields; `Language` gives one translation's fields. With their definition they are in `getSheetDefWhole`.
 
       # ------------------------------------------------------------------ eForms, as data
       - path: eforms
@@ -3345,11 +3558,14 @@ domains:
         label: eForm fields
         label_one: eForm field
         event: eformfield
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [EFormNum, FieldType, DbLink, ReportableName]
         create_required: [EFormNum, FieldType]
         read_only: [EFormNum]
         permissions: {read: [FamilyModule, ChartModule], create: [EFormEdit], update: [EFormEdit], delete: [EFormEdit]}
+        descriptions:
+          list: A form's fields in `ItemOrder`, with the values entered (`ValueString`). A signature box's value is bound to all others in that order, so they are written only together (`saveEForm`).
 
       - path: eformdefs
         saved_by: {create: [createEFormDefs, saveEFormDef], update: [saveEFormDef]}
@@ -3359,7 +3575,7 @@ domains:
         label: eForm definitions
         label_one: eForm definition
         event: eformdef
-        ops: [list, delete]
+        ops: [list, get, delete]
         also_emits: [created]
         filters: [FormType, IsInternalHidden]
         create_required: [FormType, Description]
@@ -3568,11 +3784,14 @@ domains:
         label: eForm field definitions
         label_one: eForm field definition
         event: eformfielddef
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [EFormDefNum, FieldType, DbLink]
         create_required: [EFormDefNum, FieldType]
         read_only: [EFormDefNum]
         permissions: {read: [], create: [EFormEdit, Setup], update: [EFormEdit, Setup], delete: [EFormEdit, Setup]}
+        descriptions:
+          list: A definition's fields in `ItemOrder`. With their translations they are in `getEFormDefWhole`.
 
       # ------------------------------------------------------------------ files that belong to no patient
       - path: practicefiles

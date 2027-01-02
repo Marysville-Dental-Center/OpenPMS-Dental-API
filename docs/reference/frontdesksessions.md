@@ -6,7 +6,7 @@ Short sessions on a shared device, each with its own idle timeout and ceiling (d
 
 [Reference index](README.md) · Forms and the front desk
 
-**Other operations:** [`listFrontdeskPins`](#get-frontdeskpins) · [`assignFrontdeskPin`](#post-frontdeskpins) · [`getFrontdeskPinMe`](#get-frontdeskpinsme) · [`assignFrontdeskPinMe`](#post-frontdeskpinsmenew) · [`disableFrontdeskPin`](#post-frontdeskpinspinnumdisable) · [`listFrontdeskSessions`](#get-frontdesksessions) · [`openFrontdeskStaffSession`](#post-frontdesksessionsstaff) · [`keepaliveFrontdeskSession`](#post-frontdesksessionssessionnumkeepalive) · [`endFrontdeskSession`](#post-frontdesksessionssessionnumend)
+**Other operations:** [`listFrontdeskPins`](#get-frontdeskpins) · [`assignFrontdeskPin`](#post-frontdeskpins) · [`getFrontdeskPinMe`](#get-frontdeskpinsme) · [`assignFrontdeskPinMe`](#post-frontdeskpinsmenew) · [`disableFrontdeskPin`](#post-frontdeskpinspinnumdisable) · [`listFrontdeskSessions`](#get-frontdesksessions) · [`openFrontdeskStaffSession`](#post-frontdesksessionsstaff) · [`getFrontdeskSession`](#get-frontdesksessionssessionnum) · [`keepaliveFrontdeskSession`](#post-frontdesksessionssessionnumkeepalive) · [`endFrontdeskSession`](#post-frontdesksessionssessionnumend)
 
 ## Operations
 
@@ -26,7 +26,7 @@ Operation: `listFrontdeskPins` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | A page of PIN records. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /frontdesk/pins`
@@ -48,7 +48,7 @@ Request body (`application/json`): object
 | `201` | Assigned; the PIN is shown once. (application/json: [FrontdeskPinAssigned](#frontdeskpinassigned)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `429` | Rate limited. |
 | `default` | An error. |
@@ -65,7 +65,7 @@ Operation: `getFrontdeskPinMe` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The caller's PIN record. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /frontdesk/pins/Me/New`
@@ -84,7 +84,7 @@ Operation: `assignFrontdeskPinMe` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | Assigned; the PIN is shown once. (application/json: [FrontdeskPinAssigned](#frontdeskpinassigned)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `429` | Rate limited. |
 | `default` | An error. |
 
@@ -103,7 +103,7 @@ Operation: `disableFrontdeskPin` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | Disabled. (application/json: [FrontdeskPin](#frontdeskpin)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -126,7 +126,7 @@ Operation: `listFrontdeskSessions` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | A page of sessions. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /frontdesk/sessions/Staff`
@@ -180,10 +180,28 @@ Request body (`application/json`): object
 | `201` | The session, with its token (shown once). (application/json: [FrontdeskSessionIssued](#frontdesksessionissued)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `423` | The account or device is locked after repeated failures. |
 | `429` | Rate limited. |
+| `default` | An error. |
+
+### `GET /frontdesk/sessions/{SessionNum}`
+
+**Get a device session (its own token, the device's token, or SecurityAdmin).**
+
+Operation: `getFrontdeskSession` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SessionNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The session. (application/json: [FrontdeskSession](#frontdesksession)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /frontdesk/sessions/{SessionNum}/Keepalive`
@@ -247,14 +265,6 @@ All of: [FrontdeskPin](#frontdeskpin), the fields below.
 |---|---|---|
 | `Pin` | string | **required** · The new PIN, made by the API. Shown once: give it to the person and do not keep it. |
 
-### FrontdeskSessionIssued
-
-All of: [FrontdeskSession](#frontdesksession), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AccessToken` | string | **required** · Opaque; bound to the device's certificate. Send as `Authorization: Bearer` for this session's requests. Shown once. |
-
 ### FrontdeskSession
 
 | Field | Type | Notes |
@@ -278,3 +288,11 @@ All of: [FrontdeskSession](#frontdesksession), the fields below.
 | `State` | one of `Active`, `Ended` | read-only · Whether the session is still open. |
 | `TakesGuardian` | boolean | A self check-in of a minor at which a parent or guardian may say who they are (`checkInFrontdesk`, `Guardian`), and nobody has yet. From the version that serves `getEFormKind`. |
 | `Guardian` | object, or null | The parent or guardian who is there with the minor; null for none. From the version that serves `getEFormKind`. |
+
+### FrontdeskSessionIssued
+
+All of: [FrontdeskSession](#frontdesksession), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AccessToken` | string | **required** · Opaque; bound to the device's certificate. Send as `Authorization: Bearer` for this session's requests. Shown once. |

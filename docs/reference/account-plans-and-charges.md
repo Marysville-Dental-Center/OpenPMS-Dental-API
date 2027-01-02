@@ -20,6 +20,8 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/payplantemplates` | [list](simple-account-plans-and-charges.md#get-payplantemplates) · [get](simple-account-plans-and-charges.md#get-payplantemplatespayplantemplatenum) · [create](simple-account-plans-and-charges.md#post-payplantemplates) · [update](simple-account-plans-and-charges.md#put-payplantemplatespayplantemplatenum) · [delete](simple-account-plans-and-charges.md#delete-payplantemplatespayplantemplatenum) |  |
 | `/payterminals` | [list](simple-account-plans-and-charges.md#get-payterminals) · [get](simple-account-plans-and-charges.md#get-payterminalspayterminalnum) · [create](simple-account-plans-and-charges.md#post-payterminals) · [update](simple-account-plans-and-charges.md#put-payterminalspayterminalnum) · [delete](simple-account-plans-and-charges.md#delete-payterminalspayterminalnum) |  |
 | `/repeatcharges` | [list](simple-account-plans-and-charges.md#get-repeatcharges) · [get](simple-account-plans-and-charges.md#get-repeatchargesrepeatchargenum) · [create](simple-account-plans-and-charges.md#post-repeatcharges) · [delete](simple-account-plans-and-charges.md#delete-repeatchargesrepeatchargenum) | [`saveRepeatCharge`](account-plans-and-charges.md#post-repeatchargessave) |
+| `/statementprods` | [list](simple-account-plans-and-charges.md#get-statementprods) · [get](simple-account-plans-and-charges.md#get-statementprodsstatementprodnum) |  |
+| `/stmtlinks` | [list](simple-account-plans-and-charges.md#get-stmtlinks) · [get](simple-account-plans-and-charges.md#get-stmtlinksstmtlinknum) |  |
 
 ## Operations
 
@@ -47,7 +49,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [RepeatChargeAmountsChanged](#repeatchargeamountschanged)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -88,7 +90,7 @@ Request body (`application/json`): [RepeatChargeSave](#repeatchargesave)
 | `200` | The result. (application/json: [RepeatCharge](#repeatcharge)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -120,7 +122,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [RepeatChargeAdded](#repeatchargeadded)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -145,7 +147,7 @@ Request body (`application/json`): object
 | `200` | The statement products changed. (application/json: [StatementProdList](#statementprodlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -170,7 +172,7 @@ Request body (`application/json`): object
 | `200` | The statement products changed. (application/json: [StatementProdList](#statementprodlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -197,7 +199,7 @@ Operation: `listXChargeDifferences` · since 1.0 · permission: `Accounting`
 | `200` | The parts asked for. (application/json: [XChargeDifferences](#xchargedifferences)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -227,7 +229,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [XChargeRowsImported](#xchargerowsimported)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |

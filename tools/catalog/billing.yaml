@@ -2388,7 +2388,7 @@ domains:
                   - required: [ClaimPaymentNums]
 
       - path: statements
-        screens: {create: [getAccountModule, getBillingList], update: [getAccountModule, getBillingList, getStatementEdit]}
+        screens: {create: [getAccountModule, getBillingList], update: [getAccountModule, getBillingList, getStatementEdit], delete: [getAccountModule, getBillingList]}
         table: Statement
         key: StatementNum
         noun: Statement
@@ -2410,8 +2410,7 @@ domains:
           (`listWorkflowJobTypes`, "Statements and aging") describe. A client routes these writes through the API only
           when the feature is listed; without it, a client that keeps no statement rule of its own refuses them with a
           message saying the API must be updated.
-        ops: [list, get, create, update]
-        also_emits: [deleted]
+        ops: [list, get, create, update, delete]
         filters:
           - SuperFamily
           - IsSent
@@ -2446,6 +2445,10 @@ domains:
             `createStatementDocument`, removed by `deleteStatementDocument`). An invoice's `InsEst` stays its adjustment
             total. Marking a sent statement not sent keeps its document; the Open PMS program deletes it first with
             `deleteStatementDocument`. Emits `statement.updated`.
+          delete: >-
+            Detaches the procedures, adjustments and payment plan charges it listed, and its links. Refused with 409
+            while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS
+            program uses.
         actions:
           - name: InvoiceChoices
             scope: collection
@@ -3296,7 +3299,7 @@ domains:
               **The entries** are the rows of the program's account, by its rule: a payment is one entry for each date, payment plan, patient and clinic it was split to; an
               insurance payment one for each claim, date and status; a claim, a statement and an invoice are entries without an amount. How payment plans count is the
               preference `PayPlansVersion`: 1, one credit of the completed amount; 2, the charges and credits that are due; 3, the credits; 4, nothing of patients'
-              plans. With `PayPlansVersion` 2 and 3 an item of a dynamic payment plan is a credit of what is left of it: a procedure's fee with the adjustments of the same patient, provider and clinic, less insurance, write-offs and the payments outside of payment plans, or an adjustment less such payments up to the day it was put on the plan. Everybody's payments count, also those of other families, as they do for what the plan charges. A procedure that isn't completed has no credit yet. An `AmountOverride` of the item goes before it. It is the same in every aging, in the account and on statements. Hidden unearned money is in no entry (`HiddenSplits`).
+              plans. What a dynamic plan's item is credited with says `getAccountAging`. Hidden unearned money is in no entry (`HiddenSplits`).
 
 
               **In what order:** the oldest day first. Within a day the procedures (by tooth range, tooth, code, number), then adjustments, payments, claims, insurance payments, payment
@@ -3350,6 +3353,27 @@ domains:
               Preferences: [PayPlansVersion, PayPlansBillInAdvanceDays, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, SalesTaxPercentage, SalesTaxDoAutomate, OrthoDefaultMonthsTreat, OrthoDebondProcCompletedSetsMonthsTreat, OrthoClaimUseDatePlacement, OrthoAutoProcCodeNum, OrthoPlacementProcsList, InsChecksFrequency, TreatPlanSortByTooth, PracticeDefaultProv, EnterpriseHygProcUsePriProvFee, MedicalFeeUsedForNewProcs, InsPpoAlwaysUseUcrFee, InsPPOsecWriteoffs, InsPlanUseUcrFeeForExclusions, InsPlanExclusionsMarkDoNotBillIns, InsPlansZeroWriteOffsOnAnnualMax, InsPlansZeroWriteOffsOnFreqOrAging, InsEstRecalcReceived, ClaimProcsAllowedToBackdate, FixedBenefitBlankLikeZero, InsOutOfNetworkBlankLikeZero, CoPay_FeeSchedule_BlankLikeZero, LanguageAndRegion, PatientDOBMasked, PatientSSNMasked, TitleBarShowSpecialty]
             response: AccountModule
             response_description: The account screen's data.
+          - name: Aging
+            scope: item
+            method: GET
+            operationId: getAccountAging
+            summary: Get a family's aging and balances.
+            description: >-
+              Computed from the ledger now, as the account screen shows it, for the family of the patient given:
+              the aged balances (credits applied to the oldest charges first), the total, pending insurance
+              estimates and write-offs, the balance after insurance for the family and for this patient, unearned
+              income and payment plan amounts due. The stored aging on the guarantor's patient record is the value
+              of the last aging run and may be older.
+
+
+              With `PayPlansVersion` 2 and 3 an item of a dynamic payment plan is a credit of what is left of it: a procedure's fee with the adjustments of the same patient, provider and clinic, less insurance, write-offs and the payments outside of payment plans, or an adjustment less such payments up to the day it was put on the plan. Everybody's payments count, also those of other families, as they do for what the plan charges. A procedure that isn't completed has no credit yet. An `AmountOverride` of the item goes before it. It is the same in every aging, in the account and on statements.
+
+
+              A completed procedure counts for at least one unit, as on the account.
+            permission: [AccountModule]
+            query:
+              - {name: DateAsOf, description: 'Age as of this day; today if left out.', schema: {type: string, format: date}}
+            response: AccountModuleAging
           - name: Charges
             scope: item
             method: GET
@@ -3494,13 +3518,35 @@ domains:
               - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
             response: ReceivableAccounts
             response_description: The accounts.
+          - name: Ledger
+            scope: item
+            method: GET
+            operationId: getAccountLedger
+            summary: Get the account ledger, a page at a time.
+            description: >-
+              The account's transactions with a running balance: completed procedures and their charges, payment
+              splits (a negative split is a charge), adjustments, insurance payments and write-offs on received
+              claims, payment plan charges and credits, and statements. Newest first. `IsFamily` gives the whole
+              family's account. What counts is what `getAccountModule` and a statement count, so the newest `Balance`
+              is the balance there; here each payment split and each claim procedure is an entry of its own, and what
+              comes to 0 is left out. A payment plan's charge is always listed; the balance has it where the practice's
+              version of payment plans (`PayPlansVersion`) says so and its day has come. A patient-facing application uses it for the account and the printable statement.
+            permission: [AccountModule]
+            query:
+              - {name: IsFamily, description: 'true: the whole family; false (default): this patient only.', schema: {type: boolean, default: false}}
+              - {name: DateFrom, description: 'Only entries on or after this date.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Only entries on or before this date.', schema: {type: string, format: date}}
+              - {name: Types, description: 'Only these entry types.', style: form, explode: false, schema: {type: array, items: {$ref: '#/components/schemas/AccountModuleEntryType'}}}
+              - {name: Offset, description: 'Number of entries to skip.', schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of entries to return.', schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
+            response: AccountModuleLedger
           - name: Aging
             scope: item
             operationId: updateAccountAging
             screens: [getAccountModule]
             summary: Recompute a family's aging and store it.
             description: >-
-              Computes the family's aging as of today (practice date), credits applied to the oldest charges first, and stores it on the
+              Computes the family's aging as of today (practice date) as `getAccountAging` does and stores it on the
               guarantor's patient row (`Bal_0_30`, `Bal_31_60`, `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`,
               `PayPlanDue`; 0 on the other members), and each member's own balance on their row (`EstBalance`), as the Open PMS program's `Ledgers.ComputeAging` does for one
               family when its Account module opens and after a payment, an appointment set complete or a recurring

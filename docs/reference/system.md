@@ -59,7 +59,7 @@ Operation: `getProgramStatus` · since 1.0 · client certificate only, no token 
 |---|---|
 | `200` | The practice's release and the state of its database. (application/json: [SystemProgramStatus](#systemprogramstatus)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /programrelease`
@@ -88,7 +88,7 @@ Operation: `getPublishedRelease` · since 1.0 · client certificate only, no tok
 |---|---|
 | `200` | The release; all null when none is published. (application/json: [SystemPublishedRelease](#systempublishedrelease)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
@@ -121,7 +121,7 @@ Operation: `downloadReleaseFiles` · since 1.0 · client certificate only, no to
 | `206` | The part that `Range` asks for. (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `416` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -156,7 +156,7 @@ Request body (`multipart/form-data`): object
 | `200` | The part is kept. (application/json: [SystemReleaseReceived](#systemreleasereceived)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -207,7 +207,7 @@ Request body (`application/json`): [SystemReleasePublish](#systemreleasepublish)
 | `200` | Published. (application/json: [SystemPublishedRelease](#systempublishedrelease)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -238,7 +238,7 @@ Request body (`application/json`): [SystemReleaseKeyReplace](#systemreleasekeyre
 | `204` | Published. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -274,7 +274,7 @@ Request body (`application/json`): [SystemReleaseRefusal](#systemreleaserefusal)
 | `204` | The line is stored, now or before. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `429` | Rate limited. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -302,7 +302,7 @@ Operation: `getBackupStatus` · since 1.0 · permission: `Backup` or `Setup` or 
 |---|---|
 | `200` | What is known of the backups, also when that is nothing (`NotSetUp`, `Unknown`). (application/json: [SystemBackupStatus](#systembackupstatus)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /backups/Start`
@@ -329,7 +329,7 @@ Operation: `startBackup` · since 1.0 · permission: `Backup` or `Setup` or `Sec
 |---|---|
 | `202` | Asked for. The status as it is now, before the new backup. (application/json: [SystemBackupStatus](#systembackupstatus)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
@@ -356,7 +356,7 @@ Request body (`application/json`): [SystemStepWithoutBackup](#systemstepwithoutb
 | `204` | The line is stored. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 

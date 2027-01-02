@@ -497,7 +497,18 @@ domains:
           One movement of stock of one supply (and lot): a signed quantity, its type, the user and time, and the
           procedure, order item, count line or dispensing it belongs to. Rows are never edited or deleted; they
           are added by `Adjust`, `Receive`, confirming or restoring materials, posting counts and dispensing. What a procedure holds of a supply and lot is minus the sum of its `Use` and `Restore` rows.
-        ops: []
+        ops: [list, get]
+        filters:
+          - SupplyNum
+          - SupplyLotNum
+          - LedgerType
+          - ProcNum
+          - SupplyOrderItemNum
+          - SupplyCountLineNum
+          - {name: DateFrom, description: 'Only movements on or after this date.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only movements on or before this date.', schema: {type: string, format: date}}
+          - ProcNums
+          - SupplyOrderItemNums
         permissions: {read: []}
         actions:
           - name: UsageReport
@@ -577,8 +588,9 @@ domains:
         description: >-
           One stock count. At most one count is open or posting at a time; its lines are saved as they are
           counted, so nothing is lost when a window closes, and any user goes on with it. The first line starts it (`saveSupplyCountLine`). Posting adjusts stock to the counted quantities. A closed count stays, with its lines.
-        ops: []
+        ops: [list, get]
         also_emits: [created]
+        filters: [CountStatus, UserNum, CountStatuses]
         read_only: [CountStatus, UserNum, DateTimeEntry, UserNumClosed, DateTimeClosed]
         permissions: {read: [], create: []}
         actions:
@@ -1009,7 +1021,8 @@ domains:
         more_events:
           - Type: supplyprocpending.created
             Description: A procedure was completed and awaits its materials, whoever or whatever completed it. `PatNum` is its patient; it names no record.
-        ops: []
+        ops: [list, get]
+        filters: [ProcNum, UserNum, ProcNums]
         permissions: {read: []}
         actions:
           - name: Confirm
@@ -1309,6 +1322,33 @@ domains:
               - {name: DateFrom, required: true, description: 'The first day.', schema: {type: string, format: date}}
               - {name: DateTo, required: true, description: 'The last day, on or after DateFrom and at most 1200 days after it (400).', schema: {type: string, format: date}}
             response: MaintWorkDays
+          - name: WorkDaySettings
+            scope: collection
+            method: GET
+            operationId: getMaintWorkDaySettings
+            summary: Get the weekdays maintenance falls on past the schedule.
+            deprecated: true
+            description: >-
+              **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+            permission: []
+            response: MaintWorkDaySettings
+            etag: true
+          - name: WorkDaySettings
+            scope: collection
+            operationId: updateMaintWorkDaySettings
+            summary: Change the weekdays maintenance falls on past the schedule.
+            deprecated: true
+            description: >-
+              **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
+              Saves the setting with one security log entry, `MaintenanceSetup`, "Maintenance work days changed:
+              <old days> to <new days>". `If-Match` is the ETag from `getMaintWorkDaySettings`; 412 when it changed
+              since. Changes every item's next due date that falls past the schedule.
+            permission: [MaintenanceSetup]
+            if_match: true
+            etag: true
+            request: MaintWorkDaySettings
+            response: MaintWorkDaySettings
         schemas:
           MaintFileNew:
             type: object

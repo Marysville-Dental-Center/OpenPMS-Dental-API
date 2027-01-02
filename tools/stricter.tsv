@@ -3,6 +3,7 @@
 ackSigMessage	getTreatPlanModule
 arriveAppointment	getTreatPlanModule
 assignClaimTrackings	getTreatPlanModule
+bookSchedulingRequest	getTreatPlanModule
 calculateClockEventOvertime	getTreatPlanModule
 clearBlockouts	getTreatPlanModule
 clearSchedules	getTreatPlanModule
@@ -17,6 +18,7 @@ createDiscountPlanSub	getTreatPlanModule
 createHieClinic	getTreatPlanModule
 createInsSub	getTreatPlanModule
 createInsuranceAdjustment	getTreatPlanModule
+createLanguage	getTreatPlanModule
 createPatPlan	getTreatPlanModule
 createPharmClinic	getTreatPlanModule
 createSupplementalClaimProc	getTreatPlanModule

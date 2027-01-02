@@ -19,8 +19,10 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | Table | Operations | Better saved with |
 |---|---|---|
 | `/alertcategories` | [list](simple-alerts.md#get-alertcategories) · [get](simple-alerts.md#get-alertcategoriesalertcategorynum) · [delete](simple-alerts.md#delete-alertcategoriesalertcategorynum) | [`saveAlertCategory`](alerts.md#post-alertcategoriesalertcategorynumsave) |
-| `/alertitems` | [create](simple-alerts.md#post-alertitems) |  |
-| `/alertsubs` | [list](simple-alerts.md#get-alertsubs) | [`replaceAlertSubs`](alerts.md#post-alertsubsreplace) |
+| `/alertcategorylinks` | [list](simple-alerts.md#get-alertcategorylinks) · [get](simple-alerts.md#get-alertcategorylinksalertcategorylinknum) · [create](simple-alerts.md#post-alertcategorylinks) · [delete](simple-alerts.md#delete-alertcategorylinksalertcategorylinknum) |  |
+| `/alertitems` | [list](simple-alerts.md#get-alertitems) · [get](simple-alerts.md#get-alertitemsalertitemnum) · [create](simple-alerts.md#post-alertitems) |  |
+| `/alertreads` | [list](simple-alerts.md#get-alertreads) · [get](simple-alerts.md#get-alertreadsalertreadnum) · [create](simple-alerts.md#post-alertreads) · [delete](simple-alerts.md#delete-alertreadsalertreadnum) |  |
+| `/alertsubs` | [list](simple-alerts.md#get-alertsubs) · [get](simple-alerts.md#get-alertsubsalertsubnum) | [`replaceAlertSubs`](alerts.md#post-alertsubsreplace) |
 
 ## Operations
 
@@ -42,7 +44,7 @@ Operation: `copyAlertCategory` · since 1.0 · permission: `SecurityAdmin`
 | `200` | The result. (application/json: [AlertCategory](#alertcategory)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -69,7 +71,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [AlertCategory](#alertcategory)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -97,7 +99,7 @@ Request body (`application/json`): [AlertItemNumList](#alertitemnumlist)
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -124,7 +126,7 @@ Request body (`application/json`): [AlertItemNumList](#alertitemnumlist)
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -153,7 +155,7 @@ Operation: `getMyAlertItems` · since 1.0 · permission: any signed-in user
 | `200` | The alerts, in the order they were raised. (application/json: [MyAlertItemList](#myalertitemlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -176,7 +178,7 @@ Request body (`application/json`): object or object
 | `200` | The result. (application/json: [AlertSubList](#alertsublist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |

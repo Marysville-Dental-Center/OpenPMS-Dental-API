@@ -18,9 +18,10 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/reconciles` | [delete](simple-accounting.md#delete-reconcilesreconcilenum) |  |
+| `/journalentries` | [list](simple-accounting.md#get-journalentries) · [get](simple-accounting.md#get-journalentriesjournalentrynum) | [`saveTransaction`](accounting.md#post-transactionssave) |
+| `/reconciles` | [list](simple-accounting.md#get-reconciles) · [get](simple-accounting.md#get-reconcilesreconcilenum) · [delete](simple-accounting.md#delete-reconcilesreconcilenum) | [`saveReconcile`](accounting.md#post-reconcilessave) |
 | `/transactioninvoices` | [list](simple-accounting.md#get-transactioninvoices) · [get](simple-accounting.md#get-transactioninvoicestransactioninvoicenum) | [`saveTransaction`](accounting.md#post-transactionssave) |
-| `/transactions` | [delete](simple-accounting.md#delete-transactionstransactionnum) |  |
+| `/transactions` | [list](simple-accounting.md#get-transactions) · [get](simple-accounting.md#get-transactionstransactionnum) · [delete](simple-accounting.md#delete-transactionstransactionnum) | [`saveTransaction`](accounting.md#post-transactionssave) |
 
 ## Operations
 
@@ -42,7 +43,7 @@ Operation: `getNextCheckNumber` · since 1.0 · permission: `Accounting`
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -72,7 +73,7 @@ Operation: `getReconcileEdit` · since 1.0 · permission: `Accounting`
 | `200` | The reconciliation's window. (application/json: [ReconcileEditWindow](#reconcileeditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -107,7 +108,7 @@ Request body (`application/json`): [ReconcileSave](#reconcilesave)
 | `200` | The result. (application/json: [ReconcileWhole](#reconcilewhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -139,7 +140,7 @@ Operation: `listReconcilesShown` · since 1.0 · permission: `Accounting`
 | `200` | The reconciliations. (application/json: [ReconcilesShown](#reconcilesshown)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -147,7 +148,7 @@ Operation: `listReconcilesShown` · since 1.0 · permission: `Accounting`
 
 **Get one bank reconciliation with the entries it clears.**
 
-The reconciliation and the numbers of its entries. Its `ETag` covers both and is what `saveReconcile` takes. The entries that are still free are in `getReconcileEdit`.
+The reconciliation and the numbers of its entries. Its `ETag` covers both and is what `saveReconcile` takes. The entries that are still free are those of `listJournalEntries` with `Uncleared`.
 
 Operation: `getReconcileWhole` · since 1.0 · permission: `Accounting`
 
@@ -160,7 +161,7 @@ Operation: `getReconcileWhole` · since 1.0 · permission: `Accounting`
 | `200` | The result. (application/json: [ReconcileWhole](#reconcilewhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -183,7 +184,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -228,7 +229,7 @@ Request body (`application/json`): [TransactionSave](#transactionsave)
 | `200` | The result. (application/json: [TransactionWhole](#transactionwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -259,7 +260,7 @@ Operation: `getTransactionEdit` · since 1.0 · permission: `Accounting`
 | `200` | The transaction's window. (application/json: [TransactionEditWindow](#transactioneditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -280,7 +281,7 @@ Operation: `getTransactionWhole` · since 1.0 · permission: `Accounting`
 | `200` | The result. (application/json: [TransactionWhole](#transactionwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 

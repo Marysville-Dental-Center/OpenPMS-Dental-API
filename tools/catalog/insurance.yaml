@@ -530,6 +530,14 @@ domains:
             response: InsPlanEditSaved
           - name: SubstitutionLinks
             scope: item
+            method: GET
+            operationId: getInsPlanSubstitutionLinks
+            summary: Read a plan's procedure substitutions as one list.
+            permission: [FamilyModule, TPModule]
+            response: InsPlanSubstitutionList
+            etag: true
+          - name: SubstitutionLinks
+            scope: item
             method: PUT
             operationId: replaceInsPlanSubstitutionLinks
             summary: Replace a plan's procedure substitutions.

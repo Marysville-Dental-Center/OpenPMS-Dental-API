@@ -206,6 +206,81 @@ paths:
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/batches/Validate:
+    post:
+      operationId: validateClearinghouseBatch
+      summary: Check an 837 batch without sending it.
+      description: >-
+        Runs every check a submission runs (X12 syntax, the implementation guide, and what each claim's payer
+        requires, such as attachments for certain procedures) and answers with the 999 that a submission would
+        get, plus the findings as JSON. Nothing is sent and no batch is recorded. Lets the client warn before a
+        claim leaves.
+      tags: [Clearinghouse batches]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/edi-x12:
+            schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+      responses:
+        "200":
+          description: The findings; the 999 is in `Acknowledgement`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseBatchValidation'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/batches/{BatchNum}:
+    parameters:
+      - name: BatchNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseBatch
+      summary: Get one batch, with its claims and where each went.
+      tags: [Clearinghouse batches]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      responses:
+        "200":
+          description: The batch.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseBatch'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/batches/{BatchNum}/x12:
+    parameters:
+      - name: BatchNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseBatchX12
+      summary: Fetch the 837 exactly as it was received.
+      tags: [Clearinghouse batches]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      responses:
+        "200":
+          description: The raw 837.
+          content:
+            application/edi-x12:
+              schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ reports
   /clearinghouse/reports:
     get:
@@ -283,6 +358,30 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/reports/{ReportNum}:
+    parameters:
+      - name: ReportNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseReport
+      summary: Get a report's metadata.
+      tags: [Clearinghouse reports]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      responses:
+        "200":
+          description: The report.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseReport'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /clearinghouse/reports/{ReportNum}/x12:
     parameters:
       - name: ReportNum
@@ -355,6 +454,35 @@ paths:
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ inquiries
   /clearinghouse/eligibility:
+    get:
+      operationId: listClearinghouseEligibility
+      summary: List eligibility inquiries, newest first.
+      tags: [Clearinghouse inquiries]
+      x-since: "1.0"
+      x-permission: [InsuranceVerification, InsPlanEdit]
+      parameters:
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseInquiryState'}
+        - name: PayerNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: From
+          in: query
+          schema: {type: string, format: date-time}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of inquiries.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseInquiryList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
     post:
       operationId: requestClearinghouseEligibility
       summary: Send a 270 eligibility and benefits inquiry and get the 271.
@@ -468,6 +596,33 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ClearinghouseInquiry'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/eligibility/{InquiryNum}/summary:
+    parameters:
+      - name: InquiryNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseEligibilitySummary
+      summary: Fetch the payer's readable benefits summary for an inquiry, where it gave one.
+      description: >-
+        An HTML or PDF page as the payer presented the benefits, kept as evidence and for printing. `404` when
+        the payer gave none.
+      tags: [Clearinghouse inquiries]
+      x-since: "1.0"
+      x-permission: [InsuranceVerification, InsPlanEdit]
+      responses:
+        "200":
+          description: The summary.
+          content:
+            text/html:
+              schema: {type: string}
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
@@ -1074,6 +1229,100 @@ paths:
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ evidence
+  /clearinghouse/transactions:
+    get:
+      operationId: listClearinghouseTransactions
+      summary: List transactions with payers, newest first.
+      description: >-
+        Every exchange the implementation had for the practice: what the client sent, what went to the payer
+        and how, what came back, the replies built from it and whether they passed validation. Kept as patient
+        data, never deleted through the API.
+      tags: [Clearinghouse evidence]
+      x-since: "1.0"
+      x-permission: [ClaimView]
+      parameters:
+        - name: Kind
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseTransactionKind'}
+        - name: PayerNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: ClaimIdentifier
+          in: query
+          schema: {type: string, maxLength: 20}
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: Validation
+          in: query
+          description: Only transactions whose built reply passed or failed validation.
+          schema: {type: string, enum: [Passed, Failed]}
+        - name: From
+          in: query
+          schema: {type: string, format: date-time}
+        - name: To
+          in: query
+          schema: {type: string, format: date-time}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of transactions.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseTransactionList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/transactions/{TransactionNum}:
+    parameters:
+      - name: TransactionNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseTransaction
+      summary: Get one transaction, with its payloads and validation result.
+      tags: [Clearinghouse evidence]
+      x-since: "1.0"
+      x-permission: [ClaimView]
+      responses:
+        "200":
+          description: The transaction.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseTransaction'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/transactions/{TransactionNum}/payloads/{PayloadIndex}:
+    parameters:
+      - name: TransactionNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+      - name: PayloadIndex
+        in: path
+        required: true
+        description: The payload's position in the transaction's `Payloads`, from 1.
+        schema: {type: integer, minimum: 1}
+    get:
+      operationId: getClearinghouseTransactionPayload
+      summary: Fetch one payload of a transaction (raw X12, a payer's reply, a page image, a PDF).
+      description: Streamed with its stored media type. Each fetch is recorded in the audit log.
+      tags: [Clearinghouse evidence]
+      x-since: "1.0"
+      x-permission: [ClaimView]
+      responses:
+        "200":
+          description: The payload.
+          content:
+            application/octet-stream:
+              schema: {type: string, contentMediaType: application/octet-stream}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /clearinghouse/interventions:
     get:
       operationId: listClearinghouseInterventions

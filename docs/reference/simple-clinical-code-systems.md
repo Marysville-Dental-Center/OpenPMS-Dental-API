@@ -80,6 +80,12 @@ Operation: `listSops` · since 1.0 · permission: any signed-in user
 
 Answer: [SopList](#soplist)
 
+### `GET /sops/{SopNum}`
+
+Operation: `getSop` · since 1.0 · permission: any signed-in user
+
+Answer: [Sop](#sop)
+
 ## `/ucums`
 
 ### `GET /ucums`
@@ -181,14 +187,6 @@ One SNOMED CT concept (code and fully specified name). Concepts in use are copie
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### SopList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Sop](#sop) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### Sop
 
 One code of the Source of Payment Typology (for example Medicaid or self-pay); patients' payor types refer to it by `SopCode`.
@@ -198,6 +196,14 @@ One code of the Source of Payment Typology (for example Medicaid or self-pay); p
 | `SopNum` | integer (int64) | read-only · Primary key |
 | `SopCode` | string, at most 255 characters | Sop code. Not allowed to edit this column once saved in the database. Examples: 121, 3115, etc |
 | `Description` | string, at most 255 characters | Description provided by Sop documentation. Examples: Medicare FFS, TRICARE Reserve Select |
+
+### SopList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Sop](#sop) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### Ucum
 

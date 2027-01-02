@@ -375,8 +375,9 @@ domains:
         label: lab order clinical information
         label_one: lab order clinical information item
         description: Clinical information sent with a lab order (a coded item with its text), as in OBR-13.
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -397,8 +398,9 @@ domains:
         label: lab notes
         label_one: lab note
         description: A note on a lab order or on one of its results (`EhrLabResultNum`; 0 for the order).
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [EhrLabNum, EhrLabResultNum]
         create_required: [EhrLabNum, Comments]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -422,8 +424,9 @@ domains:
         label: lab result copy recipients
         label_one: lab result copy recipient
         description: A person a lab order's results are also sent to.
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -432,8 +435,9 @@ domains:
         label: lab specimens
         label_one: lab specimen
         description: A specimen of a lab order, with its type and collection times.
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -442,8 +446,9 @@ domains:
         label: lab specimen conditions
         label_one: lab specimen condition
         description: A coded condition of a lab specimen (SPM-24).
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [EhrLabSpecimenNum]
         create_required: [EhrLabSpecimenNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -452,8 +457,9 @@ domains:
         label: lab specimen reject reasons
         label_one: lab specimen reject reason
         description: A coded reason a lab rejected a specimen (SPM-21).
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters: [EhrLabSpecimenNum]
         create_required: [EhrLabSpecimenNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -492,8 +498,9 @@ domains:
         description: >-
           One quality measure with the numerator and denominator thresholds the office checks against. The set of
           measures is fixed by the program. The measures' results are computed by the client's EHR reports.
-        ops: []
+        ops: [list, get]
         also_emits: [updated]
+        filters: [MeasureType]
         read_only: [MeasureType]
         permissions: {read: [], update: [Setup]}
 
@@ -839,7 +846,7 @@ domains:
         label_one: ICD-9-CM code
         event: icd9
         description: An ICD-9-CM diagnosis code with its description.
-        ops: [list]
+        ops: [list, get]
         filters:
           - ICD9Code
           - name: Search

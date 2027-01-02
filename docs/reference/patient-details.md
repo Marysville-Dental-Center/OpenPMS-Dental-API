@@ -16,7 +16,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/patientlinks` | [list](simple-patient-details.md#get-patientlinks) |  |
+| `/patientlinks` | [list](simple-patient-details.md#get-patientlinks) · [get](simple-patient-details.md#get-patientlinkspatientlinknum) |  |
 | `/payortypes` | [list](simple-patient-details.md#get-payortypes) · [get](simple-patient-details.md#get-payortypespayortypenum) · [create](simple-patient-details.md#post-payortypes) · [update](simple-patient-details.md#put-payortypespayortypenum) · [delete](simple-patient-details.md#delete-payortypespayortypenum) |  |
 | `/reactivations` | [list](simple-patient-details.md#get-reactivations) · [get](simple-patient-details.md#get-reactivationsreactivationnum) · [create](simple-patient-details.md#post-reactivations) · [update](simple-patient-details.md#put-reactivationsreactivationnum) · [delete](simple-patient-details.md#delete-reactivationsreactivationnum) |  |
 
@@ -41,7 +41,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -66,7 +66,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PatientLink](#patientlink)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -124,7 +124,7 @@ Operation: `listReactivationList` · since 1.0 · permission: `AppointmentsModul
 | `200` | The reactivation list. (application/json: [ReactivationListRowList](#reactivationlistrowlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -148,7 +148,7 @@ Request body (`application/json`): object
 | `200` | The patients' reactivation records. (application/json: [ReactivationList](#reactivationlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |

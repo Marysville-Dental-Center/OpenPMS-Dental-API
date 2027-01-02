@@ -68,7 +68,7 @@ Operation: `listSystemProgramLinks` · since 1.0 · permission: `Setup`
 |---|---|
 | `200` | The program links the API serves. (application/json: [SystemProgramLinkList](#systemprogramlinklist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /programlinks/{ProgramNum}`
@@ -87,7 +87,7 @@ Operation: `getSystemProgramLink` · since 1.0 · permission: `Setup`
 |---|---|
 | `200` | The program link. (application/json: [SystemProgramLink](#systemprogramlink)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -111,7 +111,7 @@ Request body (`application/json`): [SystemProgramLinkCredentialsSet](#systemprog
 | `200` | The program link, with its credentials' state after the change. (application/json: [SystemProgramLink](#systemprogramlink)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -180,7 +180,7 @@ Request body (`application/json`): [SystemProgramLinkTestRequest](#systemprogram
 | `200` | The outcome. A refusal by the outside party is `Passed` false, not an error. (application/json: [SystemProgramLinkTest](#systemprogramlinktest)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |

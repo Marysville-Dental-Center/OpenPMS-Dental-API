@@ -10,7 +10,7 @@ The maintenance board: every piece of equipment, room, system or compliance rout
 
 **Saves:** [`saveMaintItemSetup`](#post-maintitemsmaintitemnumsetup)
 
-**Other operations:** [`createMaintItemSetup`](#post-maintitemssetup) · [`getMaintWorkDays`](#get-maintitemsworkdays) · [`uploadMaintFile`](#post-maintitemsmaintitemnumfiles) · [`correctMaintRecord`](#post-maintrecordsmaintrecordnumcorrect) · [`getMaintRecordValueFile`](#get-maintrecordvaluesmaintrecordvaluenumfile) · [`getMaintStepPicture`](#get-maintstepsmaintstepnumpicture)
+**Other operations:** [`createMaintItemSetup`](#post-maintitemssetup) · [`getMaintWorkDaySettings`](#get-maintitemsworkdaysettings) · [`updateMaintWorkDaySettings`](#post-maintitemsworkdaysettings) · [`getMaintWorkDays`](#get-maintitemsworkdays) · [`uploadMaintFile`](#post-maintitemsmaintitemnumfiles) · [`correctMaintRecord`](#post-maintrecordsmaintrecordnumcorrect) · [`getMaintRecordValueFile`](#get-maintrecordvaluesmaintrecordvaluenumfile) · [`getMaintStepPicture`](#get-maintstepsmaintstepnumpicture)
 
 ## Simple operations
 
@@ -46,7 +46,7 @@ Operation: `getMaintBoard` · since 1.0 · permission: any signed-in user
 | `200` | The maintenance board. (application/json: [MaintBoard](#maintboard)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -69,10 +69,55 @@ Request body (`application/json`): [MaintItemSetupRequest](#maintitemsetupreques
 | `200` | The item as saved, with its steps and fields; the ETag is the item's. (application/json: [MaintItemSetup](#maintitemsetup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /maintitems/WorkDaySettings`
+
+**Get the weekdays maintenance falls on past the schedule.**
+
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
+Operation: `getMaintWorkDaySettings` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [MaintWorkDaySettings](#maintworkdaysettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /maintitems/WorkDaySettings`
+
+**Change the weekdays maintenance falls on past the schedule.**
+
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+Saves the setting with one security log entry, `MaintenanceSetup`, "Maintenance work days changed: <old days> to <new days>". `If-Match` is the ETag from `getMaintWorkDaySettings`; 412 when it changed since. Changes every item's next due date that falls past the schedule.
+
+Operation: `updateMaintWorkDaySettings` · since 1.0 · permission: `MaintenanceSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
+
+Request body (`application/json`): [MaintWorkDaySettings](#maintworkdaysettings)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [MaintWorkDaySettings](#maintworkdaysettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /maintitems/WorkDays`
@@ -93,7 +138,7 @@ Operation: `getMaintWorkDays` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [MaintWorkDays](#maintworkdays)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -121,7 +166,7 @@ Request body (`multipart/form-data`): object
 | `200` | The file as stored. (application/json: [PracticeFile](#practicefile)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -149,7 +194,7 @@ Request body (`application/json`): [MaintItemSetupRequest](#maintitemsetupreques
 | `200` | The item as saved, with its steps and fields; the ETag is the item's. (application/json: [MaintItemSetup](#maintitemsetup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -173,7 +218,7 @@ Operation: `getMaintItemWhole` · since 1.0 · permission: any signed-in user
 | `200` | The item with its parts. (application/json: [MaintItemWhole](#maintitemwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -197,7 +242,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [MaintRecord](#maintrecord)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -222,7 +267,7 @@ Operation: `getMaintRecordValueFile` · since 1.0 · permission: any signed-in u
 | `200` | The file. (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
@@ -247,7 +292,7 @@ Operation: `getMaintStepPicture` · since 1.0 · permission: any signed-in user
 | `200` | The picture. (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
@@ -440,6 +485,12 @@ One step of a maintenance item's checklist, in `ItemOrder`, optionally with a re
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
 | `Description` | string, at most 255 characters | The step, for example "Drain and refill the reservoir" |
 | `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). Saving a step stores and checks the name only. From the version on that serves `uploadMaintFile` the file can be given with it, and is read with `getMaintStepPicture`. |
+
+### MaintWorkDaySettings
+
+| Field | Type | Notes |
+|---|---|---|
+| `Weekdays` | integer (int32) | **required** · The weekdays maintenance falls on past the schedule, one bit per day as `MaintItem.Weekdays` (Sunday 1, Monday 2 ... Saturday 64); Monday to Friday (62) until changed. At least one day. |
 
 ### MaintWorkDays
 

@@ -410,8 +410,9 @@ domains:
           A preference's value for one clinic, overriding the practice-wide value for that clinic. A clinic without
           a row uses the practice-wide preference. Credentials are never stored or returned here. Written with `setClinicPrefs`, and
           three with the clinic (`saveClinic`).
-        ops: []
+        ops: [list, get]
         also_emits: [created, deleted]
+        filters: [PrefName]
         create_required: [ClinicNum, PrefName, ValueString]
         read_as: {PrefName: {as: text, why: 'The preference''s name as stored: one of `PrefName`, or in a row of an older or newer program version another one.'}}
         permissions:
@@ -918,8 +919,9 @@ domains:
         description: >-
           A column or field the practice chose to show in one of the client's grids and lists (`Category`), in
           `ItemOrder`, with an optional label and width. A category with no rows shows its default columns.
-        ops: []
+        ops: [list, get]
         also_emits: [created, deleted]
+        filters: [Category, ChartViewNum]
         create_required: [InternalName, Category]
         permissions:
           read: []

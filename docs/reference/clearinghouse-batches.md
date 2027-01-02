@@ -6,7 +6,7 @@
 
 [Reference index](README.md) · Insurance and claims
 
-**Other operations:** [`listClearinghouseBatches`](#get-clearinghousebatches) · [`submitClearinghouseBatch`](#post-clearinghousebatches)
+**Other operations:** [`listClearinghouseBatches`](#get-clearinghousebatches) · [`submitClearinghouseBatch`](#post-clearinghousebatches) · [`validateClearinghouseBatch`](#post-clearinghousebatchesvalidate) · [`getClearinghouseBatch`](#get-clearinghousebatchesbatchnum) · [`getClearinghouseBatchX12`](#get-clearinghousebatchesbatchnumx12)
 
 ## Operations
 
@@ -32,7 +32,7 @@ Operation: `listClearinghouseBatches` · since 1.0 · permission: `ClaimSend` or
 | `200` | A page of batches. (application/json: [ClearinghouseBatchList](#clearinghousebatchlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /clearinghouse/batches`
@@ -126,10 +126,68 @@ Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
 | `201` | Received; the body is the 999 (or TA1), or the batch's metadata. (application/edi-x12: [ClearinghouseX12](#clearinghousex12)) (application/json: [ClearinghouseBatch](#clearinghousebatch)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `POST /clearinghouse/batches/Validate`
+
+**Check an 837 batch without sending it.**
+
+Runs every check a submission runs (X12 syntax, the implementation guide, and what each claim's payer requires, such as attachments for certain procedures) and answers with the 999 that a submission would get, plus the findings as JSON. Nothing is sent and no batch is recorded. Lets the client warn before a claim leaves.
+
+Operation: `validateClearinghouseBatch` · since 1.0 · permission: `ClaimSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
+
+| Response | Meaning |
+|---|---|
+| `200` | The findings; the 999 is in `Acknowledgement`. (application/json: [ClearinghouseBatchValidation](#clearinghousebatchvalidation)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /clearinghouse/batches/{BatchNum}`
+
+**Get one batch, with its claims and where each went.**
+
+Operation: `getClearinghouseBatch` · since 1.0 · permission: `ClaimSend` or `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `BatchNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The batch. (application/json: [ClearinghouseBatch](#clearinghousebatch)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /clearinghouse/batches/{BatchNum}/x12`
+
+**Fetch the 837 exactly as it was received.**
+
+Operation: `getClearinghouseBatchX12` · since 1.0 · permission: `ClaimSend` or `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `BatchNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The raw 837. (application/edi-x12: [ClearinghouseX12](#clearinghousex12)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ## Schemas
@@ -157,6 +215,14 @@ Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
 | `Items` | array of [ClearinghouseBatch](#clearinghousebatch) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ClearinghouseBatchValidation
+
+| Field | Type | Notes |
+|---|---|---|
+| `AckCode` | [ClearinghouseAckCode](enums.md#clearinghouseackcode) | **required** |
+| `Acknowledgement` | string | **required** · The 999 a submission would get, as X12 text. |
+| `Findings` | array of object | **required** |
 
 ### ClearinghouseX12
 

@@ -19,8 +19,9 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | Table | Operations | Better saved with |
 |---|---|---|
 | `/procapptcolors` | [list](simple-chart-setup.md#get-procapptcolors) · [get](simple-chart-setup.md#get-procapptcolorsprocapptcolornum) · [create](simple-chart-setup.md#post-procapptcolors) · [update](simple-chart-setup.md#put-procapptcolorsprocapptcolornum) · [delete](simple-chart-setup.md#delete-procapptcolorsprocapptcolornum) |  |
+| `/procbuttonitems` | [list](simple-chart-setup.md#get-procbuttonitems) · [get](simple-chart-setup.md#get-procbuttonitemsprocbuttonitemnum) |  |
 | `/procbuttonquicks` | [list](simple-chart-setup.md#get-procbuttonquicks) · [get](simple-chart-setup.md#get-procbuttonquicksprocbuttonquicknum) · [create](simple-chart-setup.md#post-procbuttonquicks) · [update](simple-chart-setup.md#put-procbuttonquicksprocbuttonquicknum) · [delete](simple-chart-setup.md#delete-procbuttonquicksprocbuttonquicknum) |  |
-| `/procbuttons` | [delete](simple-chart-setup.md#delete-procbuttonsprocbuttonnum) |  |
+| `/procbuttons` | [list](simple-chart-setup.md#get-procbuttons) · [get](simple-chart-setup.md#get-procbuttonsprocbuttonnum) · [delete](simple-chart-setup.md#delete-procbuttonsprocbuttonnum) | [`saveProcButton`](chart-setup.md#post-procbuttonssave) |
 | `/proccodenotes` | [list](simple-chart-setup.md#get-proccodenotes) · [get](simple-chart-setup.md#get-proccodenotesproccodenotenum) · [create](simple-chart-setup.md#post-proccodenotes) · [update](simple-chart-setup.md#put-proccodenotesproccodenotenum) · [delete](simple-chart-setup.md#delete-proccodenotesproccodenotenum) |  |
 | `/questiondefs` | [list](simple-chart-setup.md#get-questiondefs) · [get](simple-chart-setup.md#get-questiondefsquestiondefnum) · [create](simple-chart-setup.md#post-questiondefs) · [update](simple-chart-setup.md#put-questiondefsquestiondefnum) · [delete](simple-chart-setup.md#delete-questiondefsquestiondefnum) |  |
 | `/rxalerts` | [list](simple-chart-setup.md#get-rxalerts) · [get](simple-chart-setup.md#get-rxalertsrxalertnum) | [`saveRxDef`](chart-setup.md#post-rxdefssave) |
@@ -47,7 +48,7 @@ Request body (`application/json`): object
 | `204` | Moved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -70,7 +71,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -96,7 +97,7 @@ Request body (`application/json`): [ProcButtonSave](#procbuttonsave)
 | `200` | The record as stored. (application/json: [ProcButtonWhole](#procbuttonwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -119,7 +120,7 @@ Operation: `getProcButtonWhole` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The record with its rows. (application/json: [ProcButtonWhole](#procbuttonwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -142,7 +143,7 @@ Request body (`application/json`): object
 | `204` | Moved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -165,7 +166,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [RxDef](#rxdef)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -192,7 +193,7 @@ Request body (`application/json`): [RxDefSave](#rxdefsave)
 | `200` | The record as stored. (application/json: [RxDefWhole](#rxdefwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -219,7 +220,7 @@ Operation: `listRxAlertMatches` · since 1.0 · permission: `ChartModule`
 | `200` | The alerts that concern the patient. (application/json: [RxAlertMatches](#rxalertmatches)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -239,7 +240,7 @@ Operation: `getRxDefWhole` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The record with its rows. (application/json: [RxDefWhole](#rxdefwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 

@@ -1,13 +1,13 @@
 # What the specification covers, and its design in brief
 
-Server 1.0.0 implements 2,428 of the 2,548 operations; each of the other 120 stands with its reason in the server's
+Server 1.1.0 implements 2,441 of the 2,561 operations; each of the other 120 stands with its reason in the server's
 [`not_served.txt`](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API-Service/blob/v1.0.0/crates/api/tests/not_served.txt).
 
 As of January 1, 2027:
 
 | | |
 |---|---|
-| Paths / operations | 1,897 / 2,548 |
+| Paths / operations | 1,909 / 2,561 |
 | Schemas | 3,167 |
 | Event types | 1,008 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](coverage.md)) |

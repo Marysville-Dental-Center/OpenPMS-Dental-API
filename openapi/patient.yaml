@@ -38,6 +38,71 @@ x-events:
   - {Type: patient.feedback.received, Resource: /patient/me/visits, Description: A patient rated a visit., Permission: [FamilyModule]}
   - {Type: patient.intake.created, Resource: /patient/intake, Description: 'A new patient or a referral came in; a prospective chart was created.', Permission: [FamilyModule]}
 paths:
+  /patient/me:
+    get:
+      operationId: getPatientMe
+      summary: Get the patient's own details.
+      description: Scope `read`. Sensitive fields are not returned to a patient token except their own birth date; the SSN is never returned.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The patient.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMe'}
+              example:
+                PatNum: 10234
+                FName: Alex
+                LName: Rivera
+                Preferred: Al
+                Birthdate: '1988-04-02'
+                IsMinor: false
+                IsProspective: false
+                Email: alex.rivera@example.com
+                WirelessPhone: (555) 010-0142
+                Address: 12 Example St
+                City: Springfield
+                State: OR
+                Zip: '97477'
+                Language: eng
+                PreferContactMethod: TextMessage
+                TxtMsgOk: 'Yes'
+                ICEName: Sam Rivera
+                ICEPhone: (555) 010-0143
+                PendingEmailChange: null
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/family:
+    get:
+      operationId: listPatientMeFamily
+      summary: List the family members the patient may act for.
+      description: >-
+        Scope `read`. The token's patient first, then each member the token reaches, with why (a minor they
+        are guarantor or guardian of, or a member who named them responsible) and the minor's age.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The members.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeFamilyMember'}}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/me/preferences:
     get:
       operationId: getPatientMePreferences
@@ -596,6 +661,44 @@ paths:
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/visits:
+    get:
+      operationId: listPatientMeVisits
+      summary: List the patient's visits (upcoming, requested and past).
+      description: >-
+        Scope `read`. Upcoming scheduled appointments, open requests and completed visits, for the patient and
+        optionally the family members the token reaches; broken appointments are left out. Upcoming visits
+        carry what the booking rules allow (as `/scheduling/bookings`).
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - name: IncludeFamily
+          in: query
+          schema: {type: boolean, default: false}
+        - name: When
+          in: query
+          schema: {type: string, enum: [Upcoming, Requested, Past, All], default: All}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of visits.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, Next, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeVisit'}}
+                  MaxFutureAppointments: {type: [integer, 'null']}
+                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/me/visits/{AptNum}:
     parameters:
       - {$ref: '#/components/parameters/PatientMeAptNum'}
@@ -616,6 +719,116 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/visits/{AptNum}/Feedback:
+    parameters:
+      - {$ref: '#/components/parameters/PatientMeAptNum'}
+    post:
+      operationId: submitPatientMeVisitFeedback
+      summary: Rate a completed visit.
+      description: >-
+        Scope `write`. Only for a completed visit of the patient's (404 otherwise). One rating (1 to 5) per visit
+        (`409` `already_rated` for a second); a comment may be added once, with the rating or later. Any rating below
+        the practice's threshold (`/patient/settings` `Feedback.PositiveFrom`, 4 by default), with or without a
+        comment, files one task in the settings' task list, under the user the application acts as, so a person can
+        follow up; a comment added later goes on that task as a note. A high rating files nothing (`IsPositive`, so the application may invite a public review). The comment never reaches
+        a log. Emits `patient.feedback.received`.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Rating]
+              properties:
+                Rating: {type: integer, minimum: 1, maximum: 5}
+                Comment: {type: [string, 'null'], maxLength: 5000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
+      responses:
+        "201":
+          description: Recorded.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [AptNum, Rating, IsPositive]
+                properties:
+                  AptNum: {type: integer, format: int64}
+                  Rating: {type: integer}
+                  IsPositive: {type: boolean, description: At or above the practice's threshold (so the application may invite a public review).}
+                  TaskNum: {type: [integer, 'null'], format: int64}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/recalls:
+    get:
+      operationId: listPatientMeRecalls
+      summary: List the patient's recalls (cleanings and checkups due).
+      description: Scope `read`. Active recalls with their due date, whether one is scheduled, and the visit type a booking would use.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The recalls.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeRecall'}}
+                  LastHygieneDate: {type: [string, 'null'], format: date}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/toothchart:
+    get:
+      operationId: getPatientMeToothChart
+      summary: Get a simple tooth chart for the patient.
+      description: >-
+        Scope `read`. Per tooth, one state from the chart's tooth initials and procedures, for display. Planned work
+        is shown only for treatment-planned procedures on a treatment plan the practice saved: before the provider
+        saves a plan, the patient sees no planned treatment.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The chart.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Teeth]
+                properties:
+                  Teeth:
+                    type: array
+                    items:
+                      type: object
+                      required: [ToothNum, State]
+                      properties:
+                        ToothNum: {type: string}
+                        State: {type: string, enum: [Healthy, WorkOnFile, Planned, Watch, Missing, Primary]}
+                        Procedures: {type: array, items: {type: string}, description: Plain names of work done or planned on it.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/me/account:
     get:
@@ -674,6 +887,65 @@ paths:
                   ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/account/statements:
+    get:
+      operationId: listPatientMeStatements
+      summary: List the statements sent to the patient's family.
+      description: >-
+        Only those marked sent (`IsSent`), and sent to a patient the token reaches: a guarantor's token lists the ones
+        sent to them and to the family members they may act for; a dependent's only their own. A statement that waits
+        to be printed or sent is not listed. `HasFile` is false for one without an archived PDF.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of statements.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, Next, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeStatement'}}
+                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/account/statements/{StatementNum}/file:
+    parameters:
+      - name: StatementNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getPatientMeStatementFile
+      summary: Download a statement's PDF.
+      description: >-
+        Scope `read`. Only a statement sent to a patient the token reaches (404 otherwise, as for
+        `listPatientMeStatements`). The statement's archived PDF, streamed by the server from the file store; 404 when
+        the statement has none (`HasFile` false) or is not marked sent.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The PDF.
+          content:
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/me/images:
     get:
@@ -931,6 +1203,27 @@ paths:
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/intake/{IntakeNum}:
+    parameters:
+      - {$ref: '#/components/parameters/PatientIntakeNum'}
+    get:
+      operationId: getPatientIntake
+      summary: Get an intake's result (for a confirmation page).
+      description: Scope `intake`, by the same application that created it, for `PatientMeSettings.Intake.LifetimeDays` (7) or until the day after the booked visit, whichever is later. First name, the booked time and whether the notice policy applies; nothing else about the chart.
+      tags: [PatientIntake]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The intake.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeIntake'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
 components:
   parameters:
@@ -1481,7 +1774,7 @@ components:
             ChartsPerClientPerHour: {type: integer, minimum: 1, maximum: 1000, default: 30, description: 'New charts all of one application''s new-patient intakes may make in an hour (a retry reusing its chart counts none).'}
             ChartsPerClientPerDay: {type: integer, minimum: 1, maximum: 10000, default: 100, description: The same in the last 24 hours.}
             ReferralsPerDay: {type: integer, minimum: 1, maximum: 1000, default: 20, description: Referral intakes in a day; taken by no operation of this version.}
-            LifetimeDays: {type: integer, minimum: 1, maximum: 90, default: 7, description: 'How long a retry of an intake reuses its chart.'}
+            LifetimeDays: {type: integer, minimum: 1, maximum: 90, default: 7, description: 'How long an application may read an intake back at least (`getPatientIntake`), and how long a retry reuses its chart.'}
         HealthHistory:
           type: object
           description: How a patient's health-history answers are charted.

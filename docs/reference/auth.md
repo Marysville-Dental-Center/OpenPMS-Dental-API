@@ -6,9 +6,23 @@ Who is calling and what they may do. Every client connects with its certificate 
 
 [Reference index](README.md) · Staff and security
 
-**Other operations:** [`listAuthSessions`](#get-authsessions) · [`createAuthSession`](#post-authsessions) · [`refreshAuthSession`](#post-authsessionsrefresh) · [`signOutAuthSession`](#post-authsessionssignout) · [`listLastSignIns`](#get-authsessionslastsignins) · [`revokeAuthSession`](#delete-authsessionssessionnum) · [`exchangeAuthToken`](#post-authtoken) · [`getAuthMe`](#get-authme) · [`getSignInScreen`](#get-authsigninscreen) · [`getAuthDirectory`](#get-authdirectory) · [`findAuthDirectoryUsers`](#post-authdirectoryusers) · [`recordAuthDirectoryAttempt`](#post-authdirectoryattempts)
+**Other operations:** [`listAuthMethods`](#get-authmethods) · [`listAuthSessions`](#get-authsessions) · [`createAuthSession`](#post-authsessions) · [`refreshAuthSession`](#post-authsessionsrefresh) · [`signOutAuthSession`](#post-authsessionssignout) · [`revokeOtherAuthSessions`](#post-authsessionsrevokeothers) · [`listLastSignIns`](#get-authsessionslastsignins) · [`getAuthSession`](#get-authsessionssessionnum) · [`revokeAuthSession`](#delete-authsessionssessionnum) · [`exchangeAuthToken`](#post-authtoken) · [`getAuthMe`](#get-authme) · [`checkAuthMePermission`](#get-authmecheck) · [`getSignInScreen`](#get-authsigninscreen) · [`getAuthDirectory`](#get-authdirectory) · [`findAuthDirectoryUsers`](#post-authdirectoryusers) · [`recordAuthDirectoryAttempt`](#post-authdirectoryattempts)
 
 ## Operations
+
+### `GET /auth/methods`
+
+**List the ways this client may open sessions.**
+
+Needs only a client certificate. `Client` (the client opens a session for a user it signed in itself) is `Enabled` for a client registered to authenticate its users, and not for any other.
+
+Operation: `listAuthMethods` · since 1.0 · client certificate only, no token
+
+| Response | Meaning |
+|---|---|
+| `200` | The methods. (application/json: object) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `default` | An error. |
 
 ### `GET /auth/sessions`
 
@@ -32,7 +46,7 @@ Operation: `listAuthSessions` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | A page of sessions. (application/json: [AuthSessionList](#authsessionlist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /auth/sessions`
@@ -82,7 +96,7 @@ Request body (`application/json`): object
 | `201` | Signed in. The tokens are returned once, here. (application/json: [AuthSessionIssued](#authsessionissued)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `423` | The account or device is locked after repeated failures. |
 | `default` | An error. |
@@ -149,6 +163,22 @@ Operation: `signOutAuthSession` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `default` | An error. |
 
+### `POST /auth/sessions/RevokeOthers`
+
+**End every other session of the caller (sign out everywhere else).**
+
+Operation: `revokeOtherAuthSessions` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+| Response | Meaning |
+|---|---|
+| `200` | How many sessions were ended. (application/json: object) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `default` | An error. |
+
 ### `GET /auth/sessions/LastSignIns`
 
 **List when each user last signed in, by each way of signing in.**
@@ -161,7 +191,25 @@ Operation: `listLastSignIns` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | The sign-ins, by user and then by way. (application/json: [AuthLastSignIns](#authlastsignins)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /auth/sessions/{SessionNum}`
+
+**Get one session (the caller's own; anyone's with SecurityAdmin).**
+
+Operation: `getAuthSession` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SessionNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The session. (application/json: [AuthSession](#authsession)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `DELETE /auth/sessions/{SessionNum}`
@@ -180,7 +228,7 @@ Operation: `revokeAuthSession` · since 1.0 · permission: any signed-in user
 |---|---|
 | `204` | Revoked. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -227,7 +275,7 @@ Request body (`application/json`): [AuthTokenExchange](#authtokenexchange)
 | `201` | The patient token, returned once. (application/json: [AuthTokenIssued](#authtokenissued)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
@@ -244,6 +292,28 @@ Operation: `getAuthMe` · since 1.0 · permission: any signed-in user · patient
 | Response | Meaning |
 |---|---|
 | `200` | The caller. (application/json: [AuthMe](#authme)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `default` | An error. |
+
+### `GET /auth/me/Check`
+
+**Ask whether the caller may do one thing, for a given date and clinic.**
+
+Runs the server's own check: the permission (with its key, such as a report or a definition), its date limit against `Date`, the global lock date for the permissions it covers, and the clinic restriction. The answer says why when the caller may not, with the same codes a refused request would carry.
+
+Operation: `checkAuthMePermission` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PermType` | query | string | **required** · An `EnumPermType` name. |
+| `Date` | query | string (date) | The date of the record the action concerns (for date-limited permissions). |
+| `FKey` | query | integer (int64) | The permission's key, where it has one (a report, an adjustment type). |
+| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
+
+| Response | Meaning |
+|---|---|
+| `200` | The answer. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `default` | An error. |
 
@@ -271,7 +341,7 @@ Operation: `getSignInScreen` · since 1.0 · client certificate only, no token
 |---|---|
 | `200` | What the window shows. (application/json: [AuthSignInScreen](#authsigninscreen)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /auth/directory`
@@ -286,7 +356,7 @@ Operation: `getAuthDirectory` · since 1.0 · client certificate only, no token
 |---|---|
 | `200` | The settings. (application/json: [AuthDirectory](#authdirectory)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /auth/directory/Users`
@@ -340,7 +410,7 @@ Request body (`application/json`): [AuthDirectorySearch](#authdirectorysearch)
 | `200` | The linked users (none when the account is linked to nobody), or the user of the number or the badge. (application/json: [AuthDirectoryUsers](#authdirectoryusers)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `429` | Rate limited. |
 | `default` | An error. |
@@ -379,7 +449,7 @@ Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 | `200` | What was recorded. (application/json: [AuthDirectoryAttempt](#authdirectoryattempt)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
@@ -473,18 +543,6 @@ Exactly one of `Account`, `UserNum` and `BadgeNumber`. One that is null or blank
 | `NewerDays` | integer, or null | The grant covers only records newer than this many days. |
 | `DateLimit` | string (date), or null | The effective cutoff today, across all the user's groups (the most lenient wins). |
 
-### AuthSessionIssued
-
-All of: [AuthSession](#authsession), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AccessToken` | string | **required** · Opaque; send it as `Authorization: Bearer <token>`. Shown once. |
-| `AccessTokenExpiresAt` | string (date-time) | **required** |
-| `TokenType` | string | **required** |
-| `RefreshToken` | string, or null | Opaque; for `POST /auth/sessions/Refresh`. Shown once. |
-| `Capabilities` | [SystemCapabilities](#systemcapabilities) |  |
-
 ### AuthSession
 
 | Field | Type | Notes |
@@ -506,6 +564,18 @@ All of: [AuthSession](#authsession), the fields below.
 | `EndedReason` | one of `SignedOut`, `Revoked`, `Expired`, `Idle`, `RefreshReused`, `ClientRevoked`, `None`, or null |  |
 | `DateTimeEnd` | string (date-time), or null |  |
 | `IsCurrent` | boolean | read-only · Whether it is the session of the token in this request. |
+
+### AuthSessionIssued
+
+All of: [AuthSession](#authsession), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AccessToken` | string | **required** · Opaque; send it as `Authorization: Bearer <token>`. Shown once. |
+| `AccessTokenExpiresAt` | string (date-time) | **required** |
+| `TokenType` | string | **required** |
+| `RefreshToken` | string, or null | Opaque; for `POST /auth/sessions/Refresh`. Shown once. |
+| `Capabilities` | [SystemCapabilities](#systemcapabilities) |  |
 
 ### AuthSessionList
 

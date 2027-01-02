@@ -6,7 +6,7 @@ Replies waiting for the client to pick up (999, 277CA, 277, 835, and 271s that c
 
 [Reference index](README.md) · Insurance and claims
 
-**Other operations:** [`listClearinghouseReports`](#get-clearinghousereports) · [`getClearinghouseReportX12`](#get-clearinghousereportsreportnumx12) · [`acknowledgeClearinghouseReport`](#post-clearinghousereportsreportnumacknowledge)
+**Other operations:** [`listClearinghouseReports`](#get-clearinghousereports) · [`getClearinghouseReport`](#get-clearinghousereportsreportnum) · [`getClearinghouseReportX12`](#get-clearinghousereportsreportnumx12) · [`acknowledgeClearinghouseReport`](#post-clearinghousereportsreportnumacknowledge)
 
 ## Operations
 
@@ -69,7 +69,25 @@ Operation: `listClearinghouseReports` · since 1.0 · permission: `ClaimSend` or
 | `200` | A page of reports. (application/json: [ClearinghouseReportList](#clearinghousereportlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /clearinghouse/reports/{ReportNum}`
+
+**Get a report's metadata.**
+
+Operation: `getClearinghouseReport` · since 1.0 · permission: `ClaimSend` or `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ReportNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The report. (application/json: [ClearinghouseReport](#clearinghousereport)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /clearinghouse/reports/{ReportNum}/x12`
@@ -88,7 +106,7 @@ Operation: `getClearinghouseReportX12` · since 1.0 · permission: `ClaimSend` o
 |---|---|
 | `200` | The report. (application/edi-x12: [ClearinghouseX12](#clearinghousex12)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -113,7 +131,7 @@ Request body (`application/json`): object
 |---|---|
 | `200` | The acknowledged report. (application/json: [ClearinghouseReport](#clearinghousereport)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |

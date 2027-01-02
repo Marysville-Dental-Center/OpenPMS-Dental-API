@@ -292,7 +292,14 @@ domains:
           One medical lab order with its status, as reported by the lab: the patient (0 until matched), the
           ordering provider, the specimen, the test ordered and the dates collected, entered and reported. Its
           results are `medlabresults`; `FileName` is the result report in the practice's file store.
-        ops: []
+        ops: [list, get]
+        filters:
+          - ProvNum
+          - SpecimenID
+          - ResultStatus
+          - {name: Unmatched, description: 'true: only orders not yet attached to a patient.', schema: {type: boolean}}
+          - {name: DateReportedFrom, description: 'Only orders reported on or after this date, and those without a reported date.', schema: {type: string, format: date}}
+          - {name: DateReportedTo, description: 'Only orders reported on or before this date, and those without a reported date.', schema: {type: string, format: date}}
         field_descriptions:
           SendingApp: The application that sent the results, as named in the HL7 message.
           SendingFacility: The lab facility that sent the results, as named in the HL7 message.
@@ -394,7 +401,7 @@ domains:
 
 
               **Masks:** of the patient, `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` left out without `PatientDOBView`; both for everybody while the preference `PatientSSNMasked` or `PatientDOBMasked` is on.
-              `showPatientField` with `Place` `MedLabEdit` answers the one that somebody asks to see. `OriginalPIDSegment` and `PatAge` of the orders go by the two permissions alone: a field that is empty there is no difference to the patient, and `PatientDifference` says whether there is one.
+              `showPatientField` with `Place` `MedLabEdit` answers the one that somebody asks to see. `OriginalPIDSegment` and `PatAge` of the orders go by the two permissions alone, as in `getMedLab`: a field that is empty there is no difference to the patient, and `PatientDifference` says whether there is one.
 
 
               Reading is no entry in the security log. 404 for a number that is no order. The report of a deleted or merged patient is answered, as is one of another clinic. A window in which somebody types says that the report has changed, and does not fill itself in again.
@@ -608,13 +615,13 @@ domains:
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           MedLabReportOrder:
-            description: An order of the report.
+            description: An order of the report, as `getMedLab` has it.
             allOf:
               - {$ref: '#/components/schemas/MedLab'}
               - type: object
                 required: [MedLabNum, ETag, PatientDifference]
                 properties:
-                  ETag: {type: string, description: 'Of the order, for `If-Match`.'}
+                  ETag: {type: string, description: 'The `ETag` that `getMedLab` answers with.'}
                   PatientDifference:
                     type: [string, 'null']
                     enum: [Name, Birthdate, NameAndBirthdate, null]
@@ -627,7 +634,7 @@ domains:
 
                       `null` has two meanings: nothing differs, or nothing was compared, because the order is attached to no patient or the patient's record is gone. A client tells them apart by the order's `PatNum` (and `Patient`, which is `null` where the record is gone).
           MedLabReportResult:
-            description: A result of the report.
+            description: A result of the report, as `getMedLabResult` has it.
             allOf:
               - {$ref: '#/components/schemas/MedLabResult'}
               - type: object
@@ -688,7 +695,8 @@ domains:
         label_one: medical lab result
         event: medlabresult
         description: One observation of a medical lab order, with its value, units, reference range, abnormal flag and status; `DocNum` is an attached result document, if any.
-        ops: []
+        ops: [list, get]
+        filters: [MedLabNum, ObsID, AbnormalFlag, ResultStatus, DocNum]
         field_descriptions:
           ObsText: The name of the observation (OBX.3.2), the name to show.
           ObsLoinc: The LOINC code of the observation (OBX.3.4).
@@ -718,7 +726,8 @@ domains:
         label_one: medical lab specimen
         event: medlabspecimen
         description: A specimen of a medical lab order, with its description and when it was collected.
-        ops: []
+        ops: [list, get]
+        filters: [MedLabNum, SpecimenID]
         permissions: {read: [ChartModule]}
 
       - path: medlabfacilities
@@ -730,7 +739,8 @@ domains:
         label_one: medical lab facility
         event: medlabfacility
         description: A lab facility that performed tests, with its address, phone and director, as reported in the results.
-        ops: []
+        ops: [list, get]
+        filters: [FacilityName]
         permissions: {read: [ChartModule]}
 
       - path: medlabfacattaches
@@ -742,7 +752,8 @@ domains:
         label_one: medical lab facility link
         event: medlabfacattach
         description: Links a facility to the lab order (`MedLabNum`) or the single result (`MedLabResultNum`) it performed; exactly one of the two is set.
-        ops: []
+        ops: [list, get]
+        filters: [MedLabNum, MedLabResultNum, MedLabFacilityNum, MedLabResultNums]
         permissions: {read: [ChartModule]}
 
   - tag: Clinical Code Systems
@@ -834,6 +845,6 @@ domains:
         label_one: source of payment code
         event: sop
         description: One code of the Source of Payment Typology (for example Medicaid or self-pay); patients' payor types refer to it by `SopCode`.
-        ops: [list]
+        ops: [list, get]
         filters: [SopCode]
         permissions: {read: []}

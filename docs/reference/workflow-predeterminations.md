@@ -50,7 +50,7 @@ Operation: `listWorkflowPredeterminations` · since 1.0 · permission: `TPModule
 | `200` | The patient's predeterminations. (application/json: [WorkflowPredeterminationList](#workflowpredeterminationlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /workflow/predeterminations/Due`
@@ -100,7 +100,7 @@ Operation: `listDueWorkflowPredeterminations` · since 1.0 · permission: `TPMod
 | `200` | A page of the procedures due. (application/json: [WorkflowPredeterminationDueList](#workflowpredeterminationduelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /workflow/predeterminations/TakeCatchUp`
@@ -128,7 +128,7 @@ Request body (`application/json`): [WorkflowPredeterminationCatchUpOwner](#workf
 | `200` | Whether this owner holds it now. (application/json: [WorkflowPredeterminationCatchUp](#workflowpredeterminationcatchup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /workflow/predeterminations/ReleaseCatchUp`
@@ -150,7 +150,7 @@ Request body (`application/json`): [WorkflowPredeterminationCatchUpOwner](#workf
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /workflow/predeterminations/Decide`
@@ -172,7 +172,7 @@ Request body (`application/json`): [WorkflowPredeterminationDecide](#workflowpre
 | `200` | The procedures' new states. (application/json: [WorkflowPredeterminationList](#workflowpredeterminationlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -234,7 +234,7 @@ Request body (`application/json`): [WorkflowPredeterminationNotSent](#workflowpr
 | `200` | The alert raised, or the open one counted again. (application/json: [WorkflowAlert](#workflowalert)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |

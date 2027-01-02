@@ -6,7 +6,7 @@ People who are not patients yet. A **new patient without an account** gives thei
 
 [Reference index](README.md) · Forms and the front desk
 
-**Other operations:** [`createPatientMeIntakeNewPatient`](#post-patientintakenewpatients)
+**Other operations:** [`createPatientMeIntakeNewPatient`](#post-patientintakenewpatients) · [`getPatientIntake`](#get-patientintakeintakenum)
 
 ## Operations
 
@@ -77,10 +77,30 @@ Request body (`application/json`): [PatientMeIntakeNewPatient](#patientmeintaken
 | `201` | Taken in (see `Outcome`). (application/json: [PatientMeIntake](#patientmeintake)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
+| `default` | An error. |
+
+### `GET /patient/intake/{IntakeNum}`
+
+**Get an intake's result (for a confirmation page).**
+
+Scope `intake`, by the same application that created it, for `PatientMeSettings.Intake.LifetimeDays` (7) or until the day after the booked visit, whichever is later. First name, the booked time and whether the notice policy applies; nothing else about the chart.
+
+Operation: `getPatientIntake` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `IntakeNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The intake. (application/json: [PatientMeIntake](#patientmeintake)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ## Schemas

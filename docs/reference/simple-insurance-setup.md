@@ -12,6 +12,12 @@ Operation: `listCanadianNetworks` · since 1.0 · permission: any signed-in user
 
 Answer: [CanadianNetworkList](#canadiannetworklist)
 
+### `GET /canadiannetworks/{CanadianNetworkNum}`
+
+Operation: `getCanadianNetwork` · since 1.0 · permission: any signed-in user
+
+Answer: [CanadianNetwork](#canadiannetwork)
+
 ## `/claimformitems`
 
 Better saved with [`saveClaimForm`](insurance.md#post-claimformssave).
@@ -264,14 +270,6 @@ Operation: `deleteInsFilingCodeSubtype` · since 1.0 · permission: `Setup`
 
 ## Schemas
 
-### CanadianNetworkList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [CanadianNetwork](#canadiannetwork) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### CanadianNetwork
 
 A network Canadian carriers are reached through, with its transaction prefix. The list comes with the program and is read only.
@@ -283,6 +281,14 @@ A network Canadian carriers are reached through, with its transaction prefix. Th
 | `Descript` | string, at most 255 characters |  |
 | `CanadianTransactionPrefix` | string, at most 255 characters | A01. Up to 12 char |
 | `CanadianIsRprHandler` | boolean | Set to true if this network is in charge of handling all Request for Payment Reconciliation (RPR) transactions for all carriers within this network, as opposed to the individual carriers wihtin the network processing the RPR transactions themselves |
+
+### CanadianNetworkList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CanadianNetwork](#canadiannetwork) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ClaimFormItem
 

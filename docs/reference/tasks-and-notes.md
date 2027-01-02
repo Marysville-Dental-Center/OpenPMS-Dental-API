@@ -20,12 +20,16 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/autonotes` | [list](simple-tasks-and-notes.md#get-autonotes) · [get](simple-tasks-and-notes.md#get-autonotesautonotenum) · [create](simple-tasks-and-notes.md#post-autonotes) · [update](simple-tasks-and-notes.md#put-autonotesautonotenum) · [delete](simple-tasks-and-notes.md#delete-autonotesautonotenum) |  |
 | `/commlogs` | [list](simple-tasks-and-notes.md#get-commlogs) · [get](simple-tasks-and-notes.md#get-commlogscommlognum) · [create](simple-tasks-and-notes.md#post-commlogs) · [update](simple-tasks-and-notes.md#put-commlogscommlognum) · [delete](simple-tasks-and-notes.md#delete-commlogscommlognum) |  |
 | `/popups` | [list](simple-tasks-and-notes.md#get-popups) · [get](simple-tasks-and-notes.md#get-popupspopupnum) · [create](simple-tasks-and-notes.md#post-popups) · [update](simple-tasks-and-notes.md#put-popupspopupnum) |  |
+| `/quickpastecats` | [list](simple-tasks-and-notes.md#get-quickpastecats) · [get](simple-tasks-and-notes.md#get-quickpastecatsquickpastecatnum) · [create](simple-tasks-and-notes.md#post-quickpastecats) · [update](simple-tasks-and-notes.md#put-quickpastecatsquickpastecatnum) · [delete](simple-tasks-and-notes.md#delete-quickpastecatsquickpastecatnum) |  |
+| `/quickpastenotes` | [list](simple-tasks-and-notes.md#get-quickpastenotes) · [get](simple-tasks-and-notes.md#get-quickpastenotesquickpastenotenum) · [create](simple-tasks-and-notes.md#post-quickpastenotes) · [update](simple-tasks-and-notes.md#put-quickpastenotesquickpastenotenum) · [delete](simple-tasks-and-notes.md#delete-quickpastenotesquickpastenotenum) |  |
 | `/refattaches` | [list](simple-tasks-and-notes.md#get-refattaches) · [get](simple-tasks-and-notes.md#get-refattachesrefattachnum) · [create](simple-tasks-and-notes.md#post-refattaches) · [update](simple-tasks-and-notes.md#put-refattachesrefattachnum) · [delete](simple-tasks-and-notes.md#delete-refattachesrefattachnum) |  |
 | `/referrals` | [list](simple-tasks-and-notes.md#get-referrals) · [get](simple-tasks-and-notes.md#get-referralsreferralnum) · [create](simple-tasks-and-notes.md#post-referrals) · [update](simple-tasks-and-notes.md#put-referralsreferralnum) · [delete](simple-tasks-and-notes.md#delete-referralsreferralnum) |  |
+| `/taskancestors` | [list](simple-tasks-and-notes.md#get-taskancestors) |  |
 | `/tasklists` | [list](simple-tasks-and-notes.md#get-tasklists) · [get](simple-tasks-and-notes.md#get-taskliststasklistnum) · [create](simple-tasks-and-notes.md#post-tasklists) · [update](simple-tasks-and-notes.md#put-taskliststasklistnum) · [delete](simple-tasks-and-notes.md#delete-taskliststasklistnum) |  |
 | `/tasknotes` | [list](simple-tasks-and-notes.md#get-tasknotes) · [get](simple-tasks-and-notes.md#get-tasknotestasknotenum) · [create](simple-tasks-and-notes.md#post-tasknotes) · [update](simple-tasks-and-notes.md#put-tasknotestasknotenum) · [delete](simple-tasks-and-notes.md#delete-tasknotestasknotenum) |  |
 | `/tasks` | [list](simple-tasks-and-notes.md#get-tasks) · [get](simple-tasks-and-notes.md#get-taskstasknum) · [create](simple-tasks-and-notes.md#post-tasks) · [update](simple-tasks-and-notes.md#put-taskstasknum) · [delete](simple-tasks-and-notes.md#delete-taskstasknum) |  |
 | `/tasksubscriptions` | [list](simple-tasks-and-notes.md#get-tasksubscriptions) · [get](simple-tasks-and-notes.md#get-tasksubscriptionstasksubscriptionnum) · [create](simple-tasks-and-notes.md#post-tasksubscriptions) · [delete](simple-tasks-and-notes.md#delete-tasksubscriptionstasksubscriptionnum) |  |
+| `/taskunreads` | [list](simple-tasks-and-notes.md#get-taskunreads) |  |
 
 ## Operations
 
@@ -48,7 +52,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -74,7 +78,7 @@ Request body (`application/json`): [CommlogBatch](#commlogbatch)
 | `200` | The result. (application/json: [CommlogBatchResult](#commlogbatchresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -97,7 +101,7 @@ Operation: `getRecallUndoCount` · since 1.0 · permission: `SecurityAdmin`
 | `200` | The number of entries. (application/json: [CommlogUndoCount](#commlogundocount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -121,7 +125,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [CommlogUndoResult](#commlogundoresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -154,7 +158,7 @@ Operation: `listFamilyPopups` · since 1.0 · permission: any signed-in user
 | `200` | The popups. (application/json: [FamilyPopups](#familypopups)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -179,7 +183,7 @@ Request body (`application/json`): [QuickPasteWholeListUpdate](#quickpastewholel
 | `200` | The result. (application/json: [QuickPasteWholeList](#quickpastewholelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -199,7 +203,7 @@ Operation: `getAllQuickPasteNotes` · since 1.0 · permission: any signed-in use
 | `200` | The result. (application/json: [QuickPasteWholeList](#quickpastewholelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -234,7 +238,7 @@ Operation: `listProceduresReferred` · since 1.0 · permission: `Reports`
 | `200` | The referrals. (application/json: [ProceduresReferred](#proceduresreferred)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -259,7 +263,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [RefAttach](#refattach)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -284,7 +288,7 @@ Request body (`application/json`): object
 | `200` | The referral source that was kept. (application/json: [Referral](#referral)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -317,7 +321,7 @@ Operation: `getReferralWhole` · since 1.0 · permission: any signed-in user
 | `200` | The referral source with its parts. (application/json: [ReferralWhole](#referralwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -347,7 +351,7 @@ Operation: `listTaskListCounts` · since 1.0 · permission: any signed-in user
 | `200` | The counts. (application/json: [TaskListCountList](#tasklistcountlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -371,7 +375,7 @@ Operation: `getTaskListTree` · since 1.0 · permission: any signed-in user
 | `200` | The lists. (application/json: [TaskListTree](#tasklisttree)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -396,7 +400,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TaskListSaved](#tasklistsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -423,7 +427,7 @@ Request body (`application/json`): [TaskListMove](#tasklistmove)
 | `200` | The result. (application/json: [TaskListSaved](#tasklistsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -450,7 +454,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TaskListSaved](#tasklistsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -475,7 +479,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TasksMaintenanceCheckResult](#tasksmaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -512,7 +516,7 @@ Operation: `getMyTasks` · since 1.0 · permission: any signed-in user
 | `200` | The tasks, by `TaskNum`. (application/json: [MyTaskList](#mytasklist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -536,7 +540,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TasksRefreshed](#tasksrefreshed)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -565,7 +569,7 @@ Request body (`application/json`): [TaskSearch](#tasksearch)
 | `200` | One page of the matching tasks. (application/json: [TaskSearchResult](#tasksearchresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -632,7 +636,7 @@ Operation: `getTaskView` · since 1.0 · permission: any signed-in user
 | `200` | The lists and tasks. (application/json: [TaskView](#taskview)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -658,7 +662,7 @@ Request body (`application/json`): [TaskCopy](#taskcopy)
 | `200` | The result. (application/json: [TaskSaved](#tasksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -685,7 +689,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TaskSaved](#tasksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -718,7 +722,7 @@ Operation: `getTaskEdit` · since 1.0 · permission: any signed-in user
 | `200` | The task and what belongs to it. (application/json: [TaskEditData](#taskeditdata)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -742,7 +746,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -769,7 +773,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TaskSaved](#tasksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -796,7 +800,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TaskSaved](#tasksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -823,7 +827,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TaskSaved](#tasksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |

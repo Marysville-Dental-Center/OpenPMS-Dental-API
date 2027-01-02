@@ -44,8 +44,13 @@ domains:
           The display filters saved for one image (gamma, sharpening, smoothing, automatic contrast, inverted),
           and for a video the trimmed start and end. At most one per image; without one the image shows
           unfiltered. Brightness and contrast are on the document itself. An event names the patient whose image it is.
-        ops: []
+        ops: [list, get]
         also_emits: [created, updated, deleted]
+        filters:
+          - DocNum
+          - name: DocNums
+            description: Only the filters of these images (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
         create_required: [DocNum]
         permissions: {read: [ImagingModule], create: [ImageEdit], update: [ImageEdit], delete: [ImageEdit]}
 
@@ -373,7 +378,7 @@ domains:
           ports and separators, which modules the client shows for patients that come from it, and whether it
           is enabled. Only one definition is enabled at a time, and beside it one for laboratory results. A built-in definition
           (`IsInternal`) is stored only while it is enabled, without its messages, which are part of the client.
-        ops: [list, delete]
+        ops: [list, get, delete]
         filters: [IsEnabled, IsInternal]
         create_required: [Description, ModeTx, InternalType]
         exclude: [SftpPassword]
@@ -460,7 +465,8 @@ domains:
         label_one: HL7 message definition
         event: hl7defmessage
         description: One message type and event of an HL7 definition, in or out, with its segments. Written with its definition (`saveHL7Def`).
-        ops: []
+        ops: [list, get]
+        filters: [HL7DefNum, MessageType, InOrOut]
         create_required: [HL7DefNum, MessageType, EventType, InOrOut]
         field_descriptions:
           MessageType: The HL7 message type, for example ADT.
@@ -475,7 +481,8 @@ domains:
         label_one: HL7 segment definition
         event: hl7defsegment
         description: One segment of an HL7 message definition, in order, and whether it can repeat or be left out. Written with its definition (`saveHL7Def`).
-        ops: []
+        ops: [list, get]
+        filters: [HL7DefMessageNum]
         create_required: [HL7DefMessageNum, SegmentName]
         field_descriptions:
           SegmentName: The HL7 segment, for example PID.
@@ -488,7 +495,8 @@ domains:
         label_one: HL7 field definition
         event: hl7deffield
         description: One field of an HL7 segment definition, at its position, with its data type and the program value or fixed text it carries. Written with its definition (`saveHL7Def`).
-        ops: []
+        ops: [list, get]
+        filters: [HL7DefSegmentNum]
         create_required: [HL7DefSegmentNum, OrdinalPos, DataType]
         field_descriptions:
           DataType: The field's HL7 data type.

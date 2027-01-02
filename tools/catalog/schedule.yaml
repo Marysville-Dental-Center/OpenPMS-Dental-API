@@ -569,8 +569,13 @@ domains:
         description: >-
           Links one schedule block to one operatory. Usually written with the block (`schedules/Blockout`,
           `SetOperatories`); a block with no links applies to no particular operatory.
-        ops: []
-        also_emits: [created, deleted]
+        ops: [list, get, create, delete]
+        filters:
+          - ScheduleNum
+          - OperatoryNum
+          - name: ScheduleNums
+            description: Only links of these blocks (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
         create_required: [ScheduleNum, OperatoryNum]
         permissions:
           read: [AppointmentsModule, Schedules]
@@ -1722,8 +1727,8 @@ domains:
         description: >-
           A procedure code whose completion starts or resets a recall of the type. `setRecallTypeTriggers` replaces a
           type's triggers at once; recalls follow at the next sync (`synchAllRecalls`, the `RecallSync` job).
-        ops: []
-        also_emits: [created, deleted]
+        ops: [list, get, create, delete]
+        filters: [RecallTypeNum, CodeNum]
         create_required: [RecallTypeNum, CodeNum]
         permissions:
           read: []
@@ -1896,6 +1901,7 @@ domains:
         label_one: appointment view item
         description: >-
           One item of an appointment view: an operatory or provider it shows, or a field drawn on its appointments.
-        ops: []
+        ops: [list]
+        filters: [ApptViewNum, OpNum, ProvNum]
         permissions:
           read: []

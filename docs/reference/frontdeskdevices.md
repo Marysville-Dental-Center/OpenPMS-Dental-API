@@ -2,7 +2,7 @@
 
 # FrontdeskDevices
 
-Shared devices (a touch screen in the waiting room or at the chair). A device is enrolled once with a one-time code that an administrator issues: it presents the code over mutual TLS with its own certificate, and gets a **device token** bound to that certificate. The device token alone reaches only what a device needs before anyone has identified themselves: opening a session (staff PIN, patient check-in). Everything else needs a session, whose own token (also bound to the certificate) is sent instead.  A device unused for `DeviceUnusedRevokeDays` (30 by default) is revoked automatically; revoking ends its sessions at once. Repeated failures on a device lock it (`423` with `Retry-After`): 5 failed PINs, or 5 failed check-ins, counted separately, within 60 minutes of the first lock the device for 15 minutes; a correct staff PIN forgives PIN failures, an arrival recorded by check-in forgives check-in failures, and an employee's correct PIN forgives that employee's own run of typos. Across the practice, wrong PINs are also capped (300 in 15 minutes), with a workflow alert well before that.  **A person's own phone** (role `PersonalPhone`, feature `PersonalPhones` on `/frontdesk/devices`) is such a device too, for one person alone. It is carried out of the practice, so it differs in this:  - An administrator issues a code with the person's `UserNum`, and the phone enrolls with the public key of a key pair that its own   store keeps (`UnlockKey`). It is no shared device: no patient's session, no other role, no other person, ever. Who changes   phones enrolls the new one; a person may have several. - A session opens with a proof signed by that key (`Proof` of `openFrontdeskStaffSession`) or with the person's PIN. The server   can't see what the phone asked for before it signed: the app has the key used only after a finger or a face. - It opens only within `Frontdesk.PersonalPhones.SignInDays` (14 by default) of the person's last sign-in with their Windows account,   in the program or on a page of the directory's (403 `windows_sign_in_needed`). - The session has those of the person's permissions that the practice has on for phones: `AppointmentsModule`; `ChartModule` and   `FamilyModule`; `CommContacts`; `TextMessageView`; `TextMessageSend`, each group by a switch of the settings catalog   (`Frontdesk.PersonalPhones.Schedule`, `.MedicalAlerts`, `.FollowUp`, `.ReadTexts`, `.SendTexts`). A switch counts at the next   request, and for an event stream that is open. An administrator's phone has no other. - It reaches these operations and no others (403 `personal_phone_scope`): `getFrontdeskDeviceMe`,   `listFrontdeskSessions`, `keepaliveFrontdeskSession`, `endFrontdeskSession`, `listFrontdeskDevices`, `revokeFrontdeskDevice`,   `getAuthMe`, `getCapabilities`, `streamEvents`, `getReferenceData`, `getAppointmentPeriod`, `getFrontdeskSchedule`,   `getCommSettings`, `getCommStatus`, `listCommInbox`, `countCommInbox`, `putCommContactInInbox`, `handleCommInboxContact`,   `reopenCommInboxItem`, `markCommContactNotAFit`, `classifyCommContact`, `listCommContacts`, `searchCommContacts`,   `createCommContact`, `getCommContact`, `listCommContactTimeline`, `listCommNotes`, `createCommNote`, `listCommTexts`,   `getCommText`, `getCommTextMedia`, `checkCommTextRecipient`, `sendCommText`, `listCommCalls`, `listCommLiveCalls`,   `listCommVoicemails` and `getCommVoicemailAudio` (both with `CommContacts` there), `createCommPlacedCall`,   `updateCommPlacedCall`, `listCommPlacedCalls`. What needs the certificate alone is served as to any client. - Its person ends it themselves (`revokeFrontdeskDevice`), from any client where they are signed in or from the phone. - With the phone's own token and no session, `getFrontdeskDeviceMe` has what the app shows or asks for while it is closed   (`PersonalPhone.News`): counts and marks, no name and nothing of a patient. By `updateFrontdeskDevice` the phone says what it wants   to be told of. Both are the feature `PhoneAlerts` on `/frontdesk/devices/Me`. - Where the practice has `Frontdesk.PersonalPhones.Alerts` on (off by default), the server tells the app through Firebase Cloud   Messaging that there is something to look at. The message is always the same, `{"m": "look"}` as its data: it says nothing of what   there is. The app then asks `getFrontdeskDeviceMe`. - For `DeviceUnusedRevokeDays` the last session that was opened counts, not the last request.
+Shared devices (a touch screen in the waiting room or at the chair). A device is enrolled once with a one-time code that an administrator issues: it presents the code over mutual TLS with its own certificate, and gets a **device token** bound to that certificate. The device token alone reaches only what a device needs before anyone has identified themselves: opening a session (staff PIN, patient check-in). Everything else needs a session, whose own token (also bound to the certificate) is sent instead.  A device unused for `DeviceUnusedRevokeDays` (30 by default) is revoked automatically; revoking ends its sessions at once. Repeated failures on a device lock it (`423` with `Retry-After`): 5 failed PINs, or 5 failed check-ins, counted separately, within 60 minutes of the first lock the device for 15 minutes; a correct staff PIN forgives PIN failures, an arrival recorded by check-in forgives check-in failures, and an employee's correct PIN forgives that employee's own run of typos. Across the practice, wrong PINs are also capped (300 in 15 minutes), with a workflow alert well before that.  **A person's own phone** (role `PersonalPhone`, feature `PersonalPhones` on `/frontdesk/devices`) is such a device too, for one person alone. It is carried out of the practice, so it differs in this:  - An administrator issues a code with the person's `UserNum`, and the phone enrolls with the public key of a key pair that its own   store keeps (`UnlockKey`). It is no shared device: no patient's session, no other role, no other person, ever. Who changes   phones enrolls the new one; a person may have several. - A session opens with a proof signed by that key (`Proof` of `openFrontdeskStaffSession`) or with the person's PIN. The server   can't see what the phone asked for before it signed: the app has the key used only after a finger or a face. - It opens only within `Frontdesk.PersonalPhones.SignInDays` (14 by default) of the person's last sign-in with their Windows account,   in the program or on a page of the directory's (403 `windows_sign_in_needed`). - The session has those of the person's permissions that the practice has on for phones: `AppointmentsModule`; `ChartModule` and   `FamilyModule`; `CommContacts`; `TextMessageView`; `TextMessageSend`, each group by a switch of the settings catalog   (`Frontdesk.PersonalPhones.Schedule`, `.MedicalAlerts`, `.FollowUp`, `.ReadTexts`, `.SendTexts`). A switch counts at the next   request, and for an event stream that is open. An administrator's phone has no other. - It reaches these operations and no others (403 `personal_phone_scope`): `getFrontdeskDeviceMe`, `getFrontdeskSession`,   `listFrontdeskSessions`, `keepaliveFrontdeskSession`, `endFrontdeskSession`, `listFrontdeskDevices`, `revokeFrontdeskDevice`,   `getAuthMe`, `getCapabilities`, `streamEvents`, `getReferenceData`, `getAppointmentPeriod`, `getFrontdeskSchedule`,   `getCommSettings`, `getCommStatus`, `listCommInbox`, `countCommInbox`, `putCommContactInInbox`, `handleCommInboxContact`,   `reopenCommInboxItem`, `markCommContactNotAFit`, `classifyCommContact`, `listCommContacts`, `searchCommContacts`,   `createCommContact`, `getCommContact`, `listCommContactTimeline`, `listCommNotes`, `createCommNote`, `listCommTexts`,   `getCommText`, `getCommTextMedia`, `checkCommTextRecipient`, `sendCommText`, `listCommCalls`, `listCommLiveCalls`,   `listCommVoicemails` and `getCommVoicemailAudio` (both with `CommContacts` there), `createCommPlacedCall`,   `updateCommPlacedCall`, `listCommPlacedCalls`. What needs the certificate alone is served as to any client. - Its person ends it themselves (`revokeFrontdeskDevice`), from any client where they are signed in or from the phone. - With the phone's own token and no session, `getFrontdeskDeviceMe` has what the app shows or asks for while it is closed   (`PersonalPhone.News`): counts and marks, no name and nothing of a patient. By `updateFrontdeskDevice` the phone says what it wants   to be told of. Both are the feature `PhoneAlerts` on `/frontdesk/devices/Me`. - Where the practice has `Frontdesk.PersonalPhones.Alerts` on (off by default), the server tells the app through Firebase Cloud   Messaging that there is something to look at. The message is always the same, `{"m": "look"}` as its data: it says nothing of what   there is. The app then asks `getFrontdeskDeviceMe`. - For `DeviceUnusedRevokeDays` the last session that was opened counts, not the last request.
 
 [Reference index](README.md) · Forms and the front desk
 
@@ -29,7 +29,7 @@ Operation: `listFrontdeskDevices` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | A page of devices. (application/json: [FrontdeskDeviceList](#frontdeskdevicelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /frontdesk/devices/EnrollCodes`
@@ -50,7 +50,7 @@ Request body (`application/json`): object
 |---|---|
 | `201` | The code, shown once. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `POST /frontdesk/devices/Enroll`
@@ -104,7 +104,7 @@ Operation: `getFrontdeskDevice` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | The device. (application/json: [FrontdeskDevice](#frontdeskdevice)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -128,7 +128,7 @@ Request body (`application/json`): object
 | `200` | The updated device. (application/json: [FrontdeskDevice](#frontdeskdevice)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
@@ -150,7 +150,7 @@ Operation: `revokeFrontdeskDevice` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | Revoked. (application/json: [FrontdeskDevice](#frontdeskdevice)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -169,7 +169,7 @@ Operation: `unlockFrontdeskDevice` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | Unlocked. (application/json: [FrontdeskDevice](#frontdeskdevice)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -207,7 +207,7 @@ Request body (`application/json`): [FrontdeskSettings](#frontdesksettings)
 | `200` | The updated settings. (application/json: [FrontdeskSettings](#frontdesksettings)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |

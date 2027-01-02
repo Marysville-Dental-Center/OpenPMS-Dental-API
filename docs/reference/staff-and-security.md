@@ -10,7 +10,7 @@ Users and the user groups that carry their permissions, the clinics a user may u
 
 **Saves:** [`saveUserod`](#post-userodssave)
 
-**Other operations:** [`listGroupPermissions`](#get-grouppermissions) · [`setItemPermissions`](#post-grouppermissionssetitems) · [`setUserGroupPermissions`](#post-usergroupsusergroupnumpermissions) · [`calculateClockEventOvertime`](#post-clockeventscalculate) · [`clearClockEventCalculations`](#post-clockeventsclearcalculations) · [`runTimeCardMaintenanceCheck`](#post-clockeventsmaintenancecheck) · [`punchClockEvent`](#post-clockeventspunch) · [`deleteUnusedEmployees`](#post-employeesdeleteunused) · [`createPayPeriods`](#post-payperiodscreatemany) · [`deletePayPeriods`](#post-payperiodsdeletemany) · [`setPayPeriodNote`](#post-payperiodspayperiodnumsetnote) · [`deleteOldSecurityLogs`](#post-securitylogsdeleteold) · [`logSignerChange`](#post-securitylogslogsignerchange) · [`createTimeCardRules`](#post-timecardrulescreatemany) · [`deleteTimeCardRules`](#post-timecardrulesdeletemany) · [`setDentalSchoolUserGroup`](#post-usergroupssetdentalschool) · [`setUserOdPrefs`](#post-userodprefsset) · [`createProviderUsers`](#post-userodscreateforproviders) · [`runSecurityMaintenanceCheck`](#post-userodsmaintenancecheck) · [`setUserodInboxes`](#post-userodssetinboxes) · [`copyUserod`](#post-userodsusernumcopy) · [`setUserodBadgeId`](#post-userodsusernumsetbadgeid) · [`setUserodPasswordHash`](#post-userodsusernumsetpasswordhash) · [`unlockUserod`](#post-userodsusernumunlock)
+**Other operations:** [`listGroupPermissions`](#get-grouppermissions) · [`createGroupPermission`](#post-grouppermissions) · [`setItemPermissions`](#post-grouppermissionssetitems) · [`setUserGroupPermissions`](#post-usergroupsusergroupnumpermissions) · [`getGroupPermission`](#get-grouppermissionsgrouppermkey) · [`updateGroupPermission`](#put-grouppermissionsgrouppermkey) · [`deleteGroupPermission`](#delete-grouppermissionsgrouppermkey) · [`calculateClockEventOvertime`](#post-clockeventscalculate) · [`clearClockEventCalculations`](#post-clockeventsclearcalculations) · [`runTimeCardMaintenanceCheck`](#post-clockeventsmaintenancecheck) · [`punchClockEvent`](#post-clockeventspunch) · [`deleteUnusedEmployees`](#post-employeesdeleteunused) · [`createPayPeriods`](#post-payperiodscreatemany) · [`deletePayPeriods`](#post-payperiodsdeletemany) · [`setPayPeriodNote`](#post-payperiodspayperiodnumsetnote) · [`deleteOldSecurityLogs`](#post-securitylogsdeleteold) · [`logSignerChange`](#post-securitylogslogsignerchange) · [`createTimeCardRules`](#post-timecardrulescreatemany) · [`deleteTimeCardRules`](#post-timecardrulesdeletemany) · [`setDentalSchoolUserGroup`](#post-usergroupssetdentalschool) · [`setUserOdPrefs`](#post-userodprefsset) · [`createProviderUsers`](#post-userodscreateforproviders) · [`runSecurityMaintenanceCheck`](#post-userodsmaintenancecheck) · [`setUserodInboxes`](#post-userodssetinboxes) · [`copyUserod`](#post-userodsusernumcopy) · [`setUserodBadgeId`](#post-userodsusernumsetbadgeid) · [`setUserodPasswordHash`](#post-userodsusernumsetpasswordhash) · [`unlockUserod`](#post-userodsusernumunlock)
 
 ## Simple operations
 
@@ -21,10 +21,13 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/clockevents` | [list](simple-staff-and-security.md#get-clockevents) · [get](simple-staff-and-security.md#get-clockeventsclockeventnum) · [update](simple-staff-and-security.md#put-clockeventsclockeventnum) · [delete](simple-staff-and-security.md#delete-clockeventsclockeventnum) | [`punchClockEvent`](staff-and-security.md#post-clockeventspunch) (create) |
 | `/employees` | [list](simple-staff-and-security.md#get-employees) · [get](simple-staff-and-security.md#get-employeesemployeenum) · [create](simple-staff-and-security.md#post-employees) · [update](simple-staff-and-security.md#put-employeesemployeenum) · [delete](simple-staff-and-security.md#delete-employeesemployeenum) |  |
 | `/payperiods` | [list](simple-staff-and-security.md#get-payperiods) · [get](simple-staff-and-security.md#get-payperiodspayperiodnum) · [create](simple-staff-and-security.md#post-payperiods) · [update](simple-staff-and-security.md#put-payperiodspayperiodnum) · [delete](simple-staff-and-security.md#delete-payperiodspayperiodnum) | [`createPayPeriods`](staff-and-security.md#post-payperiodscreatemany) (create), [`deletePayPeriods`](staff-and-security.md#post-payperiodsdeletemany) (delete) |
+| `/securitylogs` | [list](simple-staff-and-security.md#get-securitylogs) · [get](simple-staff-and-security.md#get-securitylogssecuritylognum) |  |
 | `/timeadjusts` | [list](simple-staff-and-security.md#get-timeadjusts) · [get](simple-staff-and-security.md#get-timeadjuststimeadjustnum) · [create](simple-staff-and-security.md#post-timeadjusts) · [update](simple-staff-and-security.md#put-timeadjuststimeadjustnum) · [delete](simple-staff-and-security.md#delete-timeadjuststimeadjustnum) |  |
 | `/timecardrules` | [list](simple-staff-and-security.md#get-timecardrules) · [get](simple-staff-and-security.md#get-timecardrulestimecardrulenum) · [create](simple-staff-and-security.md#post-timecardrules) · [update](simple-staff-and-security.md#put-timecardrulestimecardrulenum) · [delete](simple-staff-and-security.md#delete-timecardrulestimecardrulenum) | [`createTimeCardRules`](staff-and-security.md#post-timecardrulescreatemany) (create), [`deleteTimeCardRules`](staff-and-security.md#post-timecardrulesdeletemany) (delete) |
+| `/userclinics` | [list](simple-staff-and-security.md#get-userclinics) · [get](simple-staff-and-security.md#get-userclinicsuserclinicnum) | [`saveUserod`](staff-and-security.md#post-userodssave) |
+| `/usergroupattaches` | [list](simple-staff-and-security.md#get-usergroupattaches) · [get](simple-staff-and-security.md#get-usergroupattachesusergroupattachnum) | [`saveUserod`](staff-and-security.md#post-userodssave) |
 | `/usergroups` | [list](simple-staff-and-security.md#get-usergroups) · [get](simple-staff-and-security.md#get-usergroupsusergroupnum) · [create](simple-staff-and-security.md#post-usergroups) · [update](simple-staff-and-security.md#put-usergroupsusergroupnum) · [delete](simple-staff-and-security.md#delete-usergroupsusergroupnum) |  |
-| `/userodprefs` | [list](simple-staff-and-security.md#get-userodprefs) | [`setUserOdPrefs`](staff-and-security.md#post-userodprefsset) |
+| `/userodprefs` | [list](simple-staff-and-security.md#get-userodprefs) · [get](simple-staff-and-security.md#get-userodprefsuserodprefnum) | [`setUserOdPrefs`](staff-and-security.md#post-userodprefsset) |
 | `/userods` | [list](simple-staff-and-security.md#get-userods) · [get](simple-staff-and-security.md#get-userodsusernum) | [`saveUserod`](staff-and-security.md#post-userodssave) |
 
 ## Operations
@@ -52,7 +55,37 @@ Operation: `listGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
 | `200` | A page of items. `ETag` only with `UserGroupNum` as the only filter: that of the whole group. (application/json: [GroupPermissionList](#grouppermissionlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `POST /grouppermissions`
+
+**Create a group permission.**
+
+The server writes the row to `forkgrouppermission` when `PermType` is 10000 or more (the program's own permissions), otherwise to `grouppermission`, and answers with its `GroupPermKey`. Emits `grouppermission.created`.
+Refused as the program's `GroupPermissions.Insert` refuses: a permission reserved to Open Dental's headquarters (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a permission that takes no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a group that has hidden users is `409` `hidden_users`, and for the practice's `DefaultUserGroup` `409` `default_group_admin`; any grant of a group of the Central Manager is `409` `central_group` (2026-12-25). Before the program's FORK-ROWS step A is recorded, every row is written to `grouppermission`.
+A group has a permission once for each `FKey` (2026-12-25, within `v1`). A grant it has already is changed to the date or days sent and answered with `200`; other rows that say the same are deleted with it. For `Reports`, `DashboardWidget` and `AdjustmentTypeDeny` an `FKey` of 0 means every record, and the group then has that grant alone: a create with 0 deletes the group's grants of that permission for single records, and one for a single record beside a 0 is `409` `duplicate`.
+Some grants come together, as in the program's Security window: with `ProcExistingEdit` those of `ProcCompleteNote`, `ProcCompleteAddAdj` and `ProcCompleteEditMisc`, with the same date or days; with `FeeSchedEdit` that of `AllowFeeEditWhileReceivingClaim`, without a date or days, which neither of the two takes. Only those the group lacks are added, by a `200` as by a `201`; one that is there keeps its date or days. The answer is the grant asked for.
+Each row added, changed or deleted has its own event, and each permission granted, changed or taken away a line in the security log, also when only the date or days change; a request that changes nothing has neither.
+Every change of users, user groups and their permissions waits for another one to end; when that takes too long, `409` `record_busy`.
+
+Operation: `createGroupPermission` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [GroupPermissionCreate](#grouppermissioncreate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The group had the grant already; it is changed. (application/json: [GroupPermission](#grouppermission)) |
+| `201` | Created. (application/json: [GroupPermission](#grouppermission)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /grouppermissions/SetItems`
@@ -83,7 +116,7 @@ Request body (`application/json`): [GroupPermissionItemsSet](#grouppermissionite
 | `204` | Saved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -130,7 +163,78 @@ Request body (`application/json`): [GroupPermissionChange](#grouppermissionchang
 | `200` | The group's grants as they are now. (application/json: [GroupPermissionsOfGroup](#grouppermissionsofgroup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /grouppermissions/{GroupPermKey}`
+
+**Get one group permission.**
+
+Operation: `getGroupPermission` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `GroupPermKey` | path | string, at most 39 characters | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The item. (application/json: [GroupPermission](#grouppermission)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /grouppermissions/{GroupPermKey}`
+
+**Update a group permission: only the fields sent change.**
+
+A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused, `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. An update is refused as a create is (`permission_reserved`, `hidden_users`, `default_group_admin`, the date rules) and as a delete is: changing a group's `SecurityAdmin` to another permission when no visible user would keep it is `409` `last_admin` (decision 2026-12-14; the program's own update checks only the dates). `409` `duplicate` when the group has the grant it would become already, for that `FKey` or, where 0 means every record, for all; one changed to such a 0 deletes the group's grants for single records, as a create does. `409` `central_group` when the grant's group, or the one it would move to, is the Central Manager's (2026-12-25). A request that changes nothing writes nothing. The grants that come or go with another one follow as for a create and a delete. Emits `grouppermission.updated`.
+
+Operation: `updateGroupPermission` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `GroupPermKey` | path | string, at most 39 characters | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
+
+Request body (`application/json`): [GroupPermissionUpdate](#grouppermissionupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated item. (application/json: [GroupPermission](#grouppermission)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `DELETE /grouppermissions/{GroupPermKey}`
+
+**Delete a group permission.**
+
+A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`, counted as by `setUserGroupPermissions`), and nothing of a group of the Central Manager (`409` `central_group`, 2026-12-25). A row of a reserved permission stays (`422` `permission_reserved`). With `ProcCompleteNote`, `ProcCompleteAddAdj` or `ProcCompleteEditMisc` the group's `ProcExistingEdit` goes too; `AllowFeeEditWhileReceivingClaim` cannot go while the group has `FeeSchedEdit` (`409` `needed_by_other`). Emits `grouppermission.deleted` for each.
+
+Operation: `deleteGroupPermission` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `GroupPermKey` | path | string, at most 39 characters | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -187,7 +291,7 @@ Request body (`application/json`): object
 | `200` | The time cards of the employees that were calculated, and what came of each. (application/json: [ClockEventTimecardList](#clockeventtimecardlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -220,7 +324,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ClockEventsCleared](#clockeventscleared)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -245,7 +349,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TimeCardMaintenanceCheckResult](#timecardmaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -286,7 +390,7 @@ Operation: `listTimeCardsManaged` · since 1.0 · permission: `TimecardsEditAll`
 | `200` | The hours of the employees. (application/json: [TimeCardsManaged](#timecardsmanaged)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -341,7 +445,7 @@ Request body (`application/json`): object
 | `200` | What was recorded. (application/json: [ClockEventPunched](#clockeventpunched)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -376,7 +480,7 @@ Operation: `listClockStates` · since 1.0 · permission: any signed-in user
 | `200` | Where the employees stand. (application/json: [ClockStates](#clockstates)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -411,7 +515,7 @@ Operation: `getClockEventTimecard` · since 1.0 · permission: any signed-in use
 | `200` | The time card. (application/json: [ClockEventTimecard](#clockeventtimecard)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -434,7 +538,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmployeesDeleted](#employeesdeleted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -459,7 +563,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPeriodsSaved](#payperiodssaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -484,7 +588,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -511,7 +615,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPeriodNote](#payperiodnote)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -546,7 +650,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [OldSecurityLogsDeleted](#oldsecuritylogsdeleted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -572,7 +676,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -597,7 +701,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TimeCardRulesSaved](#timecardrulessaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -622,7 +726,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -661,7 +765,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [DentalSchoolUserGroupSet](#dentalschoolusergroupset)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -692,7 +796,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -719,7 +823,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ProviderUsersCreated](#provideruserscreated)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -760,7 +864,7 @@ Request body (`application/json`): object
 | `200` | What the check found or fixed. (application/json: [SecurityMaintenanceCheckResult](#securitymaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -827,7 +931,7 @@ Request body (`application/json`): [UserodSaveRequest](#userodsaverequest)
 | `200` | The result. (application/json: [UserodSaved](#userodsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -853,7 +957,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -879,7 +983,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [UserodSaved](#userodsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -905,7 +1009,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Userod](#userod)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -943,7 +1047,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -969,7 +1073,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Userod](#userod)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -992,7 +1096,7 @@ Operation: `getUserodWhole` · since 1.0 · permission: `SecurityAdmin`
 | `200` | The result. (application/json: [UserodWhole](#userodwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1122,6 +1226,19 @@ Hours for one day of a time card, or for the whole period (then `Date` is null).
 | `EmployeeNums` | array of integer (int64) | **required** · Those deleted. |
 | `Kept` | array of object | **required** |
 
+### GroupPermission
+
+A permission a user group has (`PermType`), limited to items newer than `NewerDate` or `NewerDays` where the permission allows it, and to one item (`FKey`) for permissions that take one. The server enforces these on every request. A group's `SecurityAdmin` cannot be removed if no visible user would keep it (409 `last_admin`).  A group's permissions are kept in two tables, one per numbering: Open Dental's permissions in `grouppermission`, the program's own (`PermType` 10000 and up) in `forkgrouppermission`, with the same columns. `GroupPermKey` names the row's table and its key there; the tables number their rows independently, so there is no `GroupPermNum` here. When the program's step that moves its grants (FORK-ROWS step A) is applied, each of the program's grants moves to a new row, so its key changes once, from `grouppermission-<n>` to `forkgrouppermission-<m>`, and a key read before that deploy is `404` after it (decision 2026-12-12).
+
+| Field | Type | Notes |
+|---|---|---|
+| `GroupPermKey` | string, at most 39 characters | **required** · read-only · The row's key: `grouppermission-<GroupPermNum>` for Open Dental's permissions, `forkgrouppermission-<ForkGroupPermNum>` for the program's own (`PermType` 10000 and up). |
+| `NewerDate` | string (date), or null | Only granted permission if newer than this date. Can be Minimum (01-01-0001) to always grant permission |
+| `NewerDays` | integer (int32) | Can be 0 to always grant permission. Otherwise, only granted permission if item is newer than the given number of days. 1 would mean only if entered today |
+| `UserGroupNum` | integer (int64), or null | **required** · refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum. The user group for which this permission is granted. If not authorized, then this groupPermission will have been deleted |
+| `PermType` | [EnumPermType](enums.md#enumpermtype) | **required** · Some permissions will treat a zero FKey differently. Some denote it as having access to everything for that PermType. I.e. Reports |
+| `FKey` | integer (int64) | Generic foreign key to any other table. Typically used in combination with PermType to give permission to specific things |
+
 ### GroupPermissionChange
 
 Exactly one member.
@@ -1134,6 +1251,18 @@ Exactly one member.
 | `SetNone` | boolean |  |
 | `DeniedAdjustmentTypes` | array of integer (int64) | Numbers of definitions. |
 | `AreAllAdjustmentTypesDenied` | boolean |  |
+
+### GroupPermissionCreate
+
+Fields for a new GroupPermission; the server picks its table by `PermType`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `NewerDate` | string (date), or null |  |
+| `NewerDays` | integer (int32) |  |
+| `UserGroupNum` | integer (int64), or null | **required** |
+| `PermType` | [EnumPermType](enums.md#enumpermtype) | **required** |
+| `FKey` | integer (int64) |  |
 
 ### GroupPermissionItemsSet
 
@@ -1150,18 +1279,17 @@ Exactly one member.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### GroupPermission
+### GroupPermissionUpdate
 
-A permission a user group has (`PermType`), limited to items newer than `NewerDate` or `NewerDays` where the permission allows it, and to one item (`FKey`) for permissions that take one. The server enforces these on every request. A group's `SecurityAdmin` cannot be removed if no visible user would keep it (409 `last_admin`).  A group's permissions are kept in two tables, one per numbering: Open Dental's permissions in `grouppermission`, the program's own (`PermType` 10000 and up) in `forkgrouppermission`, with the same columns. `GroupPermKey` names the row's table and its key there; the tables number their rows independently, so there is no `GroupPermNum` here. When the program's step that moves its grants (FORK-ROWS step A) is applied, each of the program's grants moves to a new row, so its key changes once, from `grouppermission-<n>` to `forkgrouppermission-<m>`, and a key read before that deploy is `404` after it (decision 2026-12-12).
+The GroupPermission fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `GroupPermKey` | string, at most 39 characters | **required** · read-only · The row's key: `grouppermission-<GroupPermNum>` for Open Dental's permissions, `forkgrouppermission-<ForkGroupPermNum>` for the program's own (`PermType` 10000 and up). |
-| `NewerDate` | string (date), or null | Only granted permission if newer than this date. Can be Minimum (01-01-0001) to always grant permission |
-| `NewerDays` | integer (int32) | Can be 0 to always grant permission. Otherwise, only granted permission if item is newer than the given number of days. 1 would mean only if entered today |
-| `UserGroupNum` | integer (int64), or null | **required** · refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum. The user group for which this permission is granted. If not authorized, then this groupPermission will have been deleted |
-| `PermType` | [EnumPermType](enums.md#enumpermtype) | **required** · Some permissions will treat a zero FKey differently. Some denote it as having access to everything for that PermType. I.e. Reports |
-| `FKey` | integer (int64) | Generic foreign key to any other table. Typically used in combination with PermType to give permission to specific things |
+| `NewerDate` | string (date), or null |  |
+| `NewerDays` | integer (int32) |  |
+| `UserGroupNum` | integer (int64), or null |  |
+| `PermType` | [EnumPermType](enums.md#enumpermtype) |  |
+| `FKey` | integer (int64) |  |
 
 ### GroupPermissionsOfGroup
 

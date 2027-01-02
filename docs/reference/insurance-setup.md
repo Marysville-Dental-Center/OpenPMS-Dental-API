@@ -16,7 +16,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/canadiannetworks` | [list](simple-insurance-setup.md#get-canadiannetworks) |  |
+| `/canadiannetworks` | [list](simple-insurance-setup.md#get-canadiannetworks) · [get](simple-insurance-setup.md#get-canadiannetworkscanadiannetworknum) |  |
 | `/claimformitems` | [list](simple-insurance-setup.md#get-claimformitems) · [get](simple-insurance-setup.md#get-claimformitemsclaimformitemnum) | [`saveClaimForm`](insurance.md#post-claimformssave) |
 | `/clearinghouses` | [list](simple-insurance-setup.md#get-clearinghouses) · [get](simple-insurance-setup.md#get-clearinghousesclearinghousenum) · [delete](simple-insurance-setup.md#delete-clearinghousesclearinghousenum) | [`saveClearinghouse`](insurance-setup.md#post-clearinghousessave) |
 | `/electids` | [list](simple-insurance-setup.md#get-electids) · [get](simple-insurance-setup.md#get-electidselectidnum) · [create](simple-insurance-setup.md#post-electids) · [update](simple-insurance-setup.md#put-electidselectidnum) |  |
@@ -48,7 +48,7 @@ Request body (`application/json`): [ClearinghouseSave](#clearinghousesave)
 | `200` | The result. (application/json: [ClearinghouseEdit](#clearinghouseedit)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -72,7 +72,7 @@ Operation: `getClearinghouseEdit` · since 1.0 · permission: `Setup`
 | `200` | The result. (application/json: [ClearinghouseEdit](#clearinghouseedit)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -95,7 +95,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ElectIDsUpserted](#electidsupserted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -120,7 +120,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ElectIDsUpserted](#electidsupserted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -146,7 +146,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [FeeSchedGroup](#feeschedgroup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -174,7 +174,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [InsBlueBookSaved](#insbluebooksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -199,7 +199,7 @@ Request body (`application/json`): object
 | `204` | Moved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 

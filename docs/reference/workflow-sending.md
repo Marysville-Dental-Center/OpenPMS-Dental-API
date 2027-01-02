@@ -6,9 +6,47 @@ The practice-wide controls on outgoing messages: quiet hours, the global send sw
 
 [Reference index](README.md) · Reports and the service itself
 
-**Other operations:** [`getWorkflowCalendar`](#get-workflowcalendar) · [`updateWorkflowCalendar`](#put-workflowcalendar) · [`getWorkflowSending`](#get-workflowsending) · [`updateWorkflowSending`](#put-workflowsending)
+**Other operations:** [`getWorkflowSettings`](#get-workflowsettings) · [`updateWorkflowSettings`](#put-workflowsettings) · [`getWorkflowCalendar`](#get-workflowcalendar) · [`updateWorkflowCalendar`](#put-workflowcalendar) · [`getWorkflowSending`](#get-workflowsending) · [`updateWorkflowSending`](#put-workflowsending)
 
 ## Operations
+
+### `GET /workflow/settings`
+
+**Get the workflow part's practice settings.**
+
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
+Operation: `getWorkflowSettings` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The settings. (application/json: [WorkflowSettings](#workflowsettings)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `default` | An error. |
+
+### `PUT /workflow/settings`
+
+**Change the workflow part's practice settings.**
+
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+Only the fields sent change. Choosing `ActsAsUserNum` needs `SecurityAdmin` besides `WorkflowSetup`, and an active user (or the implementation's own user for the claims jobs, which is hidden; see the claims jobs under the job types).
+
+Operation: `updateWorkflowSettings` · since 1.0 · permission: `WorkflowSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
+
+Request body (`application/json`): [WorkflowSettings](#workflowsettings)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated settings. (application/json: [WorkflowSettings](#workflowsettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
 
 ### `GET /workflow/calendar`
 
@@ -49,7 +87,7 @@ Request body (`application/json`): [WorkflowCalendarUpdate](#workflowcalendarupd
 | `200` | The updated calendar. (application/json: [WorkflowCalendar](#workflowcalendar)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
@@ -99,7 +137,7 @@ Request body (`application/json`): [WorkflowSendingUpdate](#workflowsendingupdat
 | `200` | The updated sending state. (application/json: [WorkflowSending](#workflowsending)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
@@ -157,3 +195,11 @@ A quiet period on a day of the week, `HH:MM` practice time. `End` before `Start`
 | `StopsManualMessages` | boolean |  |
 | `TestRecipients` | array of string |  |
 | `Reason` | string, at most 255 characters, or null |  |
+
+### WorkflowSettings
+
+| Field | Type | Notes |
+|---|---|---|
+| `AlertTask` | object | An alert left unacknowledged this long files one staff task in this list, so a person sees it in the program; acknowledging or resolving the alert closes the task. No task list: no task. A `Reminder` or `Stock` alert files none: it is already a reminder to its recipients (decision 2026-12-12). |
+| `ActsAsUserNum` | integer (int64), or null | The Open PMS user the alert tasks are filed and closed under; null files none. |
+| `DateTimeModified` | string (date-time), or null | read-only |

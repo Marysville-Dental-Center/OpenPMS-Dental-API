@@ -6,9 +6,32 @@ Booking a slot makes a scheduled appointment the way the Open PMS client would: 
 
 [Reference index](README.md) · Appointments and schedule
 
-**Other operations:** [`createSchedulingBooking`](#post-schedulingbookings) · [`cancelSchedulingBooking`](#post-schedulingbookingsaptnumcancel) · [`moveSchedulingBooking`](#post-schedulingbookingsaptnummove) · [`confirmSchedulingBooking`](#post-schedulingbookingsaptnumconfirm) · [`requestSchedulingBookingChange`](#post-schedulingbookingsaptnumchangerequest)
+**Other operations:** [`listSchedulingBookings`](#get-schedulingbookings) · [`createSchedulingBooking`](#post-schedulingbookings) · [`getSchedulingBooking`](#get-schedulingbookingsaptnum) · [`cancelSchedulingBooking`](#post-schedulingbookingsaptnumcancel) · [`moveSchedulingBooking`](#post-schedulingbookingsaptnummove) · [`confirmSchedulingBooking`](#post-schedulingbookingsaptnumconfirm) · [`requestSchedulingBookingChange`](#post-schedulingbookingsaptnumchangerequest)
 
 ## Operations
+
+### `GET /scheduling/bookings`
+
+**List a patient's upcoming appointments with what the rules allow for each.**
+
+Scheduled appointments from now on, for the patient (and, with a patient token, the family members it reaches), each with its cancellation deadline, whether cancelling now would be late, and whether it may be moved or confirmed online.
+
+Operation: `listSchedulingBookings` · since 1.0 · permission: `AppointmentsModule` · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | Only items of this patient. |
+| `IncludeFamily` | query | boolean | With a patient token, include every family member the token reaches. |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of bookings. (application/json: [SchedulingBookingList](#schedulingbookinglist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
 
 ### `POST /scheduling/bookings`
 
@@ -74,11 +97,29 @@ Request body (`application/json`): [SchedulingBookingCreate](#schedulingbookingc
 | `201` | Booked. (application/json: [SchedulingBooking](#schedulingbooking)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
+| `default` | An error. |
+
+### `GET /scheduling/bookings/{AptNum}`
+
+**Get one appointment with what the rules allow for it.**
+
+Operation: `getSchedulingBooking` · since 1.0 · permission: `AppointmentsModule` · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AptNum` | path | integer (int64) | **required** · The appointment's key. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The booking. (application/json: [SchedulingBooking](#schedulingbooking)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /scheduling/bookings/{AptNum}/Cancel`
@@ -114,7 +155,7 @@ Request body (`application/json`): object
 |---|---|
 | `200` | Cancelled. (application/json: [SchedulingCancellation](#schedulingcancellation)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -141,7 +182,7 @@ Request body (`application/json`): object
 | `200` | Moved. (application/json: [SchedulingBooking](#schedulingbooking)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -164,7 +205,7 @@ Operation: `confirmSchedulingBooking` · since 1.0 · permission: `ApptConfirmSt
 |---|---|
 | `200` | Confirmed (or already confirmed). (application/json: [SchedulingBooking](#schedulingbooking)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -189,7 +230,7 @@ Request body (`application/json`): object
 | `200` | Filed. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -260,6 +301,18 @@ The person booking agreed to the practice's attendance policy for this visit (de
 |---|---|---|
 | `PolicyVersion` | string, at most 40 characters | **required** · The client's name for the text agreed to (a date, for example `2026-12-20`), so a later change of wording can tell who agreed to what. |
 
+### SchedulingBookingList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SchedulingBooking](#schedulingbooking) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
+
 ### SchedulingCancellation
 
 | Field | Type | Notes |
@@ -269,3 +322,7 @@ The person booking agreed to the practice's attendance policy for this visit (de
 | `NoticeHours` | number | **required** · How many hours before the start it was cancelled. |
 | `FeeProcNum` | integer (int64), or null | The treatment-planned fee procedure, when one was posted. |
 | `FeeAmount` | number, money, or null |  |
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.

@@ -237,8 +237,7 @@ patient data.
 
 `GET /events` is a Server-Sent Events stream of changes you are permitted to see: a phone ringing, an
 appointment confirmed, a workflow alert raised. An event says **what** changed (type, path, key, patient),
-never the record itself; fetch it with your own permissions. Its `Resource` and `Key` name the kind of record and which one. For most kinds `Resource` is also the address to
-read it at; for some there is no such operation, and the record is read with what it belongs to.
+never the record itself; fetch it with your own permissions.
 
 ```text
 id: 81234
@@ -295,14 +294,9 @@ zone, its limits, and **every part and resource it implements**, each with the v
 it before relying on a feature. The Open PMS client reads it at its start, and says where the server doesn't have
 what a window needs.
 
-The version is in the path (`/api/v1`). Within `v1` changes are additive only, with the one exception below: new resources, new optional
+The version is in the path (`/api/v1`). Within `v1` changes are additive only: new resources, new optional
 fields, new enum values (so treat unknown enum values gracefully). Each operation in the reference shows the
 version that added it.
-
-Once, operations were taken out: on January 1, 2027, 336 that no released version of Open PMS - Dental calls or asks for by name, and that nobody else was known to use. Most were plain reads and writes of a single
-table, beside an operation that answers or saves the whole. A server from version 1.1.0 on answers each of them with `410`, code `operation_removed`, and `detail` says which operation does the same
-now, where one does. Like every other answer, a caller gets it signed in. The names are in [the list](../tools/taken-out.tsv), reason `unused`, and never come back with another meaning. No schema, member or
-event type went with them. Do you need one of them? Open an issue that says what for.
 
 Look for a feature in `/capabilities` before you send a query parameter that is newer than its operation: an operation that a
 server adds from now on answers one that it doesn't know with `400`, code `unknown_parameter` and the parameter's name as `field`.
@@ -322,9 +316,12 @@ token decides whose data.
 **A shared device.** Enrolls once (`/frontdesk/devices`), opens short sessions (`/frontdesk/sessions`), checks
 patients in (`/frontdesk/checkins`), and shows the day (`/frontdesk/schedule`).
 
-**An imaging program.** Reads the patient it is capturing for, compares the name and the birth date with its own, gives the image file with
-`uploadDocumentFile` and records it with `createDocument`. The files lie in the practice's file store, and a client sends and gets them through the API
-alone (`uploadDocumentFile`, `getDocumentFile`).
+**An imaging program.** Reads the patient it is capturing for, writes the image file to the practice's file
+store, and records it with `POST /documents/Import`, which checks the patient match and quarantines anything
+doubtful instead of filing it under the wrong patient (staff release or discard a quarantined import at
+`/documentimports`). A program creating a new document asks `POST /documents/Allocate` for its folder and
+file name first. The files lie in the practice's file store. A client sends and gets them through the API
+(`uploadDocumentFile`, `getDocumentFile`).
 
 **A CRM.** Builds on `/comm`: contacts and their timelines, notes, the follow-up inbox, sending texts and email,
 and the call log; it matches numbers to patients through the API.

@@ -4,6 +4,22 @@
 
 What is each table's own. All else is alike for every table: [simple operations](../simple-operations.md). · [Schedule](schedule.md) · [All tables](tables.md)
 
+## `/apptviewitems`
+
+Better saved with [`saveApptView`](schedule.md#post-apptviewssave).
+
+### `GET /apptviewitems`
+
+Operation: `listApptViewItems` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ApptViewNum` | query | integer (int64) | Only items whose ApptViewNum is this value. |
+| `OpNum` | query | integer (int64) | Only items whose OpNum is this value. |
+| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
+
+Answer: [ApptViewItemList](#apptviewitemlist)
+
 ## `/apptviews`
 
 Better saved with [`saveApptView`](schedule.md#post-apptviewssave).
@@ -223,6 +239,37 @@ Operation: `deleteRecall` · since 1.0 · permission: `AppointmentsModule` or `F
 | `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 
+## `/recalltriggers`
+
+### `GET /recalltriggers`
+
+Operation: `listRecallTriggers` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RecallTypeNum` | query | integer (int64) | Only items whose RecallTypeNum is this value. |
+| `CodeNum` | query | integer (int64) | Only items whose CodeNum is this value. |
+
+Answer: [RecallTriggerList](schedule.md#recalltriggerlist)
+
+### `GET /recalltriggers/{RecallTriggerNum}`
+
+Operation: `getRecallTrigger` · since 1.0 · permission: any signed-in user
+
+Answer: [RecallTrigger](schedule.md#recalltrigger)
+
+### `POST /recalltriggers`
+
+Operation: `createRecallTrigger` · since 1.0 · permission: `Setup`
+
+Request body (`application/json`): [RecallTriggerCreate](#recalltriggercreate)
+
+Answer: [RecallTrigger](schedule.md#recalltrigger)
+
+### `DELETE /recalltriggers/{RecallTriggerNum}`
+
+Operation: `deleteRecallTrigger` · since 1.0 · permission: `Setup`
+
 ## `/recalltypes`
 
 ### `GET /recalltypes`
@@ -252,6 +299,38 @@ Operation: `updateRecallType` · since 1.0 · permission: `Setup`
 Request body (`application/json`): [RecallTypeUpdate](#recalltypeupdate)
 
 Answer: [RecallType](#recalltype)
+
+## `/scheduleops`
+
+### `GET /scheduleops`
+
+Operation: `listScheduleOps` · since 1.0 · permission: `AppointmentsModule` or `Schedules`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ScheduleNum` | query | integer (int64) | Only items whose ScheduleNum is this value. |
+| `OperatoryNum` | query | integer (int64) | Only items whose OperatoryNum is this value. |
+| `ScheduleNums` | query | array of integer (int64) | Only links of these blocks (at most 1000). |
+
+Answer: [ScheduleOpList](#scheduleoplist)
+
+### `GET /scheduleops/{ScheduleOpNum}`
+
+Operation: `getScheduleOp` · since 1.0 · permission: `AppointmentsModule` or `Schedules`
+
+Answer: [ScheduleOp](#scheduleop)
+
+### `POST /scheduleops`
+
+Operation: `createScheduleOp` · since 1.0 · permission: `Schedules` or `Blockouts`
+
+Request body (`application/json`): [ScheduleOpCreate](#scheduleopcreate)
+
+Answer: [ScheduleOp](#scheduleop)
+
+### `DELETE /scheduleops/{ScheduleOpNum}`
+
+Operation: `deleteScheduleOp` · since 1.0 · permission: `Schedules` or `Blockouts`
 
 ## `/schedules`
 
@@ -306,6 +385,14 @@ Answer: [Schedule](schedule.md#schedule)
 Operation: `deleteSchedule` · since 1.0 · permission: `Schedules` or `Blockouts` or `BlockoutDelete`
 
 ## Schemas
+
+### ApptViewItemList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ApptViewItem](schedule.md#apptviewitem) | **required** |
+| `Next` | [NextLink](schedule.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](schedule.md#serverdatetime) | **required** |
 
 ### ApptViewList
 
@@ -417,6 +504,15 @@ Fields for a new Recall.
 | `Priority` | [RecallPriority](enums.md#recallpriority) | Indicates if the appointment has any special priority |
 | `TimePatternOverride` | string, at most 255 characters | Default is an empty string. Used to override a RecallTypes time pattern |
 
+### RecallTriggerCreate
+
+Fields for a new RecallTrigger.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RecallTypeNum` | integer (int64), or null | **required** · refers to `recalltype.RecallTypeNum` · FK to recalltype.RecallTypeNum |
+| `CodeNum` | integer (int64), or null | **required** · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
+
 ### RecallType
 
 A kind of recall, with its default interval, time pattern and procedures. The procedures that start a recall of the type are its `recalltriggers`; a type without triggers is inactive, and no recall sync adds or changes its recalls. `AppendToSpecial` adds its procedures to another type's appointment. `Description` must not be blank and `TimePattern` holds only `/` and `X` (422 `invalid_time_pattern`). Which types are the practice's Prophy, Child Prophy and Perio types are the program's preferences (`RecallTypeSpecialProphy`, `RecallTypeSpecialChildProphy`, `RecallTypeSpecialPerio`), which the API reads. Types are never deleted: `deleteRecallTypeRecalls` empties one. Each change is entered in the security log (`RecallEdit`), as the program's Recall Types window enters it. The API is the one writer of recall types and triggers (feature `RecallsArea` on `/recalls`).
@@ -502,6 +598,33 @@ Fields for a new Schedule.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [Schedule](schedule.md#schedule) | **required** |
+| `Next` | [NextLink](schedule.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](schedule.md#serverdatetime) | **required** |
+
+### ScheduleOp
+
+Links one schedule block to one operatory. Usually written with the block (`schedules/Blockout`, `SetOperatories`); a block with no links applies to no particular operatory.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ScheduleOpNum` | integer (int64) | read-only · Primary key |
+| `ScheduleNum` | integer (int64), or null | refers to `schedule.ScheduleNum` · FK to schedule.ScheduleNum |
+| `OperatoryNum` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
+
+### ScheduleOpCreate
+
+Fields for a new ScheduleOp.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ScheduleNum` | integer (int64), or null | **required** · refers to `schedule.ScheduleNum` · FK to schedule.ScheduleNum |
+| `OperatoryNum` | integer (int64), or null | **required** · refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
+
+### ScheduleOpList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ScheduleOp](#scheduleop) | **required** |
 | `Next` | [NextLink](schedule.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](schedule.md#serverdatetime) | **required** |
 

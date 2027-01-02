@@ -111,10 +111,9 @@ A new operation comes only when none of these can do it, and its row in [decisio
   `create`, `update` or `delete`, an action's `retired:` its own. An operation that was never published is simply left out.
 - **What becomes stricter** for an operation that a version of the service already served stands in `tools/stricter.tsv` with an operation that the same version serves
   first; the end of the description then says from which version it holds.
-- **An operation taken out** has a line in `tools/taken-out.tsv` with its reason and what does the work instead, and its name is never used again. Two decisions of the owner allowed it. Before the first version of the
-  program that uses the whole API was released (until 2027-01-01), one that **no release had ever served** could go (2026-12-29: `never served`, `planned`). And on 2027-01-01 those went that **nothing uses** (`unused`):
-  no released version of the program calls it or asks for its name, and no other client uses it or plans to. A schema, a member, a value or an event type that a release answers with never goes, nor does an operation
-  that anybody is known to use. Taking out more needs a decision of its own. A server answers `410` `operation_removed` for an `unused` one ([guide](guide.md), section 8).
+- **An operation taken out before the first whole release** (owner, 2026-12-29): one that **no release had ever served** could be taken out until the first version of the program that uses the whole API was
+  released. **That ended with the releases of 2027-01-01:** now none, ever. One that a release serves is never taken out, and neither is a schema, a member, a value or an event type that a release answers with. Each one taken out has a line in
+  `tools/taken-out.tsv` with its reason and what does the work instead, and its name is never used again.
 - **A question never goes into an operation that writes** (2026-12-27): an operation without a body never gets a member or a parameter that keeps it from writing (`PreviewOnly`, `CountOnly`), nor one that narrows what it writes: a version that does not know it would write.
   The question is a read of its own, which an older version answers with 404. Where an operation has a body, such a member's description says from which version it holds, unless every version that serves the operation refuses members it does not know.
 - **An update sent again** (2026-12-22): a `PUT` that lists `Idempotency-Key` (catalog `keyed_update: true`, and every list

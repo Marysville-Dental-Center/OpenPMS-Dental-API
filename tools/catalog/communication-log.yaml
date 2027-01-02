@@ -1341,7 +1341,8 @@ domains:
         description: >-
           One list a task sits in or under: one row per list from the task's own up to the trunk. Kept by the API on
           every task write; read-only.
-        ops: []
+        ops: [list]
+        filters: [TaskNum, TaskListNum]
         permissions:
           read: []
 
@@ -1352,7 +1353,8 @@ domains:
         description: >-
           A task one user has not read. Kept by the API on task and task note writes; changed with the tasks'
           `MarkRead` and `MarkUnread`.
-        ops: []
+        ops: [list]
+        filters: [TaskNum, UserNum]
         permissions:
           read: []
 
@@ -1476,8 +1478,7 @@ domains:
         description: >-
           A category of quick paste notes, in `ItemOrder`, and the kinds of text box it is the default for.
           Deleting a category deletes its notes.
-        ops: []
-        also_emits: [created, deleted]
+        ops: [list, get, create, update, delete]
         create_required: [Description]
         permissions:
           read: []
@@ -1559,8 +1560,8 @@ domains:
         description: >-
           A saved piece of text staff paste into notes, or expand by typing `?` and its `Abbreviation`. The client
           saves the notes with their categories, as a whole: `setQuickPasteNotes`.
-        ops: []
-        also_emits: [created, updated, deleted]
+        ops: [list, get, create, update, delete]
+        filters: [QuickPasteCatNum, Abbreviation]
         create_required: [QuickPasteCatNum, Note]
         permissions:
           read: []

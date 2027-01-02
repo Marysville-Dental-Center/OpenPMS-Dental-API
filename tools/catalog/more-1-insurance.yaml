@@ -545,7 +545,7 @@ domains:
         description: >-
           A network Canadian carriers are reached through, with its transaction prefix. The list comes with the
           program and is read only.
-        ops: [list]
+        ops: [list, get]
         permissions: {read: []}
 
       - path: electids
@@ -780,7 +780,8 @@ domains:
           What a plan paid (and the allowed amount, if overridden) for one procedure on a received claim to an
           out-of-network plan, used to estimate what the plan, group or carrier will allow next time. Kept by
           the program as claims are received; read only.
-        ops: []
+        ops: [list, get]
+        filters: [CarrierNum, PlanNum, ProcCodeNum, ClaimNum, GroupNum]
         field_descriptions:
           DateTStamp: When the row was last changed, set by the database.
         permissions: {read: [ClaimView]}
@@ -802,7 +803,8 @@ domains:
           One change to a plan, its carrier, benefits or employer (`LogType`, the changed row `FKey`, its plan
           `ParentKey`): the field, the old and new value, who and when. Written by the API as those records
           change; read only.
-        ops: []
+        ops: [list, get]
+        filters: [LogType, FKey, ParentKey, UserNum]
         field_descriptions:
           OldValueBig: The old value when it is longer than 255 characters; empty otherwise.
           NewValueBig: The new value when it is longer than 255 characters; empty otherwise.
@@ -815,7 +817,8 @@ domains:
         description: >-
           One change to a patient's coverage or its estimates (`LogType`, the changed row `FKey`, the patient's
           coverage `ParentKey`): the field, the old and new value, who and when. Read only.
-        ops: []
+        ops: [list, get]
+        filters: [LogType, FKey, ParentKey, UserNum]
         field_descriptions:
           OldValueBig: The old value when it is longer than 255 characters; empty otherwise.
           NewValueBig: The new value when it is longer than 255 characters; empty otherwise.

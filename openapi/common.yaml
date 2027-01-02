@@ -355,7 +355,7 @@ components:
           description: >-
             A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`,
             `precondition_failed`, `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `save_in_doubt`, `in_use`.
-            Also what is refused before an operation runs has one: `410` `operation_removed` (docs/guide.md, section 8), `405` `method_not_allowed`, `413` `too_large`, and `400`
+            Also what is refused before an operation runs has one: `405` `method_not_allowed`, `413` `too_large`, and `400`
             `malformed_request` for a path or a body that cannot be read. `503` `audit_unavailable`: this is shown only once
             the server has noted who asked for it, and it cannot note that just now; nothing was shown, and the same request
             may be sent again. `503` `settings_unavailable`: the practice's settings that the request depends on cannot be
@@ -469,7 +469,7 @@ components:
           format: date
           description: >-
             For `403` with `code` `date_limit`, and for another of `Permissions`' codes where it is so: the user has the permission in
-            `Permissions`, but only for records dated after this day. Added 2026-12-25 within `v1`.
+            `Permissions`, but only for records dated after this day (as `DateLimit` of `checkAuthMePermission`). Added 2026-12-25 within `v1`.
         PregnancyExams:
           type: object
           description: >-
@@ -522,7 +522,7 @@ components:
           format: int64
           description: >-
             For `503` with `code` `acknowledgement_unavailable` (`submitClearinghouseBatch`, `sendClaims`, `resendClaim`): the
-            clearinghouse's batch that was taken. Added 2026-12-25 within `v1`.
+            clearinghouse's batch that was taken (`getClearinghouseBatch`). Added 2026-12-25 within `v1`.
         DocNums:
           type: array
           items: {type: integer, format: int64}
@@ -631,7 +631,7 @@ components:
         ImportStatus:
           type: string
           description: >-
-            For `409` with `code` `import_settled`: the import's
+            For `409` with `code` `import_settled` (`completeDocumentImport`, `releaseDocumentImport`, `discardDocumentImport`): the import's
             `Status`. Added 2026-12-29 within `v1`.
         InFlight:
           type: object
@@ -1108,7 +1108,7 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     Forbidden:
-      description: 'Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient''s token reaches (`code` `patient_scope`).'
+      description: Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope).
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}

@@ -4,6 +4,27 @@
 
 What is each table's own. All else is alike for every table: [simple operations](../simple-operations.md). · [Setup](setup.md) · [All tables](tables.md)
 
+## `/clinicprefs`
+
+Better saved with [`setClinicPrefs`](setup.md#post-clinicprefsset).
+
+### `GET /clinicprefs`
+
+Operation: `listClinicPrefs` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
+| `PrefName` | query | [PrefName](enums.md#prefname) | Only items whose PrefName is this value. |
+
+Answer: [ClinicPrefList](#clinicpreflist)
+
+### `GET /clinicprefs/{ClinicPrefNum}`
+
+Operation: `getClinicPref` · since 1.0 · permission: any signed-in user
+
+Answer: [ClinicPref](#clinicpref)
+
 ## `/computerprefs`
 
 ### `GET /computerprefs`
@@ -147,6 +168,27 @@ Answer: [DefLinkList](#deflinklist)
 Operation: `getDefLink` · since 1.0 · permission: any signed-in user
 
 Answer: [DefLink](#deflink)
+
+## `/displayfields`
+
+Better saved with [`saveChartView`](setup-lists.md#post-chartviewssave), [`setDisplayFields`](setup.md#put-displayfieldscategoriescategory).
+
+### `GET /displayfields`
+
+Operation: `listDisplayFields` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Category` | query | [DisplayFieldCategory](enums.md#displayfieldcategory) | Only items whose Category is this value. |
+| `ChartViewNum` | query | integer (int64) | Only items whose ChartViewNum is this value. |
+
+Answer: [DisplayFieldList](#displayfieldlist)
+
+### `GET /displayfields/{DisplayFieldNum}`
+
+Operation: `getDisplayField` · since 1.0 · permission: any signed-in user
+
+Answer: [DisplayField](setup.md#displayfield)
 
 ## `/preferences`
 
@@ -317,6 +359,25 @@ Operation: `deleteZipCode` · since 1.0 · permission: any signed-in user
 
 ## Schemas
 
+### ClinicPref
+
+A preference's value for one clinic, overriding the practice-wide value for that clinic. A clinic without a row uses the practice-wide preference. Credentials are never stored or returned here. Written with `setClinicPrefs`, and three with the clinic (`saveClinic`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicPrefNum` | integer (int64) | read-only · Primary key |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+| `PrefName` | string | The preference's name as stored: one of `PrefName`, or in a row of an older or newer program version another one. |
+| `ValueString` | string, at most 65,535 bytes | The stored value |
+
+### ClinicPrefList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ClinicPref](#clinicpref) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### ComputerList
 
 | Field | Type | Notes |
@@ -447,6 +508,14 @@ The Def fields to change; fields left out keep their value.
 | `ItemColor` | integer (int32) | Some categories include a color option |
 | `IsHidden` | boolean | If hidden, the item will not show on any list, but can still be referenced |
 | `Supp` | string, at most 255 characters | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
+
+### DisplayFieldList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DisplayField](setup.md#displayfield) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### NextLink
 

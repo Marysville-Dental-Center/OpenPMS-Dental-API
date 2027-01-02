@@ -6,7 +6,7 @@ Phone lines, softphone settings for workstations (without credentials), and the 
 
 [Reference index](README.md) · Messages and calls
 
-**Other operations:** [`listCommLines`](#get-commlines) · [`getCommSoftphone`](#get-commsoftphonescomputernum) · [`updateCommSoftphone`](#put-commsoftphonescomputernum) · [`getCommSettings`](#get-commsettings) · [`getCommStatus`](#get-commstatus)
+**Other operations:** [`listCommLines`](#get-commlines) · [`getCommLine`](#get-commlineslinenum) · [`updateCommLine`](#put-commlineslinenum) · [`getCommSoftphone`](#get-commsoftphonescomputernum) · [`updateCommSoftphone`](#put-commsoftphonescomputernum) · [`listCommSoftphones`](#get-commsoftphones) · [`getCommSettings`](#get-commsettings) · [`updateCommSettings`](#put-commsettings) · [`getCommStatus`](#get-commstatus)
 
 ## Operations
 
@@ -26,6 +26,48 @@ Operation: `listCommLines` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The lines. (application/json: [CommLineList](#commlinelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `default` | An error. |
+
+### `GET /comm/lines/{LineNum}`
+
+**Get one phone line.**
+
+Operation: `getCommLine` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LineNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The line. (application/json: [CommLine](#commline)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /comm/lines/{LineNum}`
+
+**Change a line's name, clinic, what it is used for, or the daily texting limit.**
+
+The line's number and its connection to the phone system or provider are set up with the implementation (where the credentials are), not here. Emits `comm.line.updated`.
+
+Operation: `updateCommLine` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LineNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
+
+Request body (`application/json`): [CommLineUpdate](#commlineupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated line. (application/json: [CommLine](#commline)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /comm/softphones/{ComputerNum}`
@@ -67,8 +109,26 @@ Request body (`application/json`): [CommSoftphoneUpdate](#commsoftphoneupdate)
 | `200` | The settings. (application/json: [CommSoftphone](#commsoftphone)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /comm/softphones`
+
+**List the workstations with softphone settings.**
+
+Operation: `listCommSoftphones` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of softphone settings. (application/json: [CommSoftphoneList](#commsoftphonelist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /comm/settings`
@@ -83,7 +143,32 @@ Operation: `getCommSettings` · since 1.0 · permission: `CommContacts`
 |---|---|
 | `200` | The settings. (application/json: [CommSettings](#commsettings)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `PUT /comm/settings`
+
+**Change the communication part's practice settings.**
+
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+Only the fields sent change. Emits `comm.settings.updated`. `InboxRedMinutes` not greater than `InboxAmberMinutes` (after the change) is refused (422 `red_not_after_amber`).
+
+Operation: `updateCommSettings` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
+
+Request body (`application/json`): [CommSettings](#commsettings)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated settings. (application/json: [CommSettings](#commsettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /comm/status`
@@ -102,12 +187,6 @@ Operation: `getCommStatus` · since 1.0 · permission: any signed-in user · the
 
 ## Schemas
 
-### CommLineList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [CommLine](#commline) | **required** |
-
 ### CommLine
 
 | Field | Type | Notes |
@@ -124,6 +203,21 @@ Operation: `getCommStatus` · since 1.0 · permission: any signed-in user · the
 | `MaxPictureBytes` | integer, or null | read-only · For a line that can text: the largest picture, in bytes, the messaging provider takes with a text from it, so a client can shrink a picture first; `sendCommText` refuses a larger one (`400`, the `Picture` field's code `too_large`). Null for a line that cannot text. Set by the provider, not a setting. |
 | `State` | one of `Ok`, `Degraded`, `Down`, `Disabled` | **required** · Its state with the phone system or provider. |
 | `StateDetail` | string, or null | For example "not registered", without connection details. |
+
+### CommLineList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CommLine](#commline) | **required** |
+
+### CommLineUpdate
+
+| Field | Type | Notes |
+|---|---|---|
+| `Name` | string, at most 100 characters |  |
+| `ClinicNum` | integer (int64), or null |  |
+| `IsDefaultForTexts` | boolean |  |
+| `TextsPerDay` | integer, or null |  |
 
 ### CommSettings
 
@@ -167,6 +261,14 @@ A workstation's softphone settings. Credentials are never part of them.
 | `AnswersIncoming` | boolean | Whether incoming calls ring on this workstation. |
 | `DateTimeModified` | string (date-time) | read-only |
 
+### CommSoftphoneList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CommSoftphone](#commsoftphone) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### CommSoftphoneUpdate
 
 | Field | Type | Notes |
@@ -184,3 +286,11 @@ A workstation's softphone settings. Credentials are never part of them.
 | `RingTimeout` | string (duration-hms), or null |  |
 | `MaxCallLength` | string (duration-hms), or null |  |
 | `AnswersIncoming` | boolean |  |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.

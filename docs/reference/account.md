@@ -10,7 +10,7 @@ The ledger: patient payments and how they are split, adjustments, payment plans 
 
 **Saves:** [`saveDeposit`](#post-depositssave) · [`saveFees`](#post-feessave) · [`savePayment`](#post-paymentssave) · [`saveDynamicPayPlan`](#post-payplanssavedynamic) · [`saveStaticPayPlan`](#post-payplanssavestatic)
 
-**Other operations:** [`updateFamiliesAging`](#post-accountmodulesaging) · [`getBillingHome`](#get-accountmodulesbillinghome) · [`listReceivableAccounts`](#get-accountmodulesreceivables) · [`getAgingRunProgress`](#get-accountmodulesrunaging) · [`runAging`](#post-accountmodulesrunaging) · [`updateAccountAging`](#post-accountmodulespatnumaging) · [`createAdjustments`](#post-adjustmentsmany) · [`createSalesTaxAdjustments`](#post-adjustmentssalestax) · [`getDepositQuickBooksOnlineSend`](#get-depositsdepositnumquickbooksonlinesend) · [`resolveDepositQuickBooksOnlineSend`](#post-depositsdepositnumresolvequickbooksonlinesend) · [`sendDepositToQuickBooksOnline`](#post-depositsdepositnumsendtoquickbooksonline) · [`lookupFee`](#get-feeslookup) · [`startFeeToolRun`](#post-feestoolruns) · [`getFeeToolRun`](#get-feestoolrunsrunnum) · [`cancelFeeToolRun`](#post-feestoolrunsrunnumcancel) · [`logFeeWindowOpened`](#post-feeswindowopened) · [`cleanUpFeeScheds`](#post-feeschedscleanup) · [`generateAllowedFeeScheds`](#post-feeschedsgenerateallowed) · [`hideUnusedFeeScheds`](#post-feeschedshideunused) · [`reorderFeeScheds`](#post-feeschedsreorder) · [`listLedgerSaves`](#get-ledgersaves) · [`settleLedgerSave`](#post-ledgersavesledgersavenumsettle) · [`listConversionIncomeTransfers`](#get-paymentsconversiontransfers) · [`detachInvalidPayPlanPayments`](#post-paymentsdetachinvalidpayplans) · [`createIncomeTransfer`](#post-paymentsincometransfer) · [`runLedgerMaintenanceCheck`](#post-paymentsmaintenancecheck) · [`moveConversionIncomeTransfers`](#post-paymentsmovetoconversiondate) · [`refundPayment`](#post-paymentspaynumrefund) · [`deletePayPlanCharges`](#post-payplanchargesdelete) · [`listProjectedPayPlanCharges`](#get-payplanchargesprojected) · [`zeroPayPlanCharges`](#post-payplanchargeszero) · [`closePaidPayPlans`](#post-payplansclosepaid) · [`offsetOverchargedPayPlans`](#post-payplansoffsetovercharged) · [`issueDynamicPayPlanCharges`](#post-payplanspayplannumissuecharges) · [`issueNextPayPlanCharge`](#post-payplanspayplannumissuenextcharge) · [`removePayPlanProduction`](#post-payplanspayplannumremoveproduction) · [`signPayPlan`](#post-payplanspayplannumsign) · [`getPayPlanSignature`](#get-payplanspayplannumsignature) · [`deleteStatements`](#post-statementsdelete) · [`detachStatementDocument`](#post-statementsdetachdocument) · [`createStatementInvoice`](#post-statementsinvoice) · [`createLimitedStatement`](#post-statementslimited) · [`updateStatements`](#post-statementsupdatemany) · [`deleteStatementDocument`](#post-statementsstatementnumdeletedocument) · [`createStatementDocument`](#post-statementsstatementnumdocument) · [`previewStatementEmail`](#get-statementsstatementnumemailpreview)
+**Other operations:** [`updateFamiliesAging`](#post-accountmodulesaging) · [`getBillingHome`](#get-accountmodulesbillinghome) · [`listReceivableAccounts`](#get-accountmodulesreceivables) · [`getAgingRunProgress`](#get-accountmodulesrunaging) · [`runAging`](#post-accountmodulesrunaging) · [`getAccountAging`](#get-accountmodulespatnumaging) · [`updateAccountAging`](#post-accountmodulespatnumaging) · [`getAccountLedger`](#get-accountmodulespatnumledger) · [`createAdjustments`](#post-adjustmentsmany) · [`createSalesTaxAdjustments`](#post-adjustmentssalestax) · [`getDepositQuickBooksOnlineSend`](#get-depositsdepositnumquickbooksonlinesend) · [`resolveDepositQuickBooksOnlineSend`](#post-depositsdepositnumresolvequickbooksonlinesend) · [`sendDepositToQuickBooksOnline`](#post-depositsdepositnumsendtoquickbooksonline) · [`lookupFee`](#get-feeslookup) · [`startFeeToolRun`](#post-feestoolruns) · [`getFeeToolRun`](#get-feestoolrunsrunnum) · [`cancelFeeToolRun`](#post-feestoolrunsrunnumcancel) · [`logFeeWindowOpened`](#post-feeswindowopened) · [`cleanUpFeeScheds`](#post-feeschedscleanup) · [`generateAllowedFeeScheds`](#post-feeschedsgenerateallowed) · [`hideUnusedFeeScheds`](#post-feeschedshideunused) · [`reorderFeeScheds`](#post-feeschedsreorder) · [`listLedgerSaves`](#get-ledgersaves) · [`settleLedgerSave`](#post-ledgersavesledgersavenumsettle) · [`listConversionIncomeTransfers`](#get-paymentsconversiontransfers) · [`detachInvalidPayPlanPayments`](#post-paymentsdetachinvalidpayplans) · [`createIncomeTransfer`](#post-paymentsincometransfer) · [`runLedgerMaintenanceCheck`](#post-paymentsmaintenancecheck) · [`moveConversionIncomeTransfers`](#post-paymentsmovetoconversiondate) · [`refundPayment`](#post-paymentspaynumrefund) · [`deletePayPlanCharges`](#post-payplanchargesdelete) · [`listProjectedPayPlanCharges`](#get-payplanchargesprojected) · [`zeroPayPlanCharges`](#post-payplanchargeszero) · [`closePaidPayPlans`](#post-payplansclosepaid) · [`offsetOverchargedPayPlans`](#post-payplansoffsetovercharged) · [`issueDynamicPayPlanCharges`](#post-payplanspayplannumissuecharges) · [`issueNextPayPlanCharge`](#post-payplanspayplannumissuenextcharge) · [`removePayPlanProduction`](#post-payplanspayplannumremoveproduction) · [`signPayPlan`](#post-payplanspayplannumsign) · [`getPayPlanSignature`](#get-payplanspayplannumsignature) · [`deleteStatements`](#post-statementsdelete) · [`detachStatementDocument`](#post-statementsdetachdocument) · [`createStatementInvoice`](#post-statementsinvoice) · [`createLimitedStatement`](#post-statementslimited) · [`updateStatements`](#post-statementsupdatemany) · [`deleteStatementDocument`](#post-statementsstatementnumdeletedocument) · [`createStatementDocument`](#post-statementsstatementnumdocument) · [`previewStatementEmail`](#get-statementsstatementnumemailpreview)
 
 ## Simple operations
 
@@ -27,7 +27,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/payplanlinks` | [list](simple-account.md#get-payplanlinks) · [get](simple-account.md#get-payplanlinkspayplanlinknum) |  |
 | `/payplans` | [list](simple-account.md#get-payplans) · [get](simple-account.md#get-payplanspayplannum) · [create](simple-account.md#post-payplans) · [delete](simple-account.md#delete-payplanspayplannum) | [`saveDynamicPayPlan`](account.md#post-payplanssavedynamic), [`saveStaticPayPlan`](account.md#post-payplanssavestatic) |
 | `/paysplits` | [list](simple-account.md#get-paysplits) · [get](simple-account.md#get-paysplitssplitnum) |  |
-| `/statements` | [list](simple-account.md#get-statements) · [get](simple-account.md#get-statementsstatementnum) · [create](simple-account.md#post-statements) · [update](simple-account.md#put-statementsstatementnum) |  |
+| `/statements` | [list](simple-account.md#get-statements) · [get](simple-account.md#get-statementsstatementnum) · [create](simple-account.md#post-statements) · [update](simple-account.md#put-statementsstatementnum) · [delete](simple-account.md#delete-statementsstatementnum) |  |
 
 ## Operations
 
@@ -50,7 +50,7 @@ Request body (`application/json`): object
 | `200` | The families updated. (application/json: [AccountModuleAgingUpdate](#accountmoduleagingupdate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -97,7 +97,7 @@ Operation: `getBillingHome` · since 1.0 · permission: `Billing` or `ClaimSend`
 | `200` | The numbers. (application/json: [BillingHome](#billinghome)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -126,7 +126,7 @@ Operation: `listReceivableAccounts` · since 1.0 · permission: `Billing`
 | `200` | The accounts. (application/json: [ReceivableAccounts](#receivableaccounts)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -143,7 +143,7 @@ Operation: `getAgingRunProgress` · since 1.0 · permission: `AccountModule` or 
 | `200` | The latest run. (application/json: [AccountModuleAgingRun](#accountmoduleagingrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -166,7 +166,7 @@ Request body (`application/json`): object
 | `200` | The run started, running, or finished today. (application/json: [AccountModuleAgingRun](#accountmoduleagingrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -180,7 +180,7 @@ What the program's Account module shows for a patient or for the whole family, i
 
 **All figures come from one reading** and agree with each other: a member's balance is the sum of their entries, and `InsEstimates` add up to the aging's insurance estimate and write-offs. Nothing stored earlier is in them, so no aging has to be run for the screen first.
 
-**The entries** are the rows of the program's account, by its rule: a payment is one entry for each date, payment plan, patient and clinic it was split to; an insurance payment one for each claim, date and status; a claim, a statement and an invoice are entries without an amount. How payment plans count is the preference `PayPlansVersion`: 1, one credit of the completed amount; 2, the charges and credits that are due; 3, the credits; 4, nothing of patients' plans. With `PayPlansVersion` 2 and 3 an item of a dynamic payment plan is a credit of what is left of it: a procedure's fee with the adjustments of the same patient, provider and clinic, less insurance, write-offs and the payments outside of payment plans, or an adjustment less such payments up to the day it was put on the plan. Everybody's payments count, also those of other families, as they do for what the plan charges. A procedure that isn't completed has no credit yet. An `AmountOverride` of the item goes before it. It is the same in every aging, in the account and on statements. Hidden unearned money is in no entry (`HiddenSplits`).
+**The entries** are the rows of the program's account, by its rule: a payment is one entry for each date, payment plan, patient and clinic it was split to; an insurance payment one for each claim, date and status; a claim, a statement and an invoice are entries without an amount. How payment plans count is the preference `PayPlansVersion`: 1, one credit of the completed amount; 2, the charges and credits that are due; 3, the credits; 4, nothing of patients' plans. What a dynamic plan's item is credited with says `getAccountAging`. Hidden unearned money is in no entry (`HiddenSplits`).
 
 **In what order:** the oldest day first. Within a day the procedures (by tooth range, tooth, code, number), then adjustments, payments, claims, insurance payments, payment plans, and statements, each by its number; with the preference `RandomPrimaryKeys` by the time of the last change instead. The practice's sales tax comes last in its day, and a lab fee directly after its procedure. A client keeps this order, as `Balance` follows it.
 
@@ -221,7 +221,33 @@ Operation: `getAccountModule` · since 1.0 · permission: `AccountModule`
 | `200` | The account screen's data. (application/json: [AccountModule](#accountmodule)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /accountmodules/{PatNum}/Aging`
+
+**Get a family's aging and balances.**
+
+Computed from the ledger now, as the account screen shows it, for the family of the patient given: the aged balances (credits applied to the oldest charges first), the total, pending insurance estimates and write-offs, the balance after insurance for the family and for this patient, unearned income and payment plan amounts due. The stored aging on the guarantor's patient record is the value of the last aging run and may be older.
+
+With `PayPlansVersion` 2 and 3 an item of a dynamic payment plan is a credit of what is left of it: a procedure's fee with the adjustments of the same patient, provider and clinic, less insurance, write-offs and the payments outside of payment plans, or an adjustment less such payments up to the day it was put on the plan. Everybody's payments count, also those of other families, as they do for what the plan charges. A procedure that isn't completed has no credit yet. An `AmountOverride` of the item goes before it. It is the same in every aging, in the account and on statements.
+
+A completed procedure counts for at least one unit, as on the account.
+
+Operation: `getAccountAging` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `DateAsOf` | query | string (date) | Age as of this day; today if left out. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AccountModuleAging](#accountmoduleaging)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -229,7 +255,7 @@ Operation: `getAccountModule` · since 1.0 · permission: `AccountModule`
 
 **Recompute a family's aging and store it.**
 
-Computes the family's aging as of today (practice date), credits applied to the oldest charges first, and stores it on the guarantor's patient row (`Bal_0_30`, `Bal_31_60`, `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`; 0 on the other members), and each member's own balance on their row (`EstBalance`), as the Open PMS program's `Ledgers.ComputeAging` does for one family when its Account module opens and after a payment, an appointment set complete or a recurring charge. The API is the one writer of the stored aging (feature `StatementsArea` on `/statements`), and does this itself after its own writes of the family's ledger. It may run while the practice's aging runs: a family's row is written with figures read in the same transaction. Emits no event (the program reads the stored aging when it shows the account). Answers with the aging stored.
+Computes the family's aging as of today (practice date) as `getAccountAging` does and stores it on the guarantor's patient row (`Bal_0_30`, `Bal_31_60`, `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`; 0 on the other members), and each member's own balance on their row (`EstBalance`), as the Open PMS program's `Ledgers.ComputeAging` does for one family when its Account module opens and after a payment, an appointment set complete or a recurring charge. The API is the one writer of the stored aging (feature `StatementsArea` on `/statements`), and does this itself after its own writes of the family's ledger. It may run while the practice's aging runs: a family's row is written with figures read in the same transaction. Emits no event (the program reads the stored aging when it shows the account). Answers with the aging stored.
 
 Operation: `updateAccountAging` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `InsPayCreate` or `AdjustmentCreate` or `AppointmentsModule` · can answer with `getAccountModule` (`Openpms-Screen`)
 
@@ -244,7 +270,7 @@ Operation: `updateAccountAging` · since 1.0 · permission: `AccountModule` or `
 | `200` | The family's aging, as stored. (application/json: [AccountModuleAging](#accountmoduleaging)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -297,7 +323,34 @@ Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `C
 | `200` | The charges with what is left on them. (application/json: [AccountCharges](#accountcharges)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /accountmodules/{PatNum}/Ledger`
+
+**Get the account ledger, a page at a time.**
+
+The account's transactions with a running balance: completed procedures and their charges, payment splits (a negative split is a charge), adjustments, insurance payments and write-offs on received claims, payment plan charges and credits, and statements. Newest first. `IsFamily` gives the whole family's account. What counts is what `getAccountModule` and a statement count, so the newest `Balance` is the balance there; here each payment split and each claim procedure is an entry of its own, and what comes to 0 is left out. A payment plan's charge is always listed; the balance has it where the practice's version of payment plans (`PayPlansVersion`) says so and its day has come. A patient-facing application uses it for the account and the printable statement.
+
+Operation: `getAccountLedger` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `IsFamily` | query | boolean | true: the whole family; false (default): this patient only. |
+| `DateFrom` | query | string (date) | Only entries on or after this date. |
+| `DateTo` | query | string (date) | Only entries on or before this date. |
+| `Types` | query | array of [AccountModuleEntryType](enums.md#accountmoduleentrytype) | Only these entry types. |
+| `Offset` | query | integer | Number of entries to skip. |
+| `Limit` | query | integer | Maximum number of entries to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AccountModuleLedger](#accountmoduleledger)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -327,7 +380,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [AdjustmentsMade](#adjustmentsmade)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -358,7 +411,7 @@ Operation: `getNewAdjustmentEdit` · since 1.0 · permission: `AccountModule` or
 | `200` | The new adjustment's window. (application/json: [AdjustmentEditWindow](#adjustmenteditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -384,7 +437,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [AdjustmentsMade](#adjustmentsmade)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -415,7 +468,7 @@ Operation: `getAdjustmentEdit` · since 1.0 · permission: `AccountModule` or `C
 | `200` | The adjustment's window. (application/json: [AdjustmentEditWindow](#adjustmenteditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -451,7 +504,7 @@ Operation: `getDepositList` · since 1.0 · permission: `DepositSlips` or `Accou
 | `200` | The deposits. (application/json: [DepositListData](#depositlistdata)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -492,7 +545,7 @@ Operation: `getNewDepositEdit` · since 1.0 · permission: `DepositSlips`
 | `200` | What the slip can take. (application/json: [NewDepositEdit](#newdepositedit)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -547,7 +600,7 @@ Request body (`application/json`): [DepositSave](#depositsave)
 | `200` | The result. (application/json: [DepositSaved](#depositsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -572,7 +625,7 @@ Operation: `getDepositQuickBooksOnlineSend` · since 1.0 · permission: `Deposit
 | `200` | The result. (application/json: [DepositQuickBooksOnlineSend](#depositquickbooksonlinesend)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -596,7 +649,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [DepositQuickBooksOnlineSend](#depositquickbooksonlinesend)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -650,7 +703,7 @@ Request body (`application/json`): [DepositQuickBooksOnlineRequest](#depositquic
 | `200` | The result. (application/json: [DepositQuickBooksOnlineSend](#depositquickbooksonlinesend)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -684,7 +737,7 @@ Operation: `getDepositWhole` · since 1.0 · permission: `DepositSlips` or `InsP
 | `200` | The result. (application/json: [DepositWhole](#depositwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -714,7 +767,7 @@ Operation: `lookupFee` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [FeeLookupResult](#feelookupresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -737,7 +790,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [FeesSaved](#feessaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -770,7 +823,7 @@ Request body (`application/json`): [FeeToolRunStart](#feetoolrunstart)
 | `200` | The result. (application/json: [FeeToolRun](#feetoolrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -791,7 +844,7 @@ Operation: `getFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
 | `200` | The result. (application/json: [FeeToolRun](#feetoolrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -813,7 +866,7 @@ Operation: `cancelFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
 | `200` | The result. (application/json: [FeeToolRun](#feetoolrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -838,7 +891,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [FeeWindowOpened](#feewindowopened)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -861,7 +914,7 @@ Operation: `cleanUpFeeScheds` · since 1.0 · permission: `SecurityAdmin`
 | `200` | The result. (application/json: [FeeSchedCount](#feeschedcount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -884,7 +937,7 @@ Operation: `generateAllowedFeeScheds` · since 1.0 · permission: `Setup`
 | `200` | The result. (application/json: [FeeSchedCount](#feeschedcount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -907,7 +960,7 @@ Operation: `hideUnusedFeeScheds` · since 1.0 · permission: `FeeSchedEdit`
 | `200` | The result. (application/json: [FeeSchedCount](#feeschedcount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -932,7 +985,7 @@ Request body (`application/json`): object
 | `204` | Moved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -959,7 +1012,7 @@ Operation: `listLedgerSaves` · since 1.0 · permission: `AccountModule`
 | `200` | The result. (application/json: [LedgerSaveList](#ledgersavelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -983,7 +1036,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [LedgerSave](#ledgersave)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1006,7 +1059,7 @@ Operation: `listConversionIncomeTransfers` · since 1.0 · permission: `Setup`
 | `200` | The result. (application/json: [ConversionTransferList](#conversiontransferlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1031,7 +1084,7 @@ Operation: `detachInvalidPayPlanPayments` · since 1.0 · permission: `Setup` ·
 | `200` | The result. (application/json: [DetachedPlanPayments](#detachedplanpayments)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1069,7 +1122,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [IncomeTransferMade](#incometransfermade)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1110,7 +1163,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [LedgerMaintenanceCheckResult](#ledgermaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1138,7 +1191,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ConversionTransfersMoved](#conversiontransfersmoved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1172,7 +1225,7 @@ Operation: `getNewPaymentEdit` · since 1.0 · permission: `AccountModule` or `P
 | `200` | The new payment's window. (application/json: [PaymentEditWindow](#paymenteditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1208,7 +1261,7 @@ Operation: `listOnlinePayments` · since 1.0 · permission: `AccountModule`
 | `200` | The payments. (application/json: [OnlinePaymentList](#onlinepaymentlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1289,7 +1342,7 @@ Request body (`application/json`): [PaymentSave](#paymentsave)
 | `200` | The result. (application/json: [PaymentSaved](#paymentsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1332,7 +1385,7 @@ Operation: `getPaymentEdit` · since 1.0 · permission: `AccountModule` or `Char
 | `200` | The payment's window. (application/json: [PaymentEditWindow](#paymenteditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1360,7 +1413,7 @@ Request body (`application/json`): object
 | `200` | The new negative payment. (application/json: [Payment](#payment)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1384,7 +1437,7 @@ Operation: `getPaymentWhole` · since 1.0 · permission: `AccountModule`
 | `200` | The result. (application/json: [PaymentWhole](#paymentwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1410,7 +1463,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlanChargesDeleted](#payplanchargesdeleted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1433,7 +1486,7 @@ Operation: `listProjectedPayPlanCharges` · since 1.0 · permission: `AccountMod
 | `200` | The result. (application/json: [PayPlanChargeList](#payplanchargelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1460,7 +1513,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlanWhole](#payplanwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1500,7 +1553,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlansClosed](#payplansclosed)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1531,7 +1584,7 @@ Operation: `listPayPlanFigures` · since 1.0 · permission: `AccountModule`
 | `200` | The plans. (application/json: [PayPlanFigureList](#payplanfigurelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1559,7 +1612,7 @@ Operation: `getNewPayPlanEdit` · since 1.0 · permission: `AccountModule`
 | `200` | The new plan's window. (application/json: [PayPlanEditWindow](#payplaneditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1591,7 +1644,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlansOffset](#payplansoffset)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1646,7 +1699,7 @@ Request body (`application/json`): [PayPlanDynamicSave](#payplandynamicsave)
 | `200` | The result. (application/json: [PayPlanSaved](#payplansaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1706,7 +1759,7 @@ Request body (`application/json`): [PayPlanStaticSave](#payplanstaticsave)
 | `200` | The result. (application/json: [PayPlanSaved](#payplansaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1753,7 +1806,7 @@ Operation: `getPayPlanEdit` · since 1.0 · permission: `AccountModule`
 | `200` | The plan's window. (application/json: [PayPlanEditWindow](#payplaneditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1776,7 +1829,7 @@ Operation: `issueDynamicPayPlanCharges` · since 1.0 · permission: `AccountModu
 | `200` | The plan, after its charges were issued. (application/json: [PayPlan](#payplan)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1806,7 +1859,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlanWhole](#payplanwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1837,7 +1890,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlanProductionRemoved](#payplanproductionremoved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1870,7 +1923,7 @@ Request body (`application/json`): [PayPlanSignature](#payplansignature)
 | `200` | The result. (application/json: [PayPlanSignatureState](#payplansignaturestate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1894,7 +1947,7 @@ Operation: `getPayPlanSignature` · since 1.0 · permission: `AccountModule`
 | `200` | The result. (application/json: [PayPlanSignatureState](#payplansignaturestate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1915,7 +1968,7 @@ Operation: `getPayPlanWhole` · since 1.0 · permission: `AccountModule`
 | `200` | The result. (application/json: [PayPlanWhole](#payplanwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1961,7 +2014,7 @@ Operation: `getBillingList` · since 1.0 · permission: `Billing`
 | `200` | The billing list. (application/json: [BillingList](#billinglist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1985,7 +2038,7 @@ Request body (`application/json`): object
 | `200` | What was deleted. (application/json: [StatementDeleteResult](#statementdeleteresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2012,7 +2065,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2038,7 +2091,7 @@ Request body (`application/json`): object
 | `200` | The invoice. (application/json: [Statement](#statement)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2070,7 +2123,7 @@ Operation: `listInvoiceChoices` · since 1.0 · permission: `AccountModule`
 | `200` | The entries. (application/json: [InvoiceChoiceList](#invoicechoicelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -2094,7 +2147,7 @@ Request body (`application/json`): object
 | `200` | The limited statement. (application/json: [Statement](#statement)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2124,7 +2177,7 @@ Request body (`application/json`): object
 | `200` | What was changed. (application/json: [StatementsUpdated](#statementsupdated)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2149,7 +2202,7 @@ Operation: `deleteStatementDocument` · since 1.0 · permission: `AccountModule`
 | `200` | The statement, without its document. (application/json: [Statement](#statement)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2176,7 +2229,7 @@ Request body (`application/json`): object
 | `200` | The statement, with its document. (application/json: [Statement](#statement)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2207,7 +2260,7 @@ Operation: `getStatementEdit` · since 1.0 · permission: `AccountModule` or `Bi
 | `200` | The statement's window. (application/json: [StatementEditWindow](#statementeditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -2232,7 +2285,7 @@ Operation: `previewStatementEmail` · since 1.0 · permission: `AccountModule` o
 | `200` | The e-mail. (application/json: [StatementEmailPreview](#statementemailpreview)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -2451,6 +2504,36 @@ A run of the practice's `Aging` workflow job, as the Open PMS program's windows 
 |---|---|---|
 | `Guarantors` | array of integer (int64) | **required** · The families whose aging was stored, by guarantor. |
 | `Failed` | array of integer (int64) | **required** · Families, by guarantor, whose aging could not be stored. |
+
+### AccountModuleLedger
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AccountModuleLedgerEntry](#accountmoduleledgerentry) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AccountModuleLedgerEntry
+
+| Field | Type | Notes |
+|---|---|---|
+| `Type` | [AccountModuleEntryType](enums.md#accountmoduleentrytype) | **required** |
+| `PrimaryKey` | integer (int64) | **required** · The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum, StatementNum). A `PayPlanCredit` is the credit of a payment plan (PayPlanChargeNum), the work put on a dynamic one (PayPlanLinkNum) or, where the whole plan is taken off the account at once, the plan (PayPlanNum). |
+| `PatNum` | integer (int64) | **required** |
+| `Date` | string (date) | **required** |
+| `Description` | string | **required** · What the client shows, such as the procedure's description or the payment type and note. |
+| `ProcCode` | string, or null |  |
+| `ToothNum` | string, or null |  |
+| `Surf` | string, or null |  |
+| `IsLingualClassV` | boolean | As the procedure's: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database does not keep it. |
+| `ProvNum` | integer (int64), or null |  |
+| `ClinicNum` | integer (int64), or null |  |
+| `Charge` | number, money | **required** |
+| `Credit` | number, money | **required** |
+| `Balance` | number, money | **required** · The running balance after this entry. |
+| `ClaimNum` | integer (int64), or null |  |
+| `PayNum` | integer (int64), or null |  |
+| `PayPlanNum` | integer (int64), or null | The payment plan it belongs to: of a charge or credit, and of a split or insurance payment on a plan. |
 
 ### AccountModuleServiceDateView
 

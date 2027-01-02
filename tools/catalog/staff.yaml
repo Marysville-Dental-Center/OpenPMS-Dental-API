@@ -471,8 +471,9 @@ domains:
         label_one: user group membership
         description: >-
           Puts a user in a group; a user's permissions are those of all their groups. Written with the user (`saveUserod`).
-        ops: []
+        ops: [list, get]
         also_emits: [created, deleted]
+        filters: [UserNum, UserGroupNum]
         create_required: [UserNum, UserGroupNum]
         permissions:
           read: []
@@ -488,8 +489,9 @@ domains:
           A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and changes only the records of
           their clinics; the server enforces it. Their clinics are these rows alone, whatever their default clinic is
           (`Userod.ClinicNum`), and with none of them they have no clinic. In a practice without clinics nobody is restricted.
-        ops: []
+        ops: [list, get]
         also_emits: [created, deleted]
+        filters: [UserNum]
         create_required: [UserNum, ClinicNum]
         permissions:
           read: []
@@ -505,7 +507,7 @@ domains:
         description: >-
           A setting kept for one user (`FkeyType` says which: the last clinic used, a definition's display, a grid
           layout and so on). A user reads and writes their own; another user's settings need `SecurityAdmin`.
-        ops: [list]
+        ops: [list, get]
         also_emits: [created, deleted]
         filters: [UserNum, FkeyType, Fkey]
         create_required: [UserNum, FkeyType]
@@ -574,7 +576,22 @@ domains:
           record (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real
           user, for the writes that need them; they cannot be written or changed through the API, and deleted only once they
           are more than 12 months old (`deleteOldSecurityLogs`).
-        ops: []
+        ops: [list, get]
+        filters:
+          - PermType
+          - UserNum
+          - FKey
+          - LogSource
+          - CompName
+          - name: PermTypes
+            description: Only entries of these permissions.
+            schema: {type: array, items: {$ref: '#/components/schemas/EnumPermType'}}
+          - name: DateStart
+            description: Only entries on or after this date.
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only entries on or before this date.
+            schema: {type: string, format: date}
         exclude: [DefNum, DefNumError]
         permissions:
           read: [AuditTrail]
