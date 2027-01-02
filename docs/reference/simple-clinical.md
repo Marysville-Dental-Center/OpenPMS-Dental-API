@@ -28,7 +28,7 @@ Answer: [Allergy](clinical.md#allergy)
 
 ### `POST /allergies`
 
-`StatusIsActive` defaults to true. To record "no known allergies" use the practice's definition for it.
+`StatusIsActive` defaults to true. To record "no known allergies" use the practice's definition for it. An allergy always goes in: active entries that say there is none become inactive in the same save, each with its line in the Audit Trail. An entry that says there is none is refused beside an active allergy: 422 `none_beside_allergy`; of no drug allergies only an allergy known to be one to a drug counts.
 
 Operation: `createAllergy` · since 1.0 · permission: `PatAllergyListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
 
@@ -42,7 +42,7 @@ Answer: [Allergy](clinical.md#allergy)
 
 ### `PUT /allergies/{AllergyNum}`
 
-Mark an allergy no longer active (`StatusIsActive` false) rather than deleting it, so the history stays. `AllergyDefNum` may be changed; the security log names the new definition.
+Mark an allergy no longer active (`StatusIsActive` false) rather than deleting it, so the history stays. `AllergyDefNum` may be changed; the security log names the new definition. An entry that says there is none, made active or turned into one beside an active allergy, is refused as at `createAllergy`: 422 `none_beside_allergy`. An allergy that is made active makes such entries inactive.
 
 Operation: `updateAllergy` · since 1.0 · permission: `PatAllergyListEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
 
