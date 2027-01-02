@@ -55,6 +55,10 @@ def enum_value(text, members):
     except Exception:
         return None
 
+# What the server has before a published version of the program does: a value of an enum, and a permission that the Security window of the program's next version
+# grants. Once the program has them they are read there, and the line here can go.
+AHEAD_VALUES = {"EnumPermType": [("ImageShare", 10208)]}
+AHEAD_GRANTABLE = ("EServicesSetup", "ImageShare")
 # Values of an enum that a client of the API has and the program doesn't: it reads such a row as one of no kind. Their numbers stay free there.
 ADDED_VALUES = {"UserOdFkeyType": [("ScreenSettings", 115)]}
 
@@ -95,6 +99,12 @@ def read_enums(opms):
                     if any(m == added or v == value for m, v in members):
                         sys.exit(f"error: enum {name}: the program has {added} or {value} now")
                     members.append((added, value))
+                for ahead, value in AHEAD_VALUES.get(name, ()):
+                    has = dict(members)
+                    if has.get(ahead, value) != value or (ahead not in has and value in has.values()):
+                        sys.exit(f"error: enum {name}: the program has {ahead} or {value} otherwise")
+                    if ahead not in has:
+                        members.append((ahead, value))
                 enums[name] = {"members": members, "flags": flags, "summary": summary}
     return enums
 
@@ -964,7 +974,7 @@ def build(catalog, tables, enums):
 def grantable(opms):
     """The permissions the program's Security window can grant: the nodes of its tree."""
     src = open(os.path.join(opms, "OpenPmsDental", "User Controls", "UserControlSecurityTree.cs"), encoding="utf-8-sig").read()
-    return sorted(set(re.findall(r"SetNode\(\s*EnumPermType\.(\w+)", src)))
+    return sorted({*re.findall(r"SetNode\(\s*EnumPermType\.(\w+)", src), *AHEAD_GRANTABLE})
 
 def warn_if_behind(opms):
     """GitHub's check reads the program's main. A checkout that differs from it makes files that the check calls stale."""
