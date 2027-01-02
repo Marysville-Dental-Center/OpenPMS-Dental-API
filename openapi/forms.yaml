@@ -470,8 +470,10 @@ paths:
         (403 `guardian_required`; `SignerRelationship` required, from the request or the form's field used as the
         signer's relationship); every required field answered (400
         `validation_failed`, the field named; not a field that a condition hides, nor "No allergies" or "No problems" where
-        another field of its kind is answered; when that one is refused, `detail` is a sentence for the patient). The answers sent with a
-        signing refused for a missing one are kept as the form's draft, as `saveForm` keeps them, never the signatures. Each answer at most 4,000 characters; staff-only fields
+        another field of its kind is answered; when that one is refused, `detail` is a sentence for the patient); no "none" that the
+        patient ticked beside an allergy or a problem that they name (400 `validation_failed`, with an error `answers_contradict`
+        for each of the two fields, and a `detail` for the patient; where the form came with the tick, the tick goes instead). The
+        answers sent with a signing refused for one of these two are kept as the form's draft, as `saveForm` keeps them, never the signatures. Each answer at most 4,000 characters; staff-only fields
         dropped without staff present; planned teeth and surfaces override what was sent for a consent (its
         text fields whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`,
         filled from the planned procedures that make the consent due, empty when none do: a teeth field as
