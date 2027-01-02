@@ -74,6 +74,12 @@ components:
         session has already opened this patient with the same operation; the first is always written, whatever the header says. Without the
         header, or with any other value, a request counts as activity and as an opening. A server from before `reread` was added
         treats it so.
+
+
+        For a client that serves browsers (`AuthClient.ServesBrowsers`) the reads that a page shows of one patient's record without a module, such as
+        `getPerioChart`, `listCommlogs` with `PatNum` or `getLabCaseEdit`, are openings too: one line for the session and the patient
+        in 30 minutes, whichever operations the page asks for, and none when the session opened this patient in a module in that
+        time. Of these, either value is also believed when the session opened the patient with another operation.
       schema: {type: string}
     IfNoneMatch:
       name: If-None-Match
@@ -120,13 +126,21 @@ components:
       in: header
       description: The person who makes the second signature, as `Openpms-Signer`.
       schema: {type: string}
+    BrowserAddress:
+      name: Openpms-Browser-Address
+      in: header
+      description: >-
+        From a client registered with `ServesBrowsers`: the address of the browser that the request is for, IPv4 or IPv6, without a port. The web
+        server takes it from the connection, never from what the browser says of itself. Given more than once, or if it is no address, the request is
+        refused (400 `validation_failed`). Without it the browser counts as the web server's own computer. From every other client it is ignored.
+      schema: {type: string, maxLength: 45, examples: [192.0.2.10]}
     IdempotencyKey:
       name: Idempotency-Key
       in: header
       description: >-
         A unique key for this request, at most 80 characters. A retry with the same key and the same
         request replays the first response; the same key with a different request is refused with 422.
-        Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with
+        Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with
         this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to
         90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user
         look; never repeat the request by yourself under a new key.
@@ -195,7 +209,7 @@ components:
         Version: {type: string, description: The implementation's own version.}
         ApiVersion: {type: string, description: 'The specification version it implements, for example `1.0`.'}
         TimeZone: {type: string, description: 'The practice''s IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in it.'}
-        SchemaVersion: {type: [string, 'null'], description: 'The practice management database schema version it runs on; null or left out when the database names none or does not answer.'}
+        SchemaVersion: {type: [string, 'null'], description: 'The practice management database schema version it runs on; null or left out when the database names none or does not answer, and left out without a token.'}
         Parts:
           type: array
           items: {$ref: '#/components/schemas/SystemPart'}
@@ -205,7 +219,7 @@ components:
             MaxPageSize: {type: integer}
             MaxUploadBytes: {type: integer, format: int64}
             EventRetentionDays: {type: integer}
-        Clinics: {type: boolean, description: Whether the practice uses clinics; left out while the database does not answer.}
+        Clinics: {type: boolean, description: 'Whether the practice uses clinics; left out while the database does not answer, and without a token.'}
     SystemPart:
       type: object
       required: [Name, Resources]
@@ -231,7 +245,8 @@ components:
                   Named additions to the resource made after its operations (a field or a behaviour added within `v1`), which a client checks
                   for before relying on them; each addition's description names its feature, for example `AnyTime` on `/scheduling/releases`.
                   Left out or empty when the implementation serves none (decision 2026-12-09). `LongTextRefused` on `/capabilities` is for the
-                  whole API: a typed text longer than its field is refused, not shortened.
+                  whole API: a typed text longer than its field is refused, not shortened. So is `AsReadCompared`: every member and header that says what a client last read
+                  (`ETags`, `...Old`, an optional `If-Match`) is taken and compared.
 
 
                   An **area's feature** says that the API does every write of that area as the Open PMS program does it, so a client
@@ -340,7 +355,7 @@ components:
           description: >-
             A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`,
             `precondition_failed`, `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `save_in_doubt`, `in_use`.
-            Also what is refused before an operation runs has one: `405` `method_not_allowed`, `413` `too_large`, and `400`
+            Also what is refused before an operation runs has one: `410` `operation_removed` (docs/guide.md, section 8), `405` `method_not_allowed`, `413` `too_large`, and `400`
             `malformed_request` for a path or a body that cannot be read. `503` `audit_unavailable`: this is shown only once
             the server has noted who asked for it, and it cannot note that just now; nothing was shown, and the same request
             may be sent again. `503` `settings_unavailable`: the practice's settings that the request depends on cannot be
@@ -372,6 +387,29 @@ components:
             `detail` and `references` name the first of them, as many as the Open PMS program lists. Added 2026-12-22
             within `v1`. For `409` with `code` `appointment_conflicts` (`mergeOperatories`): how many appointments would overlap; `AptNums` has the first 200.
             Added 2026-12-29 within `v1`.
+            For `409` with `code` `confirm_required` and `Reason` `users_type_again` (`saveProgramLink`): how many users it concerns.
+        Changed:
+          type: array
+          description: >-
+            For `409` with `code` `seen_has_changed` (`Marks` of `sendCommText`): each visit or recall that isn't any more as the sender saw it, as it is now. Nothing was
+            sent. Added 2027-01-01 within `v1`.
+          items:
+            type: object
+            properties:
+              AptNum: {type: [integer, 'null'], format: int64, description: Of a visit.}
+              AptStatus: {type: string, description: 'An `ApptStatus`.'}
+              AptDateTime: {type: [string, 'null'], format: date-time}
+              Confirmed: {type: [integer, 'null'], format: int64, description: 'The definition of the visit''s confirmation; `null` for none.'}
+              RecallNum: {type: [integer, 'null'], format: int64, description: Of a recall.}
+              RecallStatus: {type: [integer, 'null'], format: int64, description: 'The definition of its status; `null` for none.'}
+              DateDue: {type: [string, 'null'], format: date}
+              IsGone: {type: boolean, description: '`true` for one that is no more: then only its number is here. Left out otherwise.'}
+        HL7MsgNum:
+          type: integer
+          format: int64
+          description: >-
+            For `409` with `code` `already_sent` (a charge for the other system, feature `Hl7Interface`): the message in HL7 Messages that has the procedures already, where one
+            is known. Added 2027-01-01 within `v1`.
         UsedBy:
           type: array
           description: >-
@@ -420,7 +458,7 @@ components:
           type: array
           description: >-
             For a `403` that a permission would have opened (`code` `not_granted`, `date_limit`, `fee_not_granted`, `permission_denied`,
-            `destination_change_needs_permission`): the names of the permissions the user lacked, as in `x-permission`, any one of which would have been enough for what was refused. It says what this request needed, also where a rule
+            `destination_change_needs_permission`, `administrator`, `default_group_only`): the names of the permissions the user lacked, as in `x-permission`, any one of which would have been enough for what was refused. It says what this request needed, also where a rule
             inside the operation asked (what a save was for, where a document comes from, a record's date), which can be less or
             other than the operation's `x-permission`. Absent when no permission would have been enough, and from a server that
             does not know it yet: a client then falls back to `x-permission`. Added 2026-12-25 within `v1`.
@@ -431,7 +469,7 @@ components:
           format: date
           description: >-
             For `403` with `code` `date_limit`, and for another of `Permissions`' codes where it is so: the user has the permission in
-            `Permissions`, but only for records dated after this day (as `DateLimit` of `checkAuthMePermission`). Added 2026-12-25 within `v1`.
+            `Permissions`, but only for records dated after this day. Added 2026-12-25 within `v1`.
         PregnancyExams:
           type: object
           description: >-
@@ -464,6 +502,13 @@ components:
             For `422` with `code` `idempotency_mismatch` of `beginLegacyClaimSend`: the send that the caller's `Idempotency-Key`
             began (`getLegacyClaimSend`). For `409` with `code` `send_settled` of `submitClearinghouseBatch`: the send of the batch
             that is settled as not sent. Added 2026-12-25 within `v1`.
+        Fields:
+          type: array
+          description: >-
+            For `403` with `code` `administrator` when a new user is saved (`saveUserod`): the members of the request that only a
+            caller with `SecurityAdmin` may give as they were sent. Added 2026-12-25 within `v1`.
+          minItems: 1
+          items: {type: string}
         Clients:
           type: array
           description: >-
@@ -477,7 +522,14 @@ components:
           format: int64
           description: >-
             For `503` with `code` `acknowledgement_unavailable` (`submitClearinghouseBatch`, `sendClaims`, `resendClaim`): the
-            clearinghouse's batch that was taken (`getClearinghouseBatch`). Added 2026-12-25 within `v1`.
+            clearinghouse's batch that was taken. Added 2026-12-25 within `v1`.
+        DocNums:
+          type: array
+          items: {type: integer, format: int64}
+          description: 'With `changed_elsewhere` of `setEhrLabImages`: the images that the order has now. Left out otherwise.'
+        IsWaiting:
+          type: boolean
+          description: 'With `changed_elsewhere` of `setEhrLabImages`: whether the order waits for images now. Left out otherwise.'
         OperatoryNums:
           type: array
           description: >-
@@ -541,6 +593,25 @@ components:
           description: >-
             Of `createProcedures` with several entries: which one the refusal or the question is about, counted from 0. Null where the question
             `auto_code` is about no list (`saveProcedure`). Added 2026-12-29 within `v1`.
+        Entries:
+          type: array
+          description: >-
+            Of `createProcedures` with `Picks`, for `409` with `code` `entries_incomplete` and for every `409` with `Entry`: all entries that were
+            made of the picks, or that were sent beside them, as the operation takes them in `Entries`. Added 2026-12-31 within `v1`.
+          items: {$ref: 'core.gen.yaml#/components/schemas/ProcedureEntry'}
+        Lacking:
+          type: array
+          description: >-
+            For `409` with `code` `entries_incomplete` (`createProcedures`): each member that one of `Entries` lacks, by the place of the entry, with what
+            there is to choose from. Added 2026-12-31 within `v1`.
+          minItems: 1
+          items: {$ref: 'core.gen.yaml#/components/schemas/ProcedureEntryLacking'}
+        Pick:
+          type: integer
+          minimum: 0
+          description: >-
+            For `409` with `code` `code_missing`, `auto_code_missing` or `auto_code_empty` (`createProcedures` with `Picks`): the place of the pick,
+            counted from 0. Added 2026-12-31 within `v1`.
         FeeNums:
           type: array
           description: >-
@@ -560,7 +631,7 @@ components:
         ImportStatus:
           type: string
           description: >-
-            For `409` with `code` `import_settled` (`completeDocumentImport`, `releaseDocumentImport`, `discardDocumentImport`): the import's
+            For `409` with `code` `import_settled`: the import's
             `Status`. Added 2026-12-29 within `v1`.
         InFlight:
           type: object
@@ -726,7 +797,7 @@ components:
           required: [code, text, choices]
           properties:
             code: {type: string, description: 'A stable code for the question, for example `zero_fee_procedures`.'}
-            text: {type: string, description: 'The question in the program''s words, without patient data.'}
+            text: {type: string, description: 'The question in the program''s words, without patient data; only `rx_allergy` names the drug and what the patient is allergic to.'}
             choices:
               type: array
               items:
@@ -741,6 +812,57 @@ components:
                 The claims the question is about, where it names some (for example the next insurance's claims a received
                 claim's question would change), so the client can show or print them.
               items: {type: integer, format: int64}
+            payment:
+              type: object
+              description: >-
+                For `era_supplemental` (feature `TypedPayments` on `/etranss`): what the claim has already, and what it has afterwards, so that a
+                client can show it beside the question; the text says it too. A reversal's amounts are below 0.
+              required: [paid, paidWithoutEra, paidFromEras, eraPays, paidAfter, missing, whyNotTheSame, typedMore]
+              properties:
+                paid: {type: number, x-money: true, description: 'What the insurance has paid on the claim by now, `paidWithoutEra` and `paidFromEras` together.'}
+                paidWithoutEra: {type: number, x-money: true, description: 'The part of which Open PMS doesn''t know the ERA: typed from the payer''s paper most of the time, but a payment entered from an ERA before the links were kept has none either. A client says no more than that.'}
+                paidFromEras: {type: number, x-money: true, description: 'The part of it that is from ERAs: by its link, or because a finalized ERA that is matched with the claim pays just this for each of its procedures.'}
+                eraPays: {type: [number, 'null'], x-money: true, description: 'What this ERA pays on the claim; null when it can''t be read.'}
+                paidAfter: {type: [number, 'null'], x-money: true, description: 'What the claim has with all of this ERA on top, what it takes back in its reversals of this claim included; without such reversals `paid` and `eraPays` together.'}
+                missing: {type: [number, 'null'], x-money: true, description: 'What the answer `SamePayment` enters; 0 when what stands there is all of it, also where it is divided otherwise among the procedures. null when it can''t be the same payment. Told to a client without `TakesSamePayment` too.'}
+                whyNotTheSame:
+                  type: [string, 'null']
+                  enum: [NothingTyped, TypedMore, TypedByTotal, Unreadable, Reversal, WithoutRow, EnteredAlready, null]
+                  description: >-
+                    Why it can't be the same payment: of everything on the claim the ERA is known, or there is nothing; more stands on a procedure than the ERA says
+                    (`typedMore`); a payment by total stands there that isn't all of it, and can't be divided among the procedures; an amount of the ERA can't be
+                    read; it is a reversal, or the ERA takes a payment of this claim back and pays it anew; a procedure of the ERA stands on none of the rows, or the rows would
+                    not get just what is missing; a payment from this ERA is on the claim already. null when it is among them.
+                typedMore:
+                  type: array
+                  description: With `TypedMore` the procedures on which more stands than the ERA says; else empty.
+                  items:
+                    type: object
+                    required: [procNum, code, typed, eraPays]
+                    properties:
+                      procNum: {type: integer, format: int64}
+                      code: {type: string}
+                      typed: {type: number, x-money: true}
+                      eraPays: {type: number, x-money: true}
+            wordsVersion:
+              type: integer
+              description: >-
+                For `rx_allergy` (feature `AllergyAsked` on `/rxpats`): the version of the words by which the server compares a drug with an
+                allergy. A client that compares by itself has the same file, and sees here when its own is older.
+            allergies:
+              type: array
+              description: >-
+                For `rx_allergy`: what the question is about, one for each prescription and allergy, in the order of the chart.
+              items:
+                type: object
+                required: [rxNum, drug, allergyNum, name, reaction, rxAlertNums]
+                properties:
+                  rxNum: {type: [integer, 'null'], format: int64, description: 'The prescription; null for one that isn''t saved yet.'}
+                  drug: {type: string}
+                  allergyNum: {type: integer, format: int64, description: 'The patient''s allergy (`/allergies`), as `AllergiesSeen` takes it.'}
+                  name: {type: string, description: 'What the patient is allergic to, as the chart names it.'}
+                  reaction: {type: string, description: 'Empty for none.'}
+                  rxAlertNums: {type: array, items: {type: integer, format: int64}, description: 'The practice''s own alerts about this allergy on templates with just this drug, as `RxAlertsSeen` takes them; empty where the names alone say it.'}
             deliveryNums:
               type: array
               description: >-
@@ -807,6 +929,55 @@ components:
         LastDate: {type: [string, 'null'], format: date, description: 'The latest service counted against the limit (the payer''s record or the practice''s own).'}
         DateAvailable: {type: [string, 'null'], format: date, description: 'The first date of service on which the limit would no longer be met, when its period gives one; null for `Lifetime`, `Other` or when not known.'}
         AgeMax: {type: [integer, 'null'], description: 'For `Age`: the last age covered.'}
+    HealthWaiting:
+      type: object
+      description: >-
+        What patients said on forms about allergies, problems and medications and a person still has to look at (feature `HealthWaiting` on
+        `/eforms`). Worked out from the stored forms and the chart when it is read, so it is gone once somebody has decided: made the entry
+        the right one, added or stopped it, or imported the form in the import window. Counted are finished forms that do not count as
+        imported, saved by a version that has the feature. What the patient only left off a typed list is not counted. A client shows it beside the patient's
+        allergies, by kind and count ("1 allergy from a form waits to be looked at"), also where the list is empty or says "none", and
+        opens the import of the form from there.
+      required: [Allergies, Problems, Medications]
+      properties:
+        Allergies: {type: integer, minimum: 0, description: How many answers.}
+        Problems: {type: integer, minimum: 0}
+        Medications: {type: integer, minimum: 0}
+        Forms:
+          type: array
+          description: The forms, by number, each with its answers. Left out where only the counts are told.
+          items: {$ref: '#/components/schemas/HealthWaitingForm'}
+    HealthWaitingForm:
+      type: object
+      required: [EFormNum, Description, DateTimeShown, Allergies, Problems, Medications]
+      properties:
+        EFormNum: {type: integer, format: int64, description: 'For `getPatientFormImport` and the import window.'}
+        Description: {type: string}
+        DateTimeShown: {type: [string, 'null'], format: date-time}
+        Allergies: {type: array, items: {$ref: '#/components/schemas/HealthWaitingAnswer'}}
+        Problems: {type: array, items: {$ref: '#/components/schemas/HealthWaitingAnswer'}}
+        Medications: {type: array, items: {$ref: '#/components/schemas/HealthWaitingAnswer'}}
+    HealthWaitingAnswer:
+      type: object
+      description: One answer that waits, as `PatientFormWait` of `importPatientForm` has it. The name is the patient's; a client keeps it in no log.
+      required: [Reason]
+      properties:
+        Reason:
+          type: string
+          description: >-
+            As `Reason` of `PatientFormWait`, and `not_yet`: it goes into the chart by itself, which hasn't happened yet. A later version may have more.
+        Name: {type: string, description: 'Of the allergy, the problem or the medication. Left out for an answer that names none, such as "none".'}
+        EFormFieldNum: {type: integer, format: int64, description: The question. Left out for an answer that could go into the chart as it is.}
+        AllergyNum: {type: integer, format: int64, description: 'The entry of the chart that the answer is about, as the two below.'}
+        DiseaseNum: {type: integer, format: int64}
+        MedicationPatNum: {type: integer, format: int64}
+        Likely:
+          type: object
+          required: [DefNum, Name]
+          description: The name of the practice's list that it looks like.
+          properties:
+            DefNum: {type: integer, format: int64, description: 'Its `AllergyDefNum` or `DiseaseDefNum`.'}
+            Name: {type: string}
     RecordReference:
       type: object
       description: >-
@@ -937,7 +1108,7 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     Forbidden:
-      description: Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope).
+      description: 'Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient''s token reaches (`code` `patient_scope`).'
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}

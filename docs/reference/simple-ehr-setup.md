@@ -141,24 +141,6 @@ Answer: [EduResource](#eduresource)
 
 Operation: `deleteEduResource` · since 1.0 · permission: `Setup`
 
-## `/ehrmeasures`
-
-### `GET /ehrmeasures`
-
-Operation: `listEhrMeasures` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MeasureType` | query | [EhrMeasureType](enums.md#ehrmeasuretype) | Only items whose MeasureType is this value. No index: use it beside another filter. |
-
-Answer: [EhrMeasureList](#ehrmeasurelist)
-
-### `GET /ehrmeasures/{EhrMeasureNum}`
-
-Operation: `getEhrMeasure` · since 1.0 · permission: any signed-in user
-
-Answer: [EhrMeasure](#ehrmeasure)
-
 ## `/ehrprovkeys`
 
 ### `GET /ehrprovkeys`
@@ -263,6 +245,10 @@ Answer: [HieClinic](ehr-setup.md#hieclinic)
 
 ### `POST /hieclinics`
 
+A user who is restricted to clinics adds one only for those, or for `ClinicNum` 0 (`403` `clinic_restricted`).
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
 Operation: `createHieClinic` · since 1.0 · permission: `Setup`
 
 Request body (`application/json`): [HieClinicCreate](#hiecliniccreate)
@@ -271,6 +257,10 @@ Answer: [HieClinic](ehr-setup.md#hieclinic)
 
 ### `PUT /hieclinics/{HieClinicNum}`
 
+A user who is restricted to clinics changes only those of these clinics and of `ClinicNum` 0, and gives them to no other clinic (`403` `clinic_restricted`).
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
 Operation: `updateHieClinic` · since 1.0 · permission: `Setup`
 
 Request body (`application/json`): [HieClinicUpdate](#hieclinicupdate)
@@ -278,6 +268,10 @@ Request body (`application/json`): [HieClinicUpdate](#hieclinicupdate)
 Answer: [HieClinic](ehr-setup.md#hieclinic)
 
 ### `DELETE /hieclinics/{HieClinicNum}`
+
+A user who is restricted to clinics deletes only those of these clinics and of `ClinicNum` 0 (`403` `clinic_restricted`).
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `deleteHieClinic` · since 1.0 · permission: `Setup`
 
@@ -414,25 +408,6 @@ The EduResource fields to change; fields left out keep their value.
 | `ResourceUrl` | string, at most 255 characters |  |
 | `SmokingSnoMed` | string, at most 255 characters | FK to ehrmeasureevent.CodeValueResult when ehrmeasureevent.EventType=EhrMeasureEventType.TobaccoUseAssessed (8) |
 
-### EhrMeasure
-
-One quality measure with the numerator and denominator thresholds the office checks against. The set of measures is fixed by the program. The measures' results are computed by the client's EHR reports.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EhrMeasureNum` | integer (int64) | read-only · Primary key |
-| `MeasureType` | [EhrMeasureType](enums.md#ehrmeasuretype) |  |
-| `Numerator` | integer (int32) | 0-100, -1 indicates not entered yet |
-| `Denominator` | integer (int32) | 0-100, -1 indicates not entered yet |
-
-### EhrMeasureList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrMeasure](#ehrmeasure) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### EhrProvKey
 
 A provider who reports EHR quality measures for a year, by name, with the full-time equivalent and notes. A provider reports EHR when a row with their name exists. `ProvKey` is a text that a practice may have from an earlier version: it is stored and shown as typed, and nothing checks it.
@@ -443,7 +418,7 @@ A provider who reports EHR quality measures for a year, by name, with the full-t
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · Not used; 0. |
 | `LName` | string, at most 255 characters | The provider LName |
 | `FName` | string, at most 255 characters | The provider FName |
-| `ProvKey` | string, at most 255 characters | The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24). |
+| `ProvKey` | string, at most 255 characters | The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24). Only for a signed-in user with `Setup`; otherwise left out, and always for a client without a signed-in user. |
 | `FullTimeEquiv` | number | Usually 1. Can be less, like .5 or .25 to indicate possible discount is justified |
 | `Notes` | string, at most 65,535 bytes | Any notes that the tech wishes to include regarding this situation |
 | `YearValue` | integer (int32) | Required when generating a new provider key. It is used to determine annual EHR eligibility. Format will always be YY |

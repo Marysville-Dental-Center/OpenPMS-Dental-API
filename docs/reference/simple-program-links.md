@@ -6,25 +6,6 @@ What is each table's own. All else is alike for every table: [simple operations]
 
 ## `/programproperties`
 
-### `GET /programproperties`
-
-Operation: `listProgramProperties` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `ProgramNum` | query | integer (int64) | Only items whose ProgramNum is this value. |
-| `PropertyDesc` | query | string | Only items whose PropertyDesc is this value. |
-| `ComputerName` | query | string | Only items whose ComputerName is this value. |
-
-Answer: [ProgramPropertyList](#programpropertylist)
-
-### `GET /programproperties/{ProgramPropertyNum}`
-
-Operation: `getProgramProperty` · since 1.0 · permission: `Setup`
-
-Answer: [ProgramProperty](#programproperty)
-
 ### `PUT /programproperties/{ProgramPropertyNum}`
 
 A property marked `IsHighSecurity` also needs `ManageHighSecurityProgProperties`; a masked property cannot be written (403). Entered in the security log; emits `programproperty.updated`.
@@ -38,23 +19,6 @@ Answer: [ProgramProperty](#programproperty)
 ## `/programs`
 
 Better saved with [`saveProgramLink`](program-links.md#post-programssave).
-
-### `GET /programs`
-
-Operation: `listPrograms` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProgName` | query | string | Only items whose ProgName is this value. |
-| `Enabled` | query | boolean | Only items whose Enabled is this value. |
-
-Answer: [ProgramList](#programlist)
-
-### `GET /programs/{ProgramNum}`
-
-Operation: `getProgram` · since 1.0 · permission: any signed-in user
-
-Answer: [Program](program-links.md#program)
 
 ### `POST /programs`
 
@@ -80,73 +44,6 @@ Deletes a link the practice added, with its toolbar buttons and settings; built-
 
 Operation: `deleteProgram` · since 1.0 · permission: `Setup`
 
-## `/providererxs`
-
-### `GET /providererxs`
-
-Operation: `listProviderErxs` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `NationalProviderID` | query | string | Only items whose NationalProviderID is this value. |
-| `IsEnabled` | query | [ErxStatus](enums.md#erxstatus) | Only items whose IsEnabled is this value. |
-| `ErxType` | query | [ErxOption](enums.md#erxoption) | Only items whose ErxType is this value. |
-
-Answer: [ProviderErxList](#providererxlist)
-
-### `GET /providererxs/{ProviderErxNum}`
-
-Operation: `getProviderErx` · since 1.0 · permission: `Setup`
-
-Answer: [ProviderErx](program-links.md#providererx)
-
-### `PUT /providererxs/{ProviderErxNum}`
-
-Operation: `updateProviderErx` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [ProviderErxUpdate](#providererxupdate)
-
-Answer: [ProviderErx](program-links.md#providererx)
-
-## `/toolbutitems`
-
-### `GET /toolbutitems`
-
-Operation: `listToolButItems` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProgramNum` | query | integer (int64) | Only items whose ProgramNum is this value. |
-| `ToolBar` | query | [EnumToolBar](enums.md#enumtoolbar) | Only items whose ToolBar is this value. |
-
-Answer: [ToolButItemList](#toolbutitemlist)
-
-### `GET /toolbutitems/{ToolButItemNum}`
-
-Operation: `getToolButItem` · since 1.0 · permission: any signed-in user
-
-Answer: [ToolButItem](#toolbutitem)
-
-### `POST /toolbutitems`
-
-Operation: `createToolButItem` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [ToolButItemCreate](#toolbutitemcreate)
-
-Answer: [ToolButItem](#toolbutitem)
-
-### `PUT /toolbutitems/{ToolButItemNum}`
-
-Operation: `updateToolButItem` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [ToolButItemUpdate](#toolbutitemupdate)
-
-Answer: [ToolButItem](#toolbutitem)
-
-### `DELETE /toolbutitems/{ToolButItemNum}`
-
-Operation: `deleteToolButItem` · since 1.0 · permission: `Setup`
-
 ## Schemas
 
 ### ProgramCreate
@@ -165,18 +62,6 @@ Fields for a new Program.
 | `FileTemplate` | string, at most 65,535 bytes | For custom program links only. Stores the template of a file to be generated when launching the program link |
 | `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
 
-### ProgramList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Program](program-links.md#program) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
 ### ProgramProperty
 
 One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always left out and cannot be written through the API. A row without a value always has `IsMasked` or `IsHighSecurity` true, from the next version of the server on also where the setting is only named or stored like a credential. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
@@ -192,14 +77,6 @@ One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wi
 | `IsMasked` | boolean | read-only · Is true if the program property is sensitive information that would need to be masked in the UI. False by default |
 | `IsHighSecurity` | boolean | read-only · Is true if the program property is a high security property. False by default |
 | `IsSet` | boolean | read-only · Whether there is a value that is not empty, also where `PropertyValue` is left out: a button that needs a credential is shown by it. From the next version of the server on. |
-
-### ProgramPropertyList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ProgramProperty](#programproperty) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ProgramPropertyUpdate
 
@@ -226,64 +103,3 @@ The Program fields to change; fields left out keep their value.
 | `ButtonImage` | string, at most 65,535 bytes | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
 | `FileTemplate` | string, at most 65,535 bytes | For custom program links only. Stores the template of a file to be generated when launching the program link |
 | `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
-
-### ProviderErxList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ProviderErx](program-links.md#providererx) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ProviderErxUpdate
-
-The ProviderErx fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `IsEnabled` | [ErxStatus](enums.md#erxstatus) | Whether the provider with this national provider ID may prescribe electronically; pending statuses count as disabled. |
-| `IsIdentifyProofed` | boolean | Whether the provider has completed identity proofing for electronic prescribing. |
-| `IsEpcs` | boolean | Whether the provider has completed enrollment for electronic prescribing of controlled substances. |
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.
-
-### ToolButItem
-
-A button that launches a program link from one of the client's toolbars (`ToolBar`), with its text.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ToolButItemNum` | integer (int64) | read-only · Primary key |
-| `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum |
-| `ToolBar` | [EnumToolBar](enums.md#enumtoolbar) | The toolbar to show the button on |
-| `ButtonText` | string, at most 255 characters | The text to show on the toolbar button |
-
-### ToolButItemCreate
-
-Fields for a new ToolButItem.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProgramNum` | integer (int64), or null | **required** · refers to `program.ProgramNum` · FK to program.ProgramNum |
-| `ToolBar` | [EnumToolBar](enums.md#enumtoolbar) | **required** · The toolbar to show the button on |
-| `ButtonText` | string, at most 255 characters | **required** · The text to show on the toolbar button |
-
-### ToolButItemList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ToolButItem](#toolbutitem) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ToolButItemUpdate
-
-The ToolButItem fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum |
-| `ToolBar` | [EnumToolBar](enums.md#enumtoolbar) | The toolbar to show the button on |
-| `ButtonText` | string, at most 255 characters | The text to show on the toolbar button |

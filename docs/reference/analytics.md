@@ -6,7 +6,7 @@ The practice's business metrics, for an internal analytics client. Each metric i
 
 [Reference index](README.md) · Reports and the service itself
 
-**Other operations:** [`listAnalyticsMetrics`](#get-analyticsmetrics) · [`getAnalyticsMetricsValues`](#get-analyticsmetricsvalues) · [`getAnalyticsMetric`](#get-analyticsmetricsmetricnum) · [`getAnalyticsMetricValues`](#get-analyticsmetricsmetricnumvalues) · [`listAnalyticsMetricPatients`](#get-analyticsmetricsmetricnumpatients) · [`refreshAnalyticsMetric`](#post-analyticsmetricsmetricnumrefresh) · [`setAnalyticsMetricTarget`](#post-analyticsmetricsmetricnumtarget) · [`listAnalyticsFreshness`](#get-analyticsfreshness)
+**Other operations:** [`listAnalyticsMetrics`](#get-analyticsmetrics) · [`getAnalyticsMetricsValues`](#get-analyticsmetricsvalues) · [`listAnalyticsMetricPatients`](#get-analyticsmetricsmetricnumpatients) · [`setAnalyticsMetricTarget`](#post-analyticsmetricsmetricnumtarget)
 
 ## Operations
 
@@ -317,7 +317,7 @@ Operation: `listAnalyticsMetrics` · since 1.0 · permission: `Reports` or `Grap
 |---|---|
 | `200` | The catalog. (application/json: [AnalyticsMetricList](#analyticsmetriclist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /analytics/metrics/Values`
@@ -347,74 +347,7 @@ Operation: `getAnalyticsMetricsValues` · since 1.0 · permission: `Reports` or 
 | `200` | One result per metric, in the order asked. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `503` | A dependency is down (the database, the file store, an outside party). |
-| `default` | An error. |
-
-### `GET /analytics/metrics/{MetricNum}`
-
-**Get one metric's definition, groupings, filters and freshness.**
-
-Operation: `getAnalyticsMetric` · since 1.0 · permission: `Reports` or `GraphicalReports` or `ReportProdInc` or `DashboardWidget`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MetricNum` | path | integer (int64) | **required** · The metric's number (1 to 999 are defined by this specification). |
-
-| Response | Meaning |
-|---|---|
-| `200` | The metric. (application/json: [AnalyticsMetric](#analyticsmetric)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /analytics/metrics/{MetricNum}/Values`
-
-**Get a metric's values for a date range, grouped and filtered.**
-
-Returns one row per group (for example per month and provider), each with the value and, for a
-ratio, its numerator and denominator, plus the total over the whole range. Only counts and
-amounts are returned, never patients.
-
-- A **flow** metric (production, collections) sums what happened in each period; a **snapshot**
-  metric (accounts receivable, outstanding claims) gives the state at the end of each period, or at
-  `To` when not grouped by time; a **ratio** is computed from its numerator and denominator over
-  the group, never averaged from smaller groups.
-- Time groupings use the practice's calendar and time zone; weeks start on Monday.
-- The caller needs the metric's own `Permission`. Production and collections metrics need
-  `ReportProdInc`; grouping by or filtering on a provider other than the caller's own also needs
-  `ReportProdIncAllProviders`. Clinic limits apply: values are computed only over the clinics the
-  caller may see, and asking for another clinic is 403.
-- `Compare` adds the same groups for the previous period or the same period a year earlier.
-- Values come from precomputed tables where the implementation keeps them; `AsOf` says when they
-  were computed. A range not covered by precomputed values that would need a heavy query during
-  clinic hours is refused with 503 (`not_precomputed`) and `Retry-After`.
-
-Operation: `getAnalyticsMetricValues` · since 1.0 · permission: `Reports` or `GraphicalReports` or `ReportProdInc` or `DashboardWidget` · the answer says nothing about its age (`Openpms-As-Of`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MetricNum` | path | integer (int64) | **required** · The metric's number (1 to 999 are defined by this specification). |
-| `From` | query | string (date) | **required** · First day of the range (practice calendar). |
-| `To` | query | string (date) | **required** · Last day of the range, inclusive. A range is at most 5 years. It may be after today, at most a year ahead: the metrics that describe the schedule have values there, the others have none. |
-| `GroupBy` | query | array of [AnalyticsGrouping](enums.md#analyticsgrouping) | Up to two groupings: at most one time grouping (`Day`, `Week`, `Month`, `Quarter`, `Year`) and at most one other. Without it, one row for the whole range. |
-| `ProvNum` | query | array of integer (int64) | Only these providers. |
-| `OperatoryNum` | query | array of integer (int64) | Only these operatories. |
-| `AppointmentTypeNum` | query | array of integer (int64) | Only these appointment types. |
-| `CarrierNum` | query | array of integer (int64) | Only these payers (insurance carriers). `0` stands for no insurance (self-pay). |
-| `ProcCat` | query | array of integer (int64) | Only these procedure categories (the definition numbers of the procedure code categories). |
-| `ClinicNum` | query | array of integer (int64) | Only these clinics (`0` is headquarters). Without it, every clinic the caller may see. |
-| `Compare` | query | one of `None`, `PreviousPeriod`, `PreviousYear` | Add the same groups for an earlier period, for comparison. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The values. (application/json: [AnalyticsValues](#analyticsvalues)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
@@ -456,34 +389,10 @@ Operation: `listAnalyticsMetricPatients` · since 1.0 · permission: `AnalyticsD
 | `200` | A page of patients behind the value. (application/json: [AnalyticsPatientList](#analyticspatientlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
-| `default` | An error. |
-
-### `POST /analytics/metrics/{MetricNum}/Refresh`
-
-**Ask for a precomputed metric to be refreshed now.**
-
-Queues a refresh of the metric's precomputed values for a range (by default the current month). During clinic hours the refresh is scheduled for the next quiet window unless the implementation can compute it from its own tables without loading the live database; the answer says when it will run. `analytics.metric.refreshed` is emitted when it is done. A live metric needs no refresh (422, `not_precomputed`).
-
-Operation: `refreshAnalyticsMetric` · since 1.0 · permission: `GraphicalReportSetup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MetricNum` | path | integer (int64) | **required** · The metric's number (1 to 999 are defined by this specification). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `202` | Queued; the metric's freshness shows the refresh. (application/json: [AnalyticsFreshness](#analyticsfreshness)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /analytics/metrics/{MetricNum}/Target`
@@ -497,7 +406,7 @@ Operation: `setAnalyticsMetricTarget` · since 1.0 · permission: `GraphicalRepo
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MetricNum` | path | integer (int64) | **required** · The metric's number (1 to 999 are defined by this specification). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -505,41 +414,12 @@ Request body (`application/json`): object
 |---|---|
 | `200` | The metric, with its target. (application/json: [AnalyticsMetric](#analyticsmetric)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `GET /analytics/freshness`
-
-**List how fresh each metric's numbers are.**
-
-For each metric: whether it is computed live or precomputed, when its values were last computed, the next scheduled refresh, the range the precomputed values cover, and whether the last refresh failed.
-
-Operation: `listAnalyticsFreshness` · since 1.0 · permission: `Reports` or `GraphicalReports` or `ReportProdInc` or `DashboardWidget` · the answer says nothing about its age (`Openpms-As-Of`)
-
-| Response | Meaning |
-|---|---|
-| `200` | Freshness per metric. (application/json: object) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
 ## Schemas
-
-### AnalyticsFreshness
-
-| Field | Type | Notes |
-|---|---|---|
-| `MetricNum` | integer (int64) |  |
-| `Source` | one of `Live`, `Precomputed` | **required** · `Live` is computed from the database on each request; `Precomputed` from the implementation's own tables. |
-| `AsOf` | string (date-time), or null | When the values were computed (UTC). Null for a live metric. |
-| `CoversFrom` | string (date), or null | First day the precomputed values cover. |
-| `CoversTo` | string (date), or null | Last day the precomputed values cover. |
-| `NextRefresh` | string (date-time), or null | When the next refresh is scheduled (UTC). |
-| `Schedule` | string, or null | The refresh schedule in words, for example "nightly at 02:00, and hourly outside clinic hours". |
-| `State` | one of `Current`, `Refreshing`, `Stale`, `Failed` | **required** · `Stale` when the last refresh is older than the schedule says it should be; `Failed` when the last refresh failed. |
-| `LastError` | string, or null | Why the last refresh failed, without patient data. |
 
 ### AnalyticsMetric
 
@@ -573,6 +453,20 @@ What the metric counts, written so two implementations compute the same number.
 | `Numerator` | string, or null | For a ratio, what is counted above the line. |
 | `Denominator` | string, or null | For a ratio, what is counted below the line. |
 | `Notes` | string, or null | Anything else a reader needs (how it relates to the client's reports). |
+
+### AnalyticsFreshness
+
+| Field | Type | Notes |
+|---|---|---|
+| `MetricNum` | integer (int64) |  |
+| `Source` | one of `Live`, `Precomputed` | **required** · `Live` is computed from the database on each request; `Precomputed` from the implementation's own tables. |
+| `AsOf` | string (date-time), or null | When the values were computed (UTC). Null for a live metric. |
+| `CoversFrom` | string (date), or null | First day the precomputed values cover. |
+| `CoversTo` | string (date), or null | Last day the precomputed values cover. |
+| `NextRefresh` | string (date-time), or null | When the next refresh is scheduled (UTC). |
+| `Schedule` | string, or null | The refresh schedule in words, for example "nightly at 02:00, and hourly outside clinic hours". |
+| `State` | one of `Current`, `Refreshing`, `Stale`, `Failed` | **required** · `Stale` when the last refresh is older than the schedule says it should be; `Failed` when the last refresh failed. |
+| `LastError` | string, or null | Why the last refresh failed, without patient data. |
 
 ### AnalyticsMetricList
 
@@ -611,63 +505,6 @@ The range a metric's value is meant to stay in, in the metric's unit: at or abov
 | `Low` | number, or null | **required** |
 | `High` | number, or null | **required** |
 | `Source` | one of `Default`, `Practice` | **required** · read-only · `Default` is the starting value this specification gives; `Practice` was set by the practice. |
-
-### AnalyticsValues
-
-| Field | Type | Notes |
-|---|---|---|
-| `MetricNum` | integer (int64) | **required** |
-| `Key` | string | **required** |
-| `Unit` | one of `Money`, `Count`, `Percent`, `Days`, `Hours`, `Minutes`, `Number` | **required** |
-| `From` | string (date) | **required** |
-| `To` | string (date) | **required** |
-| `GroupBy` | array of [AnalyticsGrouping](enums.md#analyticsgrouping) | **required** |
-| `Rows` | array of [AnalyticsRow](#analyticsrow) | **required** |
-| `Total` | [AnalyticsValue](#analyticsvalue) and object | **required** |
-| `CompareFrom` | string (date), or null |  |
-| `CompareTo` | string (date), or null |  |
-| `AsOf` | string (date-time), or null | When precomputed values were computed (UTC); null when live. |
-| `Source` | one of `Live`, `Precomputed` | **required** |
-| `Error` | string, or null | Set instead of values in a multi-metric answer: `grouping_not_supported`, `filter_not_supported`, `forbidden`, `not_precomputed`. |
-
-### AnalyticsRow
-
-All of: [AnalyticsValue](#analyticsvalue), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Group` | [AnalyticsGroupKey](#analyticsgroupkey) | **required** |
-| `Compared` | [AnalyticsValue](#analyticsvalue) or null | The same group in the comparison period. |
-
-### AnalyticsGroupKey
-
-The keys of one group; only the requested groupings are present.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Period` | string (date) | First day of the time period. |
-| `ProvNum` | integer (int64), or null |  |
-| `OperatoryNum` | integer (int64), or null |  |
-| `AppointmentTypeNum` | integer (int64), or null | Null for appointments without a type. |
-| `CarrierNum` | integer (int64), or null | Null for self-pay. |
-| `ProcCat` | integer (int64), or null |  |
-| `ClinicNum` | integer (int64), or null |  |
-| `AdjType` | integer (int64), or null | The adjustment type's definition number. |
-| `AccountNum` | integer (int64), or null | For `ExpenseAccount`: the accounting account. |
-| `LaboratoryNum` | integer (int64), or null | Null for lab cases without a laboratory. |
-| `SupplierNum` | integer (int64), or null |  |
-| `CodeNum` | integer (int64), or null | For `ProcedureCode`: the procedure code; `Label` is the code and its description. |
-| `Bucket` | string, or null | For bucket groupings: `0-30`, `31-60`, `61-90`, `90+`; `Patient` or `Insurance`; `Inbound` or `Outbound`; a call outcome; `Missed` or `Cancelled`; a referral source's name; a weekday (`Monday`), an hour (`09`) or both (`Monday 09`); a lost reason; an inbox reason. |
-| `Label` | string, or null | A display label for the non-time key (a provider's abbreviation, a carrier's name, an account's description). |
-
-### AnalyticsValue
-
-| Field | Type | Notes |
-|---|---|---|
-| `Value` | number, or null | **required** · The value in the metric's unit; null for a ratio with a zero denominator. |
-| `Numerator` | number, or null | For a ratio. |
-| `Denominator` | number, or null | For a ratio. |
-| `Count` | integer, or null | The number of records summed, where meaningful (claims, procedures). |
 
 ### NextLink
 

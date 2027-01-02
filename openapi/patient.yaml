@@ -38,71 +38,6 @@ x-events:
   - {Type: patient.feedback.received, Resource: /patient/me/visits, Description: A patient rated a visit., Permission: [FamilyModule]}
   - {Type: patient.intake.created, Resource: /patient/intake, Description: 'A new patient or a referral came in; a prospective chart was created.', Permission: [FamilyModule]}
 paths:
-  /patient/me:
-    get:
-      operationId: getPatientMe
-      summary: Get the patient's own details.
-      description: Scope `read`. Sensitive fields are not returned to a patient token except their own birth date; the SSN is never returned.
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: '#/components/parameters/PatientMePatNum'}
-      responses:
-        "200":
-          description: The patient.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PatientMe'}
-              example:
-                PatNum: 10234
-                FName: Alex
-                LName: Rivera
-                Preferred: Al
-                Birthdate: '1988-04-02'
-                IsMinor: false
-                IsProspective: false
-                Email: alex.rivera@example.com
-                WirelessPhone: (555) 010-0142
-                Address: 12 Example St
-                City: Springfield
-                State: OR
-                Zip: '97477'
-                Language: eng
-                PreferContactMethod: TextMessage
-                TxtMsgOk: 'Yes'
-                ICEName: Sam Rivera
-                ICEPhone: (555) 010-0143
-                PendingEmailChange: null
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/me/family:
-    get:
-      operationId: listPatientMeFamily
-      summary: List the family members the patient may act for.
-      description: >-
-        Scope `read`. The token's patient first, then each member the token reaches, with why (a minor they
-        are guarantor or guardian of, or a member who named them responsible) and the minor's age.
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      responses:
-        "200":
-          description: The members.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [Items]
-                properties:
-                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeFamilyMember'}}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/me/preferences:
     get:
       operationId: getPatientMePreferences
@@ -244,8 +179,10 @@ paths:
           none and the address is on no other chart, else it is passed to staff in the task.
         - **Coverage:** `Insurance` writes a **pending** plan (`IsPending`, marked unverified): the payer
           matched by exact name among visible carriers, else the practice's placeholder carrier (a carrier
-          is never created from free text); the subscriber is the patient, a family member matched by name
-          and birth date, or a new non-patient family member. One pending plan at a time (409
+          is never created from free text); the subscriber is the patient or a new non-patient in the
+          family, never somebody who is in the practice's records already: a person of that name and
+          birth date is named in the staff's task, the plan waits on the patient, and staff attach the
+          right subscriber. Birth dates are from 1900 to today (400). One pending plan at a time (409
           `insurance_pending`). `DiscountPlan` records the wish to join a discount plan (and makes its
           agreement form due); `SelfPay` records that answer.
         - A task is filed for staff only where a person must act: activating a completed prospective chart,
@@ -285,7 +222,9 @@ paths:
     get:
       operationId: listPatientMeInsurance
       summary: List the patient's insurance plans and benefits summary.
-      description: Scope `read`. Each plan's payer, subscriber, order, whether it is pending verification, and this year's maximum and what remains, where known.
+      description: >-
+        Scope `read`. Each plan's payer, subscriber, order, whether it is pending verification, and this year's maximum and what remains, where known.
+        Nobody outside the patient's family (the same guarantor, or whom the token reaches) is named here, whoever staff attached.
       tags: [PatientMe]
       x-since: "1.0"
       x-permission: []
@@ -312,7 +251,8 @@ paths:
       description: >-
         Scope `write`. Multipart: the details and, optionally, card images (stored first; a rejected image
         stops the submission before anything is written). Writes the pending plan as registration does and
-        a task with the verification steps. One pending plan at a time (409 `insurance_pending`). Emits
+        a task with the verification steps. Here the subscriber may also be the one member of the patient's family
+        (the same guarantor) with that name and birth date; nobody else who is in the practice's records is linked. One pending plan at a time (409 `insurance_pending`). Emits
         `patient.insurance.submitted`.
       tags: [PatientMe]
       x-since: "1.0"
@@ -358,6 +298,14 @@ paths:
         premedication flag, the questionnaire answers last given, and when it was last updated. A client must
         start the patient's form from `Current`, since an update is a reconciliation. Failing to read any part
         is an error, never an empty history.
+
+
+        With the feature `LastAnswers` on `/patient/me/healthhistory`, `Current.Answers` also has what the patient last
+        answered of what the chart has no place for (the notes, nursing, alcohol, physician, hospital stay, previous
+        dentist, dental concerns, `Other`), and `Current.AnswersGiven` the day of each. They are the patient's own words,
+        never what staff wrote in the medical note. A name that the practice's catalog doesn't have is among the items
+        too, as the patient wrote it. An earlier server leaves all of these out; so does this one for answers
+        that an earlier server took, which stay in the medical note.
       tags: [PatientMe]
       x-since: "1.0"
       x-permission: []
@@ -388,14 +336,24 @@ paths:
           has stays also when its definition is hidden or shares its name with another;
         - a name the practice's catalog does not have is not refused, and never added to it: the practice's lists
           are staff's to curate (in the program's setup, or `/allergydefs` and `/diseasedefs` with their
-          permissions), so the name is kept as the patient wrote it in the medical note for staff;
+          permissions), so the name is kept as the patient wrote it in the medical note for staff. With the feature
+          `LastAnswers` an allergy or a medical condition also goes into the chart as "Other" in the patient's words, where
+          the practice has that entry and takes names so (`EFormImportAllergiesAsOther`, `EFormImportProblemsAsOther`), and
+          "none" drops no such name: staff decide;
         - dental conditions are the catalog's entries coded as dental conditions or named in
           `PatientMeSettings.HealthHistory.DentalConditionNames` (which only staff change); they are never counted
           among the medical conditions;
-        - one not sent is retired (allergy inactive, condition resolved with today's stop date, medication
-          stopped), **except** a row a clinician annotated, which is kept and listed in the medical note as
-          "not re-affirmed by the patient" for staff to review;
-        - "no conditions" clears only the medical list, never dental conditions or habits;
+        - one not sent stays active, as the patient may have forgotten it: the medical note lists it as "not re-affirmed by
+          the patient", and staff get a workflow alert (kind `NeedsPerson`) with how many there are, never their names. "None" is
+          the same. So the answer, and the next history that is read, still have it: a client shows that it was saved, not that
+          something went wrong. Server 1.0.0 made it inactive, except a row that staff had written on and a medication
+          picked from the practice's list;
+        - a name that stands only in the medical note stays there too until the patient names it again or the chart has it, and
+          counts in the alert;
+        - "no conditions" is about the medical list only, never about dental conditions or habits;
+        - `BloodThinners`, `Bisphosphonates` and `BirthControl` `false`, a habit that `Habits` doesn't have and an empty
+          `Sensitivity` are no "no" either, as clients send the same for a box that was passed over: the condition stays, is
+          listed and counts. Only `Pregnant` `false` and a level of `Anxiety` below the practice's resolve theirs;
         - flags that are coded conditions (pregnancy with due date, anticoagulants, bisphosphonates, birth
           control, dental anxiety with its level, sensitivity with its triggers) and tobacco use are
           written with their standard codes, and a "no" that fits several active rows retires none of them and is
@@ -404,7 +362,12 @@ paths:
           older rows that coded it as the event too); the premedication flag can only be raised;
         - the patient's medical note block is replaced with the new answers, and a PDF of the history is
           archived in the practice's medical-history document category (that document's date is the
-          "last updated" date the checklist uses).
+          "last updated" date the checklist uses). With the feature `LastAnswers`, the block has a first and a last
+          line, and only what the server wrote between them is replaced: what staff wrote before, after or between
+          stays, and so does a block that the server can't tell from staff's text, once, beside the new one.
+
+        With the feature `LastAnswers` an answer that is left out, null or an empty text stays as it was last given, and
+        the note names its day. To take one back, name it in `Cleared`: an earlier server refuses the member (400).
         At most 50 medications of 255 characters; any text at most 4,000 characters. Emits
         `patient.healthhistory.updated`.
       tags: [PatientMe]
@@ -571,7 +534,8 @@ paths:
         plan that is not one of the patient's saved plans is 404; one already signed is 409 `plan_signed`; one
         declined, or none of whose procedures is still treatment-planned, is 409 `not_signable`. The patient portion the patient saw
         (`ExpectedPatPortion`, within 0.005 of the saved rows' total) and the plan's `Revision`, when sent, are
-        checked (409 `plan_changed`). A minor needs a guardian signing, as for forms (`SignerRelationship`; the
+        checked (409 `plan_changed`). From the version that serves `listSpeechRecordings` a request without `Revision` is compared with the
+        plan as `listPatientMeTreatmentPlans` showed it to this session last, where that is known. A minor needs a guardian signing, as for forms (`SignerRelationship`; the
         guarantor becomes the responsible party).
 
         The signature (pen strokes, scaled to the client's treatment-plan signature box) and the signer's name are
@@ -632,44 +596,6 @@ paths:
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/me/visits:
-    get:
-      operationId: listPatientMeVisits
-      summary: List the patient's visits (upcoming, requested and past).
-      description: >-
-        Scope `read`. Upcoming scheduled appointments, open requests and completed visits, for the patient and
-        optionally the family members the token reaches; broken appointments are left out. Upcoming visits
-        carry what the booking rules allow (as `/scheduling/bookings`).
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: '#/components/parameters/PatientMePatNum'}
-        - name: IncludeFamily
-          in: query
-          schema: {type: boolean, default: false}
-        - name: When
-          in: query
-          schema: {type: string, enum: [Upcoming, Requested, Past, All], default: All}
-        - {$ref: 'common.yaml#/components/parameters/Offset'}
-        - {$ref: 'common.yaml#/components/parameters/Limit'}
-      responses:
-        "200":
-          description: A page of visits.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [Items, Next, ServerDateTime]
-                properties:
-                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeVisit'}}
-                  MaxFutureAppointments: {type: [integer, 'null']}
-                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
-                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/me/visits/{AptNum}:
     parameters:
       - {$ref: '#/components/parameters/PatientMeAptNum'}
@@ -690,116 +616,6 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/me/visits/{AptNum}/Feedback:
-    parameters:
-      - {$ref: '#/components/parameters/PatientMeAptNum'}
-    post:
-      operationId: submitPatientMeVisitFeedback
-      summary: Rate a completed visit.
-      description: >-
-        Scope `write`. Only for a completed visit of the patient's (404 otherwise). One rating (1 to 5) per visit
-        (`409` `already_rated` for a second); a comment may be added once, with the rating or later. Any rating below
-        the practice's threshold (`/patient/settings` `Feedback.PositiveFrom`, 4 by default), with or without a
-        comment, files one task in the settings' task list, under the user the application acts as, so a person can
-        follow up; a comment added later goes on that task as a note. A high rating files nothing (`IsPositive`, so the application may invite a public review). The comment never reaches
-        a log. Emits `patient.feedback.received`.
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [Rating]
-              properties:
-                Rating: {type: integer, minimum: 1, maximum: 5}
-                Comment: {type: [string, 'null'], maxLength: 5000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
-      responses:
-        "201":
-          description: Recorded.
-          headers:
-            Location: {$ref: 'common.yaml#/components/headers/Location'}
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [AptNum, Rating, IsPositive]
-                properties:
-                  AptNum: {type: integer, format: int64}
-                  Rating: {type: integer}
-                  IsPositive: {type: boolean, description: At or above the practice's threshold (so the application may invite a public review).}
-                  TaskNum: {type: [integer, 'null'], format: int64}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/me/recalls:
-    get:
-      operationId: listPatientMeRecalls
-      summary: List the patient's recalls (cleanings and checkups due).
-      description: Scope `read`. Active recalls with their due date, whether one is scheduled, and the visit type a booking would use.
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: '#/components/parameters/PatientMePatNum'}
-      responses:
-        "200":
-          description: The recalls.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [Items]
-                properties:
-                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeRecall'}}
-                  LastHygieneDate: {type: [string, 'null'], format: date}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/me/toothchart:
-    get:
-      operationId: getPatientMeToothChart
-      summary: Get a simple tooth chart for the patient.
-      description: >-
-        Scope `read`. Per tooth, one state from the chart's tooth initials and procedures, for display. Planned work
-        is shown only for treatment-planned procedures on a treatment plan the practice saved: before the provider
-        saves a plan, the patient sees no planned treatment.
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: '#/components/parameters/PatientMePatNum'}
-      responses:
-        "200":
-          description: The chart.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [Teeth]
-                properties:
-                  Teeth:
-                    type: array
-                    items:
-                      type: object
-                      required: [ToothNum, State]
-                      properties:
-                        ToothNum: {type: string}
-                        State: {type: string, enum: [Healthy, WorkOnFile, Planned, Watch, Missing, Primary]}
-                        Procedures: {type: array, items: {type: string}, description: Plain names of work done or planned on it.}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/me/account:
     get:
@@ -859,70 +675,15 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/me/account/statements:
-    get:
-      operationId: listPatientMeStatements
-      summary: List the statements sent to the patient's family.
-      description: >-
-        Only those marked sent (`IsSent`), and sent to a patient the token reaches: a guarantor's token lists the ones
-        sent to them and to the family members they may act for; a dependent's only their own. A statement that waits
-        to be printed or sent is not listed. `HasFile` is false for one without an archived PDF.
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      parameters:
-        - {$ref: '#/components/parameters/PatientMePatNum'}
-        - {$ref: 'common.yaml#/components/parameters/Offset'}
-        - {$ref: 'common.yaml#/components/parameters/Limit'}
-      responses:
-        "200":
-          description: A page of statements.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [Items, Next, ServerDateTime]
-                properties:
-                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeStatement'}}
-                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
-                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/me/account/statements/{StatementNum}/file:
-    parameters:
-      - name: StatementNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-    get:
-      operationId: getPatientMeStatementFile
-      summary: Download a statement's PDF.
-      description: >-
-        Scope `read`. Only a statement sent to a patient the token reaches (404 otherwise, as for
-        `listPatientMeStatements`). The statement's archived PDF, streamed by the server from the file store; 404 when
-        the statement has none (`HasFile` false) or is not marked sent.
-      tags: [PatientMe]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      responses:
-        "200":
-          description: The PDF.
-          content:
-            application/pdf:
-              schema: {type: string, contentMediaType: application/pdf}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/me/images:
     get:
       operationId: listPatientMeImages
       summary: List the patient's photo, card and document images (metadata).
-      description: Scope `read`. The newest image of each kind, and every `Document` (each page a paper the patient brought), newest first, from the patient's documents. Refused for a self check-in session (403).
+      description: |
+        Scope `read`. The newest image of each kind, and every `Document` (each page a paper the patient brought), newest first, from the patient's documents. Refused for a self check-in session (403).
+
+        **With `Kind=Shared`** (feature `ImageShares` on `/imageshares`): what the practice shares with the patient (`saveImageShares`), the newest shared first, each with its `Share`: images, whole mounts, and before and afters. They come only when they are asked for by this kind. What
+        staff wrote for themselves, such as an image's description, is not in it. The pictures are `getPatientMeImageFile`'s, with `ShareNum`.
       tags: [PatientMe]
       x-since: "1.0"
       x-permission: []
@@ -1008,10 +769,18 @@ paths:
         Scope `read`. Streamed by the server, with `Cache-Control: private, no-store`. 404 means none on file;
         a file store that cannot be read is 503 (not 404, so a client does not ask for the image again).
         Refused for a self check-in session (403). Audited.
+
+        With `ShareNum` (feature `ImageShares` on `/imageshares`) the picture that the practice shares, a JPEG that the server drew, never the stored file. `DocNum` is the one of the list. 404 for a sharing that has
+        ended, never was, is another's or has another `DocNum`, without a difference; for an image of the chart without `ShareNum` too. Each picture is entered in the audit events before it goes out (503 when it can't be), and
+        the large one counts as a look, which staff see.
       tags: [PatientMe]
       x-since: "1.0"
       x-permission: []
       x-patient-scope: true
+      parameters:
+        - {name: ShareNum, in: query, description: 'Of `Share` in `listPatientMeImages`.', schema: {type: integer, format: int64, minimum: 1}}
+        - {name: Side, in: query, description: 'With `ShareNum` of a before and after: which of the two; required there (400), and refused for anything else.', schema: {type: string, enum: [Before, After]}}
+        - {name: Size, in: query, description: 'With `ShareNum`: `Small`, 640 pixels long, for a list; `Large` to look at.', schema: {type: string, enum: [Small, Large], default: Large}}
       responses:
         "200":
           description: The image.
@@ -1162,27 +931,6 @@ paths:
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /patient/intake/{IntakeNum}:
-    parameters:
-      - {$ref: '#/components/parameters/PatientIntakeNum'}
-    get:
-      operationId: getPatientIntake
-      summary: Get an intake's result (for a confirmation page).
-      description: Scope `intake`, by the same application that created it, for `PatientMeSettings.Intake.LifetimeDays` (7) or until the day after the booked visit, whichever is later. First name, the booked time and whether the notice policy applies; nothing else about the chart.
-      tags: [PatientIntake]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      responses:
-        "200":
-          description: The intake.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PatientMeIntake'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
 components:
   parameters:
@@ -1345,7 +1093,7 @@ components:
         GroupNum: {type: [string, 'null'], maxLength: 25}
         Relationship: {type: string, enum: [Self, Spouse, Child, Other], description: The patient's relationship to the subscriber.}
         SubscriberName: {type: [string, 'null'], maxLength: 200, description: When not the patient.}
-        SubscriberBirthdate: {type: [string, 'null'], format: date}
+        SubscriberBirthdate: {type: [string, 'null'], format: date, description: 'With `SubscriberName`; from 1900 to today.'}
         Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. `SubscriberID` and `GroupNum` of this request stay.'}
     PatientMeRegistrationSubmit:
       allOf:
@@ -1375,10 +1123,10 @@ components:
         Ordinal: {type: integer}
         CarrierName: {type: string}
         GroupNum: {type: [string, 'null']}
-        SubscriberName: {type: [string, 'null']}
+        SubscriberName: {type: [string, 'null'], description: '`null` for a subscriber who is not of the patient''s family, and while a plan through somebody else waits for staff.'}
         Relationship: {type: string}
         IsPending: {type: boolean, description: Entered by the patient and not yet verified by staff.}
-        SubscriberID: {type: [string, 'null'], description: The member ID on the card.}
+        SubscriberID: {type: [string, 'null'], description: 'The member ID on the card; `null` for a subscriber who is not of the patient''s family.'}
         GroupName: {type: [string, 'null']}
         PlanType: {type: [string, 'null'], description: 'The plan''s type as the program keeps it (blank for percentage, `p` PPO, `f` flat copay, `c` capitation); null when blank.'}
         DateEffective: {type: [string, 'null'], format: date}
@@ -1395,7 +1143,7 @@ components:
         Key: {type: string, description: 'The catalog key (stable, English), or the chart''s own name for an item outside the catalog.'}
         Label: {type: string}
         IsActive: {type: boolean}
-        StaffNote: {type: [string, 'null'], description: A clinician's annotation; such rows are never retired by the patient.}
+        StaffNote: {type: [string, 'null'], description: 'Null with the feature `LastAnswers`: what staff wrote of an item isn''t for the patient. An earlier server gives a clinician''s annotation. No item is retired by a patient who leaves it out; server 1.0.0 kept only one with an annotation.'}
     PatientMeHealthAnswers:
       type: object
       description: The questionnaire answers kept in the medical note (and on the archived PDF).
@@ -1436,6 +1184,13 @@ components:
             DentalConditions: {type: array, items: {$ref: '#/components/schemas/PatientMeHealthItem'}}
             Medications: {type: array, items: {$ref: '#/components/schemas/PatientMeHealthItem'}}
             Answers: {$ref: '#/components/schemas/PatientMeHealthAnswers'}
+            AnswersGiven:
+              type: object
+              additionalProperties: {type: string, format: date}
+              description: >-
+                The day on which the patient last gave each answer that the chart has no place for, by the member's name in
+                `Answers`; one of `Other` as `Other.` and its key. With the feature `LastAnswers` the member is always
+                there, `{}` when nothing was given; an earlier server leaves it out, so a client knows the feature by it.
     PatientMeHealthHistoryUpdate:
       type: object
       required: [Allergies, Medications, Conditions]
@@ -1448,6 +1203,15 @@ components:
         NoConditions: {type: boolean}
         DentalConditions: {type: array, items: {type: string, maxLength: 255}}
         Answers: {$ref: '#/components/schemas/PatientMeHealthAnswers'}
+        Cleared:
+          type: array
+          maxItems: 50
+          items: {type: string, maxLength: 255}
+          description: >-
+            The answers that the patient took back: `AllergyNotes`, `ConditionNotes`, `Nursing`, `Alcohol`, `Anxiety`,
+            `Physician`, `Hospitalized`, `PreviousDentist`, `DentalConcerns`, `Other` for all of it, or `Other.` and a key for
+            one. 400 for another name, and for one that `Answers` gives too. Send it only with the feature `LastAnswers` on
+            `/patient/me/healthhistory`.
         Language: {type: string, pattern: '^[a-z]{3}$'}
     PatientMeHealthCatalog:
       type: object
@@ -1673,7 +1437,7 @@ components:
         ProvNum: {type: [integer, 'null'], format: int64, description: 'The entry''s provider, as the Account module shows it (a procedure''s, an adjustment''s, a payment split''s).'}
         ProviderAbbr: {type: [string, 'null'], description: The provider's abbreviation.}
         PayType: {type: [string, 'null'], description: 'For a payment, the name of its payment type (a definition), as the Account module shows it.'}
-        Note: {type: [string, 'null'], description: 'For a payment, its note; for an adjustment, its note.'}
+        Note: {type: [string, 'null'], description: 'For a payment, its note, and `null` where somebody outside the patient''s family paid; for an adjustment, its note.'}
     PatientMeSettings:
       type: object
       properties:
@@ -1717,7 +1481,7 @@ components:
             ChartsPerClientPerHour: {type: integer, minimum: 1, maximum: 1000, default: 30, description: 'New charts all of one application''s new-patient intakes may make in an hour (a retry reusing its chart counts none).'}
             ChartsPerClientPerDay: {type: integer, minimum: 1, maximum: 10000, default: 100, description: The same in the last 24 hours.}
             ReferralsPerDay: {type: integer, minimum: 1, maximum: 1000, default: 20, description: Referral intakes in a day; taken by no operation of this version.}
-            LifetimeDays: {type: integer, minimum: 1, maximum: 90, default: 7, description: 'How long an application may read an intake back at least (`getPatientIntake`), and how long a retry reuses its chart.'}
+            LifetimeDays: {type: integer, minimum: 1, maximum: 90, default: 7, description: 'How long a retry of an intake reuses its chart.'}
         HealthHistory:
           type: object
           description: How a patient's health-history answers are charted.
@@ -1749,7 +1513,8 @@ components:
         HasFile: {type: boolean}
     PatientMeImageKind:
       type: string
-      enum: [Headshot, PhotoId, InsuranceCardFront, InsuranceCardBack, Document]
+      description: '`Shared` is what the practice shares with the patient: only for reading, and only when it is asked for (422 at an upload).'
+      enum: [Headshot, PhotoId, InsuranceCardFront, InsuranceCardBack, Document, Shared]
     PatientMeImage:
       type: object
       required: [DocNum, Kind, DateCreated]
@@ -1758,6 +1523,29 @@ components:
         Kind: {$ref: '#/components/schemas/PatientMeImageKind'}
         DateCreated: {type: string, format: date-time}
         Bytes: {type: [integer, 'null']}
+        Share: {allOf: [{$ref: '#/components/schemas/PatientMeShare'}], description: 'Of the kind `Shared`. `DocNum` is then the image''s own, of a before and after that of the after, of a mount that of its first image; `DateCreated` is when that was taken.'}
+    PatientMeShare:
+      type: object
+      required: [ShareNum, What, Title, Caption, DateTimeShared, SharedBy, IsNew, PixelWidth, PixelHeight]
+      properties:
+        ShareNum: {type: integer, format: int64}
+        What: {type: string, enum: [Photo, Radiograph, Mount, Comparison]}
+        Title: {type: [string, 'null'], description: 'Of a before and after; `null` for the others, which a client names by kind and date.'}
+        Caption: {type: [string, 'null'], description: 'The practice''s words for the patient, plain text.'}
+        DateTimeShared: {type: string, format: date-time}
+        SharedBy: {type: [string, 'null'], description: 'The name of the provider who shared it, as patients know them; `null` when it was no provider.'}
+        IsNew: {type: boolean, description: Nobody has opened it yet.}
+        PixelWidth: {type: integer, format: int32, description: 'Of the large picture; of a before and after both are exactly this size.'}
+        PixelHeight: {type: integer, format: int32}
+        StartAt: {type: integer, minimum: 0, maximum: 100, description: 'Of a before and after: where the slider begins, in percent from the left. The before is at the left.'}
+        Before: {$ref: '#/components/schemas/PatientMeShareSide'}
+        After: {$ref: '#/components/schemas/PatientMeShareSide'}
+    PatientMeShareSide:
+      type: object
+      required: [Label, DateTaken]
+      properties:
+        Label: {type: string}
+        DateTaken: {type: [string, 'null'], format: date, description: '`null` when the practice doesn''t show the dates.'}
     PatientMeIntakePerson:
       type: object
       required: [FName, LName, Birthdate]

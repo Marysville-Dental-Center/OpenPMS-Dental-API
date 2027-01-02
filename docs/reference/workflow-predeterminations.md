@@ -15,20 +15,28 @@ A provider's decision, per treatment-planned procedure, whether it gets a predet
 **List the predetermination state of one patient's procedures.**
 
 One item per procedure that has a decision or is in a preauthorization claim: what the provider decided,
-and, from the patient's records, where its predetermination is. A procedure with neither is not listed;
-which procedures are candidates (a code the carrier or the practice lists) is the client's to show.
+and, from the patient's records, where its predetermination is. A procedure with neither is not listed, unless
+only treatment options the patient declined hold it: that one is listed as `DeclinedOption` with no decision, by a server
+that has the job type `PredeterminationSubmission`. Which procedures are candidates (a code the carrier or the practice lists) is the
+client's to show.
 `PatNum` is required; the procedures due across patients are `listDueWorkflowPredeterminations`'s.
 
 | State | Meaning |
 |---|---|
-| `Waiting` | Decided yes; not yet in a sent preauthorization claim (the client makes and sends it, since claims are billing writes it keeps) |
+| `Waiting` | Decided yes; not yet in a sent preauthorization claim (the job `PredeterminationSubmission` makes and sends it; where it doesn't run, the client) |
 | `Declined` | Decided no |
 | `Sent` | In a sent preauthorization; `DateExpected` says when the answer is expected |
 | `Answered` | The payer's estimate is in (`PlanPays`, `PatientPays`), until `DateLapses` |
 | `Lapsed` | The estimate lapsed before the procedure was completed |
 | `DeclinedOption` | Not sent, and only treatment options the patient declined hold the procedure: it is treatment planned and on at least one saved plan declined for another option, and on no saved plan that is not declined. It is no candidate, whatever the provider decided (`Decision` keeps it): a client does not make or send its preauthorization. It is `Waiting` or `Declined` again once a saved plan that is not declined holds it. A procedure on no saved plan is never `DeclinedOption` |
 
-A predetermination sent before the patient chose keeps its state (`Sent`, `Answered`, `Lapsed`).
+A predetermination sent before the patient chose keeps its state (`Sent`, `Answered`, `Lapsed`). A `Lapsed` one that the provider
+decides `Yes` again is `Waiting` from then on, and is made and sent once the quiet time is over, as any other.
+Where the server sends, one `Yes` makes one preauthorization: after staff set it back to unsent, held it or deleted it, the procedure
+stays `Waiting` until the provider decides anew.
+
+`ServerSending` says how the server's own sending stands, for what is `Waiting` and decided `Yes`; it is there where the feature
+`SentByServer` is listed.
 
 Operation: `listWorkflowPredeterminations` · since 1.0 · permission: `TPModule` or `AppointmentsModule`
 
@@ -42,7 +50,7 @@ Operation: `listWorkflowPredeterminations` · since 1.0 · permission: `TPModule
 | `200` | The patient's predeterminations. (application/json: [WorkflowPredeterminationList](#workflowpredeterminationlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /workflow/predeterminations/Due`
@@ -60,7 +68,9 @@ preauthorization once, as it does when the quiet time after a decision ends, on 
   completed, deleted or otherwise no longer planned, or a lab procedure, is not listed, though its state stays `Waiting`;
 - it was not reported as `MayHaveBeenSent` since the provider's `Yes` (`reportWorkflowPredeterminationNotSent`), whatever
   was reported after that: only a person sends that one again (`MayHaveBeenSent` of `listWorkflowPredeterminations`, which
-  also says when a report is over); and
+  also says when a report is over);
+- where the server sends, the preauthorization that was made for this `Yes` was not deleted, and the newest one of the patient's first
+  plan is not set back to unsent, held or in process: staff have it in hand, and the provider decides anew; and
 - every decision recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one
   has changed the patient's decisions since then. Only recorded decisions count; a procedure in a preauthorization
   with no decision (one entered by hand) does not.
@@ -90,7 +100,7 @@ Operation: `listDueWorkflowPredeterminations` · since 1.0 · permission: `TPMod
 | `200` | A page of the procedures due. (application/json: [WorkflowPredeterminationDueList](#workflowpredeterminationduelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /workflow/predeterminations/TakeCatchUp`
@@ -109,7 +119,7 @@ Operation: `takeWorkflowPredeterminationCatchUp` · since 1.0 · permission: `TP
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowPredeterminationCatchUpOwner](#workflowpredeterminationcatchupowner)
 
@@ -118,7 +128,7 @@ Request body (`application/json`): [WorkflowPredeterminationCatchUpOwner](#workf
 | `200` | Whether this owner holds it now. (application/json: [WorkflowPredeterminationCatchUp](#workflowpredeterminationcatchup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /workflow/predeterminations/ReleaseCatchUp`
@@ -131,7 +141,7 @@ Operation: `releaseWorkflowPredeterminationCatchUp` · since 1.0 · permission: 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowPredeterminationCatchUpOwner](#workflowpredeterminationcatchupowner)
 
@@ -140,7 +150,7 @@ Request body (`application/json`): [WorkflowPredeterminationCatchUpOwner](#workf
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /workflow/predeterminations/Decide`
@@ -153,7 +163,7 @@ Operation: `decideWorkflowPredeterminations` · since 1.0 · permission: `Predet
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowPredeterminationDecide](#workflowpredeterminationdecide)
 
@@ -162,7 +172,7 @@ Request body (`application/json`): [WorkflowPredeterminationDecide](#workflowpre
 | `200` | The procedures' new states. (application/json: [WorkflowPredeterminationList](#workflowpredeterminationlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -215,7 +225,7 @@ Operation: `reportWorkflowPredeterminationNotSent` · since 1.0 · permission: `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowPredeterminationNotSent](#workflowpredeterminationnotsent)
 
@@ -224,7 +234,7 @@ Request body (`application/json`): [WorkflowPredeterminationNotSent](#workflowpr
 | `200` | The alert raised, or the open one counted again. (application/json: [WorkflowAlert](#workflowalert)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -262,10 +272,47 @@ Request body (`application/json`): [WorkflowPredeterminationNotSent](#workflowpr
 | `ResolvedByUserNum` | integer (int64), or null |  |
 | `ResolveNote` | string, or null |  |
 | `TaskNum` | integer (int64), or null | The staff task filed because the alert waited unacknowledged longer than the workflow settings' `AlertTask.Delay` (one per alert); closed when it is acknowledged or resolved. |
-| `Action` | one of `OpenDelivery`, `OpenMailing`, `OpenClaim`, `OpenEra`, `OpenTask`, `CompleteAttachments`, `OpenIntervention`, `OpenPayer`, `OpenSetup`, `OpenAppointment`, `OpenPatient`, `OpenTreatPlan`, `OpenMedLab`, `None`, or null | The one action that settles the alert, which a client offers as the work list's button: open the delivery, the mailing, the claim, the ERA (the electronic transaction), the staff task, the intervention or the payer, or let the provider complete a procedure's attachments. The numbers it needs are in `ActionKeys` (for `OpenIntervention` and `OpenPayer`, `Resource` names the record). Null for an alert with no such action (decision 2026-12-16, added within `v1`). Added 2026-12-19 within `v1` (staff-actionable alerts): `OpenSetup` opens the setup window `ActionKeys.SetupWindow` names, on the record its other keys name where the window takes one; `OpenAppointment` opens the appointment (`AptNum`); `OpenPatient` opens the patient's account (`PatNum`). Added 2026-12-19 within `v1` (the payer's history and frequency limits): `OpenTreatPlan` opens the patient's treatment plan (`PatNum`; `AptNum` names the appointment whose planned procedures it is about, when one does). Added 2026-12-24 within `v1`: `OpenMedLab` opens the lab order (`MedLabNum`, with the patient's other orders with the same specimen; `PatNum` is its patient). A client that does not know an action falls back to opening `Resource`, as for any alert; one that can open neither shows the alert without a button, and its text says where to find the record. |
+| `Action` | one of `OpenDelivery`, `OpenMailing`, `OpenClaim`, `OpenEra`, `OpenTask`, `CompleteAttachments`, `OpenIntervention`, `OpenPayer`, `OpenSetup`, `OpenAppointment`, `OpenPatient`, `OpenTreatPlan`, `OpenMedLab`, `OpenClearinghouseReport`, `OpenHl7Message`, `None`, or null | The one action that settles the alert, which a client offers as the work list's button: open the delivery, the mailing, the claim, the ERA (the electronic transaction), the staff task, the intervention or the payer, or let the provider complete a procedure's attachments. The numbers it needs are in `ActionKeys` (for `OpenIntervention` and `OpenPayer`, `Resource` names the record). Null for an alert with no such action (decision 2026-12-16, added within `v1`). Added 2026-12-19 within `v1` (staff-actionable alerts): `OpenSetup` opens the setup window `ActionKeys.SetupWindow` names, on the record its other keys name where the window takes one; `OpenAppointment` opens the appointment (`AptNum`); `OpenPatient` opens the patient's account (`PatNum`). Added 2026-12-19 within `v1` (the payer's history and frequency limits): `OpenTreatPlan` opens the patient's treatment plan (`PatNum`; `AptNum` names the appointment whose planned procedures it is about, when one does). Added 2026-12-24 within `v1`: `OpenMedLab` opens the lab order (`MedLabNum`, with the patient's other orders with the same specimen; `PatNum` is its patient). Added 2026-12-31 within `v1`: `OpenClearinghouseReport` opens the list of the reports that a clearinghouse's connector brought and that wait for a person, on the one of `ReportNum` (`listClearinghouseConnectors` with `ReportsOnly`). Added 2027-01-01 within `v1`: `OpenHl7Message` opens HL7 Messages on the one of `HL7MsgNum`, where it can be read or sent again (`retryHL7Msg`). A client that does not know an action falls back to opening `Resource`, as for any alert; one that can open neither shows the alert without a button, and its text says where to find the record. |
 | `ActionKeys` | object, or null | The numbers `Action` needs, those that apply set and the rest null. Kept apart from the alert's own `TaskNum`, which is the task filed for an alert left unacknowledged. |
 | `References` | array of [RecordReference](#recordreference) | The records `Title` and `Detail` name by number, with the words that name them, so a client shows each the way staff know it (added 2026-12-19 within `v1`, records named the way staff know them). |
+| `HealthWaiting` | [HealthWaiting](#healthwaiting) | Of an open alert about a form (`eform_import.<EFormNum>`): the allergies, problems and medications of that form that wait, with their names (feature `HealthWaiting` on `/eforms`). A client shows the names beside the text. Put together when `listWorkflowAlerts` or `getWorkflowAlert` is asked, and never stored with the alert; the answers of the other operations don't have it. Left out when none waits, for a caller with neither `ChartModule` nor `FamilyModule`, and on a shared device. |
 | `For` | object, or null | Whom the action is for: a provider (`ProvNum`, shown to the users linked to the provider), a user (`UserNum`), or null for anyone who may act on it. |
+
+### HealthWaiting
+
+What patients said on forms about allergies, problems and medications and a person still has to look at (feature `HealthWaiting` on `/eforms`). Worked out from the stored forms and the chart when it is read, so it is gone once somebody has decided: made the entry the right one, added or stopped it, or imported the form in the import window. Counted are finished forms that do not count as imported, saved by a version that has the feature. What the patient only left off a typed list is not counted. A client shows it beside the patient's allergies, by kind and count ("1 allergy from a form waits to be looked at"), also where the list is empty or says "none", and opens the import of the form from there.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Allergies` | integer | **required** · How many answers. |
+| `Problems` | integer | **required** |
+| `Medications` | integer | **required** |
+| `Forms` | array of [HealthWaitingForm](#healthwaitingform) | The forms, by number, each with its answers. Left out where only the counts are told. |
+
+### HealthWaitingForm
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormNum` | integer (int64) | **required** · For `getPatientFormImport` and the import window. |
+| `Description` | string | **required** |
+| `DateTimeShown` | string (date-time), or null | **required** |
+| `Allergies` | array of [HealthWaitingAnswer](#healthwaitinganswer) | **required** |
+| `Problems` | array of [HealthWaitingAnswer](#healthwaitinganswer) | **required** |
+| `Medications` | array of [HealthWaitingAnswer](#healthwaitinganswer) | **required** |
+
+### HealthWaitingAnswer
+
+One answer that waits, as `PatientFormWait` of `importPatientForm` has it. The name is the patient's; a client keeps it in no log.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Reason` | string | **required** · As `Reason` of `PatientFormWait`, and `not_yet`: it goes into the chart by itself, which hasn't happened yet. A later version may have more. |
+| `Name` | string | Of the allergy, the problem or the medication. Left out for an answer that names none, such as "none". |
+| `EFormFieldNum` | integer (int64) | The question. Left out for an answer that could go into the chart as it is. |
+| `AllergyNum` | integer (int64) | The entry of the chart that the answer is about, as the two below. |
+| `DiseaseNum` | integer (int64) |  |
+| `MedicationPatNum` | integer (int64) |  |
+| `Likely` | object | The name of the practice's list that it looks like. |
 
 ### RecordReference
 
@@ -335,6 +382,7 @@ A procedure whose deferred predetermination is due (`listDueWorkflowPredetermina
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [WorkflowPredetermination](#workflowpredetermination) | **required** |
+| `ServerSending` | [WorkflowPredeterminationServerSending](enums.md#workflowpredeterminationserversending) |  |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
@@ -345,7 +393,7 @@ A procedure whose deferred predetermination is due (`listDueWorkflowPredetermina
 | `ProcNum` | integer (int64) | **required** |
 | `PatNum` | integer (int64) | **required** |
 | `State` | [WorkflowPredeterminationState](enums.md#workflowpredeterminationstate) | **required** |
-| `Decision` | [WorkflowPredeterminationDecision](enums.md#workflowpredeterminationdecision) or null | **required** · The provider's decision; null for a procedure put in a preauthorization by hand, without one. |
+| `Decision` | [WorkflowPredeterminationDecision](enums.md#workflowpredeterminationdecision) or null | **required** · The provider's decision; null for a procedure put in a preauthorization by hand without one, and for an undecided one that is `DeclinedOption`. |
 | `DecidedByUserNum` | integer (int64), or null | **required** |
 | `DateTDecided` | string (date-time), or null | **required** |
 | `ClaimNum` | integer (int64), or null | **required** · The preauthorization claim the procedure is in. |

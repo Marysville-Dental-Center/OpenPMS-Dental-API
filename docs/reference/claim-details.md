@@ -37,7 +37,7 @@ Operation: `uploadClaimAttach` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`multipart/form-data`): object
 
@@ -46,7 +46,7 @@ Request body (`multipart/form-data`): object
 | `200` | The result. (application/json: [EmailAttachFileStored](#emailattachfilestored)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -72,7 +72,7 @@ Operation: `getClaimAttachFile` · since 1.0 · permission: `ClaimView`
 | `200` | The file. (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
@@ -86,7 +86,9 @@ The ERAs by date and number, each as in `getEraList` with the sums of its matche
 
 **When it is out of date:** the ERAs, their status and their notes have events. The sums are of what is stored at the time of the answer: an edit of a claim procedure that leaves the ERA's status as it is sends no event of the ERA, so they are new when the report is refreshed.
 
-**How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.
+**How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+**Clinics.** Without `ClinicNums`, all ERAs; for a user who is limited to clinics, those of `getEraList`, each with the clinics and the sums of its claims that the user may see: of the user's clinics and of none.
 
 **With `Opened`,** the security log gets the entry that the report was opened (`Reports`), before anything is answered; when that can't be done the answer is 503. A client sends it when the window opens and not when it refreshes.
 
@@ -121,7 +123,7 @@ Operation: `getEraAutoProcessedReport` · since 1.0 · permission: `Reports`
 | `200` | The ERAs. (application/json: [EraAutoProcessedReport](#eraautoprocessedreport)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -131,13 +133,15 @@ Operation: `getEraAutoProcessedReport` · since 1.0 · permission: `Reports`
 
 The ERAs by date and number, each with its summary, its note and the clinics of its matched claims. One is opened with `getEraEdit`.
 
-**Clinics.** Without `ClinicNums`, the ERAs with a claim of a clinic that the caller may use or of none, and those in which no claim is matched yet, as somebody has to match them.
+**Clinics.** Without `ClinicNums`, the ERAs with a claim of a clinic that the caller may use or of none, and those in which no claim is matched yet, as somebody has to match them. An ERA's `ClinicNums` and `AutomatableOnly` go by those of its claims that the caller may see.
 
 **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
 
 **Every ERA is there.** Its summary is made when it is received; for one that came in another way the server makes it by itself, so `addMissingEraSummaries` need not be called before. The status is right without the ERA's window: each save that changes it makes it new.
 
 **With `Opened`,** the security log gets the entry that the window was opened (`InsPayCreate`), before anything is answered; when that can't be done the answer is 503. A client sends it when the window opens and not when it refreshes.
+
+**Claims with less than their ERAs pay** (`EnteredShortOnly`, feature `EnteredShort` on `/etrans835s/List`; an earlier server refuses the parameter). Only finalized ERAs, each with those of its claims on which less insurance payment stands than all finalized ERAs of the claim pay, whoever entered it and whatever the write-off (`EnteredShort`), and the sums above them. The list changes nothing: a person looks at each claim, and either enters what is missing in the claim or settles it (`ClaimsSettled` of `updateEtransNote`). **A client says above the list what it can't know:** money that the payer took back on paper, or that was taken back by an adjustment, stands in no ERA, so such a claim is listed too. A claim is listed once, with the last of its ERAs by number. One answer adds up the newest 300 finalized ERAs of the days asked, by whole days; `ItemsNext` says that there are older ones. A client asks for the last 24 months first, and for more when somebody wants it. Payments that are entered meanwhile are seen at the next read.
 
 Operation: `getEraList` · since 1.0 · permission: `InsPayCreate`
 
@@ -153,6 +157,7 @@ Operation: `getEraList` · since 1.0 · permission: `InsPayCreate`
 | `ControlId` | query | string, at most 60 characters | Only ERAs with this in their control number. |
 | `ClinicNums` | query | array of integer (int64) | Only ERAs with a matched claim of these clinics; 0 is a claim without one. Of each only these claims count for its clinics, its sums and `AutomatableOnly`. 403 `clinic_not_allowed` for a clinic that the caller may not use. |
 | `AutomatableOnly` | query | boolean | true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer's exact name; without any, the preference `EraAutomationBehavior` decides. |
+| `EnteredShortOnly` | query | boolean | true: only finalized ERAs that have a claim with less insurance payment than its ERAs pay, with these claims. Not together with `Status`. Only with the feature `EnteredShort` on `/etrans835s/List`. |
 | `ItemsBefore` | query | string (date) | The older ERAs: those received before this day. `ItemsNext` of the answer before. |
 | `Opened` | query | boolean | true: the window is opened with this read; it is entered in the security log. |
 
@@ -167,7 +172,7 @@ Operation: `getEraList` · since 1.0 · permission: `InsPayCreate`
 | `200` | The ERAs. (application/json: [EraListData](#eralistdata)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -203,8 +208,9 @@ All of: [EmailAttachAllocation](#emailattachallocation), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [EraListItem](#eralistitem) | **required** · By date, then number. |
+| `Items` | array of [EraListItem](#eralistitem) | **required** · By date, then number; with `EnteredShortOnly` the newest first. |
 | `ItemsNext` | string (date), or null | **required** · The day from which on all ERAs are there, for `ItemsBefore`; `null` when nothing older is left. |
+| `EnteredShort` | object | The sums over the claims of this answer. Each claim is in one answer only, so a client that reads on with `ItemsBefore` adds them up. Only there with the parameter `EnteredShortOnly`. |
 
 ### EraListItem
 
@@ -214,10 +220,41 @@ All of: [EraSummary](#erasummary), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
+| `NotEnteredPaid` | number, money, or null | The money of this ERA that is on no claim though a part of a payment is entered: the sum of `NotEnteredPaid` of `getEraEdit`, the parts of one split claim once. 0 for none, and for an ERA marked as finished. Worked out for the newest 50 open ERAs with a received claim. null for the others, which means that it was not worked out, and when an amount of the ERA can't be read: a client says so ("not worked out; open the ERA") and never shows 0. Above 0 the ERA has the status `Unprocessed` or `Partial`, so it stays among the open ones until somebody enters the rest or marks it as finished. An ERA whose money is on its claims but on no insurance payment has 0 here and the status `NotFinalized`, also when another check paid the same claims, for ERAs received since the server has the feature. Only with the feature `TypedPayments` on `/etranss`. |
+| `Finished` | [EraFinished](#erafinished) |  |
+| `EnteredShort` | array of [EraShortClaim](#erashortclaim) | The claims of this ERA with less insurance payment than their ERAs pay, those that somebody settled too. Only there with the parameter `EnteredShortOnly`. |
 | `Unreadable` | object, or null | **required** · What can't be read of an ERA that is not finalized; null for nothing, and until the server has read its message, which it does once, the newest first. |
 | `DateTimeTrans` | string (date-time) | **required** · When it was received. |
 | `Note` | string | **required** |
 | `ClinicNums` | array of integer (int64) | **required** · The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while none is matched. With the parameter `ClinicNums` only those of them. |
+
+### EraFinished
+
+Who marked the ERA as finished though not all of its money is on a claim, and how much that was then; null when nobody did, or when more is missing since. Only with the feature `TypedPayments` on `/etranss`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserNum` | integer (int64) | **required** |
+| `DateTime` | string (date-time) | **required** |
+| `NotEnteredPaid` | number, money, or null | **required** · null when nobody could say how much. |
+
+### EraShortClaim
+
+A claim on which less insurance payment stands than finalized ERAs pay. Claims that belong together are added up as one: the parts of a claim that the payer split, those that staff split off, and, where it is too little without them, the patient's claims that are paid by a check with the ERA's number. Only with the feature `EnteredShort` on `/etrans835s/List`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimNum` | integer (int64) | **required** · The first of `ClaimNums`. `ClaimsSettled` of `updateEtransNote` names it. |
+| `ClaimNums` | array of integer (int64) | **required** · The claims that are added up together, by number. |
+| `PatNum` | integer (int64) | **required** |
+| `PatName` | string | **required** · Last name, first name. |
+| `DateService` | string (date), or null | **required** |
+| `ErasPay` | number, money | **required** · What the ERAs in `EtransNums` pay together, less what they take back and what somebody marked as finished. |
+| `Entered` | number, money | **required** · The insurance payments on these claims, whichever way they were entered; of one that is linked to an ERA still open only what it takes back. |
+| `Missing` | number, money | **required** · `ErasPay` less `Entered`, always above 0. |
+| `Kind` | one of `NotLinked`, `Linked`, `SeveralEras` | **required** · How it came about, as far as Open PMS can know. `NotLinked`: one ERA pays the claim and no payment there is linked to it, most of the time because one was typed from the payer's paper. `Linked`: one ERA pays it and was entered from, and a payment was changed or a part of it is missing. `SeveralEras`: several ERAs pay it, and nobody can say of which the money is missing. |
+| `EtransNums` | array of integer (int64) | **required** · The ERAs that count, by number. The claim is listed with the last of them. |
+| `Settled` | object, or null | **required** · Who said that the claim is right as it is (`ClaimsSettled` of `updateEtransNote`), and when; null when nobody did, and when more is missing since. |
 
 ### EraSummary
 

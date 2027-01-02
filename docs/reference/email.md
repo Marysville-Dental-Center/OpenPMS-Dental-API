@@ -2,7 +2,7 @@
 
 # Email
 
-The practice's email: its sending and receiving addresses (without their credentials), every email sent, received or saved as a draft, with its attachments, and the templates and autographs used to write them. With the feature `EmailArea` listed on `/emailmessages`, the API is the one writer of the email area (`emailaddress`, `emailmessage`, `emailattach`, `emailmessageuid`, `emailtemplate`, `emailautograph`, the files of the email attachments folder it writes, and the email part of `ehrsummaryccd`; decision 2026-12-12): it keeps each address's password or sign-in and its Direct certificates in its key store, sends every email through the address's own mail account (`sendEmailMessage`), downloads every inbox at the practice's interval (workflow job type `EmailInbox`) and on request (`receiveEmailMessages`), sends Direct acknowledgements, and records what it sends and receives here. Clients read these records, and the attachment files in the practice's file store, directly; they write through these operations only. Email the communication part sends (`comm/emails`, the workflow's messages) goes the same way. Without the feature, the client sends and downloads email itself and records it here.
+The practice's email: its sending and receiving addresses (without their credentials), every email sent, received or saved as a draft, with its attachments, and the templates and autographs used to write them. With the feature `EmailArea` listed on `/emailmessages`, the API is the one writer of the email area (`emailaddress`, `emailmessage`, `emailattach`, `emailmessageuid`, `emailtemplate`, `emailautograph`, the files of the email attachments folder it writes, and the email part of `ehrsummaryccd`; decision 2026-12-12): it keeps each address's password or sign-in and its Direct certificates in its key store, sends every email through the address's own mail account (`sendEmailMessage`), downloads every inbox at the practice's interval (workflow job type `EmailInbox`) and on request (`receiveEmailMessages`), sends Direct acknowledgements, and records what it sends and receives here. Clients read these records, and the attachment files in the practice's file store, directly; they write through these operations only. Email the communication part sends (the workflow's messages) goes the same way. Without the feature, the client sends and downloads email itself and records it here.
 
 [Reference index](README.md) · Messages and calls
 
@@ -39,7 +39,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailTrustList](#emailtrustlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -56,7 +56,7 @@ Operation: `listEmailOAuthClients` · since 1.0 · permission: any signed-in use
 | `200` | The result. (application/json: [EmailOAuthClientList](#emailoauthclientlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -70,7 +70,7 @@ Operation: `setEmailOAuthClientSecret` · since 1.0 · permission: `ManageHighSe
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -79,7 +79,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailOAuthClientList](#emailoauthclientlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -104,7 +104,7 @@ Operation: `getEmailTrust` · since 1.0 · permission: `EmailSend`
 | `200` | The result. (application/json: [EmailTrustList](#emailtrustlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -127,7 +127,7 @@ Operation: `trustEmailCorrespondent` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -136,7 +136,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailTrustList](#emailtrustlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -155,7 +155,7 @@ Operation: `listEmailTrustAnchors` · since 1.0 · permission: `Setup`
 | `200` | The result. (application/json: [EmailCertificateList](#emailcertificatelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -169,7 +169,7 @@ Operation: `importEmailTrustAnchor` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -178,7 +178,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailCertificateImport](#emailcertificateimport)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -201,7 +201,7 @@ Operation: `listEmailAddressCertificates` · since 1.0 · permission: `Setup` or
 | `200` | The result. (application/json: [EmailCertificateList](#emailcertificatelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -227,7 +227,7 @@ Operation: `importEmailAddressCertificate` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -236,7 +236,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailCertificateImport](#emailcertificateimport)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -270,7 +270,7 @@ Operation: `completeEmailAddressSignIn` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -279,7 +279,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailSignIn](#emailsignin)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -289,14 +289,14 @@ Request body (`application/json`): object
 
 **Set or clear a password address's password.**
 
-For an address with `AuthenticationType` `None`. The server keeps the password in its key store, never in the practice database (it blanks the address's `EmailPassword`) and never returns it; a blank `Password` clears it. Nothing is checked against the mail server here: the next send or download says whether it is accepted (`LastReceiveError` `password_refused`, a send's `FailReason`). Entered in the security log (`Setup`: "Email password set for EmailAddressNum 12.", never the password). Refused with 409 `not_a_password_address` for a Google or Microsoft address. `Setup`, or the caller's own address (`UserNum`). Feature `EmailArea`.
+For an address with `AuthenticationType` `None`. The server keeps the password in its key store, never in the practice database (it blanks the address's `EmailPassword`) and never returns it; a blank `Password` clears it. Nothing is checked against the mail server here: the next send or download says whether it is accepted (`LastReceiveError` `password_refused`, a send's `FailReason`). Entered in the security log (`Setup`: "Email password set for EmailAddressNum 12.", never the password). Refused with 409 `not_a_password_address` for a Google or Microsoft address. Who may: as for `updateEmailAddress`. Feature `EmailArea`.
 
 Operation: `setEmailAddressPassword` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -305,7 +305,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailAddress](#emailaddress)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -328,7 +328,7 @@ Operation: `getEmailAddressSignIn` · since 1.0 · permission: `Setup`
 | `200` | The result. (application/json: [EmailSignIn](#emailsignin)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -355,14 +355,14 @@ the server keeps what it grants. Two ways (`Method`):
 A pending sign-in lasts 10 minutes (`ExpiresAt`); starting another for the address replaces it.
 Refused with 409 `not_an_oauth_address` for a password address, and with 409
 `oauth_client_not_set_up` when the practice's OAuth client of that kind is not set up (the program's
-Program Links). `Setup`, or the caller's own address. Feature `EmailArea`.
+Program Links). Who may: as for `updateEmailAddress`. Feature `EmailArea`.
 
 Operation: `startEmailAddressSignIn` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [EmailSignInRequest](#emailsigninrequest)
 
@@ -371,7 +371,7 @@ Request body (`application/json`): [EmailSignInRequest](#emailsigninrequest)
 | `200` | The result. (application/json: [EmailSignIn](#emailsignin)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -381,21 +381,21 @@ Request body (`application/json`): [EmailSignInRequest](#emailsigninrequest)
 
 **Sign a Google or Microsoft address out.**
 
-The server forgets the address's sign-in (`CredentialState` `None`), and revokes a Google grant at the mail service, best effort, unless another address of the practice is signed in as the same mailbox. The address sends and downloads nothing until it signs in again. Entered in the security log (`Setup`). Emits `emailaddress.updated`. `Setup`, or the caller's own address. Feature `EmailArea`.
+The server forgets the address's sign-in (`CredentialState` `None`), and revokes a Google grant at the mail service, best effort, unless another address of the practice is signed in as the same mailbox. The address sends and downloads nothing until it signs in again. Entered in the security log (`Setup`). Emits `emailaddress.updated`. Who may: as for `updateEmailAddress`. Feature `EmailArea`.
 
 Operation: `signOutEmailAddress` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [EmailAddress](#emailaddress)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -411,7 +411,7 @@ Operation: `allocateEmailAttach` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -420,7 +420,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailAttachAllocation](#emailattachallocation)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -433,11 +433,11 @@ Request body (`application/json`): object
 
 `multipart/form-data` with an `Attach` JSON part and a `File` part. The file gets a name as `allocateEmailAttach` makes it and is written to the store by the API, read back and compared with what was sent before it has that name. Works for every kind of store. Name it then in a message's or template's `Attachments` (`ActualFileName`). 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false. `FileKey` makes the call safe to repeat: the same key and content of the same user are answered with the same name (409 `file_key_used` for anything else). A file given here that no message and no template names 7 days after it was given is removed; no other file ever is. A chart document needs no file: name its `DocNum`. Feature `EmailArea`.
 
-Operation: `uploadEmailAttach` · since 1.0 · permission: `EmailSend`
+Operation: `uploadEmailAttach` · since 1.0 · permission: `EmailSend` or `ChartModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`multipart/form-data`): object
 
@@ -446,7 +446,7 @@ Request body (`multipart/form-data`): object
 | `200` | The result. (application/json: [EmailAttachFileStored](#emailattachfilestored)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -457,7 +457,7 @@ Request body (`multipart/form-data`): object
 
 **Get an attachment's file.**
 
-The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). Feature `EmailArea`.
+The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). An attachment is reached as its message is. Feature `EmailArea`.
 
 Operation: `getEmailAttachFile` · since 1.0 · permission: `EmailSend` or `ChartModule`
 
@@ -472,7 +472,7 @@ Operation: `getEmailAttachFile` · since 1.0 · permission: `EmailSend` or `Char
 | `200` | The file. (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
@@ -488,7 +488,7 @@ Operation: `checkEmailRecipients` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -497,7 +497,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailRecipientCheck](#emailrecipientcheck)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -520,7 +520,7 @@ Request body (`application/json`): [EmailContactsQuery](#emailcontactsquery)
 | `200` | The addresses. (application/json: [EmailContacts](#emailcontacts)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -534,7 +534,7 @@ Operation: `deleteEmailMessagesBefore` · since 1.0 · permission: `Backup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -543,7 +543,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -578,7 +578,7 @@ Operation: `runEmailMaintenance` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -587,7 +587,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -622,13 +622,13 @@ Then the address's oldest unsent acknowledgement is sent, at most one a minute p
 (`SendOldestUnsentAck`). Waits up to `WaitSeconds` for the download and answers with what it did; a
 download already running for the address is joined, not repeated. Emits `emailmessage.received` (and
 `emailmessage.created`) for each new message. 409 `address_not_receiving` for an address that is not
-downloaded.
+downloaded. A mailbox the inbox shows the caller needs no permission.
 
 Operation: `receiveEmailMessages` · since 1.0 · permission: `EmailSend` or `ChartModule` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -638,7 +638,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailReceiveResult](#emailreceiveresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -679,7 +679,7 @@ Request body (`application/json`): [EmailMessageSearch](#emailmessagesearch)
 | `200` | One page of the matching messages. (application/json: [EmailMessageSearchResult](#emailmessagesearchresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -688,7 +688,7 @@ Request body (`application/json`): [EmailMessageSearch](#emailmessagesearch)
 **Send an email from one of the practice's addresses, and record it.**
 
 The one sending path for every email of the practice (feature `EmailArea`): the program's windows and
-lists, `comm/emails`, and the server's own jobs (statements, the workflow's messages, the recurring
+lists, and the server's own jobs (statements, the workflow's messages, the recurring
 charges' failure email) all send this way, as the program's `EmailMessages.SendEmail` did.
 
 - *The message:* a saved draft (`EmailMessageNum`, its fields first changed by those sent), or a new
@@ -705,7 +705,9 @@ charges' failure email) all send this way, as the program's `EmailMessages.SendE
   Direct or other signed messages, or email to staff. The stored message keeps the body as written. In HTML, each `[[img:name]]` of an image in the practice's email images
   folder (`EmailImages` in the file store) is attached inline (by content id), or, with
   `AreImagesDownloaded`, embedded as the program does (`FindAndReplaceImageTagsWithAttachedImage`); a
-  missing image is 422 `image_missing`.
+  missing image is 422 `image_missing`. A picture that is named by another place than the e-mail images' folder (a drive, a share, `..` or
+  `file:`) is 422 `picture_elsewhere`: nothing is sent or recorded, and a draft stays as it is. A name alone, a path below that folder
+  and a full path to it are taken, and so is the address of a picture on the web.
 - *An autograph* (`EmailAutographNum`): appended as the program's Send does (`InsertAutograph`): to a
   plain message as text, unless the autograph is HTML, which makes the message HTML, the body and
   autograph rendered together from the program's markup (`MarkupEdit.TranslateToXhtml` for email).
@@ -726,7 +728,7 @@ charges' failure email) all send this way, as the program's `EmailMessages.SendE
 - *The purpose* (`Purpose`, decision 2026-12-12): one rule for every email sent to patients in bulk,
   whoever sends it. `Individual` (the default: a person writing to one patient or address, a reply, a
   receipt, a form, a referral letter) is sent as asked. `Recall`, `Confirmation`, `Reminder` and
-  `General` (the program's Recall List and Confirmation List, `comm/emails` and the workflow's messages)
+  `General` (the program's Recall List and Confirmation List, and the workflow's messages)
   are bulk email to a patient: `PatNum` is required (422 `patient_required`), and the patient is
   skipped, nothing sent or recorded, when any recipient address has unsubscribed (`comm/optouts`) or
   the patient opted out of email in the chart (`commoptout`, mode `Email`, `All` or the purpose's own
@@ -781,7 +783,7 @@ Operation: `sendEmailMessage` · since 1.0 · permission: `EmailSend` · can ans
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [EmailMessageSend](#emailmessagesend)
@@ -791,7 +793,7 @@ Request body (`application/json`): [EmailMessageSend](#emailmessagesend)
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -802,14 +804,14 @@ Request body (`application/json`): [EmailMessageSend](#emailmessagesend)
 
 **Set a draft's attachments.**
 
-Replaces the draft's attachment records with those sent (`EmailAttaches.Sync`): records not sent are deleted (their files stay), new ones recorded, as for `createEmailMessage`. Only for a message not yet sent or received (422 `message_not_editable`), or whose sending failed; 409 `email_send_in_doubt` for one that may have gone (`IsSendInDoubt`). One that the message has already keeps its record; `/` and `\` in `ActualFileName` are the same. Emits `emailmessage.updated`. Feature `EmailArea`.
+Replaces the draft's attachment records with those sent (`EmailAttaches.Sync`): records not sent are deleted (their files stay), new ones recorded, as for `createEmailMessage`. Only for a message not yet sent or received (422 `message_not_editable`), or whose sending failed; 409 `email_send_in_doubt` for one that may have gone (`IsSendInDoubt`). One that the message has already keeps its record; `/` and `\` in `ActualFileName` are the same. For a patient's draft `ChartModule` or `AccountModule` is enough in place of `EmailSend`, with the files that it has, those that the caller gave with `uploadEmailAttach`, and by `DocNum` the documents of the message's own patient that `getImagesToChoose` lists for an email; a document of another patient or another stored file needs `EmailSend`. Emits `emailmessage.updated`. Feature `EmailArea`.
 
-Operation: `setEmailMessageAttachments` · since 1.0 · permission: `EmailSend`
+Operation: `setEmailMessageAttachments` · since 1.0 · permission: `EmailSend` or `ChartModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -818,7 +820,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -829,14 +831,14 @@ Request body (`application/json`): object
 
 **Decrypt a received encrypted (Direct) message.**
 
-The program's Decrypt button: for a `ReceivedEncrypted` message, the server decrypts its raw message with the receiving address's certificate, as on receipt; with `TrustSender` true it first trusts the sender as `trustEmailCorrespondent` does by address. Decrypted, the message becomes `ReceivedDirect` (its read state kept), its attachments and summary of care are recorded, and the acknowledgement is queued and sent. 422 `cannot_decrypt` with the reason (`sender_not_trusted`, `no_certificate`, `invalid_encryption`) when it still cannot be. Emits `emailmessage.updated`. Feature `EmailArea`.
+The program's Decrypt button: for a `ReceivedEncrypted` message, the server decrypts its raw message with the receiving address's certificate, as on receipt; with `TrustSender` true it first trusts the sender as `trustEmailCorrespondent` does by address. Decrypted, the message becomes `ReceivedDirect` (its read state kept), its attachments and summary of care are recorded, and the acknowledgement is queued and sent. 422 `cannot_decrypt` with the reason (`untrusted_sender`, `no_certificate`, `invalid_encryption`) when it still cannot be. Emits `emailmessage.updated`. A message in a mailbox the inbox shows the caller needs no permission, but `TrustSender` does. Feature `EmailArea`.
 
 Operation: `decryptEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -846,7 +848,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -856,14 +858,14 @@ Request body (`application/json`): object
 
 **File a message under another patient.**
 
-The program's Inbox "Change Patient": sets `PatNum`, and the patient of each summary of care (CCD) recorded from the message's attachments (`ehrsummaryccd`), as `EmailMessages.UpdatePatNum` does. `PatNum` 0 files it under none. Emits `emailmessage.updated`. Feature `EmailArea`.
+The program's Inbox "Change Patient": sets `PatNum`, and the patient of each summary of care (CCD) recorded from the message's attachments (`ehrsummaryccd`), as `EmailMessages.UpdatePatNum` does. `PatNum` 0 files it under none. Emits `emailmessage.updated`. A message in a mailbox the inbox shows the caller needs no permission; one that is in nobody's mailbox needs the permission named. One in a mailbox the inbox doesn't show them is refused, `403` `another_mailbox`, also when it is filed under a patient. Feature `EmailArea`.
 
 Operation: `setEmailMessagePatient` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -873,7 +875,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -883,14 +885,14 @@ Request body (`application/json`): object
 
 **Mark a received message read or unread.**
 
-As the program's Inbox does on opening a message and with Mark Read and Mark Unread (`UpdateSentOrReceivedRead`, `...Unread`): `Received` and `Read`, `WebMailReceived` and `WebMailRecdRead`, `ReceivedDirect` and `ReadDirect`, `SecureEmailReceivedUnread` and `SecureEmailReceivedRead` switch; any other value is left as it is. Only `SentOrReceived` changes. Emits `emailmessage.updated` when it changed. Feature `EmailArea`.
+As the program's Inbox does on opening a message and with Mark Read and Mark Unread (`UpdateSentOrReceivedRead`, `...Unread`): `Received` and `Read`, `WebMailReceived` and `WebMailRecdRead`, `ReceivedDirect` and `ReadDirect`, `SecureEmailReceivedUnread` and `SecureEmailReceivedRead` switch; any other value is left as it is. Only `SentOrReceived` changes. Emits `emailmessage.updated` when it changed. A message in a mailbox the inbox shows the caller needs no permission; one that is in nobody's mailbox needs the permission named. One in a mailbox the inbox doesn't show them is refused, `403` `another_mailbox`, also when it is filed under a patient. Feature `EmailArea`.
 
 Operation: `setEmailMessageRead` · since 1.0 · permission: `EmailSend` or `ChartModule` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -900,7 +902,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -910,14 +912,14 @@ Request body (`application/json`): object
 
 **Read a received message again from its raw message.**
 
-The program's Refresh in the email window: the message's fields are read again from `RawEmailIn` as on receipt, keeping its read state, its attachments when they were already taken out, and sending no acknowledgement. 409 `no_raw_message` when it has none. Emits `emailmessage.updated`. Feature `EmailArea`.
+The program's Refresh in the email window: the message's fields are read again from `RawEmailIn` as on receipt, keeping its read state, its attachments when they were already taken out, and sending no acknowledgement. 409 `no_raw_message` when it has none. Emits `emailmessage.updated`. A message in a mailbox the inbox shows the caller needs no permission. Feature `EmailArea`.
 
 Operation: `reprocessEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
@@ -925,7 +927,7 @@ Operation: `reprocessEmailMessage` · since 1.0 · permission: `EmailSend` · ca
 | `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1025,7 +1027,7 @@ All of: [EmailAttachAllocation](#emailattachallocation), the fields below.
 
 ### EmailMessage
 
-One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain or HTML, `HtmlType`), the patient it is filed under, and the appointment it is about. Received email keeps its raw message (`RawEmailIn`). `HideIn` hides a message from some lists. With the feature `EmailArea` (decision 2026-12-12) the API is the one writer of this table and of `emailattach`: the implementation lists `EmailArea` on this resource only once it does everything this domain's operations, the workflow job type `EmailInbox` and `comm/emails` describe for every kind of address, Direct included. A client routes its email writes through the API only when the feature is listed; without it, a client that keeps no email rule of its own refuses them with a message saying the API must be updated. Feature `EmailDateCheck`, only together with `EmailArea`: `runEmailMaintenance` takes `DatesNoZeros`.
+One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain or HTML, `HtmlType`), the patient it is filed under, and the appointment it is about. Received email keeps its raw message (`RawEmailIn`). `HideIn` hides a message from some lists.  The mailboxes the inbox shows the caller need no permission: the one of the caller's own address, that of the practice's default address, and among the addresses that belong to no user those of the clinics the caller may use and those of no clinic. In a mailbox are the messages received for its address and those sent from it. Each operation that serves them says so. A message in another user's mailbox that is filed under no patient is refused to everyone else, `403` `another_mailbox`, whatever their permissions; one filed under a patient is read with the permission named, or with `AccountModule`, but neither marked read or unread (`setEmailMessageRead`) nor filed under another patient (`setEmailMessagePatient`).  With the feature `EmailArea` (decision 2026-12-12) the API is the one writer of this table and of `emailattach`: the implementation lists `EmailArea` on this resource only once it does everything this domain's operations, the workflow job type `EmailInbox` describes for every kind of address, Direct included. A client routes its email writes through the API only when the feature is listed; without it, a client that keeps no email rule of its own refuses them with a message saying the API must be updated. Feature `EmailDateCheck`, only together with `EmailArea`: `runEmailMaintenance` takes `DatesNoZeros`.
 
 | Field | Type | Notes |
 |---|---|---|

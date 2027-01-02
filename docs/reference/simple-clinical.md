@@ -261,7 +261,7 @@ Answer: [LabCase](clinical.md#labcase)
 
 As the program's Lab Case window. `DateTimeCreated` is now when it is not sent. `AptNum` must be an appointment of the patient that is not planned, and `PlannedAptNum` a planned one. The dates record when it was sent, received and checked. `LabFee` is for information; nothing posts.
 
-Operation: `createLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `listLabCasesShown` (`Openpms-Screen`)
+Operation: `createLabCase` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` · can answer with `getAppointmentEdit` or `listLabCasesShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -275,7 +275,7 @@ Answer: [LabCase](clinical.md#labcase)
 
 Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the laboratory electronically. Its rows go with it. `If-Match` is the `ETag` of `getLabCaseWhole` or of the lab case alone.
 
-Operation: `deleteLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `getChartModule` or `listLabCasesShown` (`Openpms-Screen`)
+Operation: `deleteLabCase` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` · can answer with `getAppointmentEdit` or `getChartModule` or `listLabCasesShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -523,6 +523,23 @@ Answer: [RxPat](clinical.md#rxpat)
 
 `RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from a prescription template; values given override it. `RxDate` defaults to today (null is refused, 400) and `ClinicNum` to the patient's. From a template, a matching entry is added to the patient's medications, ordered by the prescriber when the user is a provider; a blank prescription adds none. 409 `taken_back` when that entry could not be written: the prescription was not saved and can be sent again. 422 `provider_term` when the provider's term date is past. Its pharmacy is linked to the clinic when it was not. When the medication can't be written, neither is the prescription, and the same request can be sent again. Enters the security log.
 
+**The patient's allergies** (feature `AllergyAsked` on `/rxpats`). The drug is compared with the allergies on the patient's own chart that are active: by their names, by the medication that the practice's list links to them with its generic one, by RxNorm, and by the practice's own alert about the allergy on a template with just this drug (`listRxAlertMatches`), however the drug was entered. The words and cases are data that the server and the clients read alike; `question.wordsVersion` is the version the server has.
+- With `Answers`, even empty, the client says that it can ask: `409` `question` `rx_allergy` when the drug is one that the patient
+  is allergic to, with `question.allergies`. Nothing is saved yet. `Yes` saves it, `No` is `409` `cancelled`. A client begins at No.
+
+- With `AllergiesSeen` the client has asked by itself: an allergy in it isn't asked about again. Without `Answers` beside it nothing
+  is asked, as the client couldn't.
+
+- `RxAlertsSeen` has the alerts of a template that the client showed when it was chosen: an allergy that one of them is about isn't asked
+  about again. Which alerts a question comes from stands in `question.allergies` (`rxAlertNums`).
+
+- Nobody is asked twice: a `Yes` is kept for the prescription and the allergy until the prescription has another drug.
+- With neither, as from a client of before, the prescription is saved as ever. Whoever holds `RxCreate` gets an alert at once
+  (`NeedsPerson`, code `rx_allergy.<RxNum>`), and so does a client that left an allergy out of `AllergiesSeen` and has no `Answers`.
+
+- Each way enters a line of its own in the security log, with the number of the allergy. Only a prescription that a person saves is
+  compared, not what an electronic prescribing service reports: that one checks by itself.
+
 Operation: `createRxPat` · since 1.0 · permission: `RxCreate` · can answer with `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
@@ -537,13 +554,15 @@ Answer: [RxPat](clinical.md#rxpat)
 
 Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The provider, sent or stored, must be there and not past the term date, as on the create. `RxDate` can't be emptied (400); a prescription stored without it can still be changed while its date is left alone. A change enters the security log; a changed `SendStatus` has a line of its own. While the prescription is the user's own of today and was not sent (its `ErxGuid` is `Unsent` with a number), a changed drug, directions, date or provider is carried into the medication entry made with it.
 
+With the feature `AllergyAsked` on `/rxpats` the patient's allergies are asked about as in `createRxPat`, when the drug is changed (`Drug` or `RxCui`) or when `SendStatus` changes to another than `Unsent`. A change of the directions alone asks nothing.
+
 Operation: `updateRxPat` · since 1.0 · permission: `RxEdit` or `RxCreate` · can answer with `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
-Request body (`application/json`): [RxPatUpdate](#rxpatupdate)
+Request body (`application/json`): [RxPatChange](#rxpatchange)
 
 Answer: [RxPat](clinical.md#rxpat)
 
@@ -902,6 +921,28 @@ Fields for a new Pharmacy.
 | `Next` | [NextLink](clinical.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](clinical.md#serverdatetime) | **required** |
 
+### RxPatChange
+
+All of: [RxPatUpdate](#rxpatupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Answers` | [RxAnswers](#rxanswers) |  |
+| `AllergiesSeen` | [RxAllergiesSeen](#rxallergiesseen) |  |
+| `RxAlertsSeen` | [RxAlertsSeen](#rxalertsseen) |  |
+
+### RxAlertsSeen
+
+The alerts of a prescription template (`RxAlertNum` of `listRxAlertMatches`) that the client has shown when the template was chosen and the user went on with, those about problems and medications too. The server asks nothing about an allergy that one of them is about. Of problems and medications it never asks. Only with the feature `AllergyAsked` on `/rxpats`; an earlier server refuses it (`400`).
+
+### RxAllergiesSeen
+
+The patient's allergies (`AllergyNum`) that the client has shown for this drug by itself and the user went on with. Sent even when empty by a client that compares by itself. Only with the feature `AllergyAsked` on `/rxpats`; an earlier server refuses it (`400`).
+
+### RxAnswers
+
+The answers to `409` `question`, by its code. Sent even when empty by a client that can ask one: without it the server asks nothing. Only with the feature `AllergyAsked` on `/rxpats`; an earlier server refuses it (`400`). The one code is `rx_allergy`, with `Yes` or `No`.
+
 ### RxPatList
 
 | Field | Type | Notes |
@@ -917,6 +958,9 @@ All of: [RxPatCreate](#rxpatcreate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `RxDefNum` | integer (int64), or null | A prescription template to start from. |
+| `Answers` | [RxAnswers](#rxanswers) |  |
+| `AllergiesSeen` | [RxAllergiesSeen](#rxallergiesseen) |  |
+| `RxAlertsSeen` | [RxAlertsSeen](#rxalertsseen) |  |
 
 ### RxPatCreate
 

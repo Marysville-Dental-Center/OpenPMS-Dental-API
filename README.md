@@ -51,6 +51,9 @@ python3 tools/check.py         # the house rules (docs/style.md)
 
 Examples use synthetic data only, and the specification names no practice, vendor or payer: it is written for any practice.
 
+Every push runs the same in GitHub Actions, plus OpenAPI 3.1 validation, Spectral, and a breaking-change
+check against `main` (`.github/workflows/spec.yml`). Within `v1`, changes are additive only. Once, on January 1, 2027, 336 operations that no program used were taken out ([the list](tools/taken-out.tsv), reason `unused`; [guide](docs/guide.md), section 8).
+
 ## Documents
 
 - [Guide](docs/guide.md): connecting, conventions, syncing, writing safely, errors, events, patterns by client

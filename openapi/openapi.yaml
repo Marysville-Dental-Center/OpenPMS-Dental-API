@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OpenPMS API
-  version: 1.0.0
+  version: 1.1.0
   summary: One API in front of an Open PMS - Dental practice's database, for every program the practice runs.
   description: |
     The OpenPMS API serves the Open PMS client and every other program that needs a dental practice's data:
@@ -20,6 +20,10 @@ info:
     marked `x-any-length` comes from another system and is always shortened. The practice's tables hold no sign above U+FFFF, such
     as an emoji: each becomes one U+FFFD, and a search with one finds it. A setting, a password, a key and a text that is signed in the
     same request are refused instead (`not_storable` at the field, for a password and a key). Communication keeps such signs.
+
+    **What was read, beside a save.** A request may say what its client last read, so that it doesn't write over somebody else's change: the `ETag` of each record (`ETags`, by number), the former value under the name of the new one with
+    `Old` (`CodeNumsOld`), or `If-Match` where it is optional. Left out, the last save wins, and nothing is ever refused for its lack. A server whose `getCapabilities` lists the feature `AsReadCompared` on `/capabilities` takes and compares all
+    of these that this specification names. To one that doesn't list it a client sends only those that its version of the specification had: it refuses a member that it doesn't know (400), and passes over a header.
 
     Design: `docs/proposal.md`; decisions: `docs/decisions.md`; how the files are written: `docs/style.md`.
   license:
@@ -45,7 +49,7 @@ x-tagGroups:
       SchedulingWaitlist]
   - name: Chart and procedures
     tags: [Procedures, Clinical, Chart Records, Chart Setup, Orthodontics, Clinical Code Systems, Speech consents, Speech devices, Speech drafts,
-      Speech jobs, Speech phrases, Speech settings, Speech transcriber]
+      Speech jobs, Speech recordings, Speech phrases, Speech settings, Speech transcriber]
   - name: Health records and labs
     tags: [EHR Code Systems, EHR Labs, EHR Records, EHR Setup, Health Records, HL7 Interface, Medical Labs]
   - name: Images and documents

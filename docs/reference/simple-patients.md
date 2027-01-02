@@ -135,51 +135,11 @@ Operation: `deleteGuardian` · since 1.0 · permission: `PatientEdit` · can ans
 
 ## `/patfielddefs`
 
-Better saved with [`savePatFieldDef`](patients.md#post-patfielddefssave).
-
-### `GET /patfielddefs`
-
-Operation: `listPatFieldDefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `FieldType` | query | [PatFieldType](enums.md#patfieldtype) | Only items whose FieldType is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-
-Answer: [PatFieldDefList](#patfielddeflist)
-
-### `GET /patfielddefs/{PatFieldDefNum}`
-
-Operation: `getPatFieldDef` · since 1.0 · permission: any signed-in user
-
-Answer: [PatFieldDef](patients.md#patfielddef)
-
 ### `DELETE /patfielddefs/{PatFieldDefNum}`
 
 Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient has a value, and for the last definition of a CareCredit type (`last_of_type`). Its rows go with it. `If-Match` is the `ETag` of `getPatFieldDefWhole` or of the patient field definition alone.
 
 Operation: `deletePatFieldDef` · since 1.0 · permission: `Setup`
-
-## `/patfieldpickitems`
-
-Better saved with [`savePatFieldDef`](patients.md#post-patfielddefssave).
-
-### `GET /patfieldpickitems`
-
-Operation: `listPatFieldPickItems` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatFieldDefNum` | query | integer (int64) | Only items whose PatFieldDefNum is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-
-Answer: [PatFieldPickItemList](#patfieldpickitemlist)
-
-### `GET /patfieldpickitems/{PatFieldPickItemNum}`
-
-Operation: `getPatFieldPickItem` · since 1.0 · permission: any signed-in user
-
-Answer: [PatFieldPickItem](patients.md#patfieldpickitem)
 
 ## `/patfields`
 
@@ -208,6 +168,7 @@ Operation: `createPatField` · since 1.0 · permission: any signed-in user · ca
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Context` | query | one of `FormImport`, `CareCredit` | What writes the field when no window of it is open; no permission is needed. `FormImport`: the import of a form, which writes the lines of its changes in the security log itself. `CareCredit`: the answer to an application there; it counts only for the fields that CareCredit's setup names (`CareCreditPatField`, `CareCreditPatFieldPreApprovalAmt`, `CareCreditPatFieldAvailableCredit`: the number of a `patfielddefs` entry of the matching type), and for any other field it is as if it were not sent. |
 
 Request body (`application/json`): [PatFieldCreate](#patfieldcreate)
 
@@ -215,13 +176,16 @@ Answer: [PatField](patients.md#patfield)
 
 ### `PUT /patfields/{PatFieldNum}`
 
-The old and the new value are entered in the security log. Emits `patfield.updated`.
+The old and the new value are entered in the security log, but for a `Context` that counts. Emits `patfield.updated`.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `updatePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Context` | query | one of `FormImport`, `CareCredit` | What writes the field when no window of it is open; no permission is needed. `FormImport`: the import of a form, which writes the lines of its changes in the security log itself. `CareCredit`: the answer to an application there; it counts only for the fields that CareCredit's setup names (`CareCreditPatField`, `CareCreditPatFieldPreApprovalAmt`, `CareCreditPatFieldAvailableCredit`: the number of a `patfielddefs` entry of the matching type), and for any other field it is as if it were not sent. |
 
 Request body (`application/json`): [PatFieldUpdate](#patfieldupdate)
 
@@ -229,13 +193,16 @@ Answer: [PatField](patients.md#patfield)
 
 ### `DELETE /patfields/{PatFieldNum}`
 
-The value is entered in the security log. Emits `patfield.deleted`.
+The value is entered in the security log, but for a `Context` that counts. Emits `patfield.deleted`.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `deletePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Context` | query | one of `FormImport`, `CareCredit` | What writes the field when no window of it is open; no permission is needed. `FormImport`: the import of a form, which writes the lines of its changes in the security log itself. `CareCredit`: the answer to an application there; it counts only for the fields that CareCredit's setup names (`CareCreditPatField`, `CareCreditPatFieldPreApprovalAmt`, `CareCreditPatFieldAvailableCredit`: the number of a `patfielddefs` entry of the matching type), and for any other field it is as if it were not sent. |
 
 | Response | Meaning |
 |---|---|
@@ -280,6 +247,8 @@ Better saved with [`replacePatientRaces`](patients.md#post-patientracesreplace).
 
 ### `GET /patientraces`
 
+With `PatNum`, `ChartModule` is enough: the summary of care, which the Chart makes, names the patient's races. The list of all patients needs the permission listed here.
+
 Operation: `listPatientRaces` · since 1.0 · permission: `FamilyModule`
 
 | Parameter | In | Type | Notes |
@@ -288,19 +257,13 @@ Operation: `listPatientRaces` · since 1.0 · permission: `FamilyModule`
 
 Answer: [PatientRaceList](patients.md#patientracelist)
 
-### `GET /patientraces/{PatientRaceNum}`
-
-Operation: `getPatientRace` · since 1.0 · permission: `FamilyModule`
-
-Answer: [PatientRace](patients.md#patientrace)
-
 ## `/patients`
 
 Better saved with [`savePatientEdit`](patients.md#post-patientspatnumsave).
 
 ### `GET /patients`
 
-Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `TPModule`
+Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `TPModule` or `ImagingModule` or `ManageModule` or `ClaimView`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -335,12 +298,13 @@ Answer: [PatientList](#patientlist)
 
 ### `GET /patients/{PatNum}`
 
-Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `TPModule`
+Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `TPModule` or `ImagingModule` or `ManageModule` or `ClaimView`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Parts` | query | array of one of `MessageFacts` | What the answer has beside the patient. `MessageFacts`: what the templates of e-mails and texts fill in that is not of the patient's own record, the next appointment, the recall's due date and others (`PatientMessageFacts`). They are facts, and the client writes the words. Left out, nothing is looked up. Not together with `ForPrint` (400). From the version that serves `getTreatPlanModule`; one before it answers without `MessageFacts`. |
+| `Parts` | query | array of one of `MessageFacts` | What the answer has beside the patient. `MessageFacts`: what the templates of e-mails and texts fill in that is not of the patient's own record, the next appointment, the recall's due date and others (`PatientMessageFacts`). They are facts, and the client writes the words. Left out, nothing is looked up. Not together with `ForPrint` (400). From the version that serves `getTreatPlanModule`; one before it answers without `MessageFacts`. With this part `EmailSend` is enough: the answer then has `MessageFacts` and of the patient `PatNum`, `LName`, `FName`, `MiddleI`, `Preferred`, `Title`, `ChartNumber`, `HmPhone`, `WkPhone`, `WirelessPhone`, `Email`, `Address`, `Address2`, `City`, `State`, `Zip`, `Gender`, `PriProv` and `ClinicNum`, and no `ETag`. |
 | `ForPrint` | query | boolean | true: the patient is for a print, such as a heading with the birth date. The answer has the `SSN` and the `Birthdate` whole, for the paper alone: a client asks for it when it prints and for nothing else, and does not keep it. When it has something that the caller is otherwise answered masked or without, the print is entered in the Audit Trail first (`Printing`, "Patient information printed", with the patient); when that can't be done the answer is 503 `audit_unavailable` and has nothing of the patient. It is entered under a user, so a client that acts as none is 403 `user_required`. The answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn't take the parameter. From the version that serves `getTreatPlanModule`; one before it answers as without it and enters nothing. |
+| `ForClaim` | query | boolean | true: the patient, or the subscriber, is for a message to a payer that the program makes itself (Canada's network), which has the birth date in it. Only in a practice in Canada (the preference `LanguageAndRegion`); in any other it is a 400 for `ForClaim`. Only for a user with `ClaimSend`, else 403 `not_granted`. And only for the patient or a subscriber of a claim that waits to be sent (`ClaimStatus` `U`, `H` or `W`) and goes in one of Canada's formats, or of a claim, a request for benefits or another message to Canada's network that has begun (`beginLegacyClaimSend`, `beginLegacyRequest`) and has no result yet; anybody else is 403 `no_claim_to_send`. So for a claim sent again and for a request for benefits the program begins first and reads then. The answer has the `Birthdate` whole, and the `SSN` as without it, for the message alone: the program doesn't show it and doesn't keep it. When the caller is otherwise answered the birth date masked or without, that it was read is entered in the Audit Trail first (`PatientDOBView`, "Birth date read to send a claim.", with the patient); when that can't be done the answer is 503 `audit_unavailable` and has nothing of the patient. Entered under a user, not kept and without an `ETag`, as with `ForPrint`, and not together with it or with `Parts` (400). Only where `/claims` lists the feature `ClaimsCanada`: an earlier server answers as without it. |
 
 | May have changed after | Which |
 |---|---|
@@ -353,9 +317,9 @@ Answer: [Patient](patients.md#patient)
 
 ### `POST /patients`
 
-Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family; with one (a family's head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`, except a `NonPatient` (a subscriber entered for an insurance plan): that person is not entered twice, and the answer is 200 with the existing person, to link as the subscriber, as the program links an existing subscriber. `DuplicateOk` `true` adds the patient all the same. An `Email` another chart already holds is refused with 409 `email_taken`, as for an update. Entered in the security log; emits `patient.created`. For an import: `Source` chooses the security log's text and source, `WhenEmailTaken` `LeaveOut` creates the patient without an address that is taken (the answer's `Email` is empty then). With the source `EForm`, a person added to a form's patient list, `Guarantor` and a `Birthdate` from 1880 until today are required, no duplicate is asked about, the names get a capital, the status is `NonPatient` unless sent, and address, home phone, primary provider and clinic are the guarantor's unless sent.
+Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family; with one (a family's head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`, except a `NonPatient` (a subscriber entered for an insurance plan): that person is not entered twice, and the answer is 200 with the existing person, to link as the subscriber, as the program links an existing subscriber. `DuplicateOk` `true` adds the patient all the same. An `Email` another chart already holds is refused with 409 `email_taken`, as for an update. Entered in the security log; emits `patient.created`. For an import: `Source` chooses the security log's text and source, `WhenEmailTaken` `LeaveOut` creates the patient without an address that is taken (the answer's `Email` is empty then). `PatientEdit` is needed. `InsPlanEdit` alone is enough of a signed-in user with the source `Ins834` and only what an insurance enrollment file says of a member: name, address, phones, `Email`, `Birthdate`, `SSN`, `Gender`, `Position`, `Language`, `SchoolName`, `StudentStatus` and `DateTimeDeceased`, and for a new one `Preferred`, `AddrNote`, `PatStatus`, `PriProv`, `BillingType` and `ClinicNum`. The server keeps in its own log who named the source. With the source `EForm`, a person added to a form's patient list, `Guarantor` and a `Birthdate` from 1880 until today are required, no duplicate is asked about, the names get a capital, the status is `NonPatient` unless sent, and address, home phone, primary provider and clinic are the guarantor's unless sent.
 
-Operation: `createPatient` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `createPatient` · since 1.0 · permission: `PatientEdit` or `InsPlanEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -374,9 +338,9 @@ Answer: [Patient](patients.md#patient)
 
 ### `PUT /patients/{PatNum}`
 
-Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit` alone is enough for one change: `BillingType`, sent by itself, as the plan of the patient's primary coverage added in the last day names it, where the practice wants that (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken. When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may get one text that confirms it: `OptOutText` of the answer says what became of it.
+Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit` alone is enough for one change: `BillingType`, sent by itself, as the plan of the patient's primary coverage added in the last day names it, where the practice wants that (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not; `TxtMsgOk` as `PatientEditBoxes` says. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line. `InsPlanEdit` alone is enough then of a signed-in user, for the fields that such a file has for a member (`createPatient` lists them), a stored birth date, the `SSN` and an archived patient included; with any other field the permissions are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken. When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may get one text that confirms it: `OptOutText` of the answer says what became of it.
 
-Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `PatientBillingEdit` · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` or `getPatientAppointments` (`Openpms-Screen`)
+Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `PatientBillingEdit` or `InsPlanEdit` · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` or `getPatientAppointments` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -577,27 +541,11 @@ Fields for a new PatField.
 | `FieldName` | string, at most 255 characters | **required** · set on create only · FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
 | `FieldValue` | string, at most 65,535 bytes | **required** · Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
 
-### PatFieldDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PatFieldDef](patients.md#patfielddef) | **required** |
-| `Next` | [NextLink](patients.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](patients.md#serverdatetime) | **required** |
-
 ### PatFieldList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [PatField](patients.md#patfield) | **required** |
-| `Next` | [NextLink](patients.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](patients.md#serverdatetime) | **required** |
-
-### PatFieldPickItemList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PatFieldPickItem](patients.md#patfieldpickitem) | **required** |
 | `Next` | [NextLink](patients.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](patients.md#serverdatetime) | **required** |
 

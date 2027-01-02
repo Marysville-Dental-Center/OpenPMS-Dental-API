@@ -186,6 +186,8 @@ domains:
             summary: List what Database Maintenance remembers of its checks.
             description: >-
               A row for each check that was run or hidden once (`databasemaintenance`), by name. A check without a row is shown, is not old and never ran. Which checks there are is the client's to know.
+              A signed-in staff member without `Setup` gets the rows of the checks that need no permission for one patient (`runClaimsMaintenanceCheck`, `runLedgerMaintenanceCheck`, `runProceduresMaintenanceCheck`,
+              `runClinicalMaintenanceCheck`), and no others.
             permission: [Setup]
             response: MaintenanceCheckList
             response_description: The checks.
@@ -403,8 +405,7 @@ domains:
           One link to another program: built in (`ProgName` names the bridge; it cannot change) or added by the
           practice, with whether it is enabled, the program's path and command line, a note, an optional plugin
           and button picture, and, for links the practice adds, a file to write before launching.
-        ops: [list, get, create, update, delete]
-        filters: [ProgName, Enabled]
+        ops: [create, update, delete]
         exclude: [IsDisabledByHq, CustErr]
         create_required: [ProgDesc]
         read_only: [ProgName]
@@ -424,8 +425,8 @@ domains:
             description: >-
               The link, its toolbar buttons and every setting it has, for the practice and for each clinic. A credential's value
               is null; `IsSet` says whether there is one. The `ETag` is what `saveProgramLink` takes; it does not follow a credential's value, but whether a clinic's is the practice's (`IsSameAsPractice`).
-              Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Needs `Setup`; the link `QuickBooksOnline` needs
-              `AccountingEdit` in place of it, which reads no other link (403).
+              Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Needs `Setup`; for the link `QuickBooksOnline`
+              `AccountingEdit` is enough in place of it, which reads no other link (403).
 
 
               For `Bamboo` it has `ClientCertificates`: whose client certificate is stored and until when it is valid, never the certificate's file or password. The `ETag` doesn't follow them.
@@ -482,7 +483,7 @@ domains:
               `eClinicalWorks` needs `SecurityAdmin` as well as `Setup`. `QuickBooksOnline` needs `AccountingEdit`, whatever
               its date limit. While that link is enabled, `AccountingEdit` alone is enough for its connection, its credentials' own permission aside, and its lists of
               accounts. A save while it is disabled, or one that changes `Enabled`, `AccountingSoftware`, a clinic's settings or anything else of
-              the link (buttons, description, paths, notes), needs `Setup` as well, and so does `TurnOffOnlinePayments`, which changes other links. A field
+              the link (buttons, description, paths, notes), needs `Setup` as well (`AccountingSoftware` only until the program's next release), and so does `TurnOffOnlinePayments`, which changes other links. A field
               sent with its stored value changes nothing and asks for nothing. `AccountingEdit` opens no other link. A high security setting also needs `ManageHighSecurityProgProperties`,
               and each one changed is entered in the security log, never with its value. A credential is one of them, unless the
               link has it unmarked (CallFire, DemandForce, DentalTek, Divvy, Dropbox, Pearl, and PayConnect's `Patient Portal Payments Token`): that one needs `Setup`, stays unmarked and has
@@ -497,8 +498,9 @@ domains:
 
 
               A stored password belongs to its server. A save that changes the host or the port of the address that a password goes to, or takes the encryption away, has that
-              password in `Secrets` too, else it is refused with 409 `secret_needed_again` and nothing is written: `errors` names each one (`Secrets.<PropertyDesc>`), the detail
-              its clinics. The password as it was is accepted and is no change of it. Another path or user name is the same server; a clinic without a setting of its own has the
+              password in `Secrets` too; a save without it is refused with 409 `secret_needed_again` and nothing is written: `errors` names each one that is missing,
+              once: `Secrets.<PropertyDesc>` for the practice's password, `Secrets.<PropertyDesc>.<ClinicNum>` for a clinic's. The description is as it is stored and may have a dot of its own, so a client
+              splits at the last dot, and only when nothing but digits follows it. The detail names the clinics. The password as it was is accepted and is no change of it. Another path or user name is the same server; a clinic without a setting of its own has the
               practice's. The links with such a password: `XVWeb`, `PreXionViewer`, `SFTP`, `Bamboo`, `PDMP`, `Transworld` and `CareCredit`.
 
 
@@ -511,6 +513,13 @@ domains:
               told from a change, and is sent again with the `ETag` as it is now. A client sends `Preferences` only to a
               server that lists the feature `LinkPreferences` on `/programs` (`getCapabilities`); one that does not list it refuses the field (400 `not_allowed`) and
               saves nothing.
+
+
+              **Questions,** each `409` `confirm_required` with a `Reason`, asked before anything is written; the request is sent again with it in `Confirm`:
+              `stored_host_key`: an SSH host key that no administrator accepted is stored already for the server whose address is entered for `Transworld`. `detail` names it with its
+              fingerprint, to be compared with the one the server's administrator gives. A key that is not the server's is removed first (`deleteSshHostKey`).
+              `users_type_again`, asked of a user from the program's next release: another host or port for `Client URL` of `Oryx`, or one without encryption, while users have stored a password of their own for it; `count` is the number
+              of these users. After a yes their passwords are deleted before the address is written, and each user enters theirs again. Emits `userodpref.updated` for each.
             permission: []
             if_match: optional
             request:
@@ -541,6 +550,7 @@ domains:
                   description: The settings to change, or to add for a clinic; one that is not listed stays.
                   items: {$ref: '#/components/schemas/ProgramSettingSave'}
                 Preferences: {$ref: '#/components/schemas/ProgramLinkPreferences'}
+                Confirm: {type: array, items: {type: string, enum: [stored_host_key, users_type_again]}, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.'}
                 Secrets:
                   type: array
                   maxItems: 500
@@ -727,12 +737,16 @@ domains:
             description: >-
               Of the clinics the caller may use (and the practice without a clinic, 0), those listed are hidden from and the others
               are not. Clinics the caller may not use stay as they are.
+
+
+              **Another computer**: when other clinics are hidden by now than `ClinicNumsOld`, of those the caller may use, and not already those sent, nothing is written (409 `changed_elsewhere`, with what is there). From the version that serves `getEFormKind`.
             permission: [Setup]
             event: program.updated
             request:
               type: object
               required: [ClinicNums]
               properties:
+                ClinicNumsOld: {type: array, maxItems: 1000, items: {type: integer, format: int64}, description: '`ClinicNums` as last read, in any order.'}
                 ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
             response: none
             response_description: Set.
@@ -988,8 +1002,7 @@ domains:
           A row without a value always has `IsMasked` or `IsHighSecurity` true, from the next version of the server on
           also where the setting is only named or stored like a credential.
           Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
-        ops: [list, get, update]
-        filters: [ProgramNum, PropertyDesc, ComputerName]
+        ops: [update]
         read_only: [ProgramNum, PropertyDesc, IsMasked, IsHighSecurity]
         computed:
           IsSet: {type: boolean, description: 'Whether there is a value that is not empty, also where `PropertyValue` is left out: a button that needs a credential is shown by it. From the next version of the server on.'}
@@ -1009,8 +1022,8 @@ domains:
         label_one: program link button
         event: toolbutitem
         description: A button that launches a program link from one of the client's toolbars (`ToolBar`), with its text.
-        ops: [list, get, create, update, delete]
-        filters: [ProgramNum, ToolBar]
+        ops: []
+        also_emits: [created, updated, deleted]
         create_required: [ProgramNum, ToolBar, ButtonText]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
@@ -1024,8 +1037,7 @@ domains:
         description: >-
           Whether the provider with a national provider ID may prescribe electronically through the practice's
           electronic prescribing integration, with identity proofing and controlled-substance status.
-        ops: [list, get, update]
-        filters: [NationalProviderID, IsEnabled, ErxType]
+        ops: []
         exclude: [PatNum, IsSentToHq, RegistrationKeyNum, UserId, AccountId]
         read_only: [NationalProviderID, ErxType]
         field_descriptions:
@@ -1442,7 +1454,7 @@ domains:
           - name: Ack
             operationId: ackSigMessage
             summary: Acknowledge a message.
-            description: Sets `AckDateTime` to now, which turns its light off; emits `sigmessage.updated`. One acknowledged already is answered as it is.
+            description: Sets `AckDateTime` to now, which turns its light off; emits `sigmessage.updated`. One acknowledged already is answered as it is. Needs `ManageModule` of a user.
             permission: []
             response: self
           - name: AckMany
@@ -1502,8 +1514,7 @@ domains:
         description: >-
           A letter merge: the word processor template and the data file it merges from, in a category (a
           definition), and the image category the merged letter is saved to. Its fields are `lettermergefields`.
-        ops: [list, get, delete]
-        filters: [Category]
+        ops: [delete]
         create_required: [Description, TemplateName, DataFileName, Category]
         field_descriptions:
           TemplateName: The file name of the word processor template, in the letter merge folder.
@@ -1581,8 +1592,7 @@ domains:
         label_one: letter merge field
         event: lettermergefield
         description: One field a letter merge writes to its data file. Written with its letter merge (`saveLetterMerge`).
-        ops: [list, get]
-        filters: [LetterMergeNum, FieldName]
+        ops: []
         create_required: [LetterMergeNum, FieldName]
         permissions: {read: []}
 
@@ -1596,13 +1606,12 @@ domains:
         description: >-
           One phrase of the client's own text that can be translated, by the part of the program it is in
           (`ClassType`) and its English text. The client adds phrases as it first shows them.
-        ops: [list, get, create]
+        ops: [list]
+        also_emits: [created]
         filters: [ClassType, IsObsolete]
         exclude: [EnglishComments]
         create_required: [ClassType, English]
-        permissions: {read: [], create: []}
-        descriptions:
-          create: Returns the existing phrase with 409 when the same class and English text are already there.
+        permissions: {read: [], create: [Setup]}
         actions:
           - name: Add
             scope: collection
@@ -1676,13 +1685,12 @@ domains:
         description: >-
           The practice's translation, into a patient's preferred language, of a text shown or sent to patients:
           a message template preference (`PrefName`) or an eForm field (`EFormFieldDefNum`).
-        ops: [list, get]
+        ops: []
         also_emits: [created, deleted]
-        filters: [PrefName, Language, EFormFieldDefNum]
         field_descriptions:
           Language: The language, as a three-letter ISO 639-2 code or the practice's own name for a language.
         create_required: [Language, Translation]
-        permissions: {read: [], create: [Setup, EFormEdit], update: [Setup, EFormEdit], delete: [Setup, EFormEdit]}
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         actions:
           - name: Set
             scope: collection
@@ -1692,11 +1700,15 @@ domains:
               One of `PrefName` and `EFormFieldDefNum`. The translation of that text into `Language` becomes `Translation`,
               added when there is none. An empty one is kept for a preference and deletes that of an eForm field.
               The practice's own language is refused (400): that text is the preference itself.
-            permission: [Setup, EFormEdit]
+
+
+              **Another computer**: when the translation is another by now than `TranslationOld`, and not already the one sent, nothing is written (409 `changed_elsewhere`, with what is there). From the version that serves `getEFormKind`.
+            permission: [Setup]
             request:
               type: object
               required: [Language, Translation]
               properties:
+                TranslationOld: {type: string, description: '`Translation` as last read; empty for none.'}
                 PrefName: {type: [string, 'null'], maxLength: 255}
                 EFormFieldDefNum: {type: [integer, 'null'], format: int64}
                 Language: {type: string, minLength: 1, maxLength: 255}
@@ -1782,9 +1794,8 @@ domains:
           A field that must be filled in on a patient, insurance or claim payment window (`FieldType`,
           `FieldName`), always or when its conditions (`requiredfieldconditions`) hold. The API checks the same
           rules on writes to those records.
-        ops: [list, get]
+        ops: []
         also_emits: [created, deleted]
-        filters: [FieldType, FieldName]
         create_required: [FieldType, FieldName]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         actions:
@@ -1811,10 +1822,12 @@ domains:
             summary: Stop requiring several fields at once.
             description: Deletes the rows with their conditions. A row already gone is skipped.
             permission: [Setup]
+            tells_changed: true
             request:
               type: object
               required: [RequiredFieldNums]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 RequiredFieldNums: {type: array, minItems: 1, maxItems: 200, items: {type: integer, format: int64, minimum: 1}}
             response: none
           - name: Conditions/{ConditionType}
@@ -1869,8 +1882,8 @@ domains:
         description: >-
           One condition of a required field (another field's value compared with an operator), joined to the
           field's other conditions with `ConditionRelationship`. The field is required when its conditions hold.
-        ops: [list, get, create, update, delete]
-        filters: [RequiredFieldNum, ConditionType]
+        ops: []
+        also_emits: [created, updated, deleted]
         create_required: [RequiredFieldNum, ConditionType, Operator]
         read_only: [RequiredFieldNum]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
@@ -1886,7 +1899,7 @@ domains:
         description: >-
           The printer one workstation uses for one print situation (statements, claims, labels and so on),
           whether to ask first, and whether it prints to a file of a given type instead.
-        ops: [list, get]
+        ops: [list]
         also_emits: [created, deleted]
         filters: [ComputerNum]
         create_required: [ComputerNum]
@@ -1940,7 +1953,7 @@ domains:
         label_one: user's last appointment view
         event: userodapptview
         description: The appointment view a user last used, per clinic, so the Appointments module opens with it.
-        ops: [list, get]
+        ops: [list]
         also_emits: [created, deleted]
         filters: [UserNum, ApptViewNum]
         create_required: [UserNum, ApptViewNum]
@@ -1979,6 +1992,10 @@ domains:
         create_existing: The link was there already.
         create_required: [PharmacyNum, ClinicNum]
         permissions: {read: [], create: [], delete: []}
+        descriptions:
+          create: >-
+            A user who is restricted to clinics links only those, and `ClinicNum` 0 (`403` `clinic_restricted`); also the clinic of a stored
+            prescription that names the pharmacy.
 
       - path: providercliniclinks
         saved_by: {create: [saveProvider], update: [saveProvider], delete: [saveProvider]}
@@ -1991,9 +2008,8 @@ domains:
         description: >-
           Limits a provider to the clinics linked here; a provider with no links works in every clinic. Not the
           per-clinic provider overrides (`providerclinics`). Written with the provider (`saveProvider`).
-        ops: [list, get]
+        ops: []
         also_emits: [created, deleted]
-        filters: [ProvNum]
         create_required: [ProvNum, ClinicNum]
         permissions: {read: [], create: [ProviderEdit], delete: [ProviderEdit]}
 
@@ -2022,9 +2038,8 @@ domains:
         description: >-
           A supplemental ID number a payer requires for a provider (`SuppIDType`), for claims to the payer with
           `PayorID`; printed or sent on those claims. Written with the provider (`saveProvider`).
-        ops: [list, get]
+        ops: []
         also_emits: [created, updated, deleted]
-        filters: [ProvNum, PayorID, SuppIDType]
         create_required: [ProvNum, SuppIDType, IDNumber]
         permissions: {read: [], create: [ProviderEdit], update: [ProviderEdit], delete: [ProviderEdit]}
 
@@ -2046,7 +2061,7 @@ domains:
         read_only: [PlanNum, FKeyType, FKey]
         field_descriptions:
           ValueString: The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`.
-        permissions: {read: [], create: [ProcCodeEdit, InsPlanEdit], update: [ProcCodeEdit, InsPlanEdit], delete: [ProcCodeEdit, InsPlanEdit]}
+        permissions: {read: [], create: [ProcCodeEdit], update: [ProcCodeEdit], delete: [ProcCodeEdit]}
         actions:
           - name: Set
             scope: collection
@@ -2056,7 +2071,7 @@ domains:
             description: >-
               For each plan in `PlanNums`, the override of the item (`FKeyType`, `FKey`) becomes `ValueString`; `null` removes it.
               Everything is checked before the first write.
-            permission: [ProcCodeEdit, InsPlanEdit]
+            permission: [ProcCodeEdit]
             request:
               type: object
               required: [PlanNums, FKeyType, FKey, ValueString]
@@ -2106,8 +2121,7 @@ domains:
         description: >-
           A copy of a task as it was before one edit, with who made the edit (`UserNumHist`) and when, and
           whether only its notes changed. Written whenever a task changes.
-        ops: [list, get]
-        filters: [TaskNum, UserNumHist, IsNoteChange]
+        ops: []
         exclude: [TriagePosition]
         field_descriptions:
           Category: Copied from the task's category.

@@ -27,8 +27,8 @@ Tables:
       - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'Its clinic, or null for none.'}
       - {Key: ProcCode, Kind: Text, Description: 'The procedure code, or null for an adjustment.'}
       - {Key: IsOverridden, Kind: YesNo, Description: Whether staff entered the amount that is on the plan (`AmountOverride`).}
-      - {Key: PatPortion, Kind: Money, IsSum: true, Description: 'The patient''s share: the fee for all units with the procedure''s adjustments, less what insurance paid, wrote off or is estimated to; or the amount of the adjustment.'}
-      - {Key: PatPaidOutsidePlan, Kind: Money, IsSum: true, Description: What the patient paid for it outside of payment plans.}
+      - {Key: PatPortion, Kind: Money, IsSum: true, Description: 'The patient''s share: the fee for all units with the adjustments of the procedure''s patient, provider and clinic, less what insurance paid, wrote off or is estimated to; or the amount of the adjustment. As the plan charges it.'}
+      - {Key: PatPaidOutsidePlan, Kind: Money, IsSum: true, Description: 'What was paid for it outside of payment plans, by anybody; for an adjustment only up to the day it was put on the plan.'}
       - {Key: PatPortionOnPlan, Kind: Money, IsSum: true, Description: '`PatPortion` less `PatPaidOutsidePlan`, or the amount that staff entered.'}
       - {Key: PlanDebits, Kind: Money, IsSum: true, Description: 'What the plan has charged for it, without interest.'}
       - {Key: Overcharged, Kind: Money, IsSum: true, Description: 'How much `PlanDebits` is more than `PatPortionOnPlan`.'}

@@ -22,6 +22,7 @@ domains:
           BankNumber: For an asset account, the bank account number on deposit slips.
           IsRetainedEarnings: Whether it is the retained earnings account. Never changes.
         screens: {create: [listAccountChoices], update: [listAccountChoices], delete: [listAccountChoices]}
+        left_out_without: {permission: AccountingEdit, fields: [BankNumber]}
         permissions: {read: [], create: [AccountingEdit], update: [AccountingEdit], delete: [AccountingEdit]}
         descriptions:
           create: A description is required (422 `description_required`). `IsRetainedEarnings` is refused (400).
@@ -170,9 +171,8 @@ domains:
           For one payment type (`PayType`, a definition in PaymentTypes), the accounts (`PickList`, account numbers
           separated by commas) offered when a payment of that type is entered, so the matching journal entry is
           made at the same time. The lists are saved together with the rest of the accounting setup (`saveAccountingSetup`).
-        ops: [list, get]
+        ops: []
         also_emits: [created, deleted]
-        filters: [PayType]
         create_required: [PayType, PickList]
         field_descriptions:
           PickList: The `AccountNum`s offered for this payment type, separated by commas.
@@ -402,7 +402,7 @@ domains:
             made by hand uses and the scheduled run does not. A create or update with -2 is refused with 400 by a server
             without the feature `DunningAllClinics` on `/workflow/jobs`; any other number below 0 always is.
           EmailType: 'The format of the dunning email: regular, HTML or raw HTML.'
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [Setup, Billing], update: [Setup, Billing], delete: [Setup, Billing]}
 
       - path: ebills
         table: Ebill
@@ -425,7 +425,7 @@ domains:
           HasCredentials: {type: boolean, description: 'Whether the sign-in name and password for the statement service are in the API''s key store for this row.'}
         field_descriptions:
           ClientAcctNumber: The practice's account number with the statement service.
-        permissions: {read: [Billing], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [Billing], create: [Setup, Billing], update: [Setup, Billing], delete: [Setup, Billing]}
         actions:
           - name: Credentials
             scope: item
@@ -436,7 +436,7 @@ domains:
               (the Open PMS program's E-Bill Setup), replacing what was there; both null removes them, and the clinic then
               uses the default row's. Never stored in the practice database and never returned. Entered in the security
               log without the values (`Setup`: "Electronic statement sign-in changed."). Emits `ebill.updated`.
-            permission: [Setup]
+            permission: [Setup, Billing]
             request:
               type: object
               required: [UserName, Password]
@@ -479,18 +479,9 @@ domains:
         label_one: dispensed supply
         event: dispsupply
         description: A quantity of one supply dispensed to a provider on a date.
-        ops: [list, get, create, update, delete]
-        filters:
-          - SupplyNum
-          - ProvNum
-          - name: DateStart
-            description: Only items dispensed on or after this date.
-            schema: {type: string, format: date}
-          - name: DateEnd
-            description: Only items dispensed on or before this date.
-            schema: {type: string, format: date}
+        ops: []
+        also_emits: [created, deleted]
         create_required: [SupplyNum, ProvNum, DateDispensed, DispQuantity]
-        screens: {create: [listDispSuppliesShown], update: [listDispSuppliesShown], delete: [listDispSuppliesShown]}
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         actions:
           - name: Shown

@@ -48,7 +48,7 @@ domains:
             permission: [AccountModule]
             changed_by:
               Events:
-                - {Types: [orthocase.*, orthoproclink.*, orthoplanlink.*, orthoschedule.*, procedure.*, payplan.*, patplan.*, system.screens_changed], By: PatNum}
+                - {Types: [orthocase.*, orthoproclink.*, orthoplanlink.*, orthoschedule.*, procedure.*, payplan.*, patplan.*], By: PatNum}
             response: OrthoCaseEditWindow
             response_description: The case's window.
           - name: Save
@@ -182,9 +182,8 @@ domains:
           How an ortho case's fee is spread: the amounts for banding, each visit and the debond, with optional
           overrides of the banding and debond dates. Linked to its case through `orthoplanlinks` (`LinkType`
           OrthoSchedule). Created with the case.
-        ops: [list, get]
+        ops: []
         also_emits: [updated]
-        filters: [IsActive, OrthoScheduleNums]
         read_only: [SecDateTEdit]
         permissions: {read: [AccountModule, ChartModule], update: [AccountModule]}
 
@@ -198,9 +197,8 @@ domains:
         description: >-
           Attaches a payment plan (a patient or insurance plan) or the production schedule to an ortho case
           (`LinkType` and `FKey`).
-        ops: [list, get]
+        ops: []
         also_emits: [created, updated, deleted]
-        filters: [OrthoCaseNum, LinkType, FKey, IsActive, OrthoCaseNums]
         create_required: [OrthoCaseNum, LinkType, FKey]
         read_only: [OrthoCaseNum, LinkType, FKey, SecDateTEntry, SecUserNumEntry]
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
@@ -333,6 +331,11 @@ domains:
                 required: [Cells]
                 properties:
                   Cells: {type: array, items: {$ref: '#/components/schemas/OrthoChart'}}
+                  IsSignatureValid:
+                    type: [boolean, 'null']
+                    description: >-
+                      Whether the row's signature still fits what stands in the row, by the rule of the program's window, which shows "Signed" or "Invalid". `null` without a signature, and for one made with a
+                      signature pad, which only the pad's software opens. Left out by a server from before it.
           OrthoChartWhole:
             type: object
             required: [PatNum, Rows]
@@ -372,9 +375,8 @@ domains:
         label_one: ortho chart tab
         event: orthocharttab
         description: A tab of the ortho chart; its columns are the display fields linked to it in `orthocharttablinks`.
-        ops: [list, get]
+        ops: []
         also_emits: [created, deleted]
-        filters: [IsHidden]
         create_required: [TabName]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         actions:
@@ -388,12 +390,16 @@ domains:
               with its links; the columns stay.
               At least one must not be hidden (422 `no_visible_tab`). `Known` are the tabs the client read: when the list has another, 409
               `list_changed`.
+
+
+              **Another computer**: `ItemsOld` are the tabs as they were read: when one is another by now, is gone or came since, nothing is written (409 `changed_elsewhere`, with the rows that are there). `Known` alone says nothing of a name. From the version that serves `getEFormKind`.
             permission: [Setup]
             event: orthocharttab.updated
             request:
               type: object
               required: [Items, Known]
               properties:
+                ItemsOld: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/OrthoChartTab'}, description: 'The tabs as last read. Each with its key and those of its members that are to be compared.'}
                 Known: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
                 Items:
                   type: array
@@ -418,12 +424,17 @@ domains:
               description of a stored column that is not sent is that column. A value left out keeps what a stored column or link has. `Tabs` gives each tab its
               columns in order, by their `Description`; the links of a tab that is not sent stay. At most one column is the signature (422
               `two_signature_fields`), and no two have the same description (400).
+
+
+              **Another computer**: `FieldsOld` and `LinksOld` are the columns and their links as they were read: when one is another by now, is gone or came since, nothing is written (409 `changed_elsewhere`, with the rows that are there). From the version that serves `getEFormKind`.
             permission: [Setup]
             event: orthocharttab.updated
             request:
               type: object
               required: [Fields, Tabs]
               properties:
+                FieldsOld: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/DisplayField'}, description: 'The columns as last read. Each with its key and those of its members that are to be compared.'}
+                LinksOld: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/OrthoChartTabLink'}, description: 'The links as last read. Each with its key and those of its members that are to be compared.'}
                 Fields:
                   type: array
                   maxItems: 500
@@ -480,8 +491,8 @@ domains:
         description: >-
           Puts one ortho chart display field in one tab, in `ItemOrder`, with an optional column width for that
           tab. A field can be in several tabs.
-        ops: [list, get, create, update, delete]
-        filters: [OrthoChartTabNum, DisplayFieldNum]
+        ops: []
+        also_emits: [created, updated, deleted]
         create_required: [OrthoChartTabNum, DisplayFieldNum]
         field_descriptions:
           ColumnWidthOverride: The column's width in this tab, in pixels at 100% scale; 0 uses the display field's width.

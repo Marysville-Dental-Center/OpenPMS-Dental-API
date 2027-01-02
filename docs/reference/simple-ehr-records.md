@@ -164,7 +164,7 @@ Answer: [EhrMeasureEvent](#ehrmeasureevent)
 
 ### `PUT /ehrmeasureevents/{EhrMeasureEventNum}`
 
-Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral, `FKey` alone, and to correct a tobacco use assessment (`TobaccoUseAssessed`): `DateTEvent`, `MoreInfo`, `DateStartTobacco` and `TobaccoCessationDesire`, not its status or codes. The stored type counts, not one sent. 403 `not_granted` when any other field would change. A field sent as it is served is no change. `DateTEvent` can't be emptied (400); an event stored without it can still be changed while its date is left alone. A changed date or `MoreInfo` enters the security log.
+Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral, `FKey` alone, and for a client without a user to correct a tobacco use assessment (`TobaccoUseAssessed`): `DateTEvent`, `MoreInfo`, `DateStartTobacco` and `TobaccoCessationDesire`, not its status or codes. The stored type counts, not one sent. 403 `not_granted` when any other field would change. A field sent as it is served is no change. `DateTEvent` can't be emptied (400); an event stored without it can still be changed while its date is left alone. A changed date or `MoreInfo` enters the security log.
 
 Operation: `updateEhrMeasureEvent` · since 1.0 · permission: `ChartModule` or `EhrMeasureEventEdit` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
 
@@ -178,9 +178,9 @@ Answer: [EhrMeasureEvent](#ehrmeasureevent)
 
 ### `DELETE /ehrmeasureevents/{EhrMeasureEventNum}`
 
-The delete enters the security log.
+Needs `EhrMeasureEventEdit` of a user, and nothing beside it; a client without a user needs `ChartModule`. The delete enters the security log.
 
-Operation: `deleteEhrMeasureEvent` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
+Operation: `deleteEhrMeasureEvent` · since 1.0 · permission: `EhrMeasureEventEdit` or `ChartModule` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

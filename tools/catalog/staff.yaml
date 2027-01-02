@@ -41,11 +41,13 @@ domains:
               name. Computed when read; not a column, and not written.
           IsFromCentralManager:
             type: boolean
-            description: Whether the Central Manager keeps this user (`UserNumCEMT` is not 0). Computed when read, and not written.
+            description: Whether the Central Manager, a tool of former releases, left its number on this user (`UserNumCEMT` is not 0). Computed when read, and not written. It changes nothing (see `saveUserod`).
         exclude: [MobileWebPin, MobileWebPinFailedAttempts, EClipboardClinicalPin, BadgeId, UserNumCEMT, UserGroupNum]
         field_descriptions:
           PasswordIsStrong: >-
             True when strong passwords were turned on and the password was strong when it was set. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out.
+          DateTLastLogin: >-
+            When the user last signed in. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out.
           DateTFail: >-
             When the user last failed to sign in; `null` once they have signed in. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out.
           FailedAttempts: >-
@@ -56,6 +58,7 @@ domains:
           IsPasswordResetRequired: >-
             Whether the user must change the password at the next sign-in. In an answer: only for a caller with
             `SecurityAdmin`, or for their own user; otherwise left out.
+        left_out_without: {permission: SecurityAdmin, fields: [PasswordIsStrong, DateTFail, FailedAttempts, DomainUser, IsPasswordResetRequired, DateTLastLogin]}
         permissions:
           read: []
           create: [SecurityAdmin, AddNewUser]
@@ -67,7 +70,7 @@ domains:
             summary: Clear a user's failed sign-in attempts and lockout.
             description: >-
               Writes the two fields and nothing else of the user. Entered in the security log under `SecurityAdmin`: "User
-              '<UserName>' unlocked". A user of the Central Manager is unlocked in its tool (`409` `central_user`).
+              '<UserName>' unlocked". One of the Central Manager (`saveUserod`) was `409` `central_user` until the version that serves `getEFormKind`.
             permission: [SecurityAdmin]
             request:
               type: object
@@ -81,7 +84,8 @@ domains:
             description: >-
               The badge number lets the user identify themselves with a badge where the practice allows it. It is
               written only; it is never returned. Blanks around it and zeros before it do not count, and a number of zeros
-              only is none. The number of another user who is not hidden is `409` `badge_in_use`. Writes the one field.
+              only is none. The number of another user who is not hidden is `409` `badge_in_use`. The badge of a user who has
+              `SecurityAdmin` is changed by a caller with `SecurityAdmin` too, else `403` `administrator`. Writes the one field.
               Entered in the security log under `BadgeIdEdit`: "The BadgeId for <UserName> was edited."; the number itself is in
               no log.
             permission: [BadgeIdEdit]
@@ -112,11 +116,16 @@ domains:
 
               **Who.** `SecurityAdmin` for everything. `AddNewUser` alone: a new user in exactly the practice's `DefaultUserGroup`, else `403` `default_group_only`; and none while that group has `SecurityAdmin`
               (`409` `default_group_admin`). Their new user must change the password at the first sign-in, whatever
-              `IsPasswordResetRequired` says.
+              `IsPasswordResetRequired` says, and has nothing that is an administrator's to give: `403` `administrator` with the members in `Fields` for a `ProvNum`; for `ErxUserIds` that another user has, whatever `Confirm` says; and, where
+              the caller is restricted to clinics, for a clinic among `ClinicNums` or a `ClinicNum` that is not theirs, and for a new user who is not restricted (`ClinicIsRestricted`).
 
-              **A user of the Central Manager** (`UserNumCEMT` not 0) is changed in its tool: `409` `central_user` when `UserName`, `IsHidden`, `DomainUser`, `IsPasswordResetRequired`, `LogOffAfterMinutes` or
-              `UserGroupNums` would change, or a `PasswordHash` is sent. The rest of the user is changed here. **A group of the Central Manager** (`UserGroupNumCEMT` not 0) is given to a user in its tool: one among `UserGroupNums`
-              that the user does not have yet is `409` `central_group`; one they have is sent as it is, or left out to take it away.
+              **The caller's own password.** `PasswordHash` with the caller's own `UserNum` takes a session as for `Own` in `setUserodPasswordHash`, else `403` `sign_in_again`. Another user's takes none.
+
+              **A new user without a password.** Where people sign in with Windows accounts only, a new user is made without `PasswordHash`. The server then stores a value that no password matches, never an empty one: `HasPassword` is true, and `IsPasswordResetRequired` is stored as false whatever is sent (`saveProvider` refuses it without a hash).
+
+              **Users and groups of the Central Manager**, a tool of former releases that left its number on them (`UserNumCEMT`, `UserGroupNumCEMT` not 0), are as any other. A change of the user's own row takes the number away, and so does a new name of the group.
+              Servers until the version that serves `getEFormKind` refuse what the tool kept: `409` `central_user` when `UserName`, `IsHidden`, `DomainUser`, `IsPasswordResetRequired`, `LogOffAfterMinutes` or `UserGroupNums` of such a user would change, or a `PasswordHash` is sent;
+              `409` `central_group` when such a group is given to a user who does not have it yet.
 
               **Clinics that the window does not show.** A hidden clinic that is missing from `ClinicNums` or `AlertClinicNums` stays with the user; `KeptClinicNums` of the answer names those kept of `ClinicNums`. Every other clinic
               that is missing goes, also when the caller, being restricted to clinics, could not work there. Of `ErxUserIds` an ID stays when it is missing and its clinic is hidden or not one of a restricted caller's; the one
@@ -132,7 +141,7 @@ domains:
               6. A new user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`).
               7. The name of a user who is not hidden is nobody else's, hidden users counted, compared without case (`409` `user_name_in_use`).
               8. A change leaves an administrator: the user, or another one who is not hidden (`409` `last_admin`), counted as by `setUserGroupPermissions`.
-              9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`), but for one of the Central Manager's.
+              9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`).
               10. `BadgeId` as in `setUserodBadgeId` (`409` `badge_in_use`), also when a hidden user is shown again.
               11. Questions, `409` `confirm_required` with a `Reason`; the same request with that `Reason` in `Confirm` goes on. `erx_ids_in_use`: other users, named in `references`, have one of the user's `ErxUserIds`, which
                   is taken from them. `acts_for_client`: the user to be hidden is the one that clients of the API (`AuthClient.UserNum`) or the front desk's shared
@@ -155,8 +164,8 @@ domains:
             summary: Make a new user with the rights of another.
             description: >-
               The new user has the groups, clinics, default clinic and alert subscriptions of the one copied, and nothing else of
-              theirs. A user of the Central Manager is not copied (`409` `central_user`). The name and the password are refused as by `saveUserod`; where the name is in use (`409`
-              `user_name_in_use`) the program tries the next one. A group of the Central Manager is left out. A user in no group, or in none but such ones, is not copied (`409` `no_group`). Entered in the
+              theirs. The name and the password are refused as by `saveUserod`; where the name is in use (`409`
+              `user_name_in_use`) the program tries the next one. A user in no group is not copied (`409` `no_group`). Servers until the version that serves `getEFormKind` don't copy a user of the Central Manager (`409` `central_user`), and leave its groups out. Entered in the
               security log under `SecurityAdmin`: "User '<new>' copied from '<old>'".
             permission: [SecurityAdmin]
             request:
@@ -178,12 +187,12 @@ domains:
 
               - `Own`: the caller's own (`403` `not_own_user`), in a session that a sign-in of theirs opened at most ten minutes ago with `AuthMethod` `Password`, `Directory` or `OperatingSystem`, else `403` `sign_in_again`: the client
                 opens a new session once it has checked the present password, and goes on with that one. The ten minutes are counted by the server's clock from the opening of the session, whatever was renewed since. The user need not change the password again.
-              - `Admin`: anybody's, hidden users too, by a caller with `SecurityAdmin`. `IsPasswordResetRequired` is stored as sent, and stays when it is left out.
+              - `Admin`: anybody's, hidden users too, by a caller with `SecurityAdmin`; the caller's own in a session as with `Own`, else `403` `sign_in_again`. `IsPasswordResetRequired` is stored as sent, and stays when it is left out.
               - `Upgrade`: the same password as before, whose stored hash has an older form, renewed when the user signs in. Who and in which session as with `Own`, and only from a client with `AuthenticatesUsers` (`403`
                 `client_not_trusted_for_users`). Only the hash is written, and only while the stored one still has an older form: another password that was set meanwhile stays, and a user without a password gets none. The answer
                 is `204` either way. The password is not judged anew, neither by `IsStrong`, which may be left out, nor by the user's name.
 
-              A user of the Central Manager is `409` `central_user`, one in no group `409` `no_group`.
+              A user in no group is `409` `no_group`; one of the Central Manager (`saveUserod`) was `409` `central_user` until the version that serves `getEFormKind`.
 
               With `Own` and `Admin` the user's other sessions with the API end, also the client's older one when it opened a new one for this; the session that asks stays. Entered in the security log under `SecurityAdmin`: "Password changed for user '<UserName>'", or "Stored password of <UserName>
               renewed in the current form at sign-in."
@@ -234,7 +243,7 @@ domains:
               free. Both names count without the white space around them, a blank first name adds nothing, and no name ends with white
               space. Every user must change the password at the first sign-in. A provider who has a user is `409`
               `provider_has_user`, with those providers in `references`, and nothing is written. A group of the Central Manager among
-              `UserGroupNums` is `409` `central_group`.
+              `UserGroupNums` (`saveUserod`) was `409` `central_group` until the version that serves `getEFormKind`.
 
 
               The users are made one after another, each with their groups. A stop leaves some of them made: the same request, with
@@ -396,7 +405,7 @@ domains:
         computed:
           IsFromCentralManager:
             type: boolean
-            description: Whether the Central Manager keeps this group (`UserGroupNumCEMT` is not 0). Computed when read, and not written.
+            description: Whether the Central Manager, a tool of former releases, left its number on this group (`UserGroupNumCEMT` is not 0). Computed when read, and not written. It changes nothing (see `saveUserod`).
         permissions:
           read: []
           create: [SecurityAdmin]
@@ -408,12 +417,12 @@ domains:
             "User group '<name>' added".
           update: >-
             Entered in the security log under `SecurityAdmin`: "User group '<name>' renamed from '<old>'"; the name it has already
-            changes nothing and is not entered. A group of the Central Manager is renamed in its tool (`409` `central_group`).
+            changes nothing and is not entered. One of the Central Manager (`saveUserod`) was `409` `central_group` until the version that serves `getEFormKind`.
           delete: >-
             Deletes the group's permissions, in both tables, and then the group. `409` `in_use`, in this order: the group is the
             practice's default user group (`DefaultUserGroup`); it has users, hidden ones too; it is the group for students
             (`SecurityGroupForStudents`); it is the one for instructors (`SecurityGroupForInstructors`). `detail` has the program's
-            words. A group of the Central Manager is deleted in its tool (`409` `central_group`). Entered in the security log under
+            words. One of the Central Manager (`saveUserod`) was `409` `central_group` until the version that serves `getEFormKind`. Entered in the security log under
             `SecurityAdmin`: "User group '<name>' deleted".
         actions:
           - name: SetDentalSchool
@@ -430,12 +439,12 @@ domains:
 
               A group with `SecurityAdmin` is refused, with `MoveUsers` or without: `409` `school_group_admin`. Refused, too, before anything is written, when `MoveUsers` would
               - leave the practice without a user who is not hidden and has `SecurityAdmin`: `409` `last_admin`;
-              - change the groups of a user of the Central Manager: `409` `central_user`, the users in `references`.
+              - change the groups of a user of the Central Manager (`saveUserod`), until the version that serves `getEFormKind` only: `409` `central_user`, the users in `references`.
 
               With `IsDryRun` nothing is written and nothing is refused for these reasons: the answer says how many users would be moved, for the question that the program asks first, and in `Refusals` which of these codes the request
               would be refused with.
 
-              Who counts for `last_admin`, here and in `saveUserod`, as in `setUserGroupPermissions`: a user of the Central Manager does; the user that shared devices work as and the service's own do not.
+              Who counts for `last_admin`, here and in `saveUserod`, as in `setUserGroupPermissions`: the user that shared devices work as and the service's own do not.
             permission: [SecurityAdmin]
             event: userod.updated
             request:
@@ -462,9 +471,8 @@ domains:
         label_one: user group membership
         description: >-
           Puts a user in a group; a user's permissions are those of all their groups. Written with the user (`saveUserod`).
-        ops: [list, get]
+        ops: []
         also_emits: [created, deleted]
-        filters: [UserNum, UserGroupNum]
         create_required: [UserNum, UserGroupNum]
         permissions:
           read: []
@@ -480,9 +488,8 @@ domains:
           A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and changes only the records of
           their clinics; the server enforces it. Their clinics are these rows alone, whatever their default clinic is
           (`Userod.ClinicNum`), and with none of them they have no clinic. In a practice without clinics nobody is restricted.
-        ops: [list, get]
+        ops: []
         also_emits: [created, deleted]
-        filters: [UserNum]
         create_required: [UserNum, ClinicNum]
         permissions:
           read: []
@@ -498,7 +505,7 @@ domains:
         description: >-
           A setting kept for one user (`FkeyType` says which: the last clinic used, a definition's display, a grid
           layout and so on). A user reads and writes their own; another user's settings need `SecurityAdmin`.
-        ops: [list, get]
+        ops: [list]
         also_emits: [created, deleted]
         filters: [UserNum, FkeyType, Fkey]
         create_required: [UserNum, FkeyType]
@@ -522,6 +529,10 @@ domains:
               empty text is stored and is not the same as null. Settings that are not sent stay. For `ClinicLast`, `Dashboard` and
               `DynamicChartLayout` the `Fkey` is the value, and a user has one row: a change is two items of one request, the former
               `Fkey` with null and the new one. New rows are written before others are deleted.
+
+
+              `ScreenSettings` is for a client's own screens: how the user last left one, as its columns and filters. `Fkey` is the client's number of the screen, and
+              the value is the client's, stored as sent. Nothing about a patient belongs in it.
 
 
               A user's own need no permission. Another user's need `SecurityAdmin`, and so do the kinds `LogOffTimerOverride` (the
@@ -563,22 +574,7 @@ domains:
           record (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real
           user, for the writes that need them; they cannot be written or changed through the API, and deleted only once they
           are more than 12 months old (`deleteOldSecurityLogs`).
-        ops: [list, get]
-        filters:
-          - PermType
-          - UserNum
-          - FKey
-          - LogSource
-          - CompName
-          - name: PermTypes
-            description: Only entries of these permissions.
-            schema: {type: array, items: {$ref: '#/components/schemas/EnumPermType'}}
-          - name: DateStart
-            description: Only entries on or after this date.
-            schema: {type: string, format: date}
-          - name: DateEnd
-            description: Only entries on or before this date.
-            schema: {type: string, format: date}
+        ops: []
         exclude: [DefNum, DefNumError]
         permissions:
           read: [AuditTrail]
@@ -616,7 +612,7 @@ domains:
 
               Many entries take several requests. One request deletes for about 20 seconds and answers how many went; **the client asks again, with the same `DateTo`, until `IsDone`**, and stops by not asking again. What was deleted stays deleted, and nothing goes on by itself.
 
-              Entered in the security log under `Backup`: who asked and up to which day, once as the deletion begins, and each part of it with the number of entries, before they go. So the client writes no line for it.
+              Entered in the security log under `Backup`: who asked and up to which day, once as the deletion begins, and each part of it with the number of entries, before they go, under the same user. So the client writes no line for it.
 
               `503` `not_set_up`: the practice's server was not prepared for it. Everything else works without it.
             permission: [SecurityAdmin]
@@ -646,6 +642,7 @@ domains:
         filters: [IsHidden, ReportsTo, IsFurloughed, IsWorkingHome, Title]
         create_required: []
         read_only: [ClockStatus]
+        left_out_without: {permission: Setup, fields: [PayrollID, WirelessPhone, EmailPersonal], own: for the user's own employee}
         permissions:
           read: []
           create: [Setup]
@@ -722,6 +719,10 @@ domains:
           A refusal is 403 with `code` `timecard_not_own` (another's, without the permission), `timecard_own_closed` (nobody changes their own) or `timecard_past_period`. The dates a correction gives a row of one's own are held to the same
           period as the row itself. Every change is entered in the security log with the old and the new values, the employee and the row by number, and that a note changed, never what it says. A change
           that changes nothing leaves no entry.
+
+          **A user who is limited to clinics** reads and changes, beside their own, the time cards of employees who belong to one of those clinics or to none (`listTimeCardsManaged` says which clinic an employee belongs to), and of those who have a clock event or an
+          adjustment, of any date, at one of them or without a clinic; a pay period's note without a clinic is no such row. The time card is then the whole one, with the rows of every clinic. Any other is 403 `clinic_restricted`, before anything is written; a request
+          that was begun before is finished and answered. Punching goes by the time clock's own list (see `punchClockEvent`).
         ops: [list, get, update, delete]
         filters:
           - EmployeeNum
@@ -766,7 +767,8 @@ domains:
           delete: [TimecardDeleteEntry]
         descriptions:
           list: >-
-            For a user who may read only their own time card, the list holds that employee's rows alone; asking for another employee's is 403 `timecard_not_own`.
+            For a user who may read only their own time card, the list holds that employee's rows alone; asking for another employee's is 403 `timecard_not_own`. For a user who is limited to clinics it leaves out the employees whose time card they may not read (see the
+            resource), and asking for one of them by number is 403 `clinic_restricted`.
           update: |
             The Save of the program's Edit Clock Event window. Who may: see the resource. Only the fields sent change; the automatic hours and the times of the real punches never do. The employee cannot be changed (400).
 
@@ -798,6 +800,9 @@ domains:
             summary: Clock an employee in or out, or on or back from a break.
             description: |
               The time clock of the program. Any staff user may punch for the employees whose time card they may use (see the resource). The answer comes at once: the operation computes nothing else.
+
+              **A user who is limited to clinics** punches for themself and for the employees whom `listClockStates` lists for them: who belongs to one of those clinics or to none; for another it is 403 `clinic_restricted`. A punch with `IsLate` is recorded when that is so for
+              its sender or for the user of `PressedByUserNum`, from whose list it was made; in everything else what is said below of that user stays.
 
               **Time.** The server's clock counts. Where the practice lets the computer's own clock count (preference `LocalTimeOverridesServerTime`), the client sends it in `DateTime`, and must (400 without it). A time that is the same as the employee's last
               stored one, or up to 5 seconds before it, becomes one second after it, so two punches never have the same time.
@@ -873,9 +878,9 @@ domains:
                 schema: {type: string, format: date}
             changed_by:
               Events:
-                - {Types: [clockevent.*, timeadjust.*, payperiod.*, employee.*], By: All}
+                - {Types: [clockevent.*, timeadjust.*, payperiod.*, employee.*, userod.*, userclinic.*, clinic.*], By: All}
               Also: [Date, Rights, Preferences]
-              Preferences: [TimecardSecurityEnabled, TimeCardOvertimeFirstDayOfWeek]
+              Preferences: [TimecardSecurityEnabled, TimeCardOvertimeFirstDayOfWeek, EasyNoClinics]
             response: ClockEventTimecard
             response_description: The time card.
           - name: Manage
@@ -956,6 +961,8 @@ domains:
               The program's Calc Daily (`Daily`) and Calc Weekly (`Weekly`); left out, both, daily first. `Daily` on one's own time card, with time card security on, needs no more than the right to change it; everything else needs `TimecardsEditAll`.
               Whoever has it calculates every card, their own included, also where they may not change it by hand (see the resource).
 
+              **A user who is limited to clinics:** 403 `clinic_restricted`, before the first write, when one of `EmployeeNums` is an employee whose time card they may not change (see the resource); without `EmployeeNums` those employees are left out.
+
               **Each employee is on their own.** Everything of an employee is checked and worked out before the first write; one with an error keeps everything as it was, and `Results` has the message, in the program's words, for a person to read. Nothing is
               rounded. Only the `...Auto` columns and the automatic adjustments are ever written.
 
@@ -1006,6 +1013,8 @@ domains:
               - `Manual`: the adjustment, overtime, rate 2 and rate 3 hours entered by hand on clock events and breaks. The times, the notes and the `timeadjusts` stay. It cannot be undone, so one entry in the security log for each employee
                 (`TimeAdjustEdit`) says which rows had which hours; an employee without any gets none.
               - `Auto`: the four `...Auto` columns become 0 and the automatic adjustments are deleted, each entered in the security log. Calculating again brings them back.
+
+              **A user who is limited to clinics:** 403 `clinic_restricted`, before anything is cleared, when one of `EmployeeNums` is an employee whose time card they may not change (see the resource).
 
               For each employee the entry of `Manual` is written before anything is cleared. A stop part-way leaves some employees or rows uncleared: the same request finishes them, and an entry then has only what was still there.
             permission: [TimecardsEditAll]
@@ -1231,6 +1240,9 @@ domains:
           update: []
           delete: []
         descriptions:
+          list: >-
+            As for `listClockEvents`: a user who may read only their own time card gets that employee's rows, and one who is limited to clinics those of the employees whose time card they may read; asking for another employee by number is 403 `timecard_not_own` or
+            `clinic_restricted`.
           create: |
             The Save of the program's Edit Time Adjustment window. Who may: see the resource. One's own must be in the period the user may change (403 `timecard_past_period`). The hours are one of these, else 400:
 
@@ -1305,10 +1317,12 @@ domains:
               (409 `clock_events`); a clock event on a period's last day counts too. One that is gone already is passed over. All go in one statement.
             permission: [Setup, TimecardsEditAll]
             event: payperiod.deleted
+            tells_changed: true
             request:
               type: object
               required: [PayPeriodNums]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 PayPeriodNums: {type: array, minItems: 1, maxItems: 500, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
             response: none
           - name: SetNote
@@ -1326,6 +1340,11 @@ domains:
               properties:
                 EmployeeNum: {type: integer, format: int64, minimum: 1}
                 Note: {x-column: timeadjust.Note, type: string}
+                NoteOld:
+                  type: [string, 'null']
+                  description: >-
+                    The note as last read (`PayPeriodNote` of `getClockEventTimecard`), empty or `null` for none. When another one is stored by now (line ends aside), and not `Note` itself, nothing
+                    is written: `409` `changed_elsewhere`. Left out, the last save wins.
             response: PayPeriodNote
         schemas:
           PayPeriodNote:

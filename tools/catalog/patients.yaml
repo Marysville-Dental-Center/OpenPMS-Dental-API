@@ -52,7 +52,7 @@ domains:
             description: Only in the answer of `getPatient` with `Parts=MessageFacts`. It isn't stored, and `ETag` doesn't count it.
         more_events:
           - Type: patient.balances_updated
-            Permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule, Billing]
+            Permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule, ImagingModule, ManageModule, ClaimView, Billing]
             Description: >-
               A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the nightly aging, sends one event without a `PatNum`.
           - Type: patient.family_changed
@@ -71,6 +71,7 @@ domains:
               description: >-
                 What the answer has beside the patient. `MessageFacts`: what the templates of e-mails and texts fill in that is not of the patient's own record, the next appointment, the recall's due date and others (`PatientMessageFacts`). They are
                 facts, and the client writes the words. Left out, nothing is looked up. Not together with `ForPrint` (400). From the version that serves `getTreatPlanModule`; one before it answers without `MessageFacts`.
+                With this part `EmailSend` is enough: the answer then has `MessageFacts` and of the patient `PatNum`, `LName`, `FName`, `MiddleI`, `Preferred`, `Title`, `ChartNumber`, `HmPhone`, `WkPhone`, `WirelessPhone`, `Email`, `Address`, `Address2`, `City`, `State`, `Zip`, `Gender`, `PriProv` and `ClinicNum`, and no `ETag`.
               style: form
               explode: false
               schema: {type: array, maxItems: 1, items: {type: string, enum: [MessageFacts]}}
@@ -80,6 +81,15 @@ domains:
                 When it has something that the caller is otherwise answered masked or without, the print is entered in the Audit Trail first (`Printing`, "Patient information printed", with the patient); when that can't be done the answer is 503
                 `audit_unavailable` and has nothing of the patient. It is entered under a user, so a client that acts as none is 403 `user_required`. The answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn't take the
                 parameter. From the version that serves `getTreatPlanModule`; one before it answers as without it and enters nothing.
+              schema: {type: boolean, default: false}
+            - name: ForClaim
+              description: >-
+                true: the patient, or the subscriber, is for a message to a payer that the program makes itself (Canada's network), which has the birth date in it. Only in a practice in Canada (the preference `LanguageAndRegion`); in any other it is a 400 for `ForClaim`. Only for a user with `ClaimSend`, else 403 `not_granted`. And only for the patient or a subscriber of a claim
+                that waits to be sent (`ClaimStatus` `U`, `H` or `W`) and goes in one of Canada's formats, or of a claim, a request for benefits or another message to Canada's network that has begun (`beginLegacyClaimSend`, `beginLegacyRequest`) and has no result yet;
+                anybody else is 403 `no_claim_to_send`. So for a claim sent again and for a request for benefits the program begins first and reads then. The answer has the `Birthdate` whole, and the
+                `SSN` as without it, for the message alone: the program doesn't show it and doesn't keep it. When the caller is otherwise answered the birth date masked or without, that it was read is entered in the Audit Trail first
+                (`PatientDOBView`, "Birth date read to send a claim.", with the patient); when that can't be done the answer is 503 `audit_unavailable` and has nothing of the patient. Entered under a user, not kept and without an `ETag`, as with `ForPrint`, and not
+                together with it or with `Parts` (400). Only where `/claims` lists the feature `ClaimsCanada`: an earlier server answers as without it.
               schema: {type: boolean, default: false}
         ops: [list, get, create, update, delete]
         filters:
@@ -125,9 +135,9 @@ domains:
         update_request: PatientChange
         update_response: PatientSaved
         permissions:
-          read: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule]
-          create: [PatientEdit]
-          update: [PatientEdit, AppointmentsModule, ChartModule, AccountModule, PatientBillingEdit]
+          read: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule, ImagingModule, ManageModule, ClaimView]
+          create: [PatientEdit, InsPlanEdit]
+          update: [PatientEdit, AppointmentsModule, ChartModule, AccountModule, PatientBillingEdit, InsPlanEdit]
           delete: [PatientEdit]
         descriptions:
           create: >-
@@ -139,7 +149,10 @@ domains:
             links an existing subscriber. `DuplicateOk` `true` adds the patient all the same. An `Email` another chart already holds is refused with 409 `email_taken`,
             as for an update. Entered in the security log; emits `patient.created`.
             For an import: `Source` chooses the security log's text and source, `WhenEmailTaken` `LeaveOut` creates the patient without
-            an address that is taken (the answer's `Email` is empty then). With the source `EForm`, a person added to a form's patient
+            an address that is taken (the answer's `Email` is empty then). `PatientEdit` is needed. `InsPlanEdit` alone is enough of a signed-in user with the source `Ins834`
+            and only what an insurance enrollment file says of a member: name, address, phones, `Email`, `Birthdate`, `SSN`, `Gender`, `Position`, `Language`,
+            `SchoolName`, `StudentStatus` and `DateTimeDeceased`, and for a new one `Preferred`, `AddrNote`, `PatStatus`, `PriProv`, `BillingType` and `ClinicNum`. The
+            server keeps in its own log who named the source. With the source `EForm`, a person added to a form's patient
             list, `Guarantor` and a `Birthdate` from 1880 until today are required, no duplicate is asked
             about, the names get a capital, the status is `NonPatient` unless sent, and address, home phone, primary provider and clinic are the
             guarantor's unless sent.
@@ -163,9 +176,10 @@ domains:
             Entered in the security log; emits `patient.updated`.
             `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient
             screen: every field of each group named, as the patient has it after the change, whether the family shared it before
-            or not. An unknown name is refused (400).
+            or not; `TxtMsgOk` as `PatientEditBoxes` says. An unknown name is refused (400).
             With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it,
-            and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
+            and the security log has the import's line. `InsPlanEdit` alone is enough then of a signed-in user, for the fields that such a file has for
+            a member (`createPatient` lists them), a stored birth date, the `SSN` and an archived patient included; with any other field the permissions are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
             When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may get one text
             that confirms it: `OptOutText` of the answer says what became of it.
           delete: >-
@@ -308,7 +322,7 @@ domains:
             changed_by:
               Events:
                 - {Types: [orthochart.*, orthochartrow.*, patientnote.*, patient.*, patientlink.*, patfield.*, system.screens_changed], By: PatNum}
-                - {Types: [patfielddef.*], By: All}
+                - {Types: [patfielddef.*, displayfield.*], By: All}
                 - {Types: [procedure.*], By: PatNum, When: [Parts]}
                 - {Types: [procedurecode.*], By: All, When: [Parts]}
               Also: [Date, Preferences]
@@ -369,7 +383,8 @@ domains:
               date, or when either has none; `DuplicateOk`), and `future_appointments` (a patient set to `Deceased` with scheduled
               appointments, listed in `AptNums`, and in `Appointments` with their times; `DeleteFutureAppointments`: the client deletes them after the save).
 
-              `SameForFamily` copies a group of fields to every member of the family, or the super family, as staff checked the boxes;
+              `SameForFamily` copies a group of fields to the members of the family, or the super family, as staff checked the boxes
+              (`PatientEditBoxes` says which fields, and to whom);
               archived members only with `ArchivedPatientEdit`, providers only with `PatPriProvEdit`, never the e-mail address. The
               security log has the program's lines for the patient and each member changed. The patient's referral source, recalls and
               health information exchange follow. Emits `patient.updated` for each patient changed (`patient.created` for a new one).
@@ -383,7 +398,7 @@ domains:
             etag: true
             request: PatientEditSave
             response: PatientEdit
-            response_description: The parts after the save, with `MembersChanged` and `OptOutText`.
+            response_description: The parts after the save, with `MembersChanged`, `MembersNotChanged` and `OptOutText`.
           - name: Search
             scope: collection
             method: POST
@@ -436,10 +451,8 @@ domains:
             summary: Get the patient's family and super family.
             description: >-
               Every member of the patient's family, guarantor first and then by age, and the guarantors of the super
-              family if the family belongs to one. The family's aging is on the guarantor's row. A read: it needs the
-              family module, not a write permission. A patient-facing application reads a patient's own family with
-              `listPatientMeFamily`.
-            permission: [FamilyModule]
+              family if the family belongs to one. The family's aging is on the guarantor's row.
+            permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule, ImagingModule, ManageModule, ClaimView]
             response: PatientFamily
             response_description: The family.
           - name: AppointmentsShown
@@ -517,6 +530,68 @@ domains:
               Preferences: [PatientDOBMasked, PatientSSNMasked, PracticeTitle, PracticeAddress, PracticeAddress2, PracticeCity, PracticeST, PracticeZip, PracticePhone, PracticeDefaultProv, EasyHideDentalSchools, EasyNoClinics, ShowPreferredPronounsForPats, UseInternationalToothNumbers, RecallTypeSpecialProphy, RecallTypeSpecialPerio, TreatPlanSortByTooth]
             response: PatientDashboard
             response_description: What the dashboard shows of the patient.
+          - name: Overview
+            scope: item
+            method: GET
+            operationId: getPatientOverview
+            summary: Get what one page shows of a patient first.
+            description: >-
+              What a client's overview of a patient shows, in one answer with a part for each card: the next visit, the balance, the insurance, what happened last, what is to do, and the family. Each part is what
+              another operation answers, by its rules, so the two never say different things; what is here and nowhere else stands at its member. Facts, not words: a name that stands in a list of `getReferenceData` is its number here.
+
+
+              **Rights:** whoever may open the account or the family module may ask. A part that needs more is left out, and `LeftOut` names it with the permissions of which any one is enough:
+
+
+              | Part | Needs | As in |
+              |---|---|---|
+              | `Appointments` | | `getPatientAppointments` |
+              | `NextVisit` | `AppointmentsModule` or `ChartModule` | `getAppointment` |
+              | `LabCases` | `AppointmentsModule`, `ChartModule` or `TPModule` | `listLabCases` of the next visit |
+              | `Account` | `AccountModule` | `getAccountModule` |
+              | `Insurance` | | `getPatientInsuranceSummary` |
+              | `Commlogs` | | `listCommlogs` |
+              | `FormsDue` | `FamilyModule` or `EFormEdit` | `listFormsDue` with the next visit |
+              | `TreatPlansToSign` | `TPModule` or `ChartModule` | |
+              | `PreAuths` | `TPModule` or `ClaimView` | `PreAuths` of `getTreatPlanModule` |
+              | `Tasks` | | `listTasks` |
+
+
+              **The next visit** is the scheduled one with the earliest time from today on, also when its hour has passed.
+
+
+              **What happened last** goes back to `DateFrom`, a year where it isn't sent: the entries of the account, `Communications`, `Commlogs` and `PreAuths`. The appointments are all there, as a client counts those that wait for a day.
+
+
+              **A part that couldn't be read** is a refusal of the whole, never a part less. After an event that concerns only some of them a client asks for these with `Parts`.
+
+
+              **Reading is an opening** of the patient's record, whatever `Parts` asks for: it is entered in the security log once, as a view of the account for who may open that, else of the family module, before anything is
+              answered, and when that can't be done the answer is 503 and has nothing of the patient. `Openpms-Background` says when there is no second entry. It changes nothing else.
+
+
+              404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered.
+            permission: [AccountModule, FamilyModule]
+            query:
+              - {name: DateFrom, description: 'The first day of what happened last. Left out: today a year ago.', schema: {type: string, format: date}}
+              - name: Parts
+                description: What the answer has. Left out, all of them.
+                style: form
+                explode: false
+                schema:
+                  type: array
+                  maxItems: 10
+                  items: {$ref: '#/components/schemas/PatientOverviewPart'}
+            changed_by:
+              Events:
+                - Types: [patient.*, patientlink.*, patrestriction.*, appointment.*, recall.*, labcase.*, procedure.*, procnote.*, procmultivisit.*, claimproc.*, claim.*, claimpayment.*, payment.*, paysplit.*, adjustment.*, statement.*, payplan.*, payplancharge.*, payplanlink.*, installmentplan.*, patplan.*, inssub.*, insverify.*, discountplansub.*, commlog.*, emailmessage.*, sheet.*, formpat.*, forms.form.*, eform.*, document.*, treatplan.*, proctp.*, orthocase.*, orthoproclink.*, orthoplanlink.*, clearinghouse.delivery.*, etrans.*]
+                  By: PatNum
+                - {Types: [task.created, task.updated, task.deleted, insplan.*, benefit.*, carrier.*, definition.*, procedurecode.*, discountplan.*, codegroup.*, covcat.*, covspan.*, feesched.*, provider.*, referencedata.forksettings.changed, forms.rule.*, eformdef.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Date, Rights, Preferences]
+              Preferences: [EasyHideInsurance, RecallTypeSpecialProphy, RecallTypeSpecialPerio, PayPlansVersion, PayPlansBillInAdvanceDays, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, SalesTaxPercentage, SalesTaxDoAutomate, LanguageAndRegion, PatientDOBMasked, PatientSSNMasked]
+            response: PatientOverview
+            response_description: The parts that were asked for and that the caller may see.
           - name: SetGuarantor
             scope: item
             operationId: setPatientGuarantor
@@ -602,7 +677,15 @@ domains:
             description: >-
               Every member leaves it, and its pop-ups become their families'. Needs `PatientEdit` as well. A patient in none
               changes nothing. Entered in the security log; emits `patient.updated` for each patient changed.
+
+
+              **Another computer**: when it has other families by now than `PatNumsOld`, nothing is changed (409 `changed_elsewhere`, with them). From the version that serves `getEFormKind`.
             permission: [SuperFamilyDisband]
+            request_optional: true
+            request:
+              type: object
+              properties:
+                PatNumsOld: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The heads of its families as last read (`SuperFamilyGuarantors` of `getFamilyModule`).'}
             response: PatientFamily
             response_description: The family after the change.
           - name: Clone
@@ -648,7 +731,15 @@ domains:
             description: >-
               A clone leaves its group; for the original, every link of the group ends. The charts stay. Nothing to break changes
               nothing. Entered in the security log; emits `patientlink.updated`.
+
+
+              **Another computer**: when the group has others by now than `PatNumsOld`, nothing is changed (409 `changed_elsewhere`, with them). From the version that serves `getEFormKind`.
             permission: [PatientEdit]
+            request_optional: true
+            request:
+              type: object
+              properties:
+                PatNumsOld: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The clone group as last read (`Clones` of `getFamilyModule`), with or without the patient.'}
             response: none
             response_description: Done.
           - name: AddFamily
@@ -860,7 +951,7 @@ domains:
             description: >-
               Every member, archived ones too. Entered in the security log for each whose billing type changes; emits
               `patient.updated` for each.
-            permission: [Billing, PatientBillingEdit]
+            permission: [Billing]
             request:
               type: object
               required: [BillingType, Reason]
@@ -874,7 +965,7 @@ domains:
             operationId: restrictFamilySchedules
             summary: Restrict scheduling for whole families.
             description: Every member who is not restricted yet. Entered in the security log for each.
-            permission: [Billing, PatientApptRestrict]
+            permission: [Billing]
             request:
               type: object
               required: [Guarantors]
@@ -1026,6 +1117,13 @@ domains:
             description: >-
               Patients' phones, their emergency contacts' and the insurance carriers', as (503)555-0123. A number of another form
               stays. Entered in the security log; emits an event for each record changed.
+
+
+              With the feature `WholeNumbersOnly` on `/patients/ReformatPhoneNumbers`, a text is changed only when all of it is one number:
+              ten digits written together or with brackets, spaces or dashes in one of the usual ways (`503-555-0123`,
+              `(503) 555-0123`), or eleven of which the first is a 1 (`15035550123`, `1-503-555-0123`). A longer number, as one from
+              abroad, one of seven digits and a number with an extension or words behind it stay. An earlier server goes
+              by the beginning of the text alone and writes such a number in a wrong form, so a client offers this only with the feature.
             permission: [Setup]
             response: PhoneNumbersReformatted
             response_description: How many records were changed.
@@ -1083,7 +1181,7 @@ domains:
               the folder store that cannot be reached (503 `store_unavailable`). The program's questions (names or birth
               dates differ; the merged chart heads a family whose members will move; both have a discount plan and the kept chart keeps its own; a patient
               field with different values) are the client's to ask before calling; the answer to the last is
-              `PatFieldsFromMerged`.
+              `PatFieldsFromMerged`. From the program's next release a patient that `getPatientsToMerge` doesn't let the user choose is `403` `clinic_restricted`.
 
               The steps, with `From` the merged chart and `Into` the kept one:
               1. *Patient fields* (`patfield`): a field `From` has that `Into` has not moves to `Into`; one both have with
@@ -1124,7 +1222,9 @@ domains:
               13. *Prescription service ID* (`oidexternal` of type `Patient`): moves to `Into`, except DoseSpot's when
                   `Into` already has one there (the program's four cases).
               14. *The merged chart:* archived (unless deceased) and out of any super family; `Into`'s insurance numbered
-                  again from its primary (`PatPlans.SetOrdinal`, each change in the insurance edit log); the referral
+                  again, its own coverages first in their order and those of `From` behind them in theirs (each change in the
+                  insurance edit log). When both had insurance, `CoveragesToOrder` names those of `From`, and a client asks the
+                  user to look at the order of the insurances (from the version that serves `getEFormKind`). The referral
                   that is `From` (`referral.PatNum`) becomes `Into`, with `Into`'s name, address, SSN, phone (as Edit
                   Referral copies it) and e-mail; `Into`'s recalls synchronised by the one recall rule (`synchRecalls`).
                   `From`'s recalls stay on it, as in the program (it leaves `recall.PatNum` out of the columns it moves: moving
@@ -1151,10 +1251,12 @@ domains:
               `recall.created` and `recall.updated` for the recalls of `Into` that step 14's recall sync makes or changes.
             billing_write: true
             permission: [PatientMerge]
+            tells_changed: true
             request:
               type: object
               required: [PatNumFrom, PatNumInto]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 PatNumFrom: {type: integer, format: int64, minimum: 1, description: The patient whose records move; archived afterwards.}
                 PatNumInto: {type: integer, format: int64, minimum: 1, description: The patient who keeps the records.}
                 PatFieldsKeep:
@@ -1226,7 +1328,7 @@ domains:
               The patient joins the family of the guarantor named: when that person has a guarantor, theirs. A patient who heads a
               family brings its members. An e-mail address another chart holds is left out and the rest is saved; `EmailsLeftOut` names whose.
               `CdcrecCodes` replaces the patient's races. Entered in the security log with the source HL7: the new patients, and a changed birth
-              date, clinic and primary provider. Emits `patient.created` and `patient.updated`.
+              date, e-mail address (without the address), clinic and primary provider. Emits `patient.created` and `patient.updated`.
             permission: [PatientEdit]
             request: PatientHl7Import
             response: PatientHl7Imported
@@ -1266,7 +1368,7 @@ domains:
               **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
               - `Sheet` with `SheetNum`: a `PatImage` field of a stored sheet. Whoever may save this sheet now: `SheetEdit` with its date limit, or the user who made the sheet within the hour, as in `saveSheet`. 404 when the sheet is of another patient or is gone.
               - `Sheet` without `SheetNum`: a new sheet that is not saved yet. The permission of any module, as for `fillSheet`.
-              - `Email`: an attachment of an e-mail. `EmailSend`.
+              - `Email`: an attachment of an e-mail. `EmailSend`, `ChartModule` or `AccountModule`, which save a patient's draft with its files (`createEmailMessage`, `setEmailMessageAttachments`).
               - `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not about this patient.
               - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it is another patient's.
               - `Procedure`: an attachment that is kept for a procedure, for its claims (`putProcedureAttachments`). `ChartModule`, `ClaimView` or `ClaimSend`, as for `getProcedureAttachments`. The procedure is not named: the permission doesn't depend on it, and `SheetNum`, `TaskNum` or `ClaimNum` with it is 400. A client asks with it only where the server lists the feature `ProcedureImages` on `/patients` (`getCapabilities`); an earlier one answers 400.
@@ -1459,6 +1561,30 @@ domains:
               `save_in_doubt` the client looks whether the form counts as imported before it sends it again. Emits `sheet.updated` or `eform.updated`.
 
 
+              **An eForm by itself, from the stored form** (feature `ImportsByItself` on `/eforms`). With the source `EFormAuto` and `FromForm` the client sends `EFormNum` and no values: the API reads the form as it is stored, which of its questions showed, and which of them the practice set to import by themselves. It only fills gaps and adds:
+
+              - `Filled`: fields of the patient and the emergency contact that were empty (a gender of `Unknown` and a contact method of `None` too);
+              - `Added`: allergies and problems that the practice's list has, a pending insurance, and the source the patient was referred from when there is none;
+              - **An allergy or a problem that the practice's list lacks,** typed or ticked, goes into the chart too, as "Other" in the patient's own words, so that nobody treats the patient without knowing of it. Nothing is added to the practice's list. It is in `Added`, and waits as well (`not_in_list`, `almost_in_list` with the likely name), with its row, until a person has made that row the right one
+                (`updateAllergy` or `updateDisease` with the definition, and without the words) or stopped it: it becomes that one, and no second stands beside it. Where the practice doesn't want "Other" (`EFormImportAllergiesAsOther`, `EFormImportProblemsAsOther`) or its list has none, it only waits;
+              - `Waits`: every other answer that is not in the chart yet, with a reason. Nothing is overwritten and nothing is made inactive; staff do that in the import window.
+
+              What differs only in capitals, blanks or the punctuation of a phone number or a Social Security number is the same. Questions that did not show import nothing. **An address is one thing, and so is an emergency contact:** while a part of it waits, for whatever reason, no other part is filled; and an empty part is filled only where the form says the street, or the contact's name, that the chart has. Where the chart has none of these, the form has to say everything that is there. An empty address is taken whole. "None" together with a name adds the name, and "none" waits. Neither value of the Social Security number or the birth date is told.
+
+              It is done once. `getPatientForms` says `IsImportDue` from the save that answered `IsAutoImportDue` until the import, as that save may have been a patient's on a shared device; asked again, it writes nothing, `IsRepeated` is true, and `Waits` is worked out from the chart as it is then. When it stops part-way, the form stays due, and the same request does the rest.
+              When nothing waits the form counts as imported (`IsImported`). 409 `form_unfinished` for a form that waits for the patient, 409 `import_not_due` for one that has nothing to import by itself or was saved by an earlier version, and 400 (`not_allowed` at the member) for any other member beside these three. The security log has the lines of each part, and one of the whole import (`EFormImport`) with the number of changes and, as numbers, what waits: no `EFormImported` is told.
+              Without `FromForm` the values that the client sends are saved as before, and the form stays due until the client tells that its import is over (`EFormImported` of `logAuditLines`).
+
+              **The service does it also when nobody asks** (feature `ImportsUnasked` on `/eforms`), under the user who saved the form, and goes on after a stop or a fault until it is done. Whoever asks first has it done then; whoever asks later gets `IsRepeated`. Where nobody has asked, it begins 35 minutes after a save by a version of the practice's own program that still imports by itself, until then and by rules
+              that also replace what stands in the chart (before 1.1.0); a minute after a save by a later version or by a client that serves browsers, which show their user what waits; and at once after any other. The program's version is the one that the session's sign-in said (`ClientVersion` of `createAuthSession`); none said counts as one that imports by itself. What a computer's heartbeat says doesn't count: two versions may run on one computer. What then waits for a person, or can't be taken over, is a workflow alert for those with `PatientEdit`: kind `NeedsPerson`, code `eform_import.<EFormNum>`. It is raised once for what waits, and closes by itself once the form counts as imported or is deleted.
+
+              **Until somebody has decided, it is seen where the patient's allergies are** (`HealthWaiting`, feature of that name on `/eforms`; no operation is new): what waits about allergies, problems and medications, also of a form that imports nothing by itself, stands in `getChartModule`, `getMedicalHistory`, the part `MedicalAlerts` of `getAppointmentPeriod`, `getFrontdeskSchedule` (a count) and on the alert, where `listWorkflowAlerts` and `getWorkflowAlert` have the names beside the text.
+
+              **The rule:** an import by a client's own values (`EFormAuto` without `FromForm`) is never answered as done because the server filled the gaps, as such values may replace what stands in the chart, and a new address must not be lost without a word.
+
+              **For a program where `ImportsUnasked` is listed:** it imports nothing by itself and tells no `EFormImported`. Right after the save it asks with `FromForm`, which does the import at once and shows its user what waits; without that the form is imported a minute later. Whichever of the two comes first does the import, and `Waits` is the same. Staff take over in the import window what would replace something.
+
+
               An eForm that imported by itself has one more line, for all of the import with what it left out: the client tells it last (`EFormImported` of `logAuditLines`).
 
 
@@ -1467,7 +1593,7 @@ domains:
 
 
               A field sent as it is on the chart is no change. `IsAddressSameForFamily` copies the address and home phone to the family, as the box
-              of the edit patient screen does. A patient field with an empty value is removed. `ReferralNum` is attached as the source the patient was
+              of the edit patient screen that opened checked does: what was changed, to who had the same. A patient field with an empty value is removed. `ReferralNum` is attached as the source the patient was
               referred from; `EFormAuto` attaches it only to a patient who has none. An `Email` another chart holds is refused with 409
               `email_taken` before anything is saved; `EFormAuto` leaves it out and saves the rest (`IsEmailLeftOut`). A deleted patient is refused with 409
               `patient_deleted`. Needs no permission of its own, as in the program: who may fill or import the form is asked there. Entered in the
@@ -1494,7 +1620,7 @@ domains:
             summary: Give the patient the folder of an enhanced Trophy bridge when the chart has none.
             description: >-
               The bridge finds or makes the patient's folder the first time it is opened, and keeps its name on the chart. Any signed-in user may, as
-              the bridge asks nothing. A chart that has a folder keeps it, and the answer names the one to open; `updatePatient` changes it. Emits
+              the bridge asks nothing, while the program link `TrophyEnhanced` is on (`409` `link_off`). A chart that has a folder keeps it, and the answer names the one to open; `updatePatient` changes it. Emits
               `patient.updated` when it was given.
             permission: []
             request:
@@ -1532,9 +1658,10 @@ domains:
 
 
               **Two windows show a value of their own, not the patient's:** a referral source that is a patient keeps its `SSN`, a screening its `Birthdate`, and either can differ from the
-              patient's. So `ReferralEdit` takes only `SSN`, with `ReferralNum`, and `ScreeningEdit` only `Birthdate`, with `ScreenNum`; the answer is what that record has. The record must be of the
+              patient's. So `ReferralEdit` takes only `SSN`, with `ReferralNum`, and `ScreeningEdit` only `Birthdate`, with `ScreenNum`; the answer is what that record has. `ReferralEdit` needs the permission `ReferralEdit` besides `PatientSSNView` (403), as the
+              referral source's own reading gives its `SSN` only with it. The record must be of the
               patient in the path; one that is gone, or is another patient's or nobody's, answers 404, without an entry. No other place takes the two numbers (400). A referral source that is not saved yet has no number: without `ReferralNum`, `ReferralEdit` answers the
-              patient's own `SSN`, with the same entry.
+              patient's own `SSN`, with the same entry, and needs `ReferralAdd` or `ReferralEdit` besides, as its window does.
             permission: []
             request:
               type: object
@@ -1570,6 +1697,7 @@ domains:
               that the client makes of this patient. A document that goes to another office holds what it holds today: the birth date in each, and the Social Security number in `SummaryOfCare` when it has nine digits, in `Immunizations` and `Visits`
               when there is one, and in `LabOrder` never. `SSN` is left out where the document has none, `Properties` is empty, and `PatNum` is always the patient that was asked for, a clone too. A patient without a birth date has `null`; whether the document can be made then is
               the client's to say. The entry in the audit log names the document, one a day for the same user, patient and document, and all that is said above of the answer holds here too.
+              It needs `ChartModule`, for `Visits` one of `ChartModule` and `AppointmentsModule` (403 `not_granted`); a program link still asks for no permission. No clinic refuses it, as in the chart's own reads.
 
 
               Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off); `link_discontinued` (its
@@ -1830,6 +1958,151 @@ domains:
                 description: 'The first two coverages by `Ordinal`, as of today: `Coverages` of the `Summary` of `getTreatPlanModule`.'
                 items: {$ref: '#/components/schemas/PatPlanBenefitsLeft'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          PatientOverviewPart:
+            type: string
+            enum: [Appointments, NextVisit, LabCases, Account, Insurance, Commlogs, FormsDue, TreatPlansToSign, PreAuths, Tasks]
+          PatientOverview:
+            type: object
+            description: The parts of a patient's overview. A part that wasn't asked for isn't there, nor is one of `LeftOut`.
+            required: [PatNum, Guarantor, Today, DateFrom, LeftOut, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Guarantor: {type: integer, format: int64}
+              Today: {type: string, format: date, description: The practice's day by which the answer goes.}
+              DateFrom: {type: string, format: date}
+              LeftOut:
+                type: array
+                description: The parts that were asked for and that the caller may not see.
+                items:
+                  type: object
+                  required: [Part, Permissions]
+                  properties:
+                    Part: {$ref: '#/components/schemas/PatientOverviewPart'}
+                    Permissions: {type: array, items: {type: string}, description: 'By the names of `EnumPermType`; any one of them is enough.'}
+              Appointments: {$ref: '#/components/schemas/PatientAppointments'}
+              NextVisit:
+                description: '`null` when none is scheduled.'
+                oneOf:
+                  - {$ref: '#/components/schemas/PatientOverviewVisit'}
+                  - {type: 'null'}
+              LabCases:
+                type: array
+                description: The lab cases of the next visit, by number.
+                items: {$ref: '#/components/schemas/PatientOverviewLabCase'}
+              Account: {$ref: '#/components/schemas/PatientOverviewAccount'}
+              Insurance:
+                description: '`null` while the practice hides insurance (`EasyHideInsurance`).'
+                oneOf:
+                  - {$ref: '#/components/schemas/PatientOverviewInsurance'}
+                  - {type: 'null'}
+              Commlogs:
+                type: array
+                maxItems: 1000
+                description: 'The patient''s newest 1,000 from `DateFrom` on, the newest first.'
+                items: {$ref: '#/components/schemas/Commlog'}
+              FormsDue:
+                type: array
+                description: Only those that are due.
+                items: {$ref: '#/components/schemas/FormsDueItem'}
+              TreatPlansToSign:
+                type: array
+                description: >-
+                  The saved treatment plans that wait for the patient's signature, the newest first: not signed, not declined, and with a procedure that is still planned. They are those that `getFrontdeskSchedule` counts as `Unsigned`.
+                items:
+                  type: object
+                  required: [TreatPlanNum, Heading, DateTP]
+                  properties:
+                    TreatPlanNum: {type: integer, format: int64}
+                    Heading: {type: string}
+                    DateTP: {type: [string, 'null'], format: date}
+              PreAuths:
+                type: array
+                description: The patient's preauthorizations that weren't sent before `DateFrom`, by `DateSent`, then by number; those that weren't sent yet come first.
+                items:
+                  type: object
+                  required: [ClaimNum, DateSent, ClaimStatus, PlanNum, CarrierNum]
+                  properties:
+                    ClaimNum: {type: integer, format: int64}
+                    DateSent: {type: [string, 'null'], format: date}
+                    ClaimStatus: {type: string, description: 'As `ClaimStatus` of a claim.'}
+                    PlanNum: {type: [integer, 'null'], format: int64}
+                    CarrierNum: {type: [integer, 'null'], format: int64}
+              Tasks:
+                type: array
+                maxItems: 1000
+                description: 'The tasks that are not done and are about the patient or one of their appointments, by number. `ObjectType` and `KeyNum` say which.'
+                items: {$ref: '#/components/schemas/Task'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          PatientOverviewVisit:
+            type: object
+            x-table: appointment
+            description: Where the next visit stands.
+            required: [AptNum, AptDateTime, Confirmed, DateTimeArrived, DateTimeSeated, DateTimeDismissed]
+            properties:
+              AptNum: {type: integer, format: int64}
+              AptDateTime: {type: [string, 'null'], format: date-time}
+              Confirmed: {type: [integer, 'null'], format: int64, description: 'A definition of the category `ApptConfirmed`.'}
+              DateTimeArrived: {type: [string, 'null'], format: date-time}
+              DateTimeSeated: {type: [string, 'null'], format: date-time}
+              DateTimeDismissed: {type: [string, 'null'], format: date-time}
+          PatientOverviewLabCase:
+            type: object
+            x-table: labcase
+            description: How far a lab case is.
+            required: [LabCaseNum, LaboratoryNum, DateTimeDue, DateTimeSent, DateTimeRecd, DateTimeChecked]
+            properties:
+              LabCaseNum: {type: integer, format: int64}
+              LaboratoryNum: {type: [integer, 'null'], format: int64}
+              DateTimeDue: {type: [string, 'null'], format: date-time}
+              DateTimeSent: {type: [string, 'null'], format: date-time}
+              DateTimeRecd: {type: [string, 'null'], format: date-time}
+              DateTimeChecked: {type: [string, 'null'], format: date-time}
+          PatientOverviewAccount:
+            type: object
+            description: The balance, and what is on the account since `DateFrom`.
+            required: [Aging, Balances, PatInsPayEst, PatWriteOffEst, Entries, EntriesNext, Communications]
+            properties:
+              Aging: {$ref: '#/components/schemas/AccountModuleAging'}
+              Balances:
+                type: array
+                description: As in `getAccountModule`.
+                items:
+                  type: object
+                  required: [PatNum, Balance]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    Balance: {type: number, x-money: true}
+              PatInsPayEst: {type: number, x-money: true, description: 'What insurance is expected to pay for this patient: the sum of `InsPayEst` of their `InsEstimates` in `getAccountModule`.'}
+              PatWriteOffEst: {type: number, x-money: true, description: The same of `WriteOff`.}
+              Entries: {type: array, items: {$ref: '#/components/schemas/AccountEntry'}, description: 'The patient''s, the oldest first, as in `getAccountModule` with `DateFrom` and `Signatures`.'}
+              EntriesNext: {type: [string, 'null'], format: date, description: As in `getAccountModule`.}
+              Communications:
+                type: array
+                description: >-
+                  The patient's own e-mails, sheets and questionnaires of `CommLog` in `getAccountModule`, the oldest first. Without the e-mails that are hidden in the account's communications log (`HideIn` with `AccountCommLog`); the commlogs are in `Commlogs`.
+                items: {$ref: '#/components/schemas/AccountCommRow'}
+          PatientOverviewInsurance:
+            type: object
+            description: What covers the patient today.
+            required: [Items, Checks, DiscountPlanSub, DiscountPlan]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/PatPlanSummaryItem'}, description: As `getPatientInsuranceSummary` answers them.}
+              Checks:
+                type: array
+                description: For each of `Items`, in the same order, when it was last checked with the payer, as the insurance verification list counts it.
+                items:
+                  type: object
+                  required: [PatPlanNum, DateEnrollment, DateBenefits]
+                  properties:
+                    PatPlanNum: {type: integer, format: int64}
+                    DateEnrollment: {type: [string, 'null'], format: date, description: 'The patient''s eligibility: the newest `DateLastVerified` of the coverage.'}
+                    DateBenefits: {type: [string, 'null'], format: date, description: The benefits of its plan.}
+              DiscountPlanSub:
+                description: As in `getFamilyModule`.
+                oneOf: [{$ref: '#/components/schemas/DiscountPlanSub'}, {type: 'null'}]
+              DiscountPlan:
+                description: As in `getFamilyModule`.
+                oneOf: [{$ref: '#/components/schemas/DiscountPlan'}, {type: 'null'}]
           PatientAppointments:
             type: object
             description: A patient's appointments, and what their window shows beside them.
@@ -2378,6 +2651,8 @@ domains:
               ShowInTerminal: {type: integer, format: int32, description: 'Of a sheet: its place in the patient''s queue on a shared device; 0 when it is not in the queue.'}
               IsWebForm: {type: boolean, description: 'Of a sheet: it was submitted online.'}
               Status: {allOf: [{$ref: '#/components/schemas/EnumEFormStatus'}], description: Of an eForm.}
+              IsUnfinished: {type: boolean, description: 'Of an eForm: it was saved without something it requires (`RequiredSkipped` of `saveEForm`), and is still to be filled in.'}
+              IsImportDue: {type: boolean, description: 'Of an eForm: it has answers that import by themselves, and that is still to be done (`FromForm` of `importPatientForm`). From the version that lists `ImportsByItself` on `/eforms`.'}
               IsImported: {type: boolean, description: 'Of a sheet or an eForm: somebody took its values over into the chart (`IsImported` of `importPatientForm`).'}
               DocCategory: {type: [integer, 'null'], format: int64, description: Of a document.}
               IsSigned: {type: boolean, description: 'Of a document: it has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`).'}
@@ -2399,6 +2674,7 @@ domains:
               Source: {type: string, enum: [Sheet, EForm, EFormAuto]}
               SheetNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The sheet, for the source `Sheet`.'}
               EFormNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The eForm, for the other sources.'}
+              FromForm: {type: boolean, default: false, description: 'With `EFormAuto`, `EFormNum` and nothing else: the API takes the answers from the stored form. Where the server lists the feature `ImportsByItself` on `/eforms`; an earlier version refuses it.'}
               Patient: {allOf: [{$ref: '#/components/schemas/PatientUpdate'}], description: 'Only `LName`, `FName`, `MiddleI`, `Preferred`, `Gender`, `Position`, `Birthdate`, `SSN`, `WkPhone`, `WirelessPhone`, `Email`, `PreferContactMethod`, `PreferConfirmMethod`, `PreferRecallMethod`, `StudentStatus`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`.'}
               Note:
                 type: object
@@ -2460,7 +2736,60 @@ domains:
               IsEmailLeftOut: {type: boolean}
               IsReferralAttached: {type: boolean}
               MembersChanged: {type: array, items: {type: integer, format: int64}, description: The family members who got the address.}
+              MembersNotChanged: {type: array, items: {type: integer, format: int64}, description: 'The family members who had another address than the patient, and kept it.'}
               Health: {allOf: [{$ref: '#/components/schemas/HealthImportResult'}], description: 'Only when `Health` was sent.'}
+              Filled: {type: array, items: {type: string}, description: 'With `FromForm`, as the members below: the names of the fields that were empty.'}
+              Added:
+                type: array
+                items:
+                  type: object
+                  required: [Kind, Name]
+                  properties:
+                    Kind: {type: string, enum: [Allergy, Problem, InsPending, Referral]}
+                    Name: {type: string, description: 'Of an insurance its carrier, which can be empty.'}
+              Waits: {type: array, items: {$ref: '#/components/schemas/PatientFormWait'}, description: 'In the form''s order.'}
+              IsImported: {type: boolean, description: 'The form counts as imported.'}
+              IsRepeated: {type: boolean, description: 'The form''s answers were taken over before. Nothing was written now.'}
+          PatientFormWait:
+            type: object
+            description: An answer that staff look at in the import window.
+            required: [EFormFieldNum, Reason]
+            properties:
+              EFormFieldNum: {type: integer, format: int64}
+              Reason:
+                type: string
+                description: |
+                  A later version may have more.
+
+                  - `would_overwrite`: the chart has another value.
+                  - `differs`: the same, of the Social Security number and the birth date.
+                  - `belongs_together`: the field is empty, but another part of the address or the emergency contact waits, or the chart has a street, or a contact's name, that the form doesn't say too.
+                  - `would_make_inactive`: a No to an allergy or a problem that is active.
+                  - `none_while_active`: "none" is checked, and the chart has this one.
+                  - `none_and_named`: "none" is checked beside one that is named.
+                  - `newer_in_chart`: the same as either of the two, but the entry came, or was changed, after the form was made; or the form names an entry that was made inactive after the form was made, which an older form doesn't bring back.
+                  - `not_on_form`: the chart has an active entry that the typed list does not have. Only said, not proposed.
+                  - `other`: "Other" without saying what.
+                  - `not_in_list`: the practice's list has no such name. With a row, it is in the chart already, as "Other" in the patient's words.
+                  - `almost_in_list`: the same, and the list has one that looks almost like it, or has got the name since (`Likely`).
+                  - `email_on_other_chart`: the address is on another patient's chart.
+                  - `unreadable`: no date, no choice of the field, or too long.
+                  - `insurance_incomplete`: a subscriber, a relationship or a subscriber ID is missing, or the insurance can't be entered so.
+                  - `insurance_gone`: the insurance that was chosen is not there any more.
+                  - `medication`: a medication that the chart does not have, or has with another strength.
+                  - `by_hand`: it can be imported, but the practice did not set it to happen by itself; also a vital sign, a patient field, and an insurance that is typed without a choice.
+                enum: [would_overwrite, differs, belongs_together, would_make_inactive, none_while_active, none_and_named, newer_in_chart, not_on_form, other, not_in_list, almost_in_list, email_on_other_chart, unreadable, insurance_incomplete, insurance_gone, medication, by_hand]
+              Name: {type: string, description: 'Of an allergy, a problem or a medication.'}
+              Likely:
+                type: object
+                required: [DefNum, Name]
+                description: 'With `almost_in_list`: the name of the practice''s list that it looks like, to be offered to the person who decides. Served with `ImportsUnasked`.'
+                properties:
+                  DefNum: {type: integer, format: int64, description: 'Its `AllergyDefNum` or `DiseaseDefNum`.'}
+                  Name: {type: string}
+              AllergyNum: {type: integer, format: int64, description: 'The entry of the chart that the answer is about, as the two below.'}
+              DiseaseNum: {type: integer, format: int64}
+              MedicationPatNum: {type: integer, format: int64}
           PatientsMaintenanceCheckName:
             type: string
             description: The program's check, by its method name.
@@ -2587,14 +2916,17 @@ domains:
               Email: {type: array, maxItems: 12, items: {$ref: '#/components/schemas/PatientCommOptOutType'}}
           PatientEditBoxes:
             type: object
-            description: The "same for family" boxes, each a group of fields.
+            description: >-
+              The "same for family" boxes, each a group of fields. A box that opened checked copies only what the save changed, and only to
+              who still has the same as the patient had. A box that staff check while the others differ makes them alike: it copies its whole
+              group to everybody.
             properties:
               ArriveEarly: {type: boolean, description: '`AskToArriveEarly`.'}
               Address: {type: boolean, description: 'The address and the home phone.'}
               AddressSuperFamily: {type: boolean, description: 'The same for the whole super family; only its head has this box.'}
               BillingAndProviders: {type: boolean, description: '`CreditType`, `BillingType`, `FeeSched`, `SecProv` and `PriProv`.'}
               Notes: {type: boolean, description: '`AddrNote`.'}
-              Phones: {type: boolean, description: '`WirelessPhone`, `WkPhone` and `TxtMsgOk`.'}
+              Phones: {type: boolean, description: '`WirelessPhone` and `WkPhone`. `TxtMsgOk` goes along only when the save changed it: a `No` to everybody, a `Yes` only to who is `Unknown`.'}
           PatientEdit:
             type: object
             x-table: patient
@@ -2621,6 +2953,12 @@ domains:
               MembersChanged:
                 type: array
                 description: After a save, the other patients a "same for family" box changed.
+                items: {type: integer, format: int64}
+              MembersNotChanged:
+                type: array
+                description: >-
+                  After a save, the other patients whom a "same for family" box left as they are, since they have something else than the
+                  patient had: a colleague has changed them since the window was opened, or `TxtMsgOk` is their own answer.
                 items: {type: integer, format: int64}
               OptOutText:
                 description: 'After a save by a signed-in member of staff that turned the patient''s `TxtMsgOk` from `Yes` to `No`.'
@@ -2859,6 +3197,14 @@ domains:
             x-table: patient
             description: What to search patients by. Without any of it, all patients that are shown by default.
             properties:
+              Text:
+                type: string
+                maxLength: 100
+                description: >-
+                  For one box to search in: words, separated by blanks or commas, in any order. Each has to fit something of the patient: a word of the last, first or preferred name,
+                  by its beginning; the beginning of the chart number; digits, a part of `HmPhone`, `WkPhone` or `WirelessPhone` from three on, or the beginning of `PatNum`; a whole date
+                  (`1971-03-09` or `3/9/1971`), the birth date; a word with `@`, a part of the email address. The Social Security number is not searched. No character stands for others. What else is sent
+                  must match too.
               LName: {type: string, maxLength: 100, description: 'Last name, or its beginning.'}
               LNameAnywhere: {type: boolean, default: false, description: '`LName` may stand anywhere in the last name, as after Get All in the window.'}
               FName: {type: string, maxLength: 100, description: 'First name, or its beginning. While the preference `PatientSelectUseFNameForPreferred` is on, the preferred name''s too.'}
@@ -2927,11 +3273,12 @@ domains:
               SortDescending: {type: boolean, default: false, description: 'With `Sort`, the other way round.'}
               Parts:
                 type: array
-                maxItems: 4
-                items: {type: string, enum: [Visits, Specialty, Discharge, Admission]}
+                maxItems: 5
+                items: {type: string, enum: [Visits, Specialty, Discharge, Admission, Picture]}
                 description: >-
                   What else to read for each row, for a client that shows it: `Visits` (`NextVisit`, `LastVisit`), `Specialty`, `Discharge` (`DischargeDate`),
-                  `Admission` (`DischargeDate`, `AdmissionExamDone`, `RecallTypeNumDue`). Without it none of these fields is in the answer.
+                  `Admission` (`DischargeDate`, `AdmissionExamDone`, `RecallTypeNumDue`), `Picture`, only with 1 to 20 `PatNums` (400 `invalid`). Without it none of these fields is in the answer.
+                  A client sends `Picture`, and `Text` above, only where the server lists the feature `SearchPictures` on `/patients`; an earlier one refuses them.
               Offset: {type: integer, minimum: 0, default: 0, description: Number of rows to skip.}
               Limit: {type: integer, minimum: 1, maximum: 1000, default: 40, description: The most rows to answer. The window's page has 40.}
           PatientSearchRow:
@@ -2970,6 +3317,10 @@ domains:
                   DischargeDate: {type: [string, 'null'], format: date, description: 'Parts `Discharge` and `Admission`.'}
                   AdmissionExamDone: {type: boolean, description: 'Part `Admission`: the admission examination was completed since the patient was admitted, and they have not been discharged since. Without an `AdmitDate`, one completed at any time counts.'}
                   RecallTypeNumDue: {type: [integer, 'null'], format: int64, description: 'Part `Admission`: the type of a recall that is overdue or due within 14 days, the first by type, of those the window colors.'}
+                  Picture:
+                    oneOf: [{$ref: '#/components/schemas/Document'}, {type: 'null'}]
+                    description: >-
+                      Part `Picture`: the patient's picture, the document that `getFamilyModule` has. Its file is `getDocumentFile`'s. Null without one, and for a caller who has the right to none of the patient's modules.
           PatientSearchResult:
             type: object
             x-table: patient
@@ -3266,6 +3617,11 @@ domains:
               change of user in the chart's window, `User` with `Openpms-Signer` takes it for the person changed to.
 
 
+              **With `From`**, who had the chart as the caller read it, it changes hands only if that is still so; of two who ask at once the first one gets it. Otherwise nothing is
+              changed. The answer says in both cases who has it now, so a caller looks whether that is what was asked. A page that is left frees the chart this way, and never takes it from
+              somebody who took it meanwhile. Send `From` only where the server lists the feature `LockFrom` on `/orthocharts`; an earlier one refuses it.
+
+
               Whenever somebody else has it afterwards, or nobody, `patientnote.updated` is told with the patient's `PatNum`, also when a save frees it (`ReleaseLock`). Taking what one has already tells nothing.
             permission: [ChartModule]
             signer: 1
@@ -3276,6 +3632,14 @@ domains:
               required: [Holder]
               properties:
                 Holder: {type: string, enum: [User, Free, SameUserTakeover, LocalSwitch]}
+                From:
+                  type: [object, 'null']
+                  description: 'Who had it, as `getOrthoChartLock` or an answer of this operation said; `OrthoChartLock` as it was read does as well. Left out, it changes hands whoever has it.'
+                  required: [Holder]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    Holder: {type: string, enum: [User, Free, SameUserTakeover, LocalSwitch]}
+                    UserNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'With `Holder` `User`, and required then.'}
             response: OrthoChartLock
         schemas:
           OrthoChartLock:
@@ -3296,9 +3660,24 @@ domains:
           The value of one custom patient field for one patient. `FieldName` names a `patfielddefs` entry. The value is text,
           kept as it was typed: a picklist item's name, a date or an amount as the practice writes them, `1` for a ticked
           checkbox. A patient has at most one value per field: creating a second is `409` `duplicate`. A field left empty has no
-          row: delete it.
+          row: delete it. Every change needs one of `AccountModule`, `ChartModule`, `FamilyModule` and `AppointmentsModule` of a user, whose
+          grids open the field; `Context` names who writes one without them. A write with a `Context` that counts makes no entry in the security
+          log: the API keeps the user, the client, the operation and the field in its own log, never the value.
         ops: [list, get, create, update, delete]
         filters: [FieldName, PatNums]
+        op_query:
+          create:
+            - name: Context
+              description: 'What writes the field when no window of it is open; no permission is needed. `FormImport`: the import of a form, which writes the lines of its changes in the security log itself. `CareCredit`: the answer to an application there; it counts only for the fields that CareCredit''s setup names (`CareCreditPatField`, `CareCreditPatFieldPreApprovalAmt`, `CareCreditPatFieldAvailableCredit`: the number of a `patfielddefs` entry of the matching type), and for any other field it is as if it were not sent.'
+              schema: {type: string, enum: [FormImport, CareCredit]}
+          update:
+            - name: Context
+              description: 'What writes the field when no window of it is open; no permission is needed. `FormImport`: the import of a form, which writes the lines of its changes in the security log itself. `CareCredit`: the answer to an application there; it counts only for the fields that CareCredit''s setup names (`CareCreditPatField`, `CareCreditPatFieldPreApprovalAmt`, `CareCreditPatFieldAvailableCredit`: the number of a `patfielddefs` entry of the matching type), and for any other field it is as if it were not sent.'
+              schema: {type: string, enum: [FormImport, CareCredit]}
+          delete:
+            - name: Context
+              description: 'What writes the field when no window of it is open; no permission is needed. `FormImport`: the import of a form, which writes the lines of its changes in the security log itself. `CareCredit`: the answer to an application there; it counts only for the fields that CareCredit''s setup names (`CareCreditPatField`, `CareCreditPatFieldPreApprovalAmt`, `CareCreditPatFieldAvailableCredit`: the number of a `patfielddefs` entry of the matching type), and for any other field it is as if it were not sent.'
+              schema: {type: string, enum: [FormImport, CareCredit]}
         create_required: [PatNum, FieldName, FieldValue]
         permissions:
           read: [FamilyModule, AppointmentsModule, ChartModule]
@@ -3307,8 +3686,8 @@ domains:
           delete: []
         read_only: [PatNum, FieldName]
         descriptions:
-          update: The old and the new value are entered in the security log. Emits `patfield.updated`.
-          delete: The value is entered in the security log. Emits `patfield.deleted`.
+          update: The old and the new value are entered in the security log, but for a `Context` that counts. Emits `patfield.updated`.
+          delete: The value is entered in the security log, but for a `Context` that counts. Emits `patfield.deleted`.
 
       - path: patfielddefs
         table: PatFieldDef
@@ -3318,9 +3697,8 @@ domains:
           A custom patient field the practice has defined. `FieldName` is unique. A picklist's items are in
           `patfieldpickitems`; the `PickList` column is no longer used. Renaming a field renames it on every
           patient's value. A definition in use cannot be deleted (409); hide it instead.
-        ops: [list, get, delete]
+        ops: [delete]
         reorder: ItemOrder
-        filters: [FieldType, IsHidden]
         create_required: [FieldName, FieldType]
         descriptions:
           delete: >-
@@ -3364,8 +3742,7 @@ domains:
         label: patient field picklist items
         label_one: patient field picklist item
         description: One choice of a picklist patient field. An item in use is hidden rather than deleted. Written with its field (`savePatFieldDef`).
-        ops: [list, get]
-        filters: [PatFieldDefNum, IsHidden]
+        ops: []
         create_required: [PatFieldDefNum, Name]
         permissions:
           read: []
@@ -3378,16 +3755,19 @@ domains:
         description: >-
           One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCode`). A patient may have
           several, and all of them are saved at once. The old `Race` column is kept for reading only.
-        ops: [list, get]
+        ops: [list]
         create_required: [PatNum, CdcrecCode]
         read_only: [Race]
+        descriptions:
+          list: >-
+            With `PatNum`, `ChartModule` is enough: the summary of care, which the Chart makes, names the patient's races. The list of all patients needs the permission listed here.
         computed:
           Description:
             type: string
             description: >-
               What the practice's list of the CDC's race and ethnicity codes calls `CdcrecCode`. Empty for a code that the list doesn't have, and for the program's own codes `ASKU-RACE`
               and `ASKU-ETHNICITY` (the patient declined to tell the race, or the ethnicity) and `MULTI-RACE` (more than one race): for those three the client has words of its own.
-              Like the two members beside it in the answers of `listPatientRaces`, `getPatientRace` and `replacePatientRaces`. It isn't stored, `replacePatientRaces` doesn't take it, and
+              Like the two members beside it in the answers of `listPatientRaces` and `replacePatientRaces`. It isn't stored, `replacePatientRaces` doesn't take it, and
               it is no part of the `ETag`.
           HeirarchicalCode: {type: string, description: 'The place of `CdcrecCode` in the order of the codes, such as `R5` or `E1.06`, spelled as in the list. Empty where `Description` has no entry of the list.'}
           IsEthnicity: {type: boolean, description: 'An ethnicity and no race: the code''s place begins with `E`, or it is `ASKU-ETHNICITY`. `false` for a code that the list doesn''t have.'}
@@ -3401,11 +3781,13 @@ domains:
             description: >-
               The patient has these codes afterwards and no other, each once; an empty list removes all. Rows whose code stays keep
               their number. Emits `patient.updated` when something changed.
-            permission: [PatientEdit]
+              `PatientEdit` is needed; of a signed-in user `InsPlanEdit` alone is enough with the source `Ins834`.
+            permission: [PatientEdit, InsPlanEdit]
             request:
               type: object
               required: [PatNum, CdcrecCodes]
               properties:
+                Source: {type: string, enum: [Api, Ins834], default: Api, description: 'Where the change comes from: `Ins834` for a member of an insurance enrollment file.'}
                 PatNum: {type: integer, format: int64, minimum: 1}
                 CdcrecCodes: {type: array, maxItems: 100, items: {type: string, minLength: 1, maxLength: 255}}
             response: list
@@ -3475,12 +3857,15 @@ domains:
             operationId: combineEmployers
             summary: Combine several employers into the first.
             description: >-
-              Every patient and insurance plan of the others gets the first, and the others are deleted. It cannot be undone.
-            permission: []
+              Every patient and insurance plan of the others gets the first, and the others are deleted. It cannot be undone. Needs `InsCarrierCombine`, as `combineCarriers`
+              (feature `AsksPermission` on `/employers/Combine`), and one line of the security log names them all.
+            permission: [InsCarrierCombine]
+            tells_changed: true
             request:
               type: object
               required: [EmployerNums]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 EmployerNums: {type: array, minItems: 2, maxItems: 500, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}, description: The first is kept.}
             response: self
             response_description: The employer kept.
@@ -3827,6 +4212,12 @@ domains:
               - {$ref: '#/components/schemas/Patient'}
               - type: object
                 properties:
+                  CoveragesToOrder:
+                    type: array
+                    items: {type: integer, format: int64}
+                    description: >-
+                      The insurance coverages (`PatPlanNum`) of the merged patient, which stand behind those of the patient who kept the records, when both had insurance: somebody looks at the order.
+                      Empty when only one of them had any. From the version that serves `getEFormKind`.
                   FilesNotMoved:
                     type: integer
                     minimum: 0

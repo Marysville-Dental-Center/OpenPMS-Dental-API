@@ -14,4 +14,3 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 |---|---|---|
 | `/mountitemdefguides` | [list](simple-mount-layouts.md#get-mountitemdefguides) · [get](simple-mount-layouts.md#get-mountitemdefguidesmountitemdefguidenum) |  |
 | `/mountitemdefs` | [list](simple-mount-layouts.md#get-mountitemdefs) · [get](simple-mount-layouts.md#get-mountitemdefsmountitemdefnum) | [`saveMountDef`](documents-and-sheets.md#post-mountdefssave) |
-| `/mountitemguides` | [list](simple-mount-layouts.md#get-mountitemguides) · [get](simple-mount-layouts.md#get-mountitemguidesmountitemguidenum) |  |

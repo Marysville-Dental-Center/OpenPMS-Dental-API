@@ -16,7 +16,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/canadiannetworks` | [list](simple-insurance-setup.md#get-canadiannetworks) · [get](simple-insurance-setup.md#get-canadiannetworkscanadiannetworknum) |  |
+| `/canadiannetworks` | [list](simple-insurance-setup.md#get-canadiannetworks) |  |
 | `/claimformitems` | [list](simple-insurance-setup.md#get-claimformitems) · [get](simple-insurance-setup.md#get-claimformitemsclaimformitemnum) | [`saveClaimForm`](insurance.md#post-claimformssave) |
 | `/clearinghouses` | [list](simple-insurance-setup.md#get-clearinghouses) · [get](simple-insurance-setup.md#get-clearinghousesclearinghousenum) · [delete](simple-insurance-setup.md#delete-clearinghousesclearinghousenum) | [`saveClearinghouse`](insurance-setup.md#post-clearinghousessave) |
 | `/electids` | [list](simple-insurance-setup.md#get-electids) · [get](simple-insurance-setup.md#get-electidselectidnum) · [create](simple-insurance-setup.md#post-electids) · [update](simple-insurance-setup.md#put-electidselectidnum) |  |
@@ -32,13 +32,13 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 **Save a clearinghouse with its clinics' rows.**
 
-`ClearinghouseNum` `null` makes a new one. `Clinics` is every clinic with values of its own: a clinic sent without a row gets one, and a clinic with a row that is left out keeps it. A clinic's value equal to the practice's is stored blank, so that it follows the practice's later. `Password` is only written: left out it stays, `""` clears it, a value replaces it. No answer, event, log or error has it. `LastBatchNumber` is not part of a save, nor of `ClearinghouseEdit`: a claim batch does not change the ETag. The checks are the program's, in its order, with its words. Turning XConnect on or off makes an entry in the audit trail. Emits `clearinghouse.created` or `clearinghouse.updated`.
+`ClearinghouseNum` `null` makes a new one. `Clinics` is every clinic with values of its own: a clinic sent without a row gets one, and a clinic with a row that is left out keeps it. A clinic's value equal to the practice's is stored blank, so that it follows the practice's later. `Password` is only written: left out it stays, `""` clears it, a value replaces it. No answer, event, log or error has it. A save that gives another `CommBridge` has with it every stored `Password`, `ISA02`, `ISA04` and, from ClaimConnect, `LocationID`, and one that gives another `ISA08` the stored `ISA02` and `ISA04`: as it was, a new one, or empty for none. Otherwise it is refused with 409 `secret_needed_again` and nothing is written: `errors` names each one that is missing, a clinic's as `LocationID.<ClinicNum>` or `Password.<ClinicNum>`. A user who is restricted to clinics adds and changes only the rows of those (`403` `clinic_restricted`, nothing is written); another clinic's row is sent as `getClearinghouseEdit` answers it, without a `Password`, which always counts as a change. `LastBatchNumber` is not part of a save, nor of `ClearinghouseEdit`: a claim batch does not change the ETag. The checks are the program's, in its order, with its words. Turning XConnect on or off makes an entry in the audit trail. Emits `clearinghouse.created` or `clearinghouse.updated`.
 
 Operation: `saveClearinghouse` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ClearinghouseSave](#clearinghousesave)
@@ -48,7 +48,7 @@ Request body (`application/json`): [ClearinghouseSave](#clearinghousesave)
 | `200` | The result. (application/json: [ClearinghouseEdit](#clearinghouseedit)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -59,7 +59,7 @@ Request body (`application/json`): [ClearinghouseSave](#clearinghousesave)
 
 **Get a clearinghouse as its window edits it.**
 
-The practice's row with the rows of its clinics, the sign-in name included. The password is never answered: `HasPassword` says whether there is one. A clinic's row is blank where it uses the practice's value.
+The practice's row with the rows of its clinics, the sign-in name included. The password is never answered: `HasPassword` says whether there is one. A clinic's row is blank where it uses the practice's value. From the program's next release `LocationID` is left out for ClaimConnect in the same way, and `HasLocationID` says whether there is one; `ISA02` and `ISA04` are left out for every connection, with `HasISA02` and `HasISA04`.
 
 Operation: `getClearinghouseEdit` · since 1.0 · permission: `Setup`
 
@@ -72,7 +72,7 @@ Operation: `getClearinghouseEdit` · since 1.0 · permission: `Setup`
 | `200` | The result. (application/json: [ClearinghouseEdit](#clearinghouseedit)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -86,7 +86,7 @@ Operation: `markElectIDsMedicaid` · since 1.0 · permission: `CarrierEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -95,7 +95,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ElectIDsUpserted](#electidsupserted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -105,13 +105,13 @@ Request body (`application/json`): object
 
 **Take over the payer list of a clearinghouse connection.**
 
-Adds each payer the connection's list has and the practice's does not (compared by payer ID, name and connection) and brings the attributes of the others up to date; nothing is deleted. A payer ID of `NULL`, which EDS sends for none, is skipped. Emits `electid.updated` without a number when something changed.
+Adds each payer the connection's list has and the practice's does not (compared by payer ID, name and connection) and brings the attributes of the others up to date; nothing is deleted. A payer ID of `NULL`, which EDS sends for none, is skipped. Needs `Setup` of a user. Emits `electid.updated` without a number when something changed.
 
 Operation: `upsertElectIDs` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -120,7 +120,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ElectIDsUpserted](#electidsupserted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -136,7 +136,7 @@ Operation: `saveFeeSchedGroup` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -146,7 +146,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [FeeSchedGroup](#feeschedgroup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -159,11 +159,13 @@ Request body (`application/json`): object
 
 As the program's Insurance Blue Book window saves them: the settings, then each rule's place (its place in `Rules`) and limit. `Rules` has every rule once. With `AllowedFeeSchedsAutomate` `LegacyBlueBook` and `GenerateAllowedFeeScheds` true, the missing out-of-network schedules are made first, as `generateAllowedFeeScheds` makes them. Emits `insbluebookrule.updated` for each rule changed.
 
+**Another computer**: `RulesOld` are the rules as they were read: when one is another by now, is gone or came since, nothing is written (409 `changed_elsewhere`, with the rows that are there). `PreferencesOld` does the same for the settings. From the version that serves `getEFormKind`.
+
 Operation: `saveInsBlueBookRules` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -172,7 +174,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [InsBlueBookSaved](#insbluebooksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -188,7 +190,7 @@ Operation: `reorderInsFilingCodes` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -197,7 +199,7 @@ Request body (`application/json`): object
 | `204` | Moved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -273,7 +275,7 @@ The practice's row and the clinics'. A field left out keeps its value, or is emp
 | `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) |  |
 | `ModemPort` | integer |  |
 | `ClientProgram` | string, at most 255 characters |  |
-| `LocationID` | string, at most 255 characters |  |
+| `LocationID` | string, at most 255 characters | Left out: unchanged; empty: none. |
 | `IsClaimExportAllowed` | boolean |  |
 | `IsEraDownloadAllowed` | [EraBehaviors](enums.md#erabehaviors) |  |
 | `IsAttachmentSendAllowed` | boolean |  |

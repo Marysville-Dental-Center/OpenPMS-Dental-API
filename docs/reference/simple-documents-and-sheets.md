@@ -40,7 +40,7 @@ Answer: [Document](documents-and-sheets.md#document)
 
 ### `POST /documents`
 
-While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures, drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when the API serves every one of them, for a practice whose settings keep its files in a store that the API serves and give the API its files (`AcceptsFiles` of `getDocumentStore`). Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth. It never gets the slot's rotation: `DegreesRotated` is as sent, and 0 without. The slot's rotation is for an image a device takes, which `fileCapture` files. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`). **Permission.** `ImageCreate` (403 `not_granted`); with `Origin`, what is asked where the document comes from, and nothing else (`DocumentOrigin`).
+While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures, drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when the API serves every one of them, for a practice whose settings keep its files in a store that the API serves and give the API its files (`AcceptsFiles` of `getDocumentStore`). Records a file already in the store: one given with `uploadDocumentFile`. The server checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth. It never gets the slot's rotation: `DegreesRotated` is as sent, and 0 without. The slot's rotation is for an image a device takes, which `fileCapture` files. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`). **Permission.** `ImageCreate` (403 `not_granted`); with `Origin`, what is asked where the document comes from, and nothing else (`DocumentOrigin`).
 
 Operation: `createDocument` · since 1.0 · permission: any signed-in user · can answer with `getImagesModule` (`Openpms-Screen`)
 
@@ -62,7 +62,7 @@ Answer: [Document](documents-and-sheets.md#document)
 
 ### `PUT /documents/{DocNum}`
 
-Changes the description, category, type, date, teeth, provider, note, display settings or signature. `Reason` says which of the program's gestures it is, and the security log then says what that gesture says; only that gesture's fields go with it (422 `reason_mismatch`). Nothing changed is not logged. A `DateCreated` later than the present one needs `ImageDelete` for the present date as well (403), so that a document is not dated out of its lock. A rotation of an image cropped away from its centre is 422 `crop_first`, but not the turn from 90 to 270 degrees or back that comes with a flip. When the crop, flip or rotation of an image in a mount changes, the findings of an analysis service on it move along (`getImageAnalysis`). Signing, and changing a note, is `signDocument`'s; brightness, contrast and filters are `saveImageAdjustments`'. A chart letter is not changed here (409 `chart_letter`). `FileName` cannot change here (use `Rename`); the patient, the mount position, the external ID, the OCR data and how the image was captured are not changed through the API (422 `not_served`), and an image in a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit against `DateCreated`. `ItemInfo` of a document that the same user made within the last hour needs `ImageCreate` alone, and one of the Forms menu `ImagingModule`; `RotateRight` of an unsigned one that was made today needs `ImageCreate` (`DocumentChangeReason`). Changing a signed document needs `SignedImageEdit` as well; adding a note or signature to an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file clears the signature's validity.
+Changes the description, category, type, date, teeth, provider, note, display settings or signature. `Reason` says which of the program's gestures it is, and the security log then says what that gesture says; only that gesture's fields go with it (422 `reason_mismatch`). Nothing changed is not logged. A `DateCreated` later than the present one needs `ImageDelete` for the present date as well (403), so that a document is not dated out of its lock. A rotation of an image cropped away from its centre (from the version that serves `listSpeechRecordings`, even only one way) is 422 `crop_first`, whose `detail` says what to do first, but not the turn from 90 to 270 degrees or back that comes with a flip. When the crop, flip or rotation of an image in a mount changes, the findings of an analysis service on it move along (`getImageAnalysis`). Signing, and changing a note, is `signDocument`'s; brightness, contrast and filters are `saveImageAdjustments`'. A chart letter is not changed here (409 `chart_letter`). `FileName` cannot change here (use `Rename`); the patient, the mount position, the external ID, the OCR data and how the image was captured are not changed through the API (422 `not_served`), and an image in a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit against `DateCreated`. `ItemInfo` of a document that the same user made within the last hour needs `ImageCreate` alone, and one of the Forms menu `ImagingModule`; `RotateRight` of an unsigned one that was made today needs `ImageCreate` (`DocumentChangeReason`). Changing a signed document needs `SignedImageEdit` as well; adding a note or signature to an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file clears the signature's validity.
 
 Operation: `updateDocument` · since 1.0 · permission: `ImageEdit` or `ImageCreate` or `ImagingModule` · can answer with `getImagesModule` (`Openpms-Screen`)
 
@@ -106,67 +106,11 @@ Operation: `listEFormDefs` · since 1.0 · permission: any signed-in user
 
 Answer: [EFormDefList](#eformdeflist)
 
-### `GET /eformdefs/{EFormDefNum}`
-
-Operation: `getEFormDef` · since 1.0 · permission: any signed-in user
-
-Answer: [EFormDef](documents-and-sheets.md#eformdef)
-
 ### `DELETE /eformdefs/{EFormDefNum}`
 
-Deletes the definition with its fields and their translations. Refused with 409 `in_use` (`UsedBy` with the kind `FormRule`) while a due rule names it (`forms/rules`): delete the rule first. Forms already filled from the definition keep their own copy of its layout.
+Deletes the definition with its fields and their translations. Refused with 409 `in_use` (`UsedBy` with the kind `FormRule`) while a due rule names it (`forms/rules`): delete the rule first. Forms already filled from the definition keep their own copy of its layout. Entered in the security log (`Setup`), with each of its texts.
 
 Operation: `deleteEFormDef` · since 1.0 · permission: `Setup`
-
-## `/eformfielddefs`
-
-Better saved with [`saveEFormDef`](documents-and-sheets.md#post-eformdefssave).
-
-### `GET /eformfielddefs`
-
-A definition's fields in `ItemOrder`. With their translations they are in `getEFormDefWhole`.
-
-Operation: `listEFormFieldDefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EFormDefNum` | query | integer (int64) | Only items whose EFormDefNum is this value. |
-| `FieldType` | query | [EnumEFormFieldType](enums.md#enumeformfieldtype) | Only items whose FieldType is this value. |
-| `DbLink` | query | string | Only items whose DbLink is this value. |
-
-Answer: [EFormFieldDefList](#eformfielddeflist)
-
-### `GET /eformfielddefs/{EFormFieldDefNum}`
-
-Operation: `getEFormFieldDef` · since 1.0 · permission: any signed-in user
-
-Answer: [EFormFieldDef](documents-and-sheets.md#eformfielddef)
-
-## `/eformfields`
-
-Better saved with [`saveEForm`](documents-and-sheets.md#post-eformssave).
-
-### `GET /eformfields`
-
-A form's fields in `ItemOrder`, with the values entered (`ValueString`). A signature box's value is bound to all others in that order, so they are written only together (`saveEForm`).
-
-Operation: `listEFormFields` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `EFormNum` | query | integer (int64) | Only items whose EFormNum is this value. |
-| `FieldType` | query | [EnumEFormFieldType](enums.md#enumeformfieldtype) | Only items whose FieldType is this value. No index: use it beside another filter. |
-| `DbLink` | query | string | Only items whose DbLink is this value. No index: use it beside another filter. |
-| `ReportableName` | query | string | Only items whose ReportableName is this value. No index: use it beside another filter. |
-
-Answer: [EFormFieldList](#eformfieldlist)
-
-### `GET /eformfields/{EFormFieldNum}`
-
-Operation: `getEFormField` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-Answer: [EFormField](documents-and-sheets.md#eformfield)
 
 ## `/eforms`
 
@@ -222,63 +166,15 @@ Operation: `listMountDefs` · since 1.0 · permission: `ImagingModule`
 
 Answer: [MountDefList](#mountdeflist)
 
-### `GET /mountdefs/{MountDefNum}`
-
-Operation: `getMountDef` · since 1.0 · permission: `ImagingModule`
-
-Answer: [MountDef](documents-and-sheets.md#mountdef)
-
 ### `DELETE /mountdefs/{MountDefNum}`
 
 Deletes the layout with its slots and their guides. Mounts made from it stay. Its rows go with it. `If-Match` is the `ETag` of `getMountDefWhole` or of the mount layout alone.
 
 Operation: `deleteMountDef` · since 1.0 · permission: `Setup`
 
-## `/mountitems`
-
-Better saved with [`saveMount`](documents-and-sheets.md#post-mountssave).
-
-### `GET /mountitems`
-
-A mount's positions in `ItemOrder`; the document in a position has that `MountItemNum`. -1 is an unmounted item, which holds an image out of the slots; 0 a text. An event names the patient whose mount it is.
-
-Operation: `listMountItems` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountNum` | query | integer (int64) | Only items whose MountNum is this value. |
-
-Answer: [MountItemList](#mountitemlist)
-
-### `GET /mountitems/{MountItemNum}`
-
-Operation: `getMountItem` · since 1.0 · permission: `ImagingModule`
-
-Answer: [MountItem](documents-and-sheets.md#mountitem)
-
 ## `/mounts`
 
 Better saved with [`createMountFromDef`](documents-and-sheets.md#post-mountsfromdef) (create), [`saveMount`](documents-and-sheets.md#post-mountssave) (update).
-
-### `GET /mounts`
-
-A mount arranges a series of images (a full-mouth series, bitewings) in one layout; its positions are `mountitems`.
-
-Operation: `listMounts` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `DocCategory` | query | integer (int64) | Only items whose DocCategory is this value. No index: use it beside another filter. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. No index: use it beside another filter. |
-
-Answer: [MountList](#mountlist)
-
-### `GET /mounts/{MountNum}`
-
-Operation: `getMount` · since 1.0 · permission: `ImagingModule`
-
-Answer: [Mount](documents-and-sheets.md#mount)
 
 ### `PUT /mounts/{MountNum}`
 
@@ -325,68 +221,11 @@ Operation: `listSheetDefs` · since 1.0 · permission: any signed-in user
 
 Answer: [SheetDefList](#sheetdeflist)
 
-### `GET /sheetdefs/{SheetDefNum}`
-
-Operation: `getSheetDef` · since 1.0 · permission: any signed-in user
-
-Answer: [SheetDef](documents-and-sheets.md#sheetdef)
-
 ### `DELETE /sheetdefs/{SheetDefNum}`
 
-Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or a shared-device setting names it. The problem's `UsedBy` has every kind of use that there is: `Referral`, `Automation`, `Laboratory`, `PracticeDefault`, `ClinicDefault`, `SharedDevice`. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`).
+Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or a shared-device setting names it. The problem's `UsedBy` has every kind of use that there is: `Referral`, `Automation`, `Laboratory`, `PracticeDefault`, `ClinicDefault`, `SharedDevice`. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`), with each of its texts, which stand nowhere else then.
 
 Operation: `deleteSheetDef` · since 1.0 · permission: `Setup`
-
-## `/sheetfielddefs`
-
-Better saved with [`saveSheetDef`](documents-and-sheets.md#post-sheetdefssave).
-
-### `GET /sheetfielddefs`
-
-A definition's fields; `Language` gives one translation's fields. With their definition they are in `getSheetDefWhole`.
-
-Operation: `listSheetFieldDefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetDefNum` | query | integer (int64) | Only items whose SheetDefNum is this value. |
-| `FieldType` | query | [SheetFieldType](enums.md#sheetfieldtype) | Only items whose FieldType is this value. |
-| `Language` | query | string | Only items whose Language is this value. |
-
-Answer: [SheetFieldDefList](#sheetfielddeflist)
-
-### `GET /sheetfielddefs/{SheetFieldDefNum}`
-
-Operation: `getSheetFieldDef` · since 1.0 · permission: any signed-in user
-
-Answer: [SheetFieldDef](documents-and-sheets.md#sheetfielddef)
-
-## `/sheetfields`
-
-Better saved with [`saveSheet`](documents-and-sheets.md#post-sheetssave).
-
-### `GET /sheetfields`
-
-A sheet's fields are in the order of `SheetFieldNum`. A signature box's value is bound to the values of all others in that order, so they are written only together (`saveSheet`).
-
-Operation: `listSheetFields` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SheetNum` | query | integer (int64) | Only items whose SheetNum is this value. |
-| `FieldType` | query | [SheetFieldType](enums.md#sheetfieldtype) | Only items whose FieldType is this value. |
-| `FieldName` | query | string | Only items whose FieldName is this value. No index: use it beside another filter. |
-| `ReportableName` | query | string | Only items whose ReportableName is this value. No index: use it beside another filter. |
-| `SheetFieldDefNum` | query | integer (int64) | Only items whose SheetFieldDefNum is this value. |
-| `SheetNums` | query | array of integer (int64) | Only items whose SheetNum is one of these (at most 1000). |
-
-Answer: [SheetFieldList](#sheetfieldlist)
-
-### `GET /sheetfields/{SheetFieldNum}`
-
-Operation: `getSheetField` · since 1.0 · permission: `FamilyModule` or `ChartModule`
-
-Answer: [SheetField](documents-and-sheets.md#sheetfield)
 
 ## `/sheets`
 
@@ -394,7 +233,7 @@ Better saved with [`createSheets`](documents-and-sheets.md#post-sheetssavenew) (
 
 ### `GET /sheets`
 
-Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`, or with the sheet in `getSheetWhole`. The fields of all sheets of a page come with one more request, `listSheetFields` with `SheetNums`.
+Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are with the sheet in `getSheetWhole`.
 
 Operation: `listSheets` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
@@ -458,8 +297,8 @@ All of: [DocumentUpdate](#documentupdate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [Document](documents-and-sheets.md#document) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### DocumentRecord
 
@@ -541,32 +380,16 @@ The Document fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [EFormDef](documents-and-sheets.md#eformdef) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
-
-### EFormFieldDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EFormFieldDef](documents-and-sheets.md#eformfielddef) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
-
-### EFormFieldList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EFormField](documents-and-sheets.md#eformfield) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### EFormList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [EForm](documents-and-sheets.md#eform) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### MountChange
 
@@ -583,24 +406,8 @@ All of: [MountUpdate](#mountupdate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [MountDef](documents-and-sheets.md#mountdef) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
-
-### MountItemList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MountItem](documents-and-sheets.md#mountitem) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
-
-### MountList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Mount](documents-and-sheets.md#mount) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### MountUpdate
 
@@ -622,34 +429,26 @@ The Mount fields to change; fields left out keep their value.
 | `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
 | `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
 
+### NextLink
+
+The URL of the next page, or null on the last page.
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.
+
 ### SheetDefList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [SheetDef](documents-and-sheets.md#sheetdef) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
-
-### SheetFieldDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SheetFieldDef](documents-and-sheets.md#sheetfielddef) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
-
-### SheetFieldList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SheetField](documents-and-sheets.md#sheetfield) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### SheetList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [Sheet](documents-and-sheets.md#sheet) | **required** |
-| `Next` | [NextLink](documents-and-sheets.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](documents-and-sheets.md#serverdatetime) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |

@@ -30,7 +30,7 @@ domains:
           create: >-
             Adds the row; the file is already in the practice's claim attachment folder under `ActualFileName` (409
             `file_missing` where the practice keeps its files in a folder and it is not there). As in Edit
-            Claim, any signed-in user may for a claim not yet sent; a sent or received claim needs `ClaimSentEdit`
+            Claim, a user needs `ClaimView`; a sent or received claim also needs `ClaimSentEdit`
             (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, and a medical EOB `ClaimSend`, else 403. With
             `MedicalEob` (decision 2026-12-17, G26), as `ClaimAttaches.AttachFileToClaim` attaches a medical EOB the user
             picked: the row added, `EoB` put first in the claim's `AttachedFlags` when it is not there (`AddEobFlag`), the
@@ -183,7 +183,7 @@ domains:
               The ERAs by date and number, each with its summary, its note and the clinics of its matched claims. One is opened with `getEraEdit`.
 
 
-              **Clinics.** Without `ClinicNums`, the ERAs with a claim of a clinic that the caller may use or of none, and those in which no claim is matched yet, as somebody has to match them.
+              **Clinics.** Without `ClinicNums`, the ERAs with a claim of a clinic that the caller may use or of none, and those in which no claim is matched yet, as somebody has to match them. An ERA's `ClinicNums` and `AutomatableOnly` go by those of its claims that the caller may see.
 
 
               **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
@@ -195,6 +195,12 @@ domains:
 
               **With `Opened`,** the security log gets the entry that the window was opened (`InsPayCreate`), before anything is answered; when that can't be done the answer is 503. A client sends it when the window opens and not
               when it refreshes.
+
+
+              **Claims with less than their ERAs pay** (`EnteredShortOnly`, feature `EnteredShort` on `/etrans835s/List`; an earlier server refuses the parameter). Only finalized ERAs, each with those of its claims on which less insurance payment stands than all finalized ERAs of the claim pay, whoever
+              entered it and whatever the write-off (`EnteredShort`), and the sums above them. The list changes nothing: a person looks at each claim, and either enters what is missing in the claim or settles it (`ClaimsSettled` of `updateEtransNote`). **A client says above the list what it can't know:**
+              money that the payer took back on paper, or that was taken back by an adjustment, stands in no ERA, so such a claim is listed too. A claim is listed once, with the last of its ERAs by number. One answer adds up the newest 300 finalized ERAs of the days asked, by whole days; `ItemsNext`
+              says that there are older ones. A client asks for the last 24 months first, and for more when somebody wants it. Payments that are entered meanwhile are seen at the next read.
             permission: [InsPayCreate]
             query:
               - {name: DateFrom, required: true, description: 'ERAs received on or after this day.', schema: {type: string, format: date}}
@@ -215,6 +221,7 @@ domains:
                 explode: false
                 schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
               - {name: AutomatableOnly, description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer''s exact name; without any, the preference `EraAutomationBehavior` decides.', schema: {type: boolean, default: false}}
+              - {name: EnteredShortOnly, description: 'true: only finalized ERAs that have a claim with less insurance payment than its ERAs pay, with these claims. Not together with `Status`. Only with the feature `EnteredShort` on `/etrans835s/List`.', schema: {type: boolean, default: false}}
               - {name: ItemsBefore, description: 'The older ERAs: those received before this day. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
               - {name: Opened, description: 'true: the window is opened with this read; it is entered in the security log.', schema: {type: boolean, default: false}}
             changed_by:
@@ -237,7 +244,10 @@ domains:
               the ERA, so they are new when the report is refreshed.
 
 
-              **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.
+              **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+
+              **Clinics.** Without `ClinicNums`, all ERAs; for a user who is limited to clinics, those of `getEraList`, each with the clinics and the sums of its claims that the user may see: of the user's clinics and of none.
 
 
               **With `Opened`,** the security log gets the entry that the report was opened (`Reports`), before anything is answered; when that can't be done the answer is 503. A client sends it when the window opens and not when it
@@ -350,23 +360,27 @@ domains:
             type: boolean
             description: Whether the row has an `ISA04` that isn't blank. From the version that serves `getTreatPlanModule`.
         field_descriptions:
-          ISA08: Receiver ID, also used in GS03, as the clearinghouse gives it.
+          ISA08: 'Receiver ID, also used in GS03, as the clearinghouse gives it. With the `Eformat` `Canadian` it is the number of the software (field A06 of CDAnet), three letters or digits, as the practice''s network gives it: a program makes no file while it is anything else.'
           SenderTelephone: 'Sender''s phone in the 1000A PER segment, 10 digits or blank (blank: the practice''s phone, when `SenderTIN` is blank). A clinic row may override it.'
-          ISA02: Authorization information (ISA02). Almost always blank; a few payers require it.
-          ISA04: Security information (ISA04). Almost always blank; a few payers require it.
+          ISA02: 'Authorization information (ISA02). Almost always blank; a few payers require it. From the program''s next release it is left out for everybody, and `HasISA02` says whether there is one.'
+          ISA04: 'Security information (ISA04). Almost always blank; a few payers require it. From the program''s next release it is left out for everybody, and `HasISA04` says whether there is one.'
           ISA16: X12 component element separator, as a two-digit hexadecimal ASCII code; blank means 3A (':'). A few payers require another.
           SeparatorData: X12 data element separator, as a two-digit hexadecimal ASCII code; blank means 2A ('*'). A few payers require another.
           SeparatorSegment: X12 segment terminator, as a two-digit hexadecimal ASCII code; blank means 7E ('~'). A few payers require another.
           ClinicNum: The clinic this row overrides the practice-wide row for; 0 on the practice-wide row.
           IsAttachmentSendAllowed: Whether claim attachments are sent electronically through this clearinghouse.
           HqClearinghouseNum: The practice-wide row this row belongs to; equal to `ClearinghouseNum` on the practice-wide row itself.
-          LocationID: An identifier the clearinghouse gave the practice, if it uses one.
+          LocationID: >-
+            An identifier the clearinghouse gave the practice, if it uses one. For ClaimConnect it is the key that XConnect asks for: from the program's next release it is
+            left out for that connection, in a clinic's row too, and comes with the sign-in alone (`WithSignIn` of `beginLegacyClaimSend` and `beginLegacyRequest`).
           Payors: The payer IDs sent through this clearinghouse, separated by commas.
+        left_out_without: {permission: Setup, fields: [ISA02, ISA04, SenderTIN]}
         permissions: {read: [], delete: [Setup]}
         descriptions:
           delete: >-
             The clinics' rows go with the practice's. Nothing asks whether it is in use, as in the program: where the practice's
-            settings name it for dental or medical claims or for eligibility, they name none afterwards.
+            settings name it for dental or medical claims or for eligibility, they name none afterwards. For users who are not
+            restricted to clinics (`403` `clinic_restricted`).
             `409` `claim_being_sent` while the program sends claims through it, or it is not known whether they went (feature
             `ClaimsLegacySending` on `/claims`).
         actions:
@@ -378,6 +392,8 @@ domains:
             description: >-
               The practice's row with the rows of its clinics, the sign-in name included. The password is never answered:
               `HasPassword` says whether there is one. A clinic's row is blank where it uses the practice's value.
+              From the program's next release `LocationID` is left out for ClaimConnect in the same way, and `HasLocationID` says whether there is one;
+              `ISA02` and `ISA04` are left out for every connection, with `HasISA02` and `HasISA04`.
             permission: [Setup]
             etag: true
             response: ClearinghouseEdit
@@ -390,7 +406,10 @@ domains:
               a row gets one, and a clinic with a row that is left out keeps it. A clinic's value equal to the practice's is
               stored blank, so that it follows the practice's later.
               `Password` is only written: left out it stays, `""` clears it, a value replaces it. No answer, event, log or error
-              has it. `LastBatchNumber` is not part of a save, nor of `ClearinghouseEdit`: a claim batch does not change the ETag. The checks are the program's, in its order, with its words. Turning
+              has it. A save that gives another `CommBridge` has with it every stored `Password`, `ISA02`, `ISA04` and, from ClaimConnect,
+              `LocationID`, and one that gives another `ISA08` the stored `ISA02` and `ISA04`: as it was, a new one, or empty for none. Otherwise it is refused with 409
+              `secret_needed_again` and nothing is written: `errors` names each one that is missing, a clinic's as `LocationID.<ClinicNum>` or `Password.<ClinicNum>`. A user who is restricted to clinics adds and changes only the rows of those (`403` `clinic_restricted`, nothing is written); another
+              clinic's row is sent as `getClearinghouseEdit` answers it, without a `Password`, which always counts as a change. `LastBatchNumber` is not part of a save, nor of `ClearinghouseEdit`: a claim batch does not change the ETag. The checks are the program's, in its order, with its words. Turning
               XConnect on or off makes an entry in the audit trail. Emits `clearinghouse.created` or `clearinghouse.updated`.
             permission: [Setup]
             if_match: optional
@@ -492,7 +511,7 @@ domains:
               CommBridge: {$ref: '#/components/schemas/ClearinghouseBridge'}
               ModemPort: {type: integer, minimum: 0, maximum: 255}
               ClientProgram: {type: string, maxLength: 255}
-              LocationID: {type: string, maxLength: 255}
+              LocationID: {type: string, maxLength: 255, description: 'Left out: unchanged; empty: none.'}
               IsClaimExportAllowed: {type: boolean}
               IsEraDownloadAllowed: {$ref: '#/components/schemas/EraBehaviors'}
               IsAttachmentSendAllowed: {type: boolean}
@@ -526,7 +545,7 @@ domains:
         description: >-
           A network Canadian carriers are reached through, with its transaction prefix. The list comes with the
           program and is read only.
-        ops: [list, get]
+        ops: [list]
         permissions: {read: []}
 
       - path: electids
@@ -561,7 +580,7 @@ domains:
             description: >-
               Adds each payer the connection's list has and the practice's does not (compared by payer ID, name and connection) and
               brings the attributes of the others up to date; nothing is deleted. A payer ID of `NULL`, which EDS sends for none,
-              is skipped. Emits `electid.updated` without a number when something changed.
+              is skipped. Needs `Setup` of a user. Emits `electid.updated` without a number when something changed.
             permission: []
             request:
               type: object
@@ -655,11 +674,16 @@ domains:
               and limit. `Rules` has every rule once. With `AllowedFeeSchedsAutomate` `LegacyBlueBook` and
               `GenerateAllowedFeeScheds` true, the missing out-of-network schedules are made first, as
               `generateAllowedFeeScheds` makes them. Emits `insbluebookrule.updated` for each rule changed.
+
+
+              **Another computer**: `RulesOld` are the rules as they were read: when one is another by now, is gone or came since, nothing is written (409 `changed_elsewhere`, with the rows that are there). `PreferencesOld` does the same for the settings. From the version that serves `getEFormKind`.
             permission: [Setup]
             request:
               type: object
               required: [Rules, AllowedFeeSchedsAutomate, InsBlueBookUcrFeePercent]
               properties:
+                RulesOld: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/InsBlueBookRule'}, description: 'The rules as last read. Each with its key and those of its members that are to be compared.'}
+                PreferencesOld: {type: object, additionalProperties: {type: string}, description: 'The settings as last read, by the names of their preferences, as `InsBlueBookUcrFeePercent`, with the `ValueString` of each.'}
                 Rules:
                   type: array
                   minItems: 1
@@ -704,7 +728,7 @@ domains:
           ClinicNums: The `ClinicNum`s in the group, separated by commas. A clinic is in at most one group per fee schedule.
         permissions: {read: [], save: [FeeSchedEdit], delete: [FeeSchedEdit]}
         descriptions:
-          delete: The clinics keep the fees they have.
+          delete: The clinics keep the fees they have. For users who are not restricted to clinics (`403` `clinic_restricted`).
         actions:
           - name: Save
             scope: collection
@@ -756,8 +780,7 @@ domains:
           What a plan paid (and the allowed amount, if overridden) for one procedure on a received claim to an
           out-of-network plan, used to estimate what the plan, group or carrier will allow next time. Kept by
           the program as claims are received; read only.
-        ops: [list, get]
-        filters: [CarrierNum, PlanNum, ProcCodeNum, ClaimNum, GroupNum]
+        ops: []
         field_descriptions:
           DateTStamp: When the row was last changed, set by the database.
         permissions: {read: [ClaimView]}
@@ -779,8 +802,7 @@ domains:
           One change to a plan, its carrier, benefits or employer (`LogType`, the changed row `FKey`, its plan
           `ParentKey`): the field, the old and new value, who and when. Written by the API as those records
           change; read only.
-        ops: [list, get]
-        filters: [LogType, FKey, ParentKey, UserNum]
+        ops: []
         field_descriptions:
           OldValueBig: The old value when it is longer than 255 characters; empty otherwise.
           NewValueBig: The new value when it is longer than 255 characters; empty otherwise.
@@ -793,8 +815,7 @@ domains:
         description: >-
           One change to a patient's coverage or its estimates (`LogType`, the changed row `FKey`, the patient's
           coverage `ParentKey`): the field, the old and new value, who and when. Read only.
-        ops: [list, get]
-        filters: [LogType, FKey, ParentKey, UserNum]
+        ops: []
         field_descriptions:
           OldValueBig: The old value when it is longer than 255 characters; empty otherwise.
           NewValueBig: The new value when it is longer than 255 characters; empty otherwise.

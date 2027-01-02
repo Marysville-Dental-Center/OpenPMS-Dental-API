@@ -37,9 +37,9 @@ Answer: [EmailAddress](email.md#emailaddress)
 
 ### `PUT /emailaddresses/{EmailAddressNum}`
 
-Only the fields sent change; a user may change their own address without `Setup`. With `EmailArea`, changing `EmailUsername` or `AuthenticationType` forgets the stored password or sign-in (the address then has `CredentialState` `None`), and turning `DownloadInbox` on for an address whose sign-in did not grant read access is refused with 409 `read_access_not_granted` (sign in again with `Download`). Changes are entered in the security log (`Setup`) without any credential.
+Only the fields sent change. Who may change an address: anybody with `Setup`, and a user their own (`UserNum`) as long as it is nobody else's. One that the practice sends by (`EmailDefaultAddressNum`, `EmailNotifyAddressNum`) or a clinic uses needs `Setup`, whoever's it is, and is not given to a user (409 `address_in_use`): feature `OwnAddressChecked` on `/emailaddresses`, and a client offers a user their own address only there. With `EmailArea`, changing `EmailUsername` or `AuthenticationType` forgets the stored password or sign-in (the address then has `CredentialState` `None`), and turning `DownloadInbox` on for an address whose sign-in did not grant read access is refused with 409 `read_access_not_granted` (sign in again with `Download`). Changes are entered in the security log (`Setup`) without any credential.
 
-`Password` sets the password in the same save, with the rules of `setEmailAddressPassword`; with another `EmailUsername` it is the new mailbox's. A stored password belongs to its server: another host or port of `SMTPserver` or `Pop3ServerIncoming`, or `UseSSL` switched off, needs it entered again in the same save, else the save is refused with 409 `secret_needed_again`, whose `errors` names `Password`, and nothing is written.
+`Password` sets the password in the same save, with the rules of `setEmailAddressPassword`; with another `EmailUsername` it is the new mailbox's. A stored password belongs to its server: another host or port of `SMTPserver` or `Pop3ServerIncoming`, or `UseSSL` switched off, needs it entered again in the same save. A save without it is refused with 409 `secret_needed_again`, whose `errors` names `Password`, and nothing is written.
 
 Operation: `updateEmailAddress` · since 1.0 · permission: `Setup`
 
@@ -134,6 +134,10 @@ Operation: `deleteEmailAutograph` · since 1.0 · permission: `EmailSend`
 
 ### `GET /emailmessages`
 
+Without the permission named, only the messages in the mailboxes the inbox shows the caller; with `PatNum` also with `AccountModule`.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
 Operation: `listEmailMessages` · since 1.0 · permission: `EmailSend` or `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -154,6 +158,10 @@ Answer: [EmailMessageList](#emailmessagelist)
 
 ### `GET /emailmessages/{EmailMessageNum}`
 
+A message in a mailbox the inbox shows the caller needs no permission; one filed under a patient is also read with `AccountModule`.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
 Operation: `getEmailMessage` · since 1.0 · permission: `EmailSend` or `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -164,9 +172,9 @@ Answer: [EmailMessage](email.md#emailmessage)
 
 ### `POST /emailmessages`
 
-Records an email without sending it: a draft (`Neither`), or a record a client makes of a message that goes no other way (a web mail message to the patient portal, an EHR summary record). With `Attachments`, they are recorded with it (each file given with `uploadEmailAttach`, or allocated by `allocateEmailAttach` and written by the client, or a chart document copied by the server). To send, use `sendEmailMessage`; with `EmailArea`, `Sent`, `SentDirect`, received and acknowledgement values are refused here (422 `use_send`), since only the server sends and receives. Emits `emailmessage.created`.
+Records an email without sending it: a draft (`Neither`), or a record a client makes of a message that goes no other way (a web mail message to the patient portal, an EHR summary record). With `Attachments`, they are recorded with it (each file given with `uploadEmailAttach`, or allocated by `allocateEmailAttach` and written by the client, or a chart document copied by the server). To send, use `sendEmailMessage`; with `EmailArea`, `Sent`, `SentDirect`, received and acknowledgement values are refused here (422 `use_send`), since only the server sends and receives. A new draft of a patient (`Neither` with `PatNum`) is recorded by whoever may open its window: `EmailSend`, `ChartModule` or `AccountModule`. Without `EmailSend` its files are those that the caller gave with `uploadEmailAttach`, and by `DocNum` the documents of that patient that `getImagesToChoose` lists for an email; `UserNum` is the caller or left out, and `RecipientAddress`, `PatNumSubj` and `FailReason` are left out or empty. Everything else, and every other message, needs `EmailSend`, as sending does. Emits `emailmessage.created`.
 
-Operation: `createEmailMessage` · since 1.0 · permission: `EmailSend`
+Operation: `createEmailMessage` · since 1.0 · permission: `EmailSend` or `ChartModule` or `AccountModule`
 
 Request body (`application/json`): [EmailMessageWithAttachments](#emailmessagewithattachments)
 
@@ -179,9 +187,9 @@ Answer: [EmailMessage](email.md#emailmessage)
 
 ### `PUT /emailmessages/{EmailMessageNum}`
 
-Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject, body and `SentOrReceived` are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). One whose sending failed (`SendFailed`) is written on like a draft, so that it can be corrected and sent again; it stays `SendFailed` until it is sent, and `FailReason` stays as the server wrote it. While it is in doubt whether it went (`IsSendInDoubt`), another text, subject or address is 409 `email_send_in_doubt`; the same ones are no change, and `MsgDateTime` stays. Emits `emailmessage.updated`.
+Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject, body and `SentOrReceived` are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). One whose sending failed (`SendFailed`) is written on like a draft, so that it can be corrected and sent again; it stays `SendFailed` until it is sent, and `FailReason` stays as the server wrote it. While it is in doubt whether it went (`IsSendInDoubt`), another text, subject or address is 409 `email_send_in_doubt`; the same ones are no change, and `MsgDateTime` stays. `HideIn` of a message in a mailbox the inbox shows the caller needs no permission. A draft that is filed under a patient is saved, with its text, subject, addresses, time and `HideIn`, by whoever may open its window: `EmailSend`, `ChartModule` or `AccountModule`. Any other field, another patient and a draft of no patient need `EmailSend`. Emits `emailmessage.updated`.
 
-Operation: `updateEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
+Operation: `updateEmailMessage` · since 1.0 · permission: `EmailSend` or `ChartModule` or `AccountModule` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -193,7 +201,7 @@ Answer: [EmailMessage](email.md#emailmessage)
 
 ### `DELETE /emailmessages/{EmailMessageNum}`
 
-Deletes the message; its attachment records (`emailattach`) and the attached files stay, as in the program. With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, "Webmail deleted. Message #N, <date>, patient #P.": the patient it is about, else the one it is filed under; never an address or a word of it). That is so from the version that serves the reading screens; before it the line has the addresses, the subject and the start of the text. A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program does. Emits `emailmessage.deleted`.
+Deletes the message; its attachment records (`emailattach`) and the attached files stay, as in the program. With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, "Webmail deleted. Message #N, <date>, patient #P.": the patient it is about, else the one it is filed under; never an address or a word of it). That is so from the version that serves the reading screens; before it the line has the addresses, the subject and the start of the text. **A user needs `EmailMessageDelete` too**, beside what reading the message takes (`getEmailMessage`): 403 `not_granted`, and `Permissions` names it. Only for a message that never went out (`Neither`) is reading it enough. `EmailSend` is asked of a client without a user alone. Hiding a message asks for nothing more. A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program does. A message in a mailbox the inbox shows the caller needs no permission. Emits `emailmessage.deleted`.
 
 Operation: `deleteEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 

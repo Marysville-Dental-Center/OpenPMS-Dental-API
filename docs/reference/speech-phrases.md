@@ -2,11 +2,11 @@
 
 # Speech phrases
 
-**Live phrases**, for speech that fills a chart as it is spoken (perio charting, an exam called out onto the tooth chart; several rooms may send at once): the workstation cuts the audio at each pause and sends the phrase itself, a few seconds of 16 kHz 16-bit mono WAV, at most 128 KiB. The API holds it in memory only, announces it on the event stream (`speech.phrase.queued`) to the transcription service, which claims it, transcribes it and posts the text; the workstation's request is answered with that text, about 1 to 2 seconds after the speaker stopped. Nothing is written to the share or to a database. A phrase not answered within the settings' `PhraseTimeoutMs` is answered `503` `phrase_timeout`, so the workstation can say so and offer another way to chart. With Feature `TranscriberState` on `/speech/transcriber`, a phrase is refused at once when nothing would answer it: `503` `transcriber_offline` when the transcription service is `Offline`, `transcriber_paused` when it is `Loading` or `PausedForOtherProgram`; and a phrase still queued behind other rooms' when its time ran out is a `phrase_timeout`, not `transcriber_offline`. Without the feature, `transcriber_offline` also means that no service claimed it in time.
+**Live phrases**, for speech that fills a chart as it is spoken (perio charting, an exam called out onto the tooth chart; several rooms may send at once): the workstation cuts the audio at each pause and sends the phrase itself, a few seconds of 16 kHz 16-bit mono WAV, at most 128 KiB. The API holds it in memory only, announces it on the event stream (`speech.phrase.queued`) to the transcription service, which claims it, transcribes it and posts the text; the workstation's request is answered with that text, about 1 to 2 seconds after the speaker stopped. Nothing is written to the share or to a database. A phrase not answered within the settings' `PhraseTimeoutMs` is answered `503` `phrase_timeout`, so the workstation can say so and offer another way to chart. With Feature `TranscriberState` on `/speech/transcriber`, a phrase is refused at once when nothing would answer it: `503` `transcriber_offline` when the transcription service is `Offline`, `transcriber_paused` when it is `Loading` or `PausedForOtherProgram`; and a phrase still queued behind other rooms' when its time ran out is a `phrase_timeout`, not `transcriber_offline`. Without the feature, `transcriber_offline` also means that no service claimed it in time.  What a phrase means at a perio chart is answered by `readPerioPhrase`, by the same rules for every client. It is a request of its own, as somebody may choose another place while the phrase is transcribed.
 
 [Reference index](README.md) · Chart and procedures
 
-**Other operations:** [`transcribeSpeechPhrase`](#post-speechphrases) · [`claimSpeechPhrase`](#post-speechphrasesphrasenumclaim) · [`postSpeechPhraseResult`](#post-speechphrasesphrasenumresult)
+**Other operations:** [`transcribeSpeechPhrase`](#post-speechphrases) · [`readPerioPhrase`](#post-speechphrasesreadperio) · [`claimSpeechPhrase`](#post-speechphrasesphrasenumclaim) · [`postSpeechPhraseResult`](#post-speechphrasesphrasenumresult)
 
 ## Operations
 
@@ -20,7 +20,7 @@ Operation: `transcribeSpeechPhrase` · since 1.0 · permission: `SpeechDictate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SpeechPhrase](#speechphrase)
 
@@ -29,9 +29,45 @@ Request body (`application/json`): [SpeechPhrase](#speechphrase)
 | `200` | The phrase's text. (application/json: [SpeechPhraseText](#speechphrasetext)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `POST /speech/phrases/ReadPerio`
+
+**Read what was said at a perio chart, as readings, marks and moves.**
+
+The text of a live phrase (`transcribeSpeechPhrase`), with the exam as the caller's chart shows it and the place of its cursor, answered with what is to be
+entered where. The caller enters all of `Actions`, in their order, then goes to `Position`, and saves the exam as always (`savePerioExam`,
+`setPerioExamSkippedTeeth`).
+
+**Nothing is guessed.** A wrong reading on a chart is worse than one that is not entered, so a phrase is entered whole or not at all, and only when it can
+mean one thing. After a phrase that was lost or not understood nothing is entered until the tooth and its side are said, or somebody chooses a place: `Say` is
+what the chart then asks for.
+
+**What was said before counts.** "Bleeding" belongs to the reading before it, and "undo" takes back the phrase before it. The server keeps nothing of a
+chart: what it has to remember is in `Memory`, which the caller sends back unread with the next request. Without one, or with one that this server can't
+read, as after an update, a chart begins anew and its tooth is asked for. Each chart that is open has a memory of its own, and one request at a time.
+
+**What happened without words** is told in `Events`: somebody clicked another place, typed a number, changed an option or chose another exam. They are done
+in their order, before the phrase. A request can have events and no phrase.
+
+A button on the screen or of a worn microphone is the phrase of its word: `undo`, `back`, `next tooth`, `repeat`, `start listening`.
+
+The teeth are said in the practice's own numbering, and are always 1 to 32 in the request and in the answer. The answer is not kept, and neither what was said nor a
+reading is ever in a log. It changes nothing. A staff session only (`403` `staff_only`).
+
+Operation: `readPerioPhrase` · since 1.0 · permission: `SpeechDictate` · only reads, so it may be sent again
+
+Request body (`application/json`): [SpeechPerioRequest](#speechperiorequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | What to enter, or why nothing is entered. (application/json: [SpeechPerioAnswer](#speechperioanswer)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /speech/phrases/{PhraseNum}/Claim`
@@ -45,13 +81,13 @@ Operation: `claimSpeechPhrase` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PhraseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The phrase. (application/json: [SpeechPhraseClaim](#speechphraseclaim)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -66,7 +102,7 @@ Operation: `postSpeechPhraseResult` · since 1.0 · permission: any signed-in us
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PhraseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SpeechPhraseResult](#speechphraseresult)
 
@@ -75,11 +111,109 @@ Request body (`application/json`): [SpeechPhraseResult](#speechphraseresult)
 | `204` | Passed on. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ## Schemas
+
+### SpeechPerioAnswer
+
+| Field | Type | Notes |
+|---|---|---|
+| `Memory` | string, at most 200,000 characters | **required** · For the next request. It holds readings of this exam, so it is kept in memory only, with the chart. |
+| `IsEntered` | boolean | **required** · The phrase was read. False with a `Reason`, and for events alone. |
+| `Actions` | array of [SpeechPerioAction](#speechperioaction) | **required** · What to enter, in this order, each at the place that it names. Empty when nothing is entered. |
+| `Position` | [SpeechPerioSite](#speechperiosite) or null | **required** · Where the cursor goes after the actions; null: it stays. |
+| `Trust` | one of `Known`, `ToothDoubted`, `SideUnknown`, `None` | **required** · \| \| \| \|---\|---\| \| `Known` \| Readings are entered \| \| `ToothDoubted` \| The chart has gone on to a tooth that a lost phrase may have skipped: what is said of the tooth just read is entered, readings need their tooth \| \| `SideUnknown` \| The tooth was said, and its side is missing \| \| `None` \| Nothing is entered until the tooth and side are said, or a place is chosen \| |
+| `Say` | string, or null | **required** · What the chart asks for, in large, such as "Say the tooth and side"; null while `Trust` is `Known`. |
+| `Reason` | one of `Lost`, `NotUnderstood`, `Ambiguous`, `CountOfReadings`, `PastEndOfSide`, `ValueOutOfRange`, `ToothNotKnown`, `SideNotKnown`, `WhichTooth`, `WhichSite`, `ToothSkipped`, `ToothHasReadings`, `EndOfPath`, `NoSuchRow`, `SaidTwice`, `WhichRow`, `NoPosition`, `PositionChanged`, `SpokenBeforeMove`, `SpokenBeforeExam`, `NothingToUndo`, `ChangedSince`, `GingMargPlus`, `Reversed`, `Paused`, `None`, or null | **required** · Why nothing of the phrase is entered. `Paused`: said after "stop listening", and nothing is shown. |
+| `Text` | string, or null | **required** · The same for staff, with the numbers heard, such as "Heard 3 2 3: only one place is left on this side." |
+| `IsAtEnd` | boolean | **required** · The last place of the path was read. |
+| `IsPaused` | boolean | **required** · After "stop listening": only "start listening" is read. |
+| `Marks` | array of [SpeechPerioMark](#speechperiomark) | **required** · Readings that somebody has to look at. A mark goes when one of its readings is changed, or when somebody says that they are right. |
+| `SkippedTeethQuestion` | string, or null | **required** · A phrase was lost that may have been "skip": the teeth marked skipped, and whether they are right. Answered by `SkippedTeethConfirmed` or by voice. |
+| `Repeat` | string, or null | **required** · After "repeat": what is to be said aloud, with the microphone closed meanwhile, as it would hear the numbers. |
+
+### SpeechPerioAction
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Reading`, `Clear`, `Mark`, `Skip`, `Command` | **required** · `Reading` enters `Value` at `Site`, `Clear` empties it, `Mark` puts `Mark` there or takes it off, `Skip` marks `Tooth` as skipped or not. `Command` is for the window. |
+| `Site` | [SpeechPerioSite](#speechperiosite) |  |
+| `Value` | integer | 0 to 19; 101 to 109 is a margin of 1 to 9 above the enamel, as the exam stores it. |
+| `Mark` | one of `Bleeding`, `Suppuration`, `Plaque`, `Calculus` |  |
+| `IsOn` | boolean | With `Mark` and `Skip`. |
+| `Tooth` | integer |  |
+| `Command` | one of `Stop`, `StopListening`, `StartListening`, `Repeat`, `Undo`, `GiveFeedback`, `StopGivingFeedback`, `TripletsOn`, `TripletsOff`, `CreateExam`, `CopyPreviousExam`, `ConfirmSkippedTeeth` | With `Undo`, the other actions take the last phrase back. After `CreateExam` and `CopyPreviousExam` the next request has the event `ExamChanged`. |
+
+### SpeechPerioMark
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Check`, `MaybeTooth`, `High` | **required** · `Check`: a number may have been missed, and the readings may be one place off. `MaybeTooth`: the readings may have been the name of `Tooth`. `High`: over 9. |
+| `Sites` | array of [SpeechPerioSite](#speechperiosite) | **required** |
+| `Tooth` | integer |  |
+
+### SpeechPerioRequest
+
+| Field | Type | Notes |
+|---|---|---|
+| `Memory` | string, at most 200,000 characters, or null | The last answer's `Memory`, unread. Null at the start. |
+| `PerioExamNum` | integer (int64) | **required** · The exam that is shown. Another number than before is another exam, unless `ExamSavedAsNew` says that only its number changed. |
+| `Measures` | array of [PerioReading](#perioreading) | **required** · The exam as the chart shows it, saved or not, as `savePerioExam` takes it. At most one of each kind and tooth. |
+| `SkippedTeeth` | array of integer | **required** |
+| `Cursor` | [SpeechPerioSite](#speechperiosite) or null | **required** · The one place that is chosen; null when it is none or several. |
+| `AdvanceSequence` | one of `MaxFirst`, `FacialsFirst` | **required** |
+| `IsTriplets` | boolean | One number is entered at all three places of a side. |
+| `IsGingMargPlus` | boolean | The chart's option by which a typed margin is above the enamel. While it is on, a margin said without "plus" is not entered. |
+| `IsReversed` | boolean | Somebody chose the direction against the path for the side of the cursor. Readings are then entered only with their tooth and side. |
+| `Events` | array of [SpeechPerioEvent](#speechperioevent) | What happened since the last request, in its order, before the phrase. |
+| `Phrase` | [SpeechPerioPhrase](#speechperiophrase) or null | What was said, or the word of a button. Null or left out for events alone. |
+
+### PerioReading
+
+One kind of measurement of one tooth, in the numbers the program stores: -1 is not measured; a gingival margin above the enamel (hyperplasia) is 100 plus the millimetres (104 is -4); `BleedSupPlaqCalc` adds 1 for bleeding, 2 for suppuration, 4 for plaque and 8 for calculus. `Mobility` uses `ToothValue`, the others the six sites. A value left out is -1.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SequenceType` | [PerioReadingKind](enums.md#perioreadingkind) | **required** |
+| `IntTooth` | integer | **required** |
+| `ToothValue` | integer |  |
+| `MBvalue` | integer | Mesial buccal. |
+| `Bvalue` | integer | Buccal. |
+| `DBvalue` | integer | Distal buccal. |
+| `MLvalue` | integer | Mesial lingual. |
+| `Lvalue` | integer | Lingual. |
+| `DLvalue` | integer | Distal lingual. |
+
+### SpeechPerioEvent
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Started`, `Stopped`, `PositionSet`, `ValueTyped`, `OptionChanged`, `ExamChanged`, `ExamSavedAsNew`, `SkippedTeethConfirmed`, `PositionLost` | **required** · \| \| \| \|---\|---\| \| `Started` \| Listening begins. In an exam where nothing was said or chosen yet, readings begin at the cursor, if its place is empty \| \| `Stopped` \| Listening has ended, and everything that was said is read. A side that was left with a place empty gets its mark \| \| `PositionSet` \| Somebody clicked a place, or moved the cursor with a key or a button, or took a number out: readings go on there \| \| `ValueTyped` \| Somebody typed a number, and the chart went on by itself \| \| `OptionChanged` \| An option, the sequence or the direction was changed, teeth were marked, or the exam was loaded again: the tooth and side have to be said \| \| `ExamChanged` \| Another exam is shown, or this one can be changed no more \| \| `ExamSavedAsNew` \| The same readings have another exam's number now, as somebody else changed the exam \| \| `SkippedTeethConfirmed` \| Somebody looked at the teeth that are marked skipped (`SkippedTeethQuestion`), and they are right \| \| `PositionLost` \| The chart could not do what the last answer said, or words were said that will never be transcribed \| |
+| `IsOnAnotherSide` | boolean | With `ValueTyped`: the chart went on to another tooth or side. |
+| `IsNew` | boolean | With `ExamChanged`: the exam was made just now, so readings begin at its first place. |
+| `IsSkipPossible` | boolean | With `PositionLost`: "skip" may have been among the words. |
+
+### SpeechPerioPhrase
+
+| Field | Type | Notes |
+|---|---|---|
+| `Text` | string, at most 2,000 characters, or null | **required** · As it was transcribed. Null for a phrase that was lost: no text will come for it. |
+| `IsJoined` | boolean | It was put together from phrases said one after another, so words side by side may not belong together. |
+| `BegunBefore` | one of `Move`, `Exam`, `None`, or null | It was begun before the last event that changed the place (`Move`) or the exam (`Exam`): it belongs to the place before, and is not entered. |
+| `IsAcross` | boolean | With `BegunBefore`: it was still going on at that moment, so nobody knows which words belong to which place. |
+
+### SpeechPerioSite
+
+One place of a perio chart.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Tooth` | integer | **required** · Always 1 to 32, whatever numbering the practice uses. |
+| `Surface` | one of `MB`, `B`, `DB`, `ML`, `L`, `DL` | **required** · `Mobility` has one place for a tooth, at `B`. |
+| `Row` | one of `Probing`, `GingMargin`, `MGJ`, `Furcation`, `Mobility` | **required** |
 
 ### SpeechPhrase
 
@@ -87,6 +221,7 @@ Request body (`application/json`): [SpeechPhraseResult](#speechphraseresult)
 |---|---|---|
 | `Audio` | string, at most 174,764 characters | **required** · The phrase as a WAV file, 16 kHz 16-bit mono, at most 131,072 bytes. |
 | `Prompt` | string, at most 1,000 characters, or null |  |
+| `Vocabulary` | one of `PerioChart`, `None`, or null | In place of `Prompt` (both are `400`): the server's own words for this chart, in the practice's tooth numbering. Where noise makes the transcription answer with these words themselves, `Text` is empty. Feature `Vocabulary` on `/speech/phrases`. |
 
 ### SpeechPhraseClaim
 

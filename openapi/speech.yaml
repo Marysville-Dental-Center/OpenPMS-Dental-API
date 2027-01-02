@@ -7,7 +7,9 @@ x-tags:
       A **dictation job**: a recording a workstation made, waiting to be transcribed, then reviewed by the person who
       spoke. The workstation writes the recording as a WAV file to the practice's dictation folder on its file share,
       named by a random ID only (`AudioFileName`, never anything of the patient's), and creates the job with the
-      file's SHA-256. **The API never stores or serves audio:** the share holds the file; the API holds the job.
+      file's SHA-256. **The API never serves audio:** the share holds the file; the API holds the job. A client that
+      can't reach the folder, as a page in a browser, gives the API the sound piece by piece (**Speech recordings**), and
+      the API writes the file there.
 
       A **transcription service** (a client registered with `TranscribesSpeech`) hears of new jobs on the event
       stream (`speech.job.queued`), or reads the queue every few seconds while the stream is down, claims the next
@@ -25,7 +27,8 @@ x-tags:
       | `Discarded` | Thrown away by its reviewer |
       | `Expired` | Not reviewed within the settings' `RetentionDays` |
 
-      Recording itself is the workstation's own state: a job exists once the recording is written and sent.
+      Recording itself is the workstation's own state, or a speech recording: a job exists once the recording is
+      written and sent.
 
       **Who sees a job:** its author, and the users the settings' `ReviewAssistants` allow for the author's provider
       (both with `SpeechDictate`); the transcription service. Nobody else, whatever their other permissions. With Feature
@@ -44,6 +47,34 @@ x-tags:
       text) is deleted `RetentionDays` after it closed, once its audio is gone. Logs, errors, events and paths carry
       job numbers only. Answers carrying a transcript, a draft or audio are never stored for idempotent replay: a
       retried key runs the request again.
+  - name: Speech recordings
+    description: |
+      **A recording that is being made in a browser,** or wherever else the dictation folder can't be reached: the client
+      begins it, gives its sound in pieces while somebody speaks, and ends it with `createSpeechJob`, naming the
+      recording in place of a file. The server then writes the file into the dictation folder itself, under a name that
+      it makes, and the job is like any other. Three steps, and the sound survives a broken line: after one, `NextPiece`
+      says where to go on.
+
+      **The sound** is 16 kHz, mono, 16 bit, little-endian PCM without a header, as the transcription service takes it. The
+      formats that browsers record by themselves (WebM, MP4) are not taken: the client turns the microphone's samples into
+      this one.
+
+      **A recorded conversation** (`Ambient`) begins once everyone in the room has agreed, and never before: until then its
+      sound stays with the client, and without the agreement the client deletes it.
+
+      **One that was interrupted** stays for `Speech.Recording.UnfinishedMinutes` (30) after its last piece, whatever
+      becomes of the session: a page that was closed or reloaded, a lock, a sign-out. The person who began it finds it in
+      `listSpeechRecordings`, in any session of theirs and at any computer, and goes on with it (`beginSpeechRecording`
+      with its `RecordingNum`) or ends it with what is there.
+
+      **Only the person who began it** sees it, gives pieces and ends it. No permission shows it to anybody else, and no
+      event, alert or count tells that there is one. It is deleted after that time, when it is thrown away, and, a
+      conversation, when the patient's consent is withdrawn (`recordSpeechConsent`). Until then its sound is on the
+      server's own disk, encrypted under a key that is this recording's alone, is kept elsewhere, and is deleted first. It
+      is in no log and no idempotency record, and nobody can read it back.
+
+      Feature `TakesRecordings` on `/speech/recordings`: dictation is turned on, and the dictation folder lies on a share
+      that the server is set up to reach. Without it `beginSpeechRecording` refuses.
   - name: Speech phrases
     description: |
       **Live phrases**, for speech that fills a chart as it is spoken (perio charting, an exam called out onto the
@@ -59,6 +90,9 @@ x-tags:
       `PausedForOtherProgram`; and a phrase still queued behind other rooms' when its time ran out is a
       `phrase_timeout`, not `transcriber_offline`. Without the feature, `transcriber_offline` also means that no
       service claimed it in time.
+
+      What a phrase means at a perio chart is answered by `readPerioPhrase`, by the same rules for every client. It is a request of its own, as somebody may choose
+      another place while the phrase is transcribed.
   - name: Speech drafts
     description: |
       A **draft** of a job's result made from its transcript by a language model: a summary of a dictated note,
@@ -206,6 +240,15 @@ paths:
         assistant, unless the client names the provider who spoke (`ProvNum`, Feature `SpeakingProvider` on
         `/speech/jobs`): often an assistant is signed in while the doctor speaks. `AudioFileName` is the file's name in the folder, a random 128-bit ID in hex and `.wav`; it must
         be new (`409` `audio_name_taken`). The job starts `Waiting` and `speech.job.queued` is emitted.
+
+        **A recording that the API took** (`beginSpeechRecording`) ends here: `RecordingNum` and `Pieces` stand in place of
+        `AudioFileName`, `AudioSha256` and `AudioSeconds`. `Kind`, `PatNum` and `AptNum` are those with which it began (`422`
+        `not_this_recording`). Pieces 0 to `Pieces` - 1 must be there and none after them (`409` `pieces_missing`; a piece's
+        answer says with `NextPiece` where the first is missing). The server writes the file, measures it and makes the job
+        in one step: where that can't be done nothing is made, the recording stays, and the same request can be sent again
+        (`503` `recordings_unavailable`). One that has ended already answers the job that came of it.
+
+        A client whose users are at browsers (`ServesBrowsers`) can't name a file, as it has made none (`400`).
 
         A `Document` job has no recording: it carries the text it is written from (`SourceText`: the chart's
         accepted notes and procedures, as the client chose them) and starts `Ready`.
@@ -567,6 +610,133 @@ paths:
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/recordings:
+    get:
+      operationId: listSpeechRecordings
+      summary: List your own unfinished recordings.
+      description: >-
+        Those that the caller began, in whichever session, and that can still be gone on with, the oldest first. Nobody else's are
+        ever listed, for an administrator neither. Empty when there is none. A staff session only (`403` `staff_only`).
+      tags: [Speech recordings]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      responses:
+        "200":
+          description: The caller's unfinished recordings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechRecordingList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: beginSpeechRecording
+      summary: Begin a recording whose sound the API takes.
+      description: |
+        Checks what `createSpeechJob` will check at the end, so that nobody speaks for nothing: the patient, the appointment
+        and the provider, and for an `Ambient` one that recording conversations is turned on (`409` `ambient_off`), that the
+        patient's latest consent is an agreement (`409` `no_consent`), and that the appointment is of a listed type (`422`
+        `not_an_ambient_appointment`). It needs `EveryoneAgreed` as well (`422` `not_everyone_agreed`).
+
+        `409` `dictation_off` while `Speech.Enabled` is off; `409` `too_many_recordings` when this person has as many
+        unfinished ones as the server keeps; `503` `recordings_unavailable` while the server can't write into the dictation
+        folder. A staff session only (`403` `staff_only`).
+
+        **To go on with one that was interrupted,** the same request with its `RecordingNum`: the same is checked again, and a
+        conversation takes `EveryoneAgreed` again, as others may be in the room now. It answers `200` with the recording as it is;
+        the next piece is `NextPiece`. Pieces after a gap are deleted: whoever goes on doesn't have the missing one. `422`
+        `not_this_recording` when the caller has no such unfinished recording, or `Kind`, `PatNum` or `AptNum` are others than
+        those with which it began.
+      tags: [Speech recordings]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechRecordingBegin'}
+      responses:
+        "200":
+          description: The recording that is gone on with, as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechRecording'}
+        "201":
+          description: The recording, with nothing in it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechRecording'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/recordings/{RecordingNum}:
+    parameters:
+      - {$ref: '#/components/parameters/RecordingNum'}
+    delete:
+      operationId: discardSpeechRecording
+      summary: Throw a recording away.
+      description: >-
+        Its sound is deleted before the answer. `404` once it is gone, or has become a job (`discardSpeechJob` then).
+      tags: [Speech recordings]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      x-no-if-match: true
+      responses:
+        "204":
+          description: It is gone.
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/recordings/{RecordingNum}/Pieces/{PieceNum}:
+    parameters:
+      - {$ref: '#/components/parameters/RecordingNum'}
+      - name: PieceNum
+        in: path
+        required: true
+        description: The piece's place in the recording, from 0.
+        schema: {type: integer, minimum: 0, maximum: 9999}
+    put:
+      operationId: putSpeechRecordingPiece
+      summary: Give a piece of a recording's sound.
+      description: |
+        About ten seconds each. They may come in any order, and the same one again, as after an answer that was lost: with
+        the same bytes it changes nothing, with others it is `409` `piece_differs`. `422` `too_long` when the recording would
+        be longer than `MaxSeconds`: that piece isn't taken, and what came before it can be finished. `422`
+        `not_everyone_agreed` for a conversation that another session began or went on with last: go on with it first
+        (`beginSpeechRecording` with `RecordingNum`). `404` when the recording is gone; `503` `recordings_unavailable` while the server has no room for it.
+      tags: [Speech recordings]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      x-no-if-match: true
+      requestBody:
+        required: true
+        description: >-
+          Samples of 16 kHz, mono, 16 bit, little-endian PCM, without a header: an even number of bytes, at most
+          `MaxPieceBytes`.
+        content:
+          application/octet-stream:
+            schema: {type: string, contentMediaType: application/octet-stream}
+      responses:
+        "200":
+          description: The recording as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechRecording'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /speech/phrases:
     post:
       operationId: transcribeSpeechPhrase
@@ -599,6 +769,49 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/phrases/ReadPerio:
+    post:
+      operationId: readPerioPhrase
+      summary: Read what was said at a perio chart, as readings, marks and moves.
+      description: |
+        The text of a live phrase (`transcribeSpeechPhrase`), with the exam as the caller's chart shows it and the place of its cursor, answered with what is to be
+        entered where. The caller enters all of `Actions`, in their order, then goes to `Position`, and saves the exam as always (`savePerioExam`,
+        `setPerioExamSkippedTeeth`).
+
+        **Nothing is guessed.** A wrong reading on a chart is worse than one that is not entered, so a phrase is entered whole or not at all, and only when it can
+        mean one thing. After a phrase that was lost or not understood nothing is entered until the tooth and its side are said, or somebody chooses a place: `Say` is
+        what the chart then asks for.
+
+        **What was said before counts.** "Bleeding" belongs to the reading before it, and "undo" takes back the phrase before it. The server keeps nothing of a
+        chart: what it has to remember is in `Memory`, which the caller sends back unread with the next request. Without one, or with one that this server can't
+        read, as after an update, a chart begins anew and its tooth is asked for. Each chart that is open has a memory of its own, and one request at a time.
+
+        **What happened without words** is told in `Events`: somebody clicked another place, typed a number, changed an option or chose another exam. They are done
+        in their order, before the phrase. A request can have events and no phrase.
+
+        A button on the screen or of a worn microphone is the phrase of its word: `undo`, `back`, `next tooth`, `repeat`, `start listening`.
+
+        The teeth are said in the practice's own numbering, and are always 1 to 32 in the request and in the answer. The answer is not kept, and neither what was said nor a
+        reading is ever in a log. It changes nothing. A staff session only (`403` `staff_only`).
+      tags: [Speech phrases]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechPerioRequest'}
+      responses:
+        "200":
+          description: What to enter, or why nothing is entered.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechPerioAnswer'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /speech/phrases/{PhraseNum}/Claim:
     parameters:
@@ -682,7 +895,8 @@ paths:
       description: >-
         Under the signed-in user (a staff session only). `ConsentTextVersion` is the version of the settings'
         `AmbientConsentText` the patient was shown; an older one is refused (`409` `consent_text_changed`), so the
-        current text is shown again. An unknown patient is `422`.
+        current text is shown again. An unknown patient is `422`. With `Agreed` false the patient's unfinished recorded
+        conversations (`listSpeechRecordings`) are deleted at once, whoever began them.
       tags: [Speech consents]
       x-since: "1.0"
       x-permission: [SpeechDictate]
@@ -705,63 +919,6 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /speech/settings:
-    get:
-      operationId: getSpeechSettings
-      summary: Get the practice's dictation settings.
-      deprecated: true
-      description: >-
-        **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
-
-        Readable by anyone signed in, so every workstation knows whether drafts and ambient recording are offered.
-        The ambient appointment types are seeded the first time the settings are read (see
-        `AmbientAppointmentTypes`).
-      tags: [Speech settings]
-      x-since: "1.0"
-      x-permission: []
-      responses:
-        "200":
-          description: The settings.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SpeechSettings'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    put:
-      operationId: updateSpeechSettings
-      summary: Change the practice's dictation settings.
-      deprecated: true
-      description: >-
-        **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
-
-        Send only the fields to change. A changed `AmbientConsentText` counts a new `AmbientConsentVersion`, so answers
-        given to the old text stay recorded against it. Appointment types and users must exist (`422`).
-      tags: [Speech settings]
-      x-since: "1.0"
-      x-permission: [SecurityAdmin]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/SpeechSettings'}
-      responses:
-        "200":
-          description: The updated settings.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SpeechSettings'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /speech/transcriber:
@@ -931,6 +1088,11 @@ components:
       in: path
       required: true
       schema: {type: integer, format: int64, minimum: 1}
+    RecordingNum:
+      name: RecordingNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
     PhraseNum:
       name: PhraseNum
       in: path
@@ -982,9 +1144,11 @@ components:
             screen); null or left out, the signed-in user's provider, as before. It must be a provider who is not hidden
             (`422`). Feature `SpeakingProvider` on `/speech/jobs`.
         Place: {$ref: '#/components/schemas/SpeechPlace'}
-        AudioFileName: {type: [string, 'null'], pattern: '^[0-9a-f]{32}\.wav$', description: 'The recording in the dictation folder: a random 128-bit ID in hex. Required for every kind but `Document`.'}
+        AudioFileName: {type: [string, 'null'], pattern: '^[0-9a-f]{32}\.wav$', description: 'The recording in the dictation folder: a random 128-bit ID in hex. Required for every kind but `Document`, unless `RecordingNum` is there.'}
         AudioSha256: {type: [string, 'null'], pattern: '^[0-9a-f]{64}$', description: The file's SHA-256 (hex); the service checks it before reading the file.}
         AudioSeconds: {type: [number, 'null'], minimum: 0, maximum: 5400, description: 'The recording''s length, as the workstation measured it: at most 30 minutes, or the settings'' `AmbientMaxMinutes` for `Ambient` (`422` `too_long`).'}
+        RecordingNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The caller''s own recording that the API took, in place of a file (Feature `TakesRecordings` on `/speech/recordings`).'}
+        Pieces: {type: [integer, 'null'], minimum: 1, maximum: 10000, description: 'With `RecordingNum`, and required then: how many pieces it has in all.'}
         Prompt: {type: [string, 'null'], maxLength: 1000, description: 'The words the transcription is primed with (the practice''s own terms, provider names, numbering): never anything of the patient''s.'}
         SourceText:
           type: [string, 'null']
@@ -994,6 +1158,54 @@ components:
             `[practice]` and `[practice phone]`, exactly so (decision 2026-12-22): they are not taken out as identifiers, and a draft uses
             one only where the source has it, for the client to fill in. `[patient]` and the words of `Placeholders` `Kinds` are blanks
             for a person to complete; a client never fills them by itself.
+    SpeechRecordingBegin:
+      type: object
+      required: [Kind, PatNum]
+      additionalProperties: false
+      properties:
+        Kind: {$ref: '#/components/schemas/SpeechJobKind', description: 'Every kind but `Document`, which has no recording.'}
+        PatNum: {type: integer, format: int64, minimum: 1}
+        AptNum: {type: [integer, 'null'], format: int64, description: 'The appointment, when there is one; required for `Ambient`.'}
+        ProvNum: {type: [integer, 'null'], format: int64, description: 'The provider who speaks, when it is known: one who is not hidden (`422`). Only checked here; `createSpeechJob` names them.'}
+        EveryoneAgreed: {type: boolean, default: false, description: 'For `Ambient` only, and true: everybody in the room was asked and said yes. Asked again when it is gone on with.'}
+        RecordingNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The caller''s own unfinished recording, to go on with it in place of beginning a new one.'}
+    SpeechRecordingList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, maxItems: 10, items: {$ref: '#/components/schemas/SpeechRecording'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SpeechRecording:
+      type: object
+      required: [RecordingNum, Kind, PatNum, AptNum, MaxSeconds, MaxPieceBytes, NextPiece, Seconds, Interruptions, DateTimeBegun, DateTimeExpires]
+      properties:
+        RecordingNum: {type: integer, format: int64}
+        Kind: {$ref: '#/components/schemas/SpeechJobKind'}
+        PatNum: {type: integer, format: int64}
+        AptNum: {type: [integer, 'null'], format: int64}
+        MaxSeconds: {type: integer, description: 'The longest that a recording of this kind may be: 30 minutes, or the settings'' `AmbientMaxMinutes` for `Ambient`.'}
+        MaxPieceBytes: {type: integer, description: 'The most bytes that one piece may have. Ten seconds are 320,000.'}
+        NextPiece: {type: integer, description: 'The number up to which all is there: with 7, pieces 0 to 6. After a broken line the client goes on with this one.'}
+        Seconds: {type: number, description: 'The length of all that is there.'}
+        Interruptions:
+          type: array
+          description: >-
+            Where it was interrupted and gone on with (`beginSpeechRecording` with `RecordingNum`), in the recording's order;
+            empty without one. Words can be missing there, so a client marks the place in the text.
+          items:
+            type: object
+            required: [Piece, Second, HasLostPieces]
+            properties:
+              Piece: {type: integer, description: The number of the piece that it went on with.}
+              Second: {type: number, description: The length of what is before it.}
+              HasLostPieces:
+                type: boolean
+                description: >-
+                  Whether pieces were deleted there, since one before them was missing. Without it, what the client had not
+                  sent yet can be missing all the same.
+        DateTimeBegun: {type: string, format: date-time}
+        DateTimeExpires: {type: string, format: date-time, description: 'When it is deleted if no other piece comes. The end of a session changes nothing.'}
     SpeechJob:
       type: object
       required: [JobNum, Kind, State, PatNum, Place, AuthorUserNum, DateTimeCreated, DateTimeExpires]
@@ -1143,6 +1355,155 @@ components:
       properties:
         Audio: {type: string, contentEncoding: base64, maxLength: 174764, description: 'The phrase as a WAV file, 16 kHz 16-bit mono, at most 131,072 bytes.'}
         Prompt: {type: [string, 'null'], maxLength: 1000}
+        Vocabulary:
+          type: [string, 'null']
+          enum: [PerioChart, null]
+          description: >-
+            In place of `Prompt` (both are `400`): the server's own words for this chart, in the practice's tooth numbering. Where noise makes the transcription answer
+            with these words themselves, `Text` is empty. Feature `Vocabulary` on `/speech/phrases`.
+    SpeechPerioSite:
+      type: object
+      description: One place of a perio chart.
+      required: [Tooth, Surface, Row]
+      additionalProperties: false
+      properties:
+        Tooth: {type: integer, minimum: 1, maximum: 32, description: 'Always 1 to 32, whatever numbering the practice uses.'}
+        Surface: {type: string, enum: [MB, B, DB, ML, L, DL], description: '`Mobility` has one place for a tooth, at `B`.'}
+        Row: {type: string, enum: [Probing, GingMargin, MGJ, Furcation, Mobility]}
+    SpeechPerioRequest:
+      type: object
+      required: [PerioExamNum, Measures, SkippedTeeth, Cursor, AdvanceSequence]
+      additionalProperties: false
+      properties:
+        Memory: {type: [string, 'null'], maxLength: 200000, description: 'The last answer''s `Memory`, unread. Null at the start.'}
+        PerioExamNum: {type: integer, format: int64, minimum: 1, description: 'The exam that is shown. Another number than before is another exam, unless `ExamSavedAsNew` says that only its number changed.'}
+        Measures:
+          type: array
+          maxItems: 256
+          description: 'The exam as the chart shows it, saved or not, as `savePerioExam` takes it. At most one of each kind and tooth.'
+          items: {$ref: 'core.gen.yaml#/components/schemas/PerioReading'}
+        SkippedTeeth:
+          type: array
+          maxItems: 32
+          items: {type: integer, minimum: 1, maximum: 32}
+        Cursor:
+          description: The one place that is chosen; null when it is none or several.
+          oneOf:
+            - {$ref: '#/components/schemas/SpeechPerioSite'}
+            - {type: 'null'}
+        AdvanceSequence: {type: string, enum: [MaxFirst, FacialsFirst]}
+        IsTriplets: {type: boolean, default: false, description: One number is entered at all three places of a side.}
+        IsGingMargPlus: {type: boolean, default: false, description: 'The chart''s option by which a typed margin is above the enamel. While it is on, a margin said without "plus" is not entered.'}
+        IsReversed: {type: boolean, default: false, description: 'Somebody chose the direction against the path for the side of the cursor. Readings are then entered only with their tooth and side.'}
+        Events:
+          type: array
+          maxItems: 50
+          description: 'What happened since the last request, in its order, before the phrase.'
+          items: {$ref: '#/components/schemas/SpeechPerioEvent'}
+        Phrase:
+          description: 'What was said, or the word of a button. Null or left out for events alone.'
+          oneOf:
+            - {$ref: '#/components/schemas/SpeechPerioPhrase'}
+            - {type: 'null'}
+    SpeechPerioPhrase:
+      type: object
+      required: [Text]
+      additionalProperties: false
+      properties:
+        Text: {type: [string, 'null'], maxLength: 2000, description: 'As it was transcribed. Null for a phrase that was lost: no text will come for it.'}
+        IsJoined: {type: boolean, default: false, description: 'It was put together from phrases said one after another, so words side by side may not belong together.'}
+        BegunBefore: {type: [string, 'null'], enum: [Move, Exam, null], description: 'It was begun before the last event that changed the place (`Move`) or the exam (`Exam`): it belongs to the place before, and is not entered.'}
+        IsAcross: {type: boolean, default: false, description: 'With `BegunBefore`: it was still going on at that moment, so nobody knows which words belong to which place.'}
+    SpeechPerioEvent:
+      type: object
+      required: [Kind]
+      additionalProperties: false
+      properties:
+        Kind:
+          type: string
+          enum: [Started, Stopped, PositionSet, ValueTyped, OptionChanged, ExamChanged, ExamSavedAsNew, SkippedTeethConfirmed, PositionLost]
+          description: |
+            | | |
+            |---|---|
+            | `Started` | Listening begins. In an exam where nothing was said or chosen yet, readings begin at the cursor, if its place is empty |
+            | `Stopped` | Listening has ended, and everything that was said is read. A side that was left with a place empty gets its mark |
+            | `PositionSet` | Somebody clicked a place, or moved the cursor with a key or a button, or took a number out: readings go on there |
+            | `ValueTyped` | Somebody typed a number, and the chart went on by itself |
+            | `OptionChanged` | An option, the sequence or the direction was changed, teeth were marked, or the exam was loaded again: the tooth and side have to be said |
+            | `ExamChanged` | Another exam is shown, or this one can be changed no more |
+            | `ExamSavedAsNew` | The same readings have another exam's number now, as somebody else changed the exam |
+            | `SkippedTeethConfirmed` | Somebody looked at the teeth that are marked skipped (`SkippedTeethQuestion`), and they are right |
+            | `PositionLost` | The chart could not do what the last answer said, or words were said that will never be transcribed |
+        IsOnAnotherSide: {type: boolean, default: false, description: 'With `ValueTyped`: the chart went on to another tooth or side.'}
+        IsNew: {type: boolean, default: false, description: 'With `ExamChanged`: the exam was made just now, so readings begin at its first place.'}
+        IsSkipPossible: {type: boolean, default: true, description: 'With `PositionLost`: "skip" may have been among the words.'}
+    SpeechPerioAnswer:
+      type: object
+      required: [Memory, IsEntered, Actions, Position, Trust, Say, Reason, Text, IsAtEnd, IsPaused, Marks, SkippedTeethQuestion, Repeat]
+      properties:
+        Memory: {type: string, maxLength: 200000, description: 'For the next request. It holds readings of this exam, so it is kept in memory only, with the chart.'}
+        IsEntered: {type: boolean, description: 'The phrase was read. False with a `Reason`, and for events alone.'}
+        Actions:
+          type: array
+          description: 'What to enter, in this order, each at the place that it names. Empty when nothing is entered.'
+          items: {$ref: '#/components/schemas/SpeechPerioAction'}
+        Position:
+          description: 'Where the cursor goes after the actions; null: it stays.'
+          oneOf:
+            - {$ref: '#/components/schemas/SpeechPerioSite'}
+            - {type: 'null'}
+        Trust:
+          type: string
+          enum: [Known, ToothDoubted, SideUnknown, None]
+          description: |
+            | | |
+            |---|---|
+            | `Known` | Readings are entered |
+            | `ToothDoubted` | The chart has gone on to a tooth that a lost phrase may have skipped: what is said of the tooth just read is entered, readings need their tooth |
+            | `SideUnknown` | The tooth was said, and its side is missing |
+            | `None` | Nothing is entered until the tooth and side are said, or a place is chosen |
+        Say: {type: [string, 'null'], description: 'What the chart asks for, in large, such as "Say the tooth and side"; null while `Trust` is `Known`.'}
+        Reason:
+          type: [string, 'null']
+          enum: [Lost, NotUnderstood, Ambiguous, CountOfReadings, PastEndOfSide, ValueOutOfRange, ToothNotKnown, SideNotKnown, WhichTooth, WhichSite, ToothSkipped, ToothHasReadings,
+            EndOfPath, NoSuchRow, SaidTwice, WhichRow, NoPosition, PositionChanged, SpokenBeforeMove, SpokenBeforeExam, NothingToUndo, ChangedSince, GingMargPlus, Reversed, Paused, null]
+          description: 'Why nothing of the phrase is entered. `Paused`: said after "stop listening", and nothing is shown.'
+        Text: {type: [string, 'null'], description: 'The same for staff, with the numbers heard, such as "Heard 3 2 3: only one place is left on this side."'}
+        IsAtEnd: {type: boolean, description: The last place of the path was read.}
+        IsPaused: {type: boolean, description: 'After "stop listening": only "start listening" is read.'}
+        Marks:
+          type: array
+          description: 'Readings that somebody has to look at. A mark goes when one of its readings is changed, or when somebody says that they are right.'
+          items: {$ref: '#/components/schemas/SpeechPerioMark'}
+        SkippedTeethQuestion: {type: [string, 'null'], description: 'A phrase was lost that may have been "skip": the teeth marked skipped, and whether they are right. Answered by `SkippedTeethConfirmed` or by voice.'}
+        Repeat: {type: [string, 'null'], description: 'After "repeat": what is to be said aloud, with the microphone closed meanwhile, as it would hear the numbers.'}
+    SpeechPerioAction:
+      type: object
+      required: [Kind]
+      properties:
+        Kind:
+          type: string
+          enum: [Reading, Clear, Mark, Skip, Command]
+          description: '`Reading` enters `Value` at `Site`, `Clear` empties it, `Mark` puts `Mark` there or takes it off, `Skip` marks `Tooth` as skipped or not. `Command` is for the window.'
+        Site: {$ref: '#/components/schemas/SpeechPerioSite'}
+        Value: {type: integer, minimum: 0, maximum: 109, description: '0 to 19; 101 to 109 is a margin of 1 to 9 above the enamel, as the exam stores it.'}
+        Mark: {type: string, enum: [Bleeding, Suppuration, Plaque, Calculus]}
+        IsOn: {type: boolean, description: 'With `Mark` and `Skip`.'}
+        Tooth: {type: integer, minimum: 1, maximum: 32}
+        Command:
+          type: string
+          enum: [Stop, StopListening, StartListening, Repeat, Undo, GiveFeedback, StopGivingFeedback, TripletsOn, TripletsOff, CreateExam, CopyPreviousExam, ConfirmSkippedTeeth]
+          description: 'With `Undo`, the other actions take the last phrase back. After `CreateExam` and `CopyPreviousExam` the next request has the event `ExamChanged`.'
+    SpeechPerioMark:
+      type: object
+      required: [Kind, Sites]
+      properties:
+        Kind:
+          type: string
+          enum: [Check, MaybeTooth, High]
+          description: '`Check`: a number may have been missed, and the readings may be one place off. `MaybeTooth`: the readings may have been the name of `Tooth`. `High`: over 9.'
+        Sites: {type: array, items: {$ref: '#/components/schemas/SpeechPerioSite'}}
+        Tooth: {type: integer, minimum: 1, maximum: 32}
     SpeechPhraseText:
       type: object
       required: [Text, ElapsedMs]

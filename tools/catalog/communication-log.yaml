@@ -18,10 +18,17 @@ domains:
           chart: when (`CommDateTime` to `DateTimeEnd`), how (`Mode_`), which way (`SentOrReceived`), its type
           (`CommType`, a definition in CommLogTypes, or in CommLogReferralTypes for a referral source), who recorded it and the note.
           Whoever changes the note, the date and time, the way, the direction or the type becomes its author (`UserNum`), and the signature
-          is cleared. Editing or deleting an entry needs `CommlogEdit` within its date limit, by the `CommDateTime` stored. Entries linked
+          is cleared. Editing or deleting an entry needs `CommlogEdit` within its date limit, by the `CommDateTime` stored. A referral source's entries are read, changed and deleted with
+          `ReferralEdit`: a user without it gets lists without them, and 403 for one of them or for a list by `ReferralNum`; who has nothing but it sees only them. Entries linked
           to a received text cannot be deleted (409 `text_message`). An entry as it was before each change is in `commloghists`.
         field_descriptions:
           Note: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent.'
+        computed:
+          IsSignatureValid:
+            type: [boolean, 'null']
+            description: >-
+              Whether the signature still fits the entry it was given for, by the rule of the program's window, which else says "Invalid Signature". `null` without a signature, and for one made with a
+              signature pad, which only the pad's software opens. Only in the answer of `getCommlog`; no part of the `ETag`.
         ops: [list, get, create, update, delete]
         filters:
           - CommType
@@ -51,7 +58,7 @@ domains:
                 is accepted). It needs `CommlogCreate` only.
               schema: {type: string, enum: [Deleted, AutosaveDiscarded], default: Deleted}
         permissions:
-          read: [FamilyModule, ChartModule, AccountModule, AppointmentsModule, TPModule]
+          read: [FamilyModule, ChartModule, AccountModule, AppointmentsModule, TPModule, ReferralEdit, ImagingModule, ManageModule]
           create: [CommlogCreate]
           update: []
           delete: []
@@ -60,14 +67,14 @@ domains:
             Adds an entry as the signed-in user, who is its author (`UserNum`, if sent, must be theirs; a service principal names the user it files as). The note may be blank.
             Entered in the security log. What the program records by itself, and several entries at once, go through `createCommlogs`.
           update: >-
-            Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no
-            permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`), but an entry
-            of nobody gets its `PatNum` or `ReferralNum` once, from its author: that needs no permission, and is not logged. Whoever changes the note, the date and time (to the minute), the way, the direction or
+            Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs
+            `ReferralEdit` instead, and its author stays. The patient of an entry is not changed (422 `patient_fixed`), but an entry
+            of nobody gets its `PatNum` or `ReferralNum` once, from its author: that needs no permission for a patient, `ReferralAdd` or `ReferralEdit` for a referral source, and is not logged. Whoever changes the note, the date and time (to the minute), the way, the direction or
             the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. `SigIsTopaz` goes
             with `Signature` and may be left out: a signature pad's is known by its form (422 `signature_invalid` when the two do not agree). The entry
             as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
           delete: >-
-            Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message` when a received text is
+            Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); of a user, for a referral source's entry, `ReferralEdit` instead. 409 `text_message` when a received text is
             linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made before its patient or referral source was saved, needs no permission of its
             author and is not logged. Entered in the security log.
         actions:
@@ -78,8 +85,10 @@ domains:
             summary: Add commlog entries, each kind as the program records it.
             description: >-
               Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin` says what records them, and with it who may and what the security log says.
-              *Window*, *Autosave* (the window's, by itself): `CommlogCreate`; logged. *TextMessage*: `TextMessageSend`; logged. All others need no
-              permission and are not logged, because the user did something else that records them. *RecallList* and *ReactivationList*: the patient was reminded; one a day
+              *Window*, *Autosave* (the window's, by itself): `CommlogCreate`; logged. *TextMessage*: `TextMessageSend`; logged. All others
+              are not logged, because the user did something else that records them, and need of a user what opens that: *RecallList*, *ReactivationList* and
+              *Postcard* `AppointmentsModule`; *Appointment* one of `AppointmentDelete`, `AppointmentCompleteDelete`, `AppointmentEdit` and `AppointmentCreate`;
+              *DiscountPlan* `FamilyModule`; *RepeatingCharge* `Setup` or `PaymentCreate`; *Referral* `ReferralEdit`, and for a source not saved yet `ReferralAdd` too; *Letter* and *Import* none. *RecallList* and *ReactivationList*: the patient was reminded; one a day
               for each patient and way, of the type RECALL or REACT and sent; where there is one today, it is answered with `Created` false; a new one is also
               the patient's reminder sent, for the EHR measures. *Referral*: about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet.
               *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. A card number in a `Note` is masked as in one entry, but for the origin *TextMessage*, whose text stays as it was sent. Emits `commlog.created` for each entry made.
@@ -383,8 +392,7 @@ domains:
             default; `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of at least 1
             and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is due. Writes the
             security log's `New task added`. A repeating task must have no date and sit in a
-            repeating list (422). One made with the status Done is finished now, or at the `DateTimeFinished` sent. `Notes` and `Attachments` are what the user added
-            before saving. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy in the user's own
+            repeating list (422). One made with the status Done is finished now, or at the `DateTimeFinished` sent. `Notes` and `Attachments` are what the user added before saving; `Attachments` can be 409 `attachments_view_only` as in `createTaskAttachment`. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy in the user's own
             inbox is named in `OwnInboxTaskNum`, to be opened, and marks and pops up nothing. Emits `task.created` for each, and
             `task.popup`, which a client uses to pop up the task for its readers.
           update: >-
@@ -667,6 +675,10 @@ domains:
               the caller's, after an event: a task that was asked for and is not in the answer is done, deleted, or none the caller follows
               at this clinic. After `task.popup` a client pops up each task of the answer, unless it is open there already, `IsListBlocked`, a reminder due later, or, for a task
               that is no reminder, the caller wrote the last note (without notes: is its author). What a task is about (`About`) and the names in `References` are as old as the answer.
+
+
+              **A user who is limited to clinics** gets, from the next version of the server on, only the tasks of those clinics and those without one, as in `getTaskView`, whatever the filter: a reminder too, and with
+              `TaskNums` a task of another clinic is not in the answer. `TaskListNums` has every list the caller follows all the same.
 
 
               **When it is out of date.** Only the events of tasks in the caller's lists matter, and `TaskListNums` says which lists these are: an event names a task's list with every list above it, and of a task
@@ -1329,8 +1341,7 @@ domains:
         description: >-
           One list a task sits in or under: one row per list from the task's own up to the trunk. Kept by the API on
           every task write; read-only.
-        ops: [list]
-        filters: [TaskNum, TaskListNum]
+        ops: []
         permissions:
           read: []
 
@@ -1341,8 +1352,7 @@ domains:
         description: >-
           A task one user has not read. Kept by the API on task and task note writes; changed with the tasks'
           `MarkRead` and `MarkUnread`.
-        ops: [list]
-        filters: [TaskNum, UserNum]
+        ops: []
         permissions:
           read: []
 
@@ -1466,7 +1476,8 @@ domains:
         description: >-
           A category of quick paste notes, in `ItemOrder`, and the kinds of text box it is the default for.
           Deleting a category deletes its notes.
-        ops: [list, get, create, update, delete]
+        ops: []
+        also_emits: [created, deleted]
         create_required: [Description]
         permissions:
           read: []
@@ -1548,8 +1559,8 @@ domains:
         description: >-
           A saved piece of text staff paste into notes, or expand by typing `?` and its `Abbreviation`. The client
           saves the notes with their categories, as a whole: `setQuickPasteNotes`.
-        ops: [list, get, create, update, delete]
-        filters: [QuickPasteCatNum, Abbreviation]
+        ops: []
+        also_emits: [created, updated, deleted]
         create_required: [QuickPasteCatNum, Note]
         permissions:
           read: []
@@ -1586,6 +1597,7 @@ domains:
         create_required: [LName]
         create_request: ReferralNew
         update_request: ReferralChange
+        left_out_without: {permission: ReferralEdit, fields: [SSN]}
         permissions:
           read: []
           create: [ReferralAdd]
@@ -1617,13 +1629,13 @@ domains:
                     properties:
                       ETag: {type: string, description: 'The `ETag` that `getReferral` answers with, so a client can send `If-Match` without reading it again.'}
               ClinicNums: {type: array, items: {type: integer, format: int64}, description: 'The clinics it is offered in, those the caller may not use too; empty, every clinic.'}
-              Commlogs: {type: array, items: {$ref: '#/components/schemas/Commlog'}, description: 'The entries about it, the oldest first.'}
+              Commlogs: {type: array, items: {$ref: '#/components/schemas/Commlog'}, description: 'The entries about it, the oldest first. Empty for a user without `ReferralEdit`, as those entries are read with it alone.'}
           ReferralNew:
             allOf:
               - {$ref: '#/components/schemas/ReferralCreate'}
               - type: object
                 properties:
-                  ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The clinics it is offered in; left out or empty, every clinic.'}
+                  ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The clinics it is offered in; left out or empty, every clinic. A user who is restricted to clinics names those alone (`403` `clinic_restricted`); a referral with the `LName` `Other` and no `FName`, for imported forms, may name every clinic.'}
                   CommlogNums: {type: array, maxItems: 100, items: {type: integer, format: int64, minimum: 1}, description: Commlog entries written about it before it was saved; those of no referral yet become its own.}
                   SSNFromPatient: {type: boolean, description: '`true` with `PatNum`, for a patient who is made a referral source: the server copies the patient''s Social Security number, which a client that masks it does not have. `SSN` is not sent then (400). A referral''s number has nine characters: where the patient''s has exactly nine digits once everything else is taken out, these are stored (`000-12-3456` as `000123456`), otherwise its first nine characters; it is never refused for its length. The number in the answer is masked as in `getReferralWhole`. Left out or `false`, nothing is copied. From the next version of the server on.'}
                   DuplicateOk: {type: boolean, description: '`false` refuses a referral with the same last and first name as another (`409` `duplicate_referral`), so staff can be asked. Left out or `true`, it is added.'}
@@ -1632,7 +1644,7 @@ domains:
               - {$ref: '#/components/schemas/ReferralUpdate'}
               - type: object
                 properties:
-                  ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The clinics it is offered in, in place of those it has; empty, every clinic. Links to clinics that are hidden, or that the user may not work in, stay.'}
+                  ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The clinics it is offered in, in place of those it has; empty, every clinic. Links to clinics that are hidden, or that the user may not work in, stay, and such a user adds none of a clinic that they may not work in (`403` `clinic_restricted`).'}
         actions:
           - name: Whole
             method: GET
@@ -1661,10 +1673,12 @@ domains:
               Claims, procedures, patient attachments and commlog entries that name `ReferralNumFrom` name `ReferralNumInto`
               afterwards; `ReferralNumFrom` is deleted with its clinics. It cannot be undone.
             permission: [ReferralMerge]
+            tells_changed: true
             request:
               type: object
               required: [ReferralNumFrom, ReferralNumInto]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 ReferralNumFrom: {type: integer, format: int64, minimum: 1}
                 ReferralNumInto: {type: integer, format: int64, minimum: 1}
             response: self
@@ -1701,6 +1715,11 @@ domains:
           update: [RefAttachAdd]
           delete: [RefAttachDelete]
         descriptions:
+          list: >-
+            Patient referrals, usually of one patient (`PatNum`).
+
+
+            **Permission.** `FamilyModule` or `ChartModule`; with `PatNum` also any one of `AccountModule`, `TPModule` and `AppointmentsModule`.
           update: Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
           delete: Those after it on the patient's list move up one. Emits `refattache.deleted`.
         actions:
@@ -1710,8 +1729,8 @@ domains:
             operationId: listProceduresReferred
             summary: Get the procedures that were referred, with what became of them.
             description: >-
-              What the program's window for tracking referred procedures shows: the referrals of some days that belong to a procedure, with the patient and whom they were referred to. By day, then by number. `Count` is the number of rows on all pages. Nothing
-              here is an opening of a patient's record.
+              What the program's window for tracking referred procedures shows: the referrals of some days that belong to a procedure, with the patient and whom they were referred to. By day, then by number. A user who is limited to clinics gets the
+              patients of their clinics and those without a clinic. `Count` is the number of rows on all pages. Nothing here is an opening of a patient's record.
 
 
               **With `Opened`,** the security log gets the entry that the report was opened (`Reports`), before anything is answered; when that can't be done the answer is 503. A client sends it when the window opens and not when it
@@ -1726,8 +1745,10 @@ domains:
               - {name: Opened, description: 'true: the window is opened with this read; it is entered in the security log. Sent only to a server that lists the feature `OpenedReports` on `/procedurelogs`.', schema: {type: boolean, default: false}}
             changed_by:
               Events:
-                - {Types: [refattache.*, referral.*, procedure.*], By: All}
+                - {Types: [refattache.*, referral.*, procedure.*, clinic.*], By: All}
                 - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics]
             response: ProceduresReferred
             response_description: The referrals.
           - name: Move

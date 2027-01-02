@@ -718,6 +718,16 @@ domains:
               CreditCardNum: {type: [integer, "null"], format: int64, description: 'The saved card of the recurring charge.'}
               IsFromCollections: {type: boolean, default: false, description: 'It was received through the collection agency.'}
               PlanOverpayment: {type: string, enum: [Principal, Prepayment], description: 'What becomes of an amount above what a dynamic payment plan''s charges owe; asked with `plan_overpaid`.'}
+              PlanOverpayments:
+                type: array
+                maxItems: 100
+                description: 'The same for each plan, where a payment puts too much on more than one. Only where the server lists the feature `PayPlanReckoning` on `/payplans`.'
+                items:
+                  type: object
+                  required: [PayPlanNum, Becomes]
+                  properties:
+                    PayPlanNum: {type: integer, format: int64, minimum: 1}
+                    Becomes: {type: string, enum: [Principal, Prepayment]}
               PayNote:
                 type: string
                 description: >-

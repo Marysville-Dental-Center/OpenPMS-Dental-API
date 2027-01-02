@@ -43,26 +43,6 @@ Operation: `getMountItemDef` · since 1.0 · permission: `ImagingModule`
 
 Answer: [MountItemDef](#mountitemdef)
 
-## `/mountitemguides`
-
-### `GET /mountitemguides`
-
-Operation: `listMountItemGuides` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountItemNum` | query | integer (int64) | Only items whose MountItemNum is this value. |
-| `SlotKind` | query | [MountSlotKind](enums.md#mountslotkind) | Only items whose SlotKind is this value. No index: use it beside another filter. |
-| `MountItemNums` | query | array of integer (int64) | Only items whose MountItemNum is one of these (at most 1000). |
-
-Answer: [MountItemGuideList](#mountitemguidelist)
-
-### `GET /mountitemguides/{MountItemGuideNum}`
-
-Operation: `getMountItemGuide` · since 1.0 · permission: `ImagingModule`
-
-Answer: [MountItemGuide](#mountitemguide)
-
 ## Schemas
 
 ### MountItemDef
@@ -108,26 +88,6 @@ The photo guide of one slot of a mount layout: what to shoot, whether it is a mi
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [MountItemDef](#mountitemdef) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MountItemGuide
-
-The photo guide of one slot of a patient's mount, copied from the layout's guide when the mount was made.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MountItemGuideNum` | integer (int64) | read-only · Primary key |
-| `MountItemNum` | integer (int64), or null | refers to `mountitem.MountItemNum` · FK to mountitem.MountItemNum. Unique: one row per slot |
-| `GuideLabel` | string, at most 255 characters | What the camera should shoot in the slot, for example "Upper occlusal" |
-| `IsMirror` | boolean | True when the slot takes a mirror shot |
-| `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
-
-### MountItemGuideList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [MountItemGuide](#mountitemguide) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 

@@ -56,7 +56,7 @@ Operation: `getAuditTrail` · since 1.0 · permission: `AuditTrail`
 | `200` | The lines, newest first. (application/json: [AuditTrailLines](#audittraillines)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
@@ -99,7 +99,7 @@ Operation: `getRecordAuditTrail` · since 1.0 · permission: `ViewAppointmentAud
 | `200` | The lines, newest first. (application/json: [AuditTrailLines](#audittraillines)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
@@ -252,7 +252,7 @@ Operation: `logPrinting` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [AuditPrinting](#auditprinting)
 
@@ -261,7 +261,7 @@ Request body (`application/json`): [AuditPrinting](#auditprinting)
 | `204` | The line is stored. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
@@ -298,7 +298,8 @@ stays done when the line can't be entered. When it can't be entered the answer i
 | `ComputerGraphicsOpened` | `ComputerPrefNum`, of another computer | `Setup` | `GraphicsRemoteEdit` | Edited graphical settings for *computer* |
 
 `ModuleOpened` is entered once each time a module shows another patient than before, and not when it is refreshed. The reads of the modules (`getAccountModule`, `getTreatPlanModule`, `getChartModule`)
-don't enter it: they can't know, as they are also asked for a refresh or ahead of time, and a client that shows a kept answer may ask nothing.
+enter an opening of the patient's record by themselves, unless they are asked with `Openpms-Background: true` for a refresh or ahead of time. This line is the program's own, beside
+that one: for a client that shows a kept answer and asks nothing.
 `PatientSelected` is only for a practice that has `AuditTrailPatientSelected` on; how soon the same patient counts again is the client's to judge.
 `getEra` and `listEras` enter the opening of their windows themselves (`Opened`).
 
@@ -311,9 +312,11 @@ don't enter it: they can't know, as they are also asked for a refresh or ahead o
 | `CcdCreated` | `PatNum` | | `Copy` | CCD generated |
 | `AutoNotesExported` | | `AutoNoteQuickNoteEdit` | | Auto Note Export |
 | `MedicationsExported` | `Count` | `MedicationDefEdit` | `Setup` | Exported 250 medications |
+| `ListExported` | `Count`, the rows; `List` or, for a report of `listReportDefinitions`, `Report` | | `Copy` | Recall list exported: 250 rows |
 | `SheetCopied` | `SheetNum`, the sheet copied from; `IsPreFill` | | `Copy` | Patient form *description* from 1/5/2026 copied via Pre-Fill |
 | `EmailsSent` | `List`, `Count` | `EmailSend` | | Recall Emails Sent: 12 |
 
+`ListExported` is for a list that a client writes into a file. Its `List` is the `Kind` that the same list has in `logPrinting`.
 `SheetCopied` and `EmailsSent` are *beside*: they are told once the copy is saved, and once for all e-mails of a list. No file's name and no folder is in a line; the description and the date say what it was.
 
 **Done.** *Beside.*
@@ -439,7 +442,7 @@ Operation: `logAuditLines` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [AuditLines](#auditlines)
 
@@ -448,7 +451,7 @@ Request body (`application/json`): [AuditLines](#auditlines)
 | `204` | All lines are stored. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
@@ -466,7 +469,7 @@ One line. `logAuditLines` says which members a `Kind` takes; another one is `400
 
 | Field | Type | Notes |
 |---|---|---|
-| `Kind` | one of `WindowOpened`, `ModuleOpened`, `PatientSelected`, `PayPlanChargeOpened`, `ComputerGraphicsOpened`, `ImageCopied`, `ImageExported`, `CcdCreated`, `AutoNotesExported`, `MedicationsExported`, `SheetCopied`, `EmailsSent`, `ScheduleCopied`, `SubscriberMoveCanceled`, `PatientSchedulingBlocked`, `ProgramLinkFailed`, `MaintenanceStep`, `CameraButtonLearned`, `CameraSettingsChanged`, `ImageFolderCreated`, `ScannerChoiceChanged`, `SoftphoneSettingsChanged`, `ClockSet`, `CardResultRemoved`, `CardVoidUnclear`, `CardOutcomeUnknown`, `ImagePathChanged`, `EFormImported` | **required** · What happened; the tables of `logAuditLines` have them all. |
+| `Kind` | one of `WindowOpened`, `ModuleOpened`, `PatientSelected`, `PayPlanChargeOpened`, `ComputerGraphicsOpened`, `ImageCopied`, `ImageExported`, `CcdCreated`, `AutoNotesExported`, `MedicationsExported`, `ListExported`, `SheetCopied`, `EmailsSent`, `ScheduleCopied`, `SubscriberMoveCanceled`, `PatientSchedulingBlocked`, `ProgramLinkFailed`, `MaintenanceStep`, `CameraButtonLearned`, `CameraSettingsChanged`, `ImageFolderCreated`, `ScannerChoiceChanged`, `SoftphoneSettingsChanged`, `ClockSet`, `CardResultRemoved`, `CardVoidUnclear`, `CardOutcomeUnknown`, `ImagePathChanged`, `EFormImported` | **required** · What happened; the tables of `logAuditLines` have them all. |
 | `Window` | one of `AppointmentFieldDefs`, `AppointmentRules`, `AppointmentTypes`, `AppointmentViews`, `AutoCodes`, `AutoNotes`, `Automation`, `Backup`, `Billing`, `BillingFinanceCharges`, `ClaimForms`, `Clearinghouses`, `CodeGroups`, `Computers`, `ConfirmationSetup`, `Counties`, `DatabaseMaintenance`, `DefaultCreditCardProcedures`, `Definitions`, `DentalSchoolClasses`, `DentalSchoolCourses`, `DentalSchools`, `DiscountPlans`, `DisplayFields`, `EForms`, `Ehr`, `Email`, `Employees`, `FeeScheduleGroups`, `FeeScheduleTools`, `FileMonitor`, `GraphicalReportSetup`, `Hie`, `Hl7`, `Imaging`, `ImagingDevices`, `InsuranceBlueBook`, `InsuranceCategories`, `InsuranceFilingCodes`, `InsuranceVerification`, `Laboratories`, `LateCharges`, `Messaging`, `Mounts`, `OnlineScheduling`, `Operatories`, `PatientFieldDefs`, `PayerIds`, `PayPlanTemplates`, `PracticeInfo`, `PracticeWeb`, `Predeterminations`, `Printers`, `ProcedureButtons`, `ProcedureCodeCategories`, `ProgramLinks`, `Providers`, `Questionnaire`, `Reactivation`, `Recall`, `RecallTypes`, `RequiredFields`, `RequirementsNeeded`, `Rx`, `Security`, `Sheets`, `SheetOptions`, `ShowFeatures`, `Sites`, `StateAbbreviations`, `Tasks`, `TimeCards`, `Translations`, `Update`, `UpdateSetup` | The window that was opened. |
 | `Module` | one of `Account`, `TreatPlan`, `Chart` | The module that shows the patient. |
 | `PatNum` | integer (int64) | The patient, for a kind that takes one. Where a record is named, the patient is the record's. |
@@ -486,7 +489,8 @@ One line. `logAuditLines` says which members a `Kind` takes; another one is `400
 | `Transaction` | one of `Void`, `Refund` | What the card company was asked for. |
 | `IsWithoutDrawings` | boolean | The drawings on the image were left out. |
 | `IsPreFill` | boolean | The new sheet was filled in from the old one and the patient's records. |
-| `List` | one of `Confirmation`, `Recall`, `Reactivation` | The list from which the e-mails were sent. |
+| `List` | one of `Confirmation`, `Recall`, `Reactivation`, `AsapList`, `AuditTrail`, `BillingList`, `Certifications`, `ClaimHistory`, `CollectionsExcluded`, `CollectionsSent`, `CollectionsUnsent`, `ConfirmationList`, `DatabaseMaintenance`, `EhrMeasures`, `EhrPatientList`, `Equipment`, `IncompleteProcNotes`, `InsPayPlansPastDue`, `InsPlanFees`, `LabCases`, `MaintenanceHistory`, `OutstandingInsClaims`, `PatientsSharingEmail`, `PlannedTracker`, `ReactivationList`, `RecallList`, `Reconcile`, `RecurringCharges`, `ReferredProcedures`, `StaffSchedule`, `SuppliesNeeded`, `SupplyList`, `SupplyUsage`, `TimeCards`, `TreatmentFinderList`, `UnfinalizedInsPayments`, `UnscheduledList` | The list from which the e-mails were sent, one of the first three; or the one that was exported, one of the others. |
+| `Report` | string, at most 100 characters | The report that was exported, by its name in `listReportDefinitions`. |
 | `Count` | integer (int32) | How many. |
 | `DateFrom` | string (date) | The first day copied. |
 | `DateTo` | string (date) | The last day copied; the same as `DateFrom` for one day, and never before it. |

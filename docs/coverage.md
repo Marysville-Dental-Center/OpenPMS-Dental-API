@@ -139,11 +139,11 @@ serves, which are left out on purpose, and which are not decided yet.
 | `feeschedgroup` (FeeSchedGroup) | `/feeschedgroups` |
 | `feeschednote` (FeeSchedNote) | `/feeschednotes` |
 | `fielddeflink` (FieldDefLink) | `/fielddeflinks` |
-| `forkgrouppermission` (ForkGroupPermission) | `/grouppermissions` |
+| `forkgrouppermission` (ForkGroupPermission) |  |
 | `formpat` (FormPat) | `/formpats` |
 | `gradingscale` (GradingScale) | `/gradingscales` |
 | `gradingscaleitem` (GradingScaleItem) | `/gradingscaleitems` |
-| `grouppermission` (GroupPermission) | `/grouppermissions` |
+| `grouppermission` (GroupPermission) |  |
 | `guardian` (Guardian) | `/guardians` |
 | `hl7def` (HL7Def) | `/hl7defs` |
 | `hl7deffield` (HL7DefField) | `/hl7deffields` |

@@ -32,6 +32,8 @@ Operation: `getHealth` · since 1.0 · client certificate only, no token · the 
 
 The implementation, its version, the parts and resources it implements with the version each was added in, the practice's time zone, and its limits. The Open PMS client uses it to decide, area by area, whether to call the API or (during the move onto the API) the database.
 
+A registered client that signs its users in is also answered by its certificate alone, without a token, and then without `SchemaVersion` and `Clinics`: an update of the program asks before its first change whether the server does what the program's version before did itself (the features on `/hl7msgs`), and nobody is signed in then. What is implemented is no secret of the practice. A token that is no longer good is refused with `401` as elsewhere, so that a client notices the end of its session.
+
 Operation: `getCapabilities` · since 1.0 · permission: any signed-in user
 
 | Response | Meaning |
@@ -57,7 +59,7 @@ Operation: `getProgramStatus` · since 1.0 · client certificate only, no token 
 |---|---|
 | `200` | The practice's release and the state of its database. (application/json: [SystemProgramStatus](#systemprogramstatus)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /programrelease`
@@ -86,7 +88,7 @@ Operation: `getPublishedRelease` · since 1.0 · client certificate only, no tok
 |---|---|
 | `200` | The release; all null when none is published. (application/json: [SystemPublishedRelease](#systempublishedrelease)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
@@ -119,7 +121,7 @@ Operation: `downloadReleaseFiles` · since 1.0 · client certificate only, no to
 | `206` | The part that `Range` asks for. (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `416` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -145,7 +147,7 @@ Operation: `publishReleasePart` · since 1.0 · permission: `UpdateInstall`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`multipart/form-data`): object
 
@@ -154,7 +156,7 @@ Request body (`multipart/form-data`): object
 | `200` | The part is kept. (application/json: [SystemReleaseReceived](#systemreleasereceived)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -196,7 +198,7 @@ Operation: `finishReleasePublish` · since 1.0 · permission: `UpdateInstall`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemReleasePublish](#systemreleasepublish)
 
@@ -205,7 +207,7 @@ Request body (`application/json`): [SystemReleasePublish](#systemreleasepublish)
 | `200` | Published. (application/json: [SystemPublishedRelease](#systempublishedrelease)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -227,7 +229,7 @@ Operation: `replaceReleaseKey` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemReleaseKeyReplace](#systemreleasekeyreplace)
 
@@ -236,7 +238,7 @@ Request body (`application/json`): [SystemReleaseKeyReplace](#systemreleasekeyre
 | `204` | Published. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -263,7 +265,7 @@ Operation: `logReleaseRefusal` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemReleaseRefusal](#systemreleaserefusal)
 
@@ -272,7 +274,7 @@ Request body (`application/json`): [SystemReleaseRefusal](#systemreleaserefusal)
 | `204` | The line is stored, now or before. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `429` | Rate limited. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -300,7 +302,7 @@ Operation: `getBackupStatus` · since 1.0 · permission: `Backup` or `Setup` or 
 |---|---|
 | `200` | What is known of the backups, also when that is nothing (`NotSetUp`, `Unknown`). (application/json: [SystemBackupStatus](#systembackupstatus)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /backups/Start`
@@ -321,13 +323,13 @@ Operation: `startBackup` · since 1.0 · permission: `Backup` or `Setup` or `Sec
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `202` | Asked for. The status as it is now, before the new backup. (application/json: [SystemBackupStatus](#systembackupstatus)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
@@ -345,7 +347,7 @@ Operation: `logStepWithoutBackup` · since 1.0 · permission: `Backup` or `Setup
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemStepWithoutBackup](#systemstepwithoutbackup)
 
@@ -354,7 +356,7 @@ Request body (`application/json`): [SystemStepWithoutBackup](#systemstepwithoutb
 | `204` | The line is stored. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
@@ -404,7 +406,7 @@ Operation: `streamEvents` · since 1.0 · permission: any signed-in user · the 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Last-Event-ID` | header | string | The last `EventNum` received, to resume after it. |
-| `Openpms-Background` | header | string | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open.  `reread` for a request that a person made to see the same thing again (a refresh of the patient already on the screen): it counts as activity.  An operation that writes in the audit trail that a patient's record was opened writes no second line for either value when this session has already opened this patient with the same operation; the first is always written, whatever the header says. Without the header, or with any other value, a request counts as activity and as an opening. A server from before `reread` was added treats it so. |
+| `Openpms-Background` | header | string | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open.  `reread` for a request that a person made to see the same thing again (a refresh of the patient already on the screen): it counts as activity.  An operation that writes in the audit trail that a patient's record was opened writes no second line for either value when this session has already opened this patient with the same operation; the first is always written, whatever the header says. Without the header, or with any other value, a request counts as activity and as an opening. A server from before `reread` was added treats it so.  For a client that serves browsers (`AuthClient.ServesBrowsers`) the reads that a page shows of one patient's record without a module, such as `getPerioChart`, `listCommlogs` with `PatNum` or `getLabCaseEdit`, are openings too: one line for the session and the patient in 30 minutes, whichever operations the page asks for, and none when the session opened this patient in a module in that time. Of these, either value is also believed when the session opened the patient with another operation. |
 | `Types` | query | array of string | Only these event types; a type ending in `.*` matches its whole family (`appointment.*`). `reset` and, with `Position`, the lines `position` and the events `system.changes_unknown` and `system.screens_changed` come whatever stands here. |
 | `Position` | query | boolean | `true` for the lines `event: position` and the events `system.changes_unknown` and `system.screens_changed`. Added 2026-12-27 within `v1`. |
 | `Series` | query | string | The `Series` that `Last-Event-ID` is of. Where it is not the server's, the stream starts with `event: reset`. Added 2026-12-27 within `v1`. |
@@ -465,10 +467,10 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Version` | string | **required** · The implementation's own version. |
 | `ApiVersion` | string | **required** · The specification version it implements, for example `1.0`. |
 | `TimeZone` | string | **required** · The practice's IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in it. |
-| `SchemaVersion` | string, or null | The practice management database schema version it runs on; null or left out when the database names none or does not answer. |
+| `SchemaVersion` | string, or null | The practice management database schema version it runs on; null or left out when the database names none or does not answer, and left out without a token. |
 | `Parts` | array of [SystemPart](#systempart) | **required** |
 | `Limits` | object | **required** |
-| `Clinics` | boolean | Whether the practice uses clinics; left out while the database does not answer. |
+| `Clinics` | boolean | Whether the practice uses clinics; left out while the database does not answer, and without a token. |
 
 ### SystemHealth
 

@@ -8,20 +8,23 @@ What is each table's own. All else is alike for every table: [simple operations]
 
 ### `GET /commloghists`
 
-Operation: `listCommlogHists` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule`
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `listCommlogHists` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `ReferralEdit` or `TPModule` or `ImagingModule` or `ManageModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `CommlogNum` | query | integer (int64) | Only items whose CommlogNum is this value. |
-| `HistSource` | query | [CommlogHistSource](enums.md#commloghistsource) | Only items whose HistSource is this value. |
 
 Answer: [CommlogHistList](#commloghistlist)
 
 ### `GET /commloghists/{CommlogHistNum}`
 
-Operation: `getCommlogHist` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule`
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `getCommlogHist` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `ReferralEdit` or `TPModule` or `ImagingModule` or `ManageModule`
 
 Answer: [CommlogHist](#commloghist)
 
@@ -55,12 +58,11 @@ Operation: `deleteFormPat` · since 1.0 · permission: `ChartModule` or `Account
 
 ### CommlogHist
 
-An earlier version of a commlog entry, saved by the API each time the entry is changed, so its history can be shown: the entry as it was, with when it was kept (`DateTEntry`). What a window saves by itself while the user is still writing a new entry is not kept. `HistSource` says nothing: it has one value. Read only.
+An earlier version of a commlog entry, saved by the API each time the entry is changed, so its history can be shown: the entry as it was, with when it was kept (`DateTEntry`). What a window saves by itself while the user is still writing a new entry is not kept. Read only. A referral source's are read with `ReferralEdit`, as its entries are.
 
 | Field | Type | Notes |
 |---|---|---|
 | `CommlogHistNum` | integer (int64) | read-only · Primary key |
-| `HistSource` | [CommlogHistSource](enums.md#commloghistsource) | Indicates what event triggered this CommlogHist row to be created |
 | `DateTStamp` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
 | `DateTEntry` | string (date-time), or null | read-only · Track Date Created for commloghists. Value for existing commlogs show as blank in the UI. Not editable by user |
 | `CommlogNum` | integer (int64) | Copied from Commlog |
@@ -78,7 +80,7 @@ An earlier version of a commlog entry, saved by the API each time the entry is c
 | `ReferralNum` | integer (int64) | Copied from Commlog |
 | `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) | Copied from Commlog |
 
-Never returned: `CustomerNumberRaw`, `SigIsTopaz`.
+Never returned: `CustomerNumberRaw`, `HistSource`, `SigIsTopaz`.
 
 ### CommlogHistList
 

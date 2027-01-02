@@ -99,6 +99,7 @@ domains:
             description: >-
               What the program's Edit Day window shows: the hours and notes of the providers and employees named, the practice's
               notes and holidays, and the clinic's (every clinic's for `ClinicNum` 0). No blockouts. Its `ETag` is what `saveScheduleDay` takes for the same people and clinic.
+              **Clinics:** a user who is limited to clinics gets the notes and holidays of theirs and of none.
             permission: [AppointmentsModule, Schedules]
             query:
               - {name: SchedDate, description: The day., schema: {type: string, format: date}}
@@ -124,6 +125,9 @@ domains:
               A practice has one holiday a day for itself or for each clinic (`409` `holiday_exists`). Question `ScheduleOverlap`: a provider's block that is new or
               changed overlaps another provider block (the same provider's where neither names an operatory; any provider's in a shared operatory); `provNums` names them. Whose hours were added, changed and removed, and
               notes and holidays, is entered in the security log. Emits `schedule.created`, `schedule.updated` or `schedule.deleted` for each block.
+              **Clinics:** a user who is limited to clinics gets `403` `clinic_restricted` for a note or holiday of another clinic that is new or changed, and,
+              with `OperatoryNums`, for hours that come into an operatory that `getAppointmentPeriod` doesn't show them. What is there stays, and
+              refuses nothing.
             permission: [Schedules]
             if_match: true
             etag: true
@@ -159,6 +163,8 @@ domains:
               As Clear Week in the program's Schedule window, for any range: the blocks of the providers and employees named, and the notes asked
               for, on the days `View` shows. Never a holiday and never a blockout. Entered in the security log. Emits one
               `schedule.changed`.
+              **Clinics:** with `IncludeClinicNotes`, a user who is limited to clinics names one of theirs in `ClinicNum`; `403` `clinic_restricted` without it
+              or with another. The hours of the providers and employees named are taken with all their operatories.
             permission: [Schedules]
             event: schedule.changed
             event_description: Several schedule blocks were made, changed or deleted at once; it names no block.
@@ -206,6 +212,8 @@ domains:
               With `ReplaceExisting` the target days' blocks of the same people and notes are deleted first; questions
               `ScheduleReplace` and `ScheduleReplaceMissing` (some providers named have nothing to copy, and lose what they
               have). With `WarnOverlap`, question `ScheduleOverlap`, as `saveScheduleDay`. Entered in the security log. Emits one `schedule.changed`.
+              **Clinics:** with `IncludeClinicNotes`, a user who is limited to clinics names one of theirs in `ClinicNum`; `403` `clinic_restricted` without it
+              or with another. The hours of the providers and employees named are taken with all their operatories.
             permission: [Schedules]
             request:
               type: object
@@ -235,6 +243,8 @@ domains:
               As the program's Add Blockout, or its Paste (`Source`). Question `BlockoutReplace`: it would delete the blockouts
               in the way, which needs the delete permission of each one's type. Entered in the security log, as is each one replaced. Emits
               `schedule.created`, and `schedule.deleted` for each one replaced.
+              **Clinics:** a user who is limited to clinics puts a blockout into the operatories that `getAppointmentPeriod` shows them, and gets
+              `403` `clinic_restricted` for others, with their numbers in `OperatoryNums`.
             permission: [BlockoutAdd, BlockoutsFlagged]
             etag: true
             request:
@@ -264,6 +274,7 @@ domains:
               As the program's Edit Blockout; only the fields sent change. A change of type needs the permission of both types.
               Question `BlockoutReplace` as on create. Entered in the security log, as is each one replaced. Emits `schedule.updated`, and
               `schedule.deleted` for each one replaced.
+              **Clinics:** as on create, for the operatories it did not have; the others stay as they are.
             permission: [Blockouts, BlockoutsFlagged]
             if_match: true
             etag: true
@@ -298,6 +309,7 @@ domains:
               Questions `BlockoutReplace`, as on create, and `BlockoutAppointments`: it blocks scheduling and would cover
               appointments it did not, or would leave out appointments whose type belongs in it. Entered in the security log. Emits
               `schedule.updated`, and `schedule.deleted` for each one replaced.
+              **Clinics:** as on create, for the operatory it is moved to.
             permission: [Blockouts, BlockoutsFlagged]
             if_match: true
             etag: true
@@ -349,6 +361,8 @@ domains:
               Takes the blockouts of the day off the operatory, or off the clinic's operatories, and deletes those left on none;
               with neither named, deletes the whole day's. Only the kinds of blockout the user may delete; the others stay and are
               counted in `CountSkipped`. Entered in the security log, once for each kind. Emits one `schedule.changed`.
+              **Clinics:** a user who is limited to clinics clears the operatories that `getAppointmentPeriod` shows them, so names one or a clinic; `403`
+              `clinic_restricted` with `OperatoryNums` for others.
             permission: [BlockoutDelete, BlockoutsFlagged]
             request:
               type: object
@@ -375,6 +389,8 @@ domains:
               operatories outside the view (without a view: hidden ones, and those of other clinics than `ClinicNum`): `409` `blockout_outside_view`, with these
               operatories in `OperatoryNums`, each once. Entered in the security log, once for each
               kind. Emits one `schedule.changed`.
+              **Clinics:** a user who is limited to clinics names a view or a clinic whose operatories `getAppointmentPeriod` shows them; `403` `clinic_restricted`
+              with `OperatoryNums` for others. A blockout is copied with all its operatories.
             permission: [BlockoutAdd, BlockoutsFlagged]
             request:
               type: object
@@ -553,13 +569,8 @@ domains:
         description: >-
           Links one schedule block to one operatory. Usually written with the block (`schedules/Blockout`,
           `SetOperatories`); a block with no links applies to no particular operatory.
-        ops: [list, get, create, delete]
-        filters:
-          - ScheduleNum
-          - OperatoryNum
-          - name: ScheduleNums
-            description: Only links of these blocks (at most 1000).
-            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+        ops: []
+        also_emits: [created, deleted]
         create_required: [ScheduleNum, OperatoryNum]
         permissions:
           read: [AppointmentsModule, Schedules]
@@ -585,7 +596,8 @@ domains:
             As the program's Operatories window saves on closing. An operatory is never deleted: a list that leaves one out is
             refused (`400`, `required`), whatever is said of rows left out below. Hiding one with a future appointment that is not on the unscheduled list is
             refused (`409` `in_use`). The appointment types of Web Sched an operatory takes (`WebSchedDefNums`) are saved with it, as `setDefLinks` does;
-            they are not in the answer (`listDefLinks`).
+            they are not in the answer (`listDefLinks`), but they are part of the list's `ETag`: links that somebody else changed since refuse the save (412) as a changed row does. A client
+            that shows them reads the list first and the links after it.
           item_fields:
             WebSchedDefNums:
               type: array
@@ -615,11 +627,15 @@ domains:
               come to, refuses the whole with `409` `appointment_conflicts`: `AptNums` has the first 200 of them by number, and `count` how many there are (from the
               version that serves `listCareCreditMerchants`; an earlier one names all in `AptNums` and has no `count`). Question, answered in `Answers`: `appointments_moved`,
               with how many there are; there is no way back. Entered in the security log. Emits `appointment.updated` and `operatory.updated`.
+              **Clinics:** a user who is limited to clinics combines the operatories that `getAppointmentPeriod` shows them; `403` `clinic_restricted` with
+              `OperatoryNums` for others.
             permission: [Setup]
+            tells_changed: true
             request:
               type: object
               required: [OperatoryNumInto, OperatoryNums]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 OperatoryNumInto: {type: integer, format: int64, minimum: 1, description: The operatory to keep.}
                 OperatoryNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'The operatories to combine into it, itself not among them.'}
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
@@ -637,7 +653,7 @@ domains:
               appointment its own. Lengths stay, and overlaps, double booking, frequencies and specialties are not asked. Refused with
               `409` `provider_term` before anything is written when a provider of the operatory or its schedule ends before its last
               appointment. An appointment whose provider ends before it is left as it is and answered in `AptNumsSkipped`. Question, answered in
-              `Answers`: `update_providers`. Needs `AppointmentEdit` beside `Setup`. Entered in the security log, for the run and for each appointment changed. Emits
+              `Answers`: `update_providers`. Needs `AppointmentEdit` beside `Setup`; an operatory of a clinic that the user may not work in, or of none for a user restricted to clinics, is `403` `clinic_restricted`. Entered in the security log, for the run and for each appointment changed. Emits
               `appointment.updated`.
             permission: [Setup]
             request:
@@ -677,6 +693,7 @@ domains:
         create_required: [Abbr]
         read_only: [ProvStatus]
         exclude: [GlidewellAcctNum, EcwID, BlueCrossID, StateLicense, DEANum, StateRxID, StateWhereLicensed]
+        left_out_without: {permission: ProviderEdit, fields: [SSN, MedicaidID, Birthdate, HourlyProdGoalAmt]}
         permissions:
           read: []
           create: [ProviderAdd]
@@ -716,10 +733,12 @@ domains:
               program owns the claims area.
             billing_write: true
             permission: [ProviderMerge]
+            tells_changed: true
             request:
               type: object
               required: [ProvNumFrom, ProvNumInto]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 ProvNumFrom: {type: integer, format: int64, minimum: 1}
                 ProvNumInto: {type: integer, format: int64, minimum: 1}
             response: self
@@ -787,14 +806,14 @@ domains:
               6. In Canada a CDAnet member's `NationalProvID` has 9 and `CanadianOfficeNum` 4 letters or digits.
               7. Who is not a person has no `FName` and no `MI`.
               8. Question `future_schedule`, of a provider who was not hidden: their hours after today are removed. No appointment is changed.
-              9. A new student or instructor has a user name. The user is checked as by `saveUserod` (`409` `user_name_in_use`, `central_user`; `422` of `PasswordHash`).
+              9. A new student or instructor has a user name. The user is checked as by `saveUserod` (`409` `user_name_in_use`; `422` of `PasswordHash`).
               10. `ProvNumBillingOverride` is not a person, and not the provider.
               11. A `CareCreditMerchantId` has 16 digits, after an `x` when the merchant number is closed.
 
               A question is `409` `confirm_required` with a `Reason`; the same request with that `Reason` in `Confirm` goes on. That turning on `IsErxEnabled` may cost the office money is for the client to ask.
 
               **The user of a student or an instructor.** A new one gets a user in the group of the preference `SecurityGroupForStudents` or `SecurityGroupForInstructors` (`409` `no_school_group` without one), and none while that group
-              has `SecurityAdmin` (`409` `school_group_admin`). The name and the password of a user with `SecurityAdmin` are changed by a caller with `SecurityAdmin` only (`403` `administrator`). A password that is sent ends the user's other sessions.
+              has `SecurityAdmin` (`409` `school_group_admin`). The name and the password of a user with `SecurityAdmin` are changed by a caller with `SecurityAdmin` only (`403` `administrator`). The caller's own password takes a session as for `Own` in `setUserodPasswordHash`, else `403` `sign_in_again`. A password that is sent ends the user's other sessions.
 
               **Written, in this order:** the places of those who move down, the provider, the numbers, the clinics, the supplemental IDs, the user, and last the schedule after today of a provider who is sent as hidden. *After a stop* the same
               request, with the provider as they are then, finishes it: a student or an instructor who has no user gets one, and the hours after today go also when the provider is hidden already. Entered in the security log as "Provider: <Abbr> added." under `ProviderAdd` or
@@ -1580,11 +1599,15 @@ domains:
               `recalltrigger.deleted`. Recalls are not synced here: a client runs `synchAllRecalls` when they should
               follow (the program offers it when its Recall Types window closes after changes). Feature `RecallsArea`
               on `/recalls`.
+
+
+              **Another computer**: when the type has other triggers by now than `CodeNumsOld`, and not already those sent, nothing is written (409 `changed_elsewhere`, with what is there). From the version that serves `getEFormKind`.
             permission: [Setup]
             request:
               type: object
               required: [CodeNums]
               properties:
+                CodeNumsOld: {type: array, maxItems: 1000, items: {type: integer, format: int64}, description: '`CodeNums` as last read, in any order.'}
                 CodeNums:
                   type: array
                   maxItems: 1000
@@ -1624,7 +1647,11 @@ domains:
               deleted."), as the Open PMS program's Recall Type window allows it. Entered in the security log once,
               with no patient ("Recall type deleted with description 'Fluoride'"); emits `recall.deleted` for each
               recall. The type itself stays. Feature `RecallsArea` on `/recalls`.
+
+
+              `If-Match` is the `ETag` of `getRecallType`: when the type is another by now, nothing is deleted (412). From the version that serves `getEFormKind`.
             permission: [SecurityAdmin]
+            if_match: The `ETag` of `getRecallType`, as it was read.
             response:
               type: object
               required: [RecallsDeleted]
@@ -1641,7 +1668,8 @@ domains:
               one recall type for each such `RecallTypeNum`, with that number, `Description` "Temporary Recall 1",
               "Temporary Recall 2" and so on, no default interval, time pattern or procedures, and no triggers (so it is
               inactive); the recalls are then no longer orphaned, and the practice renames the types or deletes their
-              recalls in its Recall Types window (`deleteRecallTypeRecalls`). Emits `recalltype.created` for each type
+              recalls in its Recall Types window (`deleteRecallTypeRecalls`). Recalls with the number 0, which no type can have, get one type's own number, all of them one type
+              (`recall.updated` each). Emits `recalltype.created` for each type
               added. Not entered in the security log, as in the program; the client's Database Maintenance log shows the
               counts. Feature `RecallsArea` on `/recalls`.
             permission: [Setup]
@@ -1694,8 +1722,8 @@ domains:
         description: >-
           A procedure code whose completion starts or resets a recall of the type. `setRecallTypeTriggers` replaces a
           type's triggers at once; recalls follow at the next sync (`synchAllRecalls`, the `RecallSync` job).
-        ops: [list, get, create, delete]
-        filters: [RecallTypeNum, CodeNum]
+        ops: []
+        also_emits: [created, deleted]
         create_required: [RecallTypeNum, CodeNum]
         permissions:
           read: []
@@ -1716,6 +1744,7 @@ domains:
         filters: [IsHidden, Region, Abbr]
         create_required: [Description, Abbr]
         exclude: [MedLabAccountNum, IsConfirmDefault, IsNewPatApptExcluded, SmsContractDate, SmsMonthlyLimit]
+        left_out_without: {permission: ClinicEdit, fields: [BankNumber]}
         permissions:
           read: []
           create: [ClinicEdit]
@@ -1739,7 +1768,7 @@ domains:
             summary: Save a clinic with its specialties and its own preferences.
             description: |
               The Save of the program's Edit Clinic window. A new clinic is sent without `ClinicNum`; a stored one with it and `If-Match`, the `ETag` of `getClinicWhole`. A member that is left out stays, so does a field of `Clinic`, and only
-              what differs is written. A clinic that is not one of a restricted caller's is `404`; a clinic that such a caller makes is not theirs until their user is given it.
+              what differs is written. A clinic that is not one of a restricted caller's is `403` `clinic_restricted`; a clinic that such a caller makes is not theirs until their user is given it.
 
               **The place in the list.** A new clinic is the last one. `ItemOrder` is not sent (`400`) and is no part of the `ETag`: `reorderClinics` writes it.
 
@@ -1867,7 +1896,6 @@ domains:
         label_one: appointment view item
         description: >-
           One item of an appointment view: an operatory or provider it shows, or a field drawn on its appointments.
-        ops: [list]
-        filters: [ApptViewNum, OpNum, ProvNum]
+        ops: []
         permissions:
           read: []

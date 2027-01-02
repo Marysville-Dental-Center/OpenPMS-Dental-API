@@ -4,48 +4,6 @@
 
 What is each table's own. All else is alike for every table: [simple operations](../simple-operations.md). · [HL7 Interface](hl7-interface.md) · [All tables](tables.md)
 
-## `/hl7deffields`
-
-Better saved with [`saveHL7Def`](hl7-interface.md#post-hl7defssave).
-
-### `GET /hl7deffields`
-
-Operation: `listHL7DefFields` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `HL7DefSegmentNum` | query | integer (int64) | Only items whose HL7DefSegmentNum is this value. |
-
-Answer: [HL7DefFieldList](#hl7deffieldlist)
-
-### `GET /hl7deffields/{HL7DefFieldNum}`
-
-Operation: `getHL7DefField` · since 1.0 · permission: any signed-in user
-
-Answer: [HL7DefField](hl7-interface.md#hl7deffield)
-
-## `/hl7defmessages`
-
-Better saved with [`saveHL7Def`](hl7-interface.md#post-hl7defssave).
-
-### `GET /hl7defmessages`
-
-Operation: `listHL7DefMessages` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `HL7DefNum` | query | integer (int64) | Only items whose HL7DefNum is this value. |
-| `MessageType` | query | [MessageTypeHL7](enums.md#messagetypehl7) | Only items whose MessageType is this value. |
-| `InOrOut` | query | [InOutHL7](enums.md#inouthl7) | Only items whose InOrOut is this value. |
-
-Answer: [HL7DefMessageList](#hl7defmessagelist)
-
-### `GET /hl7defmessages/{HL7DefMessageNum}`
-
-Operation: `getHL7DefMessage` · since 1.0 · permission: any signed-in user
-
-Answer: [HL7DefMessage](hl7-interface.md#hl7defmessage)
-
 ## `/hl7defs`
 
 Better saved with [`saveHL7Def`](hl7-interface.md#post-hl7defssave).
@@ -61,37 +19,11 @@ Operation: `listHL7Defs` · since 1.0 · permission: any signed-in user
 
 Answer: [HL7DefList](#hl7deflist)
 
-### `GET /hl7defs/{HL7DefNum}`
-
-Operation: `getHL7Def` · since 1.0 · permission: any signed-in user
-
-Answer: [HL7Def](hl7-interface.md#hl7def)
-
 ### `DELETE /hl7defs/{HL7DefNum}`
 
 Deletes the definition with its messages, segments and fields. Its rows go with it. `If-Match` is the `ETag` of `getHL7DefWhole` or of the HL7 definition alone.
 
 Operation: `deleteHL7Def` · since 1.0 · permission: `Setup`
-
-## `/hl7defsegments`
-
-Better saved with [`saveHL7Def`](hl7-interface.md#post-hl7defssave).
-
-### `GET /hl7defsegments`
-
-Operation: `listHL7DefSegments` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `HL7DefMessageNum` | query | integer (int64) | Only items whose HL7DefMessageNum is this value. |
-
-Answer: [HL7DefSegmentList](#hl7defsegmentlist)
-
-### `GET /hl7defsegments/{HL7DefSegmentNum}`
-
-Operation: `getHL7DefSegment` · since 1.0 · permission: any signed-in user
-
-Answer: [HL7DefSegment](hl7-interface.md#hl7defsegment)
 
 ## `/hl7msgs`
 
@@ -137,35 +69,11 @@ Answer: [HL7ProcAttach](#hl7procattach)
 
 ## Schemas
 
-### HL7DefFieldList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [HL7DefField](hl7-interface.md#hl7deffield) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### HL7DefList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [HL7Def](hl7-interface.md#hl7def) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### HL7DefMessageList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [HL7DefMessage](hl7-interface.md#hl7defmessage) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### HL7DefSegmentList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [HL7DefSegment](hl7-interface.md#hl7defsegment) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 

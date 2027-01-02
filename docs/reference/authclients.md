@@ -28,7 +28,7 @@ Operation: `listAuthClients` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | A page of clients. (application/json: [AuthClientList](#authclientlist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /auth/clients`
@@ -41,7 +41,7 @@ Operation: `createAuthClient` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [AuthClientCreate](#authclientcreate)
 
@@ -50,7 +50,7 @@ Request body (`application/json`): [AuthClientCreate](#authclientcreate)
 | `201` | Registered. (application/json: [AuthClient](#authclient)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -69,7 +69,7 @@ Operation: `getAuthClient` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | The client. (application/json: [AuthClient](#authclient)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -93,7 +93,7 @@ Request body (`application/json`): [AuthClientUpdate](#authclientupdate)
 | `200` | The updated client. (application/json: [AuthClient](#authclient)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -110,7 +110,7 @@ Operation: `revokeAuthClient` · since 1.0 · permission: `SecurityAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClientNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -118,7 +118,7 @@ Request body (`application/json`): object
 |---|---|
 | `200` | The revoked client. (application/json: [AuthClient](#authclient)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -132,7 +132,7 @@ Operation: `addAuthClientMeCertificate` · since 1.0 · permission: any signed-i
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -160,6 +160,7 @@ Request body (`application/json`): object
 | `ComputerNum` | integer (int64), or null | For a client that is one workstation, its Open PMS computer record; null for a client several workstations share (one certificate for all). For the log only, never identity. |
 | `AuthenticatesUsers` | boolean | The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice's own programs only. |
 | `IsOpenPmsProgram` | boolean | The client is the Open PMS program on the practice's workstations: beside `AuthenticatesUsers`, it may read what the log-on window shows (`getSignInScreen`) and find a user by number or badge (`findAuthDirectoryUsers`), and gets the sign-in to a clearinghouse with a send or request (`WithSignIn` of `beginLegacyClaimSend` and `beginLegacyRequest`). |
+| `ServesBrowsers` | boolean | The client is a web server whose users are at browsers: beside `AuthenticatesUsers`, it may read what a log-on page shows (`getSignInScreen`) and find a user by number or badge (`findAuthDirectoryUsers`), for which it hands over the browser's address (`Openpms-Browser-Address`). It gets nothing else that `IsOpenPmsProgram` gives, and a client has one of the two at most (else 400 `validation_failed`). |
 | `RelaysTextNotifications` | boolean | The client passes on the messaging provider's notifications of new texts (`notifyCommText`): for the patient-facing application that receives the provider's callback. Also makes reading the provider's texts a slower safety net (`CommSettings.TextPollSeconds`). |
 | `TranscribesSpeech` | boolean | The client is a transcription service: it claims speech jobs and live phrases and posts their text (`claimSpeechJob`, `claimSpeechPhrase`), and receives the speech queue's events. It never posts drafts. A `Service` client only. |
 | `DeviceNum` | integer (int64), or null | read-only · For a shared device. |
@@ -181,6 +182,7 @@ Request body (`application/json`): object
 | `ComputerNum` | integer (int64), or null |  |
 | `AuthenticatesUsers` | boolean | The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice's own programs only. |
 | `IsOpenPmsProgram` | boolean | The client is the Open PMS program on the practice's workstations (`getSignInScreen`, `findAuthDirectoryUsers`). |
+| `ServesBrowsers` | boolean | The client is a web server whose users are at browsers (`getSignInScreen`, `findAuthDirectoryUsers`). Not together with `IsOpenPmsProgram`. |
 | `RelaysTextNotifications` | boolean | The client passes on the messaging provider's notifications of new texts (`notifyCommText`). |
 | `TranscribesSpeech` | boolean | The client is a transcription service (`claimSpeechJob`, `claimSpeechPhrase`). A `Service` client only. |
 
@@ -204,6 +206,7 @@ Request body (`application/json`): object
 | `ComputerNum` | integer (int64), or null |  |
 | `AuthenticatesUsers` | boolean | The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice's own programs only. |
 | `IsOpenPmsProgram` | boolean | The client is the Open PMS program on the practice's workstations (`getSignInScreen`, `findAuthDirectoryUsers`). |
+| `ServesBrowsers` | boolean | The client is a web server whose users are at browsers (`getSignInScreen`, `findAuthDirectoryUsers`). Not together with `IsOpenPmsProgram`. |
 | `RelaysTextNotifications` | boolean | The client passes on the messaging provider's notifications of new texts (`notifyCommText`). |
 | `TranscribesSpeech` | boolean | The client is a transcription service (`claimSpeechJob`, `claimSpeechPhrase`). A `Service` client only. |
 

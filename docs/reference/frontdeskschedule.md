@@ -20,6 +20,7 @@ visit still needs, computed in batches for the day:
 - `Details`: the registration checklist (address, phones, emergency contact, birth date, coverage);
 - `Photo`: no headshot;
 - `HealthHistory`: `Current`, `Stale` (older than 365 days), `Never`;
+- `HealthWaiting`: how many allergies, problems and medications from the patient's forms wait for staff to look at them;
 - `FormsDue`: how many forms are due (due rules, consents, discount-plan agreements);
 - `TreatmentPlan`: `Unsigned` when the patient has open treatment options: a plan the practice saved that
   awaits the patient's signature and is not declined (a live plan no one saved is not one), else `Signed` when a plan was signed in the last 24 hours, else `None`;
@@ -29,6 +30,16 @@ session the day must be within 31 days of today, and a device with a clinic read
 schedule (its clinic when `ClinicNum` is absent; another clinic is 403 `other_clinic`). Mark a timed refresh with `Openpms-Background`: it
 is not activity and is audited at most every 5 minutes.
 
+**With `PatNum`** (feature `PatientVisits` on `/frontdesk/schedule`) it has one patient's visits in place of a day: those that have a
+time and are scheduled, completed or broken, from a year before `Date` on, without an end, by time, the newest 200. They come with
+`ProcDescript` and without `Needs`, of every clinic and every provider, so that whoever calls the patient back sees what was done
+and what is next; for a user who is limited to clinics, and on a device with a clinic, only those of these clinics or of none. It
+names nobody but the patient and has no note and no amount. It shows a patient's record without a module, so it has its line in the security log for
+every client: one for the session and the patient in 30 minutes, and none where the session opened this patient in that time. It can't be
+together with `OperatoryNum`, `ProvNum` or `ClinicNum` (400). 404 for a number that is no patient; 403 `patient_archived` as in
+`getPatientAppointments`. A person's own phone gets it with `AppointmentsModule`, that is, while
+`Frontdesk.PersonalPhones.Schedule` is on.
+
 Operation: `getFrontdeskSchedule` · since 1.0 · permission: `AppointmentsModule`
 
 | Parameter | In | Type | Notes |
@@ -37,6 +48,7 @@ Operation: `getFrontdeskSchedule` · since 1.0 · permission: `AppointmentsModul
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `OperatoryNum` | query | integer (int64) |  |
 | `ProvNum` | query | integer (int64) |  |
+| `PatNum` | query | integer (int64) | This patient's visits in place of a day. Feature `PatientVisits` on `/frontdesk/schedule`. |
 | `Openpms-Background` | header | boolean | `true` for a refresh the device makes on its own timer: served normally, but not counted as activity. |
 
 | Response | Meaning |
@@ -44,5 +56,5 @@ Operation: `getFrontdeskSchedule` · since 1.0 · permission: `AppointmentsModul
 | `200` | The day. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |

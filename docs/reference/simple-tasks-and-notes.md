@@ -83,7 +83,9 @@ Operation: `deleteAutoNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
 
 ### `GET /commlogs`
 
-Operation: `listCommlogs` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `TPModule`
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `listCommlogs` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `TPModule` or `ReferralEdit` or `ImagingModule` or `ManageModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -103,7 +105,9 @@ Answer: [CommlogList](#commloglist)
 
 ### `GET /commlogs/{CommlogNum}`
 
-Operation: `getCommlog` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `TPModule`
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `getCommlog` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `TPModule` or `ReferralEdit` or `ImagingModule` or `ManageModule`
 
 Answer: [Commlog](tasks-and-notes.md#commlog)
 
@@ -123,7 +127,9 @@ Answer: [Commlog](tasks-and-notes.md#commlog)
 
 ### `PUT /commlogs/{CommlogNum}`
 
-Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`), but an entry of nobody gets its `PatNum` or `ReferralNum` once, from its author: that needs no permission, and is not logged. Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. `SigIsTopaz` goes with `Signature` and may be left out: a signature pad's is known by its form (422 `signature_invalid` when the two do not agree). The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
+Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs `ReferralEdit` instead, and its author stays. The patient of an entry is not changed (422 `patient_fixed`), but an entry of nobody gets its `PatNum` or `ReferralNum` once, from its author: that needs no permission for a patient, `ReferralAdd` or `ReferralEdit` for a referral source, and is not logged. Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. `SigIsTopaz` goes with `Signature` and may be left out: a signature pad's is known by its form (422 `signature_invalid` when the two do not agree). The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `updateCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
@@ -137,7 +143,9 @@ Answer: [Commlog](tasks-and-notes.md#commlog)
 
 ### `DELETE /commlogs/{CommlogNum}`
 
-Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message` when a received text is linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made before its patient or referral source was saved, needs no permission of its author and is not logged. Entered in the security log.
+Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); of a user, for a referral source's entry, `ReferralEdit` instead. 409 `text_message` when a received text is linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made before its patient or referral source was saved, needs no permission of its author and is not logged. Entered in the security log.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `deleteCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
@@ -201,82 +209,13 @@ Request body (`application/json`): [PopupUpdate](#popupupdate)
 
 Answer: [Popup](tasks-and-notes.md#popup)
 
-## `/quickpastecats`
-
-### `GET /quickpastecats`
-
-Operation: `listQuickPasteCats` · since 1.0 · permission: any signed-in user
-
-Answer: [QuickPasteCatList](#quickpastecatlist)
-
-### `GET /quickpastecats/{QuickPasteCatNum}`
-
-Operation: `getQuickPasteCat` · since 1.0 · permission: any signed-in user
-
-Answer: [QuickPasteCat](tasks-and-notes.md#quickpastecat)
-
-### `POST /quickpastecats`
-
-Operation: `createQuickPasteCat` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-Request body (`application/json`): [QuickPasteCatCreate](#quickpastecatcreate)
-
-Answer: [QuickPasteCat](tasks-and-notes.md#quickpastecat)
-
-### `PUT /quickpastecats/{QuickPasteCatNum}`
-
-Operation: `updateQuickPasteCat` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-Request body (`application/json`): [QuickPasteCatUpdate](#quickpastecatupdate)
-
-Answer: [QuickPasteCat](tasks-and-notes.md#quickpastecat)
-
-### `DELETE /quickpastecats/{QuickPasteCatNum}`
-
-Operation: `deleteQuickPasteCat` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-## `/quickpastenotes`
-
-### `GET /quickpastenotes`
-
-Operation: `listQuickPasteNotes` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `QuickPasteCatNum` | query | integer (int64) | Only items whose QuickPasteCatNum is this value. |
-| `Abbreviation` | query | string | Only items whose Abbreviation is this value. |
-
-Answer: [QuickPasteNoteList](#quickpastenotelist)
-
-### `GET /quickpastenotes/{QuickPasteNoteNum}`
-
-Operation: `getQuickPasteNote` · since 1.0 · permission: any signed-in user
-
-Answer: [QuickPasteNote](#quickpastenote)
-
-### `POST /quickpastenotes`
-
-Operation: `createQuickPasteNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-Request body (`application/json`): [QuickPasteNoteCreate](#quickpastenotecreate)
-
-Answer: [QuickPasteNote](#quickpastenote)
-
-### `PUT /quickpastenotes/{QuickPasteNoteNum}`
-
-Operation: `updateQuickPasteNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
-Request body (`application/json`): [QuickPasteNoteUpdate](#quickpastenoteupdate)
-
-Answer: [QuickPasteNote](#quickpastenote)
-
-### `DELETE /quickpastenotes/{QuickPasteNoteNum}`
-
-Operation: `deleteQuickPasteNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
-
 ## `/refattaches`
 
 ### `GET /refattaches`
+
+Patient referrals, usually of one patient (`PatNum`).
+
+**Permission.** `FamilyModule` or `ChartModule`; with `PatNum` also any one of `AccountModule`, `TPModule` and `AppointmentsModule`.
 
 Operation: `listRefAttachs` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
@@ -396,19 +335,6 @@ Answer: [Referral](tasks-and-notes.md#referral)
 Refused with `409` `in_use` while a patient, a claim or a procedure names it. Its clinics and its commlog entries go with it. Emits `referral.deleted`.
 
 Operation: `deleteReferral` · since 1.0 · permission: `ReferralEdit`
-
-## `/taskancestors`
-
-### `GET /taskancestors`
-
-Operation: `listTaskAncestors` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
-| `TaskListNum` | query | integer (int64) | Only items whose TaskListNum is this value. |
-
-Answer: [TaskAncestorList](#taskancestorlist)
 
 ## `/tasklists`
 
@@ -575,7 +501,7 @@ Answer: [Task](tasks-and-notes.md#task)
 
 ### `POST /tasks`
 
-Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the user who files it; the author is told when somebody else files it, and a reminder due later is unread for the user who files it too. A signed-in user files as themselves (`UserNum`, if sent, must be theirs); a service principal names the user it files as. Without a `PriorityDefNum` it gets the practice's default; `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of at least 1 and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is due. Writes the security log's `New task added`. A repeating task must have no date and sit in a repeating list (422). One made with the status Done is finished now, or at the `DateTimeFinished` sent. `Notes` and `Attachments` are what the user added before saving. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy in the user's own inbox is named in `OwnInboxTaskNum`, to be opened, and marks and pops up nothing. Emits `task.created` for each, and `task.popup`, which a client uses to pop up the task for its readers.
+Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the user who files it; the author is told when somebody else files it, and a reminder due later is unread for the user who files it too. A signed-in user files as themselves (`UserNum`, if sent, must be theirs); a service principal names the user it files as. Without a `PriorityDefNum` it gets the practice's default; `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of at least 1 and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is due. Writes the security log's `New task added`. A repeating task must have no date and sit in a repeating list (422). One made with the status Done is finished now, or at the `DateTimeFinished` sent. `Notes` and `Attachments` are what the user added before saving; `Attachments` can be 409 `attachments_view_only` as in `createTaskAttachment`. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy in the user's own inbox is named in `OwnInboxTaskNum`, to be opened, and marks and pops up nothing. Emits `task.created` for each, and `task.popup`, which a client uses to pop up the task for its readers.
 
 Operation: `createTask` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
@@ -661,19 +587,6 @@ Operation: `deleteTaskSubscription` · since 1.0 · permission: any signed-in us
 |---|---|
 | `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
-
-## `/taskunreads`
-
-### `GET /taskunreads`
-
-Operation: `listTaskUnreads` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-
-Answer: [TaskUnreadList](#taskunreadlist)
 
 ## Schemas
 
@@ -869,76 +782,6 @@ The Popup fields to change; fields left out keep their value.
 | `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
 | `IsArchived` | boolean | Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
 
-### QuickPasteCatCreate
-
-Fields for a new QuickPasteCat.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | **required** |
-| `ItemOrder` | integer (int32) | The order of this category within the list. 0-based |
-| `DefaultForTypes` | string, at most 65,535 bytes | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
-
-### QuickPasteCatList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [QuickPasteCat](tasks-and-notes.md#quickpastecat) | **required** |
-| `Next` | [NextLink](tasks-and-notes.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](tasks-and-notes.md#serverdatetime) | **required** |
-
-### QuickPasteCatUpdate
-
-The QuickPasteCat fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters |  |
-| `ItemOrder` | integer (int32) | The order of this category within the list. 0-based |
-| `DefaultForTypes` | string, at most 65,535 bytes | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
-
-### QuickPasteNote
-
-A saved piece of text staff paste into notes, or expand by typing `?` and its `Abbreviation`. The client saves the notes with their categories, as a whole: `setQuickPasteNotes`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `QuickPasteNoteNum` | integer (int64) | read-only · Primary key |
-| `QuickPasteCatNum` | integer (int64), or null | refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
-| `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
-| `Note` | string, at most 65,535 bytes | The actual note. Can be multiple lines and possibly very long |
-| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
-
-### QuickPasteNoteCreate
-
-Fields for a new QuickPasteNote.
-
-| Field | Type | Notes |
-|---|---|---|
-| `QuickPasteCatNum` | integer (int64), or null | **required** · refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
-| `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
-| `Note` | string, at most 65,535 bytes | **required** · The actual note. Can be multiple lines and possibly very long |
-| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
-
-### QuickPasteNoteList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [QuickPasteNote](#quickpastenote) | **required** |
-| `Next` | [NextLink](tasks-and-notes.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](tasks-and-notes.md#serverdatetime) | **required** |
-
-### QuickPasteNoteUpdate
-
-The QuickPasteNote fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `QuickPasteCatNum` | integer (int64), or null | refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
-| `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
-| `Note` | string, at most 65,535 bytes | The actual note. Can be multiple lines and possibly very long |
-| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
-
 ### RefAttachCreate
 
 Fields for a new RefAttach.
@@ -986,7 +829,7 @@ All of: [ReferralUpdate](#referralupdate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ClinicNums` | array of integer (int64) | The clinics it is offered in, in place of those it has; empty, every clinic. Links to clinics that are hidden, or that the user may not work in, stay. |
+| `ClinicNums` | array of integer (int64) | The clinics it is offered in, in place of those it has; empty, every clinic. Links to clinics that are hidden, or that the user may not work in, stay, and such a user adds none of a clinic that they may not work in (`403` `clinic_restricted`). |
 
 ### ReferralList
 
@@ -1002,7 +845,7 @@ All of: [ReferralCreate](#referralcreate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ClinicNums` | array of integer (int64) | The clinics it is offered in; left out or empty, every clinic. |
+| `ClinicNums` | array of integer (int64) | The clinics it is offered in; left out or empty, every clinic. A user who is restricted to clinics names those alone (`403` `clinic_restricted`); a referral with the `LName` `Other` and no `FName`, for imported forms, may name every clinic. |
 | `CommlogNums` | array of integer (int64) | Commlog entries written about it before it was saved; those of no referral yet become its own. |
 | `SSNFromPatient` | boolean | `true` with `PatNum`, for a patient who is made a referral source: the server copies the patient's Social Security number, which a client that masks it does not have. `SSN` is not sent then (400). A referral's number has nine characters: where the patient's has exactly nine digits once everything else is taken out, these are stored (`000-12-3456` as `000123456`), otherwise its first nine characters; it is never refused for its length. The number in the answer is masked as in `getReferralWhole`. Left out or `false`, nothing is copied. From the next version of the server on. |
 | `DuplicateOk` | boolean | `false` refuses a referral with the same last and first name as another (`409` `duplicate_referral`), so staff can be asked. Left out or `true`, it is added. |
@@ -1072,24 +915,6 @@ The Referral fields to change; fields left out keep their value.
 | `IsPreferred` | boolean | True if the referral is a preferred referral. The only purpose is to allow filtering in the list of referrals so that the list can be much shorter |
 | `BusinessName` | string, at most 255 characters | Represents the name of the business that the referral works for |
 | `DisplayNote` | string, at most 4,000 characters | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
-
-### TaskAncestorList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TaskAncestor](#taskancestor) | **required** |
-| `Next` | [NextLink](tasks-and-notes.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](tasks-and-notes.md#serverdatetime) | **required** |
-
-### TaskAncestor
-
-One list a task sits in or under: one row per list from the task's own up to the trunk. Kept by the API on every task write; read-only.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TaskAncestorNum` | integer (int64) | read-only · Primary key |
-| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum |
-| `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum |
 
 ### TaskChange
 
@@ -1281,24 +1106,6 @@ Fields for a new TaskSubscription.
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `TaskListNum` | integer (int64), or null | **required** · refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum When this is not 0 then TaskNum will be 0 |
 | `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. When this is not 0 then TaskListNum will be 0 |
-
-### TaskUnreadList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [TaskUnread](#taskunread) | **required** |
-| `Next` | [NextLink](tasks-and-notes.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](tasks-and-notes.md#serverdatetime) | **required** |
-
-### TaskUnread
-
-A task one user has not read. Kept by the API on task and task note writes; changed with the tasks' `MarkRead` and `MarkUnread`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TaskUnreadNum` | integer (int64) | read-only · Primary key |
-| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 
 ### TaskUpdate
 

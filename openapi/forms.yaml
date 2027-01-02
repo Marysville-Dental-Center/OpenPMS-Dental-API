@@ -441,24 +441,6 @@ paths:
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-    delete:
-      operationId: discardForm
-      summary: Discard an open form.
-      description: A signed form cannot be discarded (422). Emits `forms.form.discarded`.
-      tags: [Forms]
-      x-since: "1.0"
-      x-permission: [EFormEdit]
-      x-patient-scope: true
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
-      responses:
-        "204": {description: Discarded.}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /forms/{FormNum}/Sign:
     parameters:
       - {$ref: '#/components/parameters/FormsFormNum'}
@@ -469,12 +451,23 @@ paths:
         Checks, in order: the form is still one the patient may fill; the guardian rule for a minor
         (403 `guardian_required`; `SignerRelationship` required, from the request or the form's field used as the
         signer's relationship); every required field answered (400
-        `validation_failed`, the field named); each answer at most 4,000 characters; staff-only fields
+        `validation_failed`, the field named; not a field that a condition hides, nor "No allergies" or "No problems" where
+        another field of its kind is answered; when that one is refused, `detail` is a sentence for the patient). The answers sent with a
+        signing refused for a missing one are kept as the form's draft, as `saveForm` keeps them, never the signatures. Each answer at most 4,000 characters; staff-only fields
         dropped without staff present; planned teeth and surfaces override what was sent for a consent (its
         text fields whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`,
         filled from the planned procedures that make the consent due, empty when none do: a teeth field as
         `3, 14` on a form that also has a surfaces field, else as `3 MOD, 14 O`; a surfaces field as
         `3: MOD, 14: O`).
+
+        **A parent or guardian at a self check-in** (`Guardian` of the session) is the signer, whatever `SignerName` and `SignerRelationship` say: their name, how they are related, and whether they are on the account stand
+        with the signature and in the PDF, as in `Ann Example (Mother, on the account)`. The form's own fields for the signer get their name and relationship.
+
+        **A signature goes with the version that was shown.** `If-Match` is the `ETag` of the form as it stands on the screen (`startForm`, `getForm`, `saveForm`); send it always. When the
+        title, a label, a choice, a condition or a planned treatment's teeth are others by now, or another language, nothing is signed: 412, and the answers sent are kept as `saveForm` keeps them,
+        as far as they fit the form as it is now. The client then gets the form again, shows it with a word about why, and asks for the signature anew. Answers, a draft, or a change in the
+        chart make no other version here. Without `If-Match` a patient's session is compared with what it was shown last. The
+        audit log has what was signed as a number over these words. From the version that serves `getEFormKind`.
 
         **Signatures** are pen strokes in the pad's own coordinates (at least 2 points, at most 20,000,
         coordinates up to 100,000). The server scales them into the form's signature box and stores them as
@@ -482,10 +475,17 @@ paths:
         invalidates the signature); a stored signature larger than the field allows is refused (400
         `signature_too_large`).
 
+        **Who signs for the practice.** A practice's own box (`IsStaffOnly`: a dentist's, a witness's) names who signed there. On a shared device that staff handed over, they enter their own PIN at the box
+        (`StaffPin` of the signature; the PIN of `openFrontdeskStaffSession`), where the field says `TakesStaffPin`. It is checked last, and wrong ones count and lock as there: 422 `staff_pin_wrong`, nothing is signed, the answers are kept
+        and the patient's session goes on; 423 `locked`; 429 `practice_pin_cap`. Without a PIN the box is signed without a name, until the practice turns on `FormsSettings.StaffSignatureNeedsPin`: then 422
+        `staff_pin_required`. A staff member at their own session needs none: they are the one who signs. The name stands beside the signature in the signed copy and in the PDF, and in `StaffSigners`; the audit log has the user's
+        number. From the version that serves `getEFormKind`.
+
         Then, together: the `eforms` record (status filled, shown and edited times now, the language's title)
         and one field record per definition field. A field for allergies, problems or medications that the patient was
-        not shown (hidden by a condition), or that the request leaves out, keeps what the chart has, and the PDF says
-        so beside it, so that importing the form ends nothing the patient did not see. The value of a `MedicationList` is a JSON
+        not shown (hidden by a condition), or that the request leaves out, keeps what the chart has, and so does one whose
+        allergy or problem was entered or changed after the form was started. The PDF says so beside it, so that importing the form ends nothing the patient did not see.
+        Any other question that a condition hides is without an answer in the record, also when one was sent, and is left out of the PDF (from the version that serves `listSpeechRecordings`). The value of a `MedicationList` is a JSON
         array as text, `[{"MedName": "Zinc", "StrengthFreq": ""}]`, with both members in each entry, or a plain text,
         which is one medication; empty, or `[]`, when the patient wrote nothing. If any of them cannot be written, what was written is
         removed and the fill stays open with its draft, so no partial copy counts as a signed form. After it, the PDF of the signed form is
@@ -503,6 +503,11 @@ paths:
       x-patient-scope: true
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+        - name: If-Match
+          in: header
+          required: false
+          schema: {type: string}
+          description: The `ETag` of the form as it was shown to whoever signs.
       requestBody:
         required: true
         content:
@@ -529,86 +534,9 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
-        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /forms/{FormNum}/document:
-    parameters:
-      - {$ref: '#/components/parameters/FormsFormNum'}
-    get:
-      operationId: getFormDocument
-      summary: Get the archived PDF's document record.
-      description: The document's metadata (file name and path in the file store, category, date). Staff clients read the file from the file store; a patient token reads it through `.../document/file`.
-      tags: [Forms]
-      x-since: "1.0"
-      x-permission: [ImagingModule]
-      x-patient-scope: true
-      responses:
-        "200":
-          description: The document.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: 'core.gen.yaml#/components/schemas/Document'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /forms/{FormNum}/document/Remake:
-    parameters:
-      - {$ref: '#/components/parameters/FormsFormNum'}
-    post:
-      operationId: remakeFormDocument
-      summary: Make a signed form's PDF again, when it could not be archived.
-      description: >-
-        For a signed form whose PDF is missing (`DocNum` null, the alert `form_pdf_failed.<FormNum>`): the PDF is made
-        from the stored copy as at signing and archived as signing would have; the form's `DocNum` is set and the
-        alert resolves itself. A form with its PDF already is `409` `document_exists`; while the PDF is being made (by
-        workflow or another request) `409` `remake_in_progress`, so no form gets two documents. Workflow also tries each
-        missing one again on its own (the forms settings' `PdfRetryEvery` and `PdfRetryTries`: every 15 minutes, 12
-        times, by default), so a person rarely needs this.
-      tags: [Forms]
-      x-since: "1.0"
-      x-permission: [EFormEdit]
-      x-no-body: true
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      responses:
-        "200":
-          description: The form, with its document.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/FormsForm'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /forms/{FormNum}/document/file:
-    parameters:
-      - {$ref: '#/components/parameters/FormsFormNum'}
-    get:
-      operationId: getFormDocumentFile
-      summary: Download the signed form's PDF.
-      description: >-
-        For callers that cannot reach the practice's file store (patient tokens): the server streams the
-        file. Refused for a self check-in session on a shared device (403). Audited.
-      tags: [Forms]
-      x-since: "1.0"
-      x-permission: [ImagingModule]
-      x-patient-scope: true
-      responses:
-        "200":
-          description: The PDF.
-          content:
-            application/pdf:
-              schema: {type: string, contentMediaType: application/pdf}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
 components:
@@ -729,7 +657,9 @@ components:
       type: object
       properties:
         MinorAge: {type: integer, minimum: 1, maximum: 21, default: 18, description: Patients younger than this need a guardian's signature.}
+        MinorsSignAtCheckIn: {type: boolean, default: false, description: 'A parent or guardian may sign for a minor at a self check-in on a shared device, without staff, once they said there who they are (`checkInFrontdesk`, `Guardian`). From the version that serves `getEFormKind`.'}
         MinorsSignRemotely: {type: boolean, default: false, description: 'A guardian acting for a minor through their own patient token may sign; otherwise only with staff present.'}
+        StaffSignatureNeedsPin: {type: boolean, default: false, description: 'On a shared device a signature in a practice''s box needs the PIN of whoever gives it (`signForm`). To be turned on once the app on every device asks for it. From the version that serves `getEFormKind`.'}
         HiddenFromPatients: {type: array, items: {type: integer, format: int64}, description: Form definitions never offered to patients (registration and medical-history forms the patient part replaces).}
         DefaultImageCategory: {type: [integer, 'null'], format: int64, description: The image category for signed PDFs when the form names none.}
         Languages: {type: array, items: {type: string, pattern: '^[a-z]{3}$'}, description: The languages forms are offered in (ISO 639-2).}
@@ -747,7 +677,7 @@ components:
             TreatmentPlan: {type: [integer, 'null'], format: int64, description: Signed treatment plans' PDFs.}
             MedicalHistory: {type: [integer, 'null'], format: int64, description: 'The health history''s archived PDFs (`updatePatientMeHealthHistory`); seeded from a category named for medical or health history.'}
         PdfRetryEvery: {type: string, format: duration-hms, default: '00:15:00', description: 'How often a signed form''s PDF that could not be archived is made again on its own (at least a minute).'}
-        PdfRetryTries: {type: integer, minimum: 0, default: 12, description: How many times in all; then only `remakeFormDocument` makes it.}
+        PdfRetryTries: {type: integer, minimum: 0, default: 12, description: How many times in all; then it isn't tried again.}
         DraftHours: {type: integer, minimum: 1, maximum: 720, default: 24, description: 'How long a form being filled and not yet signed is kept, in hours; then it is dropped and the form starts again.'}
         SheetMakerHours: {type: integer, minimum: 1, maximum: 72, default: 12, description: 'How long the user who made a sheet with `saveSheet` may go on saving it without `SheetEdit` while nobody has signed it, and read it signed or not, in hours; both only while nobody else has changed it.'}
         PlannedTeethFields:
@@ -813,15 +743,21 @@ components:
         Label: {type: [string, 'null'], description: The field's label in the form's language.}
         Html: {type: [string, 'null'], description: 'For a static `Label`, its text as the program shows it, as simple HTML: one `<p>` per paragraph (its alignment as `style="text-align:center"` or `right`), `<br>` for a line break, `<strong>`, `<em>`, and `<span style="color:#RRGGBB">` for a plain colour; no other markup, all text escaped.'}
         ItemOrder: {type: integer}
-        IsRequired: {type: boolean}
+        IsRequired:
+          type: boolean
+          description: |
+            Whether the client asks for an answer before it sends the form. False for a check box "No allergies" or "No
+            problems" beside other fields of its kind, which answer it too, and for an `InsPick`, where nothing chosen is
+            `None`. `signForm` decides.
         Options: {type: array, items: {$ref: '#/components/schemas/FormsOption'}, description: For radio buttons and pick lists.}
-        Value: {type: [string, 'null'], description: 'The prefilled or saved value: text, a date (`YYYY-MM-DD`), `X` or empty for a check box, an option''s `Stored` value.'}
+        Value: {type: [string, 'null'], description: 'The prefilled or saved value: text, a date (`YYYY-MM-DD`), `X` or empty for a check box, an option''s `Stored` value, and for radio buttons no other (an earlier version may give the chart''s word).'}
         ValueSource: {type: [string, 'null'], enum: [Chart, LastSigned, PlannedTreatment, Draft, Today, null]}
         IsSigningDate: {type: boolean, description: A date field that records the signing date.}
         IsStaffOnly: {type: boolean, description: 'A staff signature (dentist, witness); accepted only with staff present.'}
-        IsReadOnly: {type: boolean, description: 'Filled by the server: a consent''s planned teeth or surfaces (a text field whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`); a value sent for it is ignored.'}
-        ConditionalParent: {type: [string, 'null'], description: 'The label of the field this one depends on. Never `{PatientIsMinor}`: the server resolves that condition and serves such a field, for a minor only, with null here.'}
-        ConditionalValue: {type: [string, 'null'], description: Shown only when the parent has this value.}
+        TakesStaffPin: {type: boolean, description: 'For a patient''s session: a signature in this box may come with `StaffPin`, and the client asks for it. Left out by a server that takes none. From the version that serves `getEFormKind`.'}
+        IsReadOnly: {type: boolean, description: 'Filled by the server: a consent''s planned teeth or surfaces (a text field whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`); or, for a patient, a text or check box that the practice has locked in the form''s setup (an earlier version takes changes of it). A value sent for it is ignored.'}
+        ConditionalParent: {type: [string, 'null'], description: 'The `Label` of the field this one depends on, in the form''s language (an earlier version has the English one for a date, an insurance choice and several answers). One whose parent is not in the form any more has the name that Open PMS keeps. Never `{PatientIsMinor}`: the server resolves that condition and serves such a field, for a minor only, with null here.'}
+        ConditionalValue: {type: [string, 'null'], description: 'Shown only when the parent has this value: the answer as it is sent (`X`, an option''s `Stored`), or one of several divided by `|`. An answer that is no option any more stays as Open PMS keeps it. Of a parent that is a date it is an age, `<18` or `>64`, met too while no date is given.'}
         Width: {type: [integer, 'null']}
         IsHorizStacking: {type: boolean}
         MaxLength: {type: integer, default: 4000}
@@ -850,6 +786,14 @@ components:
         DateTimeStarted: {type: string, format: date-time}
         DateTimeSigned: {type: [string, 'null'], format: date-time}
         ExpiresAt: {type: [string, 'null'], format: date-time, description: When an open form is discarded.}
+        StaffSigners: {type: array, items: {$ref: '#/components/schemas/FormsStaffSigner'}, description: 'Of a signed form, when it is asked for by itself: who signed in the practice''s boxes. From the version that serves `getEFormKind`.'}
+    FormsStaffSigner:
+      type: object
+      required: [FieldDefNum]
+      properties:
+        FieldDefNum: {type: integer, format: int64, description: The box.}
+        Name: {type: [string, 'null'], description: 'The employee''s first and last name, else the user name; null for a user there is no more.'}
+        UserNum: {type: integer, format: int64, description: Left out for a patient's session.}
     FormsFormList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -876,6 +820,7 @@ components:
             properties:
               FieldDefNum: {type: integer, format: int64}
               Signature: {$ref: 'common.yaml#/components/schemas/Signature'}
+              StaffPin: {type: [string, 'null'], pattern: '^[0-9]{4,8}$', writeOnly: true, x-secret: true, description: 'In a field with `TakesStaffPin`: the PIN of the staff member who signs there. Only to a server that says so. From the version that serves `getEFormKind`.'}
         SignerName: {type: [string, 'null'], minLength: 2, maxLength: 120, description: Who signed; required for a minor.}
         SignerRelationship: {type: [string, 'null'], maxLength: 60, description: 'For a minor: the signer''s relationship to the patient.'}
         Language: {type: string, pattern: '^[a-z]{3}$', description: Must be the language the form was filled in.}
@@ -890,3 +835,4 @@ components:
         DateTimeSigned: {type: string, format: date-time}
         TaskNum: {type: [integer, 'null'], format: int64, description: The task filed by the rule's `OnSigned`.}
         StillDue: {type: integer, description: How many forms are still due for the patient.}
+        StaffSigners: {type: array, items: {$ref: '#/components/schemas/FormsStaffSigner'}, description: 'Who signed in the practice''s boxes; empty when nobody did, or when it isn''t known. From the version that serves `getEFormKind`.'}

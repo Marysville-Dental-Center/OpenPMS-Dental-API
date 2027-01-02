@@ -6,32 +6,9 @@ Eligibility and benefits (270 to 271), at once or, for a slow payer, later.
 
 [Reference index](README.md) · Insurance and claims
 
-**Other operations:** [`listClearinghouseEligibility`](#get-clearinghouseeligibility) · [`requestClearinghouseEligibility`](#post-clearinghouseeligibility) · [`getClearinghouseEligibility`](#get-clearinghouseeligibilityinquirynum) · [`getClearinghouseEligibilityX12`](#get-clearinghouseeligibilityinquirynumx12) · [`getClearinghouseEligibilitySummary`](#get-clearinghouseeligibilityinquirynumsummary)
+**Other operations:** [`requestClearinghouseEligibility`](#post-clearinghouseeligibility) · [`getClearinghouseEligibility`](#get-clearinghouseeligibilityinquirynum) · [`getClearinghouseEligibilityX12`](#get-clearinghouseeligibilityinquirynumx12)
 
 ## Operations
-
-### `GET /clearinghouse/eligibility`
-
-**List eligibility inquiries, newest first.**
-
-Operation: `listClearinghouseEligibility` · since 1.0 · permission: `InsuranceVerification` or `InsPlanEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `State` | query | [ClearinghouseInquiryState](enums.md#clearinghouseinquirystate) |  |
-| `PayerNum` | query | integer (int64) |  |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `From` | query | string (date-time) |  |
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of inquiries. (application/json: [ClearinghouseInquiryList](#clearinghouseinquirylist)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
 
 ### `POST /clearinghouse/eligibility`
 
@@ -58,7 +35,7 @@ Operation: `requestClearinghouseEligibility` · since 1.0 · permission: `Insura
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Prefer` | header | string | RFC 7240. `respond-async` asks for `202` at once; `wait=<seconds>` (at most 120) sets how long to wait for the payer before answering `202`. |
 
 Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
@@ -69,7 +46,7 @@ Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
 | `202` | Accepted; fetch the 271 from the inquiry when it is ready. (application/json: [ClearinghouseInquiry](#clearinghouseinquiry)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -89,7 +66,7 @@ Operation: `getClearinghouseEligibility` · since 1.0 · permission: `InsuranceV
 |---|---|
 | `200` | The inquiry. (application/json: [ClearinghouseInquiry](#clearinghouseinquiry)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -111,27 +88,7 @@ Operation: `getClearinghouseEligibilityX12` · since 1.0 · permission: `Insuran
 | `200` | The 271 (or the 270 with `Request=true`). (application/edi-x12: [ClearinghouseX12](#clearinghousex12)) |
 | `202` | Still pending. (application/json: [ClearinghouseInquiry](#clearinghouseinquiry)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /clearinghouse/eligibility/{InquiryNum}/summary`
-
-**Fetch the payer's readable benefits summary for an inquiry, where it gave one.**
-
-An HTML or PDF page as the payer presented the benefits, kept as evidence and for printing. `404` when the payer gave none.
-
-Operation: `getClearinghouseEligibilitySummary` · since 1.0 · permission: `InsuranceVerification` or `InsPlanEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `InquiryNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The summary. (text/html: string) (application/pdf: string) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -157,22 +114,6 @@ Operation: `getClearinghouseEligibilitySummary` · since 1.0 · permission: `Ins
 | `DateTimeCompleted` | string (date-time), or null |  |
 | `TransactionNum` | integer (int64), or null |  |
 
-### ClearinghouseInquiryList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ClearinghouseInquiry](#clearinghouseinquiry) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### ClearinghouseX12
 
 One X12 interchange (ISA to IEA), as text.
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.

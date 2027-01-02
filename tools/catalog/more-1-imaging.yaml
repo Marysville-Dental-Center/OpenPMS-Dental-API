@@ -44,13 +44,8 @@ domains:
           The display filters saved for one image (gamma, sharpening, smoothing, automatic contrast, inverted),
           and for a video the trimmed start and end. At most one per image; without one the image shows
           unfiltered. Brightness and contrast are on the document itself. An event names the patient whose image it is.
-        ops: [list, get]
+        ops: []
         also_emits: [created, updated, deleted]
-        filters:
-          - DocNum
-          - name: DocNums
-            description: Only the filters of these images (at most 1000).
-            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
         create_required: [DocNum]
         permissions: {read: [ImagingModule], create: [ImageEdit], update: [ImageEdit], delete: [ImageEdit]}
 
@@ -363,8 +358,9 @@ domains:
   - tag: HL7 Interface
     description: >-
       The HL7 interface with another medical or practice system: its definitions (messages, segments and
-      fields, in or out), the messages sent and received, and which procedures were sent. The HL7 service
-      exchanges the messages; the client and the API queue them.
+      fields, in or out), the messages sent and received, and which procedures were sent. The server
+      exchanges the messages itself, for each kind of definition once its feature is listed on `/hl7msgs`: a
+      medical lab's result messages with `Hl7MedLab`, those of a medical or practice system with `Hl7Interface`.
     resources:
       - path: hl7defs
         table: HL7Def
@@ -377,7 +373,7 @@ domains:
           ports and separators, which modules the client shows for patients that come from it, and whether it
           is enabled. Only one definition is enabled at a time, and beside it one for laboratory results. A built-in definition
           (`IsInternal`) is stored only while it is enabled, without its messages, which are part of the client.
-        ops: [list, get, delete]
+        ops: [list, delete]
         filters: [IsEnabled, IsInternal]
         create_required: [Description, ModeTx, InternalType]
         exclude: [SftpPassword]
@@ -395,10 +391,51 @@ domains:
             Enabling a definition while another is enabled is refused with `409` `other_enabled`; the other is not disabled, and `detail` has its number. It is also refused with `409` `hl7_not_exchanged` when the program saves through the API and the API does not exchange messages of that kind yet: they would be neither fetched nor sent. One that is enabled can still be changed and disabled. An enabled one must
             say where its messages go. What the way of transmission does not use is emptied. A built-in one (`IsInternal`) is stored by enabling it (once: a second time is `409` `already_stored`, and `detail` has the number of the stored one, which is saved instead) and deleted by disabling it (the answer then has the key 0); its `Messages` are checked, not stored. The
             messages and segments of a copy of the laboratory definition are fixed; their fields are not. Another host or port in
-            `SftpInSocket` needs `SftpPassword` entered again in the same save while one is stored, else 409 `secret_needed_again`.
+            `SftpInSocket` needs `SftpPassword` entered again in the same save while one is stored; a save without it is 409 `secret_needed_again`.
+
+
+            `HL7Server` and `HL7ServiceName` named the computer and the Windows service that exchanged the messages before the server did; they have no use and may be empty.
+
+
+            A folder (`IncomingFolder`, `OutgoingFolder` with `ModeTx` `File`) has to be on a share that the server reaches: with the feature `Hl7Interface` on `/hl7msgs` an enabled definition with a folder on a computer's own disk, or
+            on another share, is refused (`not_shared`). Whether the folder is there and can be written to is said by `Exchange`.
+
+
+            After an enabled definition whose messages the server exchanges is saved, the server tries the connection once, for a few seconds, and the answer's `Exchange` says what it found. A connection that fails does not refuse the save: the other side may be off at the moment.
           whole:
-            SftpPasswordIsSet: {type: boolean, description: Whether a password for the SFTP server is stored.}
+            SftpPasswordIsSet: {type: boolean, description: 'Whether a password for the SFTP server is stored. The server may keep it sealed elsewhere than in the definition''s row.'}
+            Exchange:
+              type: object
+              description: >-
+                How the exchange of an enabled definition goes that the server does itself (the features on `/hl7msgs`); left out for every other one.
+                It changes by itself, so no `If-Match` compares it.
+              required: [IsRunning, DateTLastContact, Problem, ProblemText]
+              properties:
+                IsRunning: {type: boolean, description: Whether nothing is in its way; false with a `Problem`.}
+                DateTLastContact: {type: [string, 'null'], format: date-time, description: When the server last reached the other side and all went well; null when it never did.}
+                Problem:
+                  type: [string, 'null']
+                  description: >-
+                    What is in the way: `key_missing` (the server has no key to keep the password with), `password_missing`, `sign_in_refused` (tried again every
+                    15 minutes and at each save), `host_key_changed` (the SFTP server shows another key than the remembered one, so no password was sent),
+                    `not_reached`, `not_confirmed` (the other side takes the connection and doesn't confirm a message), `folder_not_reached`, `port_not_opened`
+                    (the server can't listen on `IncomingPort`), `no_addresses` (`AllowedAddresses` is empty, so nobody may send), `not_taken_in` (messages came and for ten minutes none could be read or refused; they are kept), or
+                    `turned_off` (this server exchanges no messages at all, as one on which a backup was put back). More may be added; show
+                    `ProblemText` for one that is not known.
+                ProblemText: {type: [string, 'null'], description: '`Problem` in words, for who set the definition up. Without the password or anything of a message.'}
+            AllowedAddresses:
+              type: array
+              items: {type: string}
+              description: >-
+                With `ModeTx` `TcpIp`: the IP addresses from which messages may come in on `IncomingPort`. Empty: from nobody. Left out by a server without
+                the feature `Hl7Interface` on `/hl7msgs`.
           save:
+            AllowedAddresses:
+              type: array
+              maxItems: 20
+              items: {type: string, maxLength: 45}
+              description: >-
+                IPv4 or IPv6 addresses, each of one computer: names, ranges, `0.0.0.0`, `::` and addresses of groups are refused (`invalid`). With another `ModeTx` than `TcpIp` any address is refused (`not_allowed`), and a definition that is saved with such a one keeps none of before. Left out, the stored ones stay. Needs the feature `Hl7Interface` on `/hl7msgs`.
             SftpPassword: {type: string, x-secret: true, writeOnly: true, maxLength: 100, description: 'The password at the SFTP server, never answered; left out, the stored one stays.'}
           children:
             - as: Messages
@@ -423,8 +460,7 @@ domains:
         label_one: HL7 message definition
         event: hl7defmessage
         description: One message type and event of an HL7 definition, in or out, with its segments. Written with its definition (`saveHL7Def`).
-        ops: [list, get]
-        filters: [HL7DefNum, MessageType, InOrOut]
+        ops: []
         create_required: [HL7DefNum, MessageType, EventType, InOrOut]
         field_descriptions:
           MessageType: The HL7 message type, for example ADT.
@@ -439,8 +475,7 @@ domains:
         label_one: HL7 segment definition
         event: hl7defsegment
         description: One segment of an HL7 message definition, in order, and whether it can repeat or be left out. Written with its definition (`saveHL7Def`).
-        ops: [list, get]
-        filters: [HL7DefMessageNum]
+        ops: []
         create_required: [HL7DefMessageNum, SegmentName]
         field_descriptions:
           SegmentName: The HL7 segment, for example PID.
@@ -453,8 +488,7 @@ domains:
         label_one: HL7 field definition
         event: hl7deffield
         description: One field of an HL7 segment definition, at its position, with its data type and the program value or fixed text it carries. Written with its definition (`saveHL7Def`).
-        ops: [list, get]
-        filters: [HL7DefSegmentNum]
+        ops: []
         create_required: [HL7DefSegmentNum, OrdinalPos, DataType]
         field_descriptions:
           DataType: The field's HL7 data type.
@@ -469,7 +503,37 @@ domains:
         description: >-
           One HL7 message sent or received (`MsgText`), with its state (`HL7Status`: waiting to go out, sent,
           received, or failed), the patient and appointment it is about, and a note. Messages to send are made
-          when the records they carry change; the HL7 service sends them and sets their state.
+          when the records they carry change, and their state says what became of them.
+
+
+          The features of this resource say whose messages the server exchanges itself; whoever runs the server turns that on, and it lists none before. `Hl7MedLab`: it fetches a medical lab's result messages
+          from the SFTP server of the enabled definition `MedLabv2_3`, each minute, and takes each in as `importMedLabMessage` does. They have no row here.
+          A file is deleted at the laboratory once its messages are kept by the server.
+
+
+          `Hl7Interface`: it does the same for the enabled definition of a medical or practice system, by a shared folder, a TCP port or SFTP. A message that
+          came in has its row here before it is read. Everything in it is looked up and decided before the first record is changed. One that is refused stays as `InFailed` with the reason in `Note`, staff get an alert, and
+          `retryHL7Msg` reads it again, which goes on where it ended and enters nothing twice. What the practice has no entry for (an allergy, a medication) is left out and named there. Messages to the other system are written by the saves that cause them, and go out in the order of
+          their numbers, at least once: one whose confirmation was lost goes again under the same control number.
+
+
+          `Hl7EcwOlder`: the same for eClinicalWorks where its program link is enabled and no definition is: its older formats, by the two folders of that link.
+
+
+          A program whose own service
+          exchanged the messages does not update a practice with an enabled definition before its feature is listed (`getCapabilities`, which also
+          answers before anyone is signed in).
+
+
+          **Messages to the other system are written by the saves themselves**, when a definition is enabled that sends their kind; their rows wait here (`OutPending`). `savePatientEdit` tells of the patient
+          (A04 new, A08 otherwise, also when nothing was changed), and `addFamily` of each member, a minute later, so that the insurance saved right after is in it. Of an appointment tell `saveAppointmentEdit`
+          (S12 new, S14 changed), `createRecallAppointment`, `schedulePlannedAppointment`, `createAppointment` and `createSchedulingBooking` (S12), `moveAppointment` (S13, or S12 from the unscheduled list by the pinboard),
+          `completeAppointment` (S14), `breakAppointment`, `unscheduleAppointment` and `cancelSchedulingBooking` (S15), and a delete in the schedule or in Edit Appointment (S17, there only when the other system knows the
+          appointment). A patient note is never told of. A client writes none of these rows, and no save waits for the other system or fails because of it. Patients made by a website or a form have no message of their own:
+          their appointments' messages carry them. What the other system sent itself is not told back. A program before version 1.0 wrote these rows itself; beside one the server writes none. Charges are sent by `sendHl7Charges`.
+
+
+          In a value that is sent, the marks of a message (`|`, `^`, `&`, `~`, the escape character) are escaped as HL7 asks.
         ops: [list, get]
         also_emits: [created]
         filters:
@@ -483,6 +547,8 @@ domains:
             schema: {type: string, format: date}
         create_required: [HL7Status, MsgText]
         field_descriptions:
+          MsgText: >-
+            The message as text. A Social Security number in it is masked for a caller without `PatientSSNView`, a birth date for one without `PatientDOBView`.
           HL7Status: 'The message''s state, relative to this program: OutPending (waiting to be sent), OutSent, OutFailed, InProcessed or InFailed.'
         permissions: {read: [Setup], create: [], update: []}
         actions:
@@ -499,6 +565,121 @@ domains:
                 Note: {type: string}
             response: self
             etag: true
+          - name: Retry
+            method: POST
+            operationId: retryHL7Msg
+            summary: Read or send an HL7 message again.
+            description: >-
+              One that came in (`InFailed`) is read again at once, as if it had just come; the answer says what became of it, and it can have failed again. One to the other system (`OutFailed`) waits again (`OutPending`)
+              and goes out with the next ones. Needs the feature `Hl7Interface` on `/hl7msgs`. The alert about the message closes once it is taken or sent.
+
+
+              **One that was sent already** (`OutSent`) goes once more only with `SendAgain` true, after staff were asked, from the message's own window. It stays as it is, and the answer's `HL7Msg` is a new message (`OutPending`): the same
+              content with a control number of its own, by which the other system tells the two apart; its `Note` names the other one by its number. The Audit Trail has a line first. While that new one waits, another request gives the same one.
+              A client sends an `Idempotency-Key`, so that a lost answer doesn't send it twice. The key's 24 hours count from its first use and no later use renews them: afterwards the same key would send another copy. So a client never repeats
+              this by itself later than that, but looks at the messages first, whether the new one is there.
+
+
+              `409` `not_failed`: the message is in another state, or it was sent and `SendAgain` wasn't. `409` `text_gone`: its text was blanked after four months.
+            permission: [Setup]
+            request_optional: true
+            request:
+              type: object
+              properties:
+                SendAgain: {type: boolean, default: false, description: 'Staff were asked, and a message that was sent shall go once more. Without meaning for every other one. A server of version 1.0 doesn''t know it.'}
+            response:
+              type: object
+              required: [HL7Msg, LeftOut]
+              properties:
+                HL7Msg: {$ref: '#/components/schemas/HL7Msg', description: 'The message as it is now.'}
+                LeftOut:
+                  type: array
+                  description: What of a message that was taken is not in the practice's records; empty for one to the other system.
+                  items:
+                    type: object
+                    required: [Segment, Sequence, Reason]
+                    properties:
+                      Segment: {type: string, description: 'The segment, for example `AL1`.'}
+                      Sequence: {type: integer, description: 'Which of the message''s segments of that name, from 1.'}
+                      Reason:
+                        type: string
+                        description: >-
+                          Why, as a word: `not_in_the_list` (the practice has no entry for its code), `no_code`, `code_system`, `not_a_drug_allergy`, `no_number`, `number_taken`, `action`, `place`,
+                          `future_date` or `refused`. More may be added. `Note` of the message has it in sentences.
+                      Code: {type: string, description: 'The code that the segment names; left out when it could be a text that somebody typed.'}
+            response_description: The message, and what of it was left out.
+          - name: Charges
+            scope: collection
+            operationId: sendHl7Charges
+            summary: Send a visit's charges or notes to the medical system.
+            description: >-
+              Makes one charge message (DFT P03) that waits for the other system, from what is saved: the procedures, or a PDF of notes or of a treatment plan. `Source` says
+              where staff send it from, and with that what goes:
+
+
+              - `AppointmentFinish`, **Finish and Send** of Edit Appointment: the appointment's procedures, and the notes as a PDF. The procedures are marked as sent (`/hl7procattaches`), and the appointment
+              counts as sent (`IsHL7MessageSent` of `getAppointmentEdit`).
+
+              - `AppointmentNotes`, **Notes PDF** of the same window: the PDF alone. The appointment doesn't count as sent by it.
+
+              - `TreatmentPlan`, the save of a treatment plan: its PDF alone, for the visit that the other system opened the program with.
+
+              - `Chart`, the button of the Chart: the procedures of `ProcNums`, which are marked as sent, without a PDF.
+
+
+              **Before Finish and Send sets the appointment complete**, the program checks what only it can check in time: notes that are not finished, notes without a signature (both by the settings of eClinicalWorks),
+              duplicate procedures. This operation comes after that save. So it refuses duplicates, and doesn't ask for the first two again: completing a procedure can add a note that nobody has signed yet.
+
+
+              409 `no_message_defined`: no definition is enabled that sends charges. 409 `already_sent`: a charge of this appointment waits or went, or procedures are in a message that waits or went: with `Chart` one of them is enough, with `AppointmentFinish` it is
+              refused only when no other is left. `references` names these procedures, the first 50 of them, and `HL7MsgNum` a message of theirs once it has a number. What is changed afterwards is not sent, and staff make the same change in the other system.
+              A message that failed doesn't count: it can be sent again (`retryHL7Msg`), or its procedures in a new one. 409 `duplicate_procedures`: the same code, tooth, surfaces and fee twice. 409 `question` `procedures_without_appointment`, when the definition asks for
+              an appointment on each procedure. A refused or failed request has changed nothing. With the same `Idempotency-Key` no second message is made.
+
+
+              **Who may:** for `AppointmentFinish` whoever may edit the appointment (`AppointmentEdit`, `AppointmentCompleteEdit` or `AppointmentCreate`); for `AppointmentNotes` whoever can open the window, as for
+              `getAppointmentEdit`; `TPModule` for `TreatmentPlan`; `ChartModule` for `Chart`.
+            permission: [AppointmentEdit, AppointmentCompleteEdit, AppointmentCreate, AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
+            event: hl7msg.created
+            request:
+              type: object
+              required: [Source, PatNum]
+              properties:
+                Source: {type: string, enum: [AppointmentFinish, AppointmentNotes, TreatmentPlan, Chart]}
+                PatNum: {type: integer, format: int64}
+                AptNum:
+                  type: [integer, 'null']
+                  format: int64
+                  description: >-
+                    The visit. Required but for `Chart`, where it is the first one on the procedures. For `TreatmentPlan` the number that the other system handed over, also of one that isn't here.
+                ProcNums:
+                  type: array
+                  maxItems: 500
+                  items: {type: integer, format: int64}
+                  description: For `Chart` only, where it is required; the others take the appointment's own.
+                PdfBase64:
+                  type: [string, 'null']
+                  maxLength: 13981016
+                  description: The PDF, 10 MB at most. Required but for `Chart`, which takes none.
+                Answers:
+                  type: object
+                  additionalProperties: {type: string}
+                  description: The answers to this operation's questions, by their key.
+            response:
+              type: object
+              required: [HL7MsgNum, ProcNums]
+              properties:
+                HL7MsgNum: {type: integer, format: int64}
+                ProcNums:
+                  type: array
+                  items: {type: integer, format: int64}
+                  description: The procedures sent.
+                ProcNumsSentBefore:
+                  type: array
+                  items: {type: integer, format: int64}
+                  description: >-
+                    With `AppointmentFinish`: the appointment's procedures that are in another message which waits or went, as when one was sent with another appointment and moved here. They are not in this message, and a client
+                    tells staff so. Empty when there are none; a server of version 1.0 doesn't say it.
 
       - path: hl7procattaches
         table: HL7ProcAttach

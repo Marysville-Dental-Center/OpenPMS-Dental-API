@@ -6,28 +6,9 @@ Open times under the rules, for a type of visit and a date range. They are compu
 
 [Reference index](README.md) · Appointments and schedule
 
-**Other operations:** [`listSchedulingVisitTypes`](#get-schedulingvisittypes) · [`listSchedulingSlots`](#get-schedulingslots) · [`listSchedulingHours`](#get-schedulinghours)
+**Other operations:** [`listSchedulingSlots`](#get-schedulingslots)
 
 ## Operations
-
-### `GET /scheduling/visittypes`
-
-**List the visit types the caller may book or request online.**
-
-The appointment types the applicable rule set offers to this audience, with their patient-facing names, lengths and whether they can be booked directly or only requested. A patient token gets the types for existing patients; an intake token those for new patients; a staff caller who sends no `Audience`, the `Staff` ones. Empty when no enabled rule set covers the clinic and audience.
-
-Operation: `listSchedulingVisitTypes` · since 1.0 · permission: any signed-in user · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Audience` | query | [SchedulingAudience](enums.md#schedulingaudience) | Which rules apply. A patient token implies `ExistingPatient`, an intake token `NewPatient`. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-
-| Response | Meaning |
-|---|---|
-| `200` | The visit types. (application/json: object) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `default` | An error. |
 
 ### `GET /scheduling/slots`
 
@@ -74,29 +55,8 @@ Operation: `listSchedulingSlots` · since 1.0 · permission: `AppointmentsModule
 | `200` | The open times, earliest first. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
-| `default` | An error. |
-
-### `GET /scheduling/hours`
-
-**List the practice's open hours by day, with closures.**
-
-For each day: open or closed, the earliest start and latest end of the providers' schedules, and the closure that closes it, if any (a closure with `Hours` opens the day for those hours only). For a patient-facing "open now" notice and for workflow's calendar.
-
-Operation: `listSchedulingHours` · since 1.0 · permission: any signed-in user · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `From` | query | string (date) | **required** ·  |
-| `Days` | query | integer |  |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-
-| Response | Meaning |
-|---|---|
-| `200` | One row per day. (application/json: object) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `default` | An error. |

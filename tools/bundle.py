@@ -125,6 +125,17 @@ def bundle(only=None, core=None):
                 if name in out["components"][sec] and out["components"][sec][name] != c:
                     errors.append(f"{f}: components.{sec}.{name} already defined differently")
                 out["components"][sec][name] = c
+    # stricter.tsv: a version before the one that serves the second operation asks for less in the first (docs/style.md).
+    by_id = {o["operationId"]: o for i in out["paths"].values() for m, o in i.items() if isinstance(o, dict) and "operationId" in o}
+    if not only:
+        for line in open(os.path.join(ROOT, "tools", "stricter.tsv")):
+            if line.startswith("#") or not line.strip():
+                continue
+            name, begins = line.rstrip("\n").split("\t")
+            if name not in by_id or begins not in by_id:
+                errors.append(f"tools/stricter.tsv: {name} or {begins} is no operation"); continue
+            said = by_id[name].get("description", "").rstrip()
+            by_id[name]["description"] = (said + "\n\n" if said else "") + f"A version of the service before the one that serves `{begins}` is less strict here."
     # The tags stand in the order of the subjects (`x-tagGroups` in openapi/openapi.yaml), so every reader shows them so.
     place = {t: i for i, t in enumerate(t for g in root.get("x-tagGroups", []) for t in g["tags"])}
     out["tags"].sort(key=lambda t: place.get(t["name"], len(place)))

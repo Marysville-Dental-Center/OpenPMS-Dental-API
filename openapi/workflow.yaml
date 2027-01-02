@@ -83,6 +83,7 @@ paths:
         |---|---|
         | `AppointmentReminder` | Reminds patients of upcoming appointments at set times before them (for example 72, 24 and 2 hours), by text or email, with a confirmation link and what the patient still has to do before the visit; files a staff task when a visit is still unconfirmed shortly before it |
         | `BookingConfirmation` | Confirms a visit a patient booked through a patient-facing application (a new patient's first booking, a booking from a one-time link, and, when the practice chooses, one from the patient's own sign-in), by email and, as each patient allows, text: when, what and where, and for a new patient whose chart is not yet activated a one-time link to fill in their details before the visit; once per visit time, minutes after the booking |
+        | `SharedImagesNotice` | Tells a patient that there is something new in the patient portal, after an image or a before and after was shared with them and staff left `Notify` on (`saveImageShares`; feature `ImageShares` on `/imageshares`): by email or, for a patient who prefers texts, by text, as the patient allows (the kind `General`), to the patient or to those who may act for them. `HoldMinutes` after the last sharing (30), one message for everything new; none when it was opened or ended meanwhile. It never says what it is, names no procedure and no tooth, and has the address of the portal's sign-in page and no link that signs in |
         | `SchedulingReleaseNotice` | Tells a patient about a scheduling release (`/scheduling/releases`) by email and, as the patient allows, text: when a self-schedule release opens (with a one-time `Release` link), when new options follow an exhausted one, when a staff-schedule release invites preferred times, and once when a release waits for the patient's signature on a treatment plan the practice saved (never while it waits for the provider to save one; each as the rule set's `Releases` allows); reminders while it stays open (a number of days after the first message, and a number of days before `DateLatest`); never names the procedure or the tooth in a message. When a self-schedule release expires unbooked it files one staff task to call the patient, and it re-checks open releases for exhaustion as a backstop |
         | `RecallReminder` | Reminds patients whose recall is due or overdue and who have nothing scheduled, with a booking link |
         | `FollowUpSequence` | An ordered sequence of steps for one audience (`WorkflowSequenceSettings`): unscheduled treatment, recalls, missed and late-cancelled visits, balances, remaining benefits before they reset, unconfirmed visits, unpaid claims, new-patient leads |
@@ -114,6 +115,7 @@ paths:
         | `EmailInbox` | Downloads the inbox of every practice address that is downloaded (POP3, Google, Microsoft), at the program's Inbox Receive Interval, and sends each address's oldest Direct acknowledgement not yet sent, as `receiveEmailMessages` does for one address. **Its schedule is the practice's** (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes. One job per practice, made by the implementation; "The email inbox" below (decision 2026-12-12) |
         | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |
         | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
+        | `PredeterminationSubmission` | Makes and sends the predeterminations providers decided, for each patient whose decisions are older than the practice's quiet time. One job per practice, made and turned on by the implementation where the server sends the practice's claims; a person may pause it. Elsewhere its type is not listed. "Predeterminations made and sent" below (decision 2027-01-01) |
         | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail); retries a failed electronic part by itself by the failure's class, while the API owns the claims area (the site's trouble when the site is up again; a fault in how the site is worked once after the fix ships), looks for a part that may be with the payer in the site's recent claims before anything is sent again, and holds a claim with a procedure whose attachments its provider has not completed (decision 2026-12-16; `ClearinghouseFailureClass`, `getProcedureAttachments`) |
         | `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes for `workflow/predeterminations` |
         | `EraPosting` | The ERAs (835s) the API's own clearinghouse collects: imported into the practice's ERA records as the Open PMS program imports a report, and, for payers the practice set to post fully automatically, posted as claim payments as the program's fully automatic ERA posting posts them; what cannot be posted waits in the program's ERA list for staff, as before. Runs when a remittance is collected, and every 15 minutes for any left. The client no longer picks up 835s of this clearinghouse (`listClearinghouseReports`) once the feature is listed, so nothing is imported or posted twice; the other clearinghouses' reports and their posting stay the client's. One job per practice, made by the implementation; "Automatic ERA posting" below (decision 2026-12-12). Until the feature `EraPosting` is listed it is `WaitingForBillingEngine` |
@@ -734,7 +736,7 @@ paths:
           database whose setting already chose `Service` is snapshotted from then on (owner, 2026-12-12: "Run at once").
           A person may pause it, but not delete it (`409` `job_required`).
         - *What the run shows:* `Considered` counts the procedures completed that day. Each snapshot written is an item
-          (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`); a
+          (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`, which is the kind of record and its key, no address); a
           procedure without one is counted, not itemized. A snapshot that cannot be written is a `Failed` `InternalError`
           item, and the run goes on (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the
           counts: procedures completed that day, snapshots written, already taken, no primary claim procedure, left out by
@@ -812,10 +814,10 @@ paths:
         - *Queueing:* while an HIE setting is on, the implementation adds a `hiequeue` row for the patient (`PatNum`) in
           the same transaction as each of its own writes after which the program queues one: an appointment made,
           changed, moved, scheduled from a planned one, completed, broken, sent to the Unscheduled list or deleted
-          (`createAppointment`, `createPlannedAppointment`, `updateAppointment`, `moveAppointment`,
+          (`createAppointment`, `createPlannedAppointment`, `saveAppointmentEdit`, `moveAppointment`,
           `schedulePlannedAppointment`, `completeAppointment`, `breakAppointment`, `unscheduleAppointment`,
-          `deleteAppointment`, and the bookings that make, move or cancel one: `createSchedulingBooking`,
-          `moveSchedulingBooking`, `cancelSchedulingBooking`, `bookSchedulingRequest`, `bookSchedulingRelease`,
+          `deleteAppointments`, and the bookings that make or cancel one: `createSchedulingBooking`,
+          `cancelSchedulingBooking`, `bookSchedulingRelease`,
           `bookSchedulingLink`); a chart made or a patient's information saved (`createPatient`, `updatePatient`,
           `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,
           `createCommContactPatient`), one row for each patient. Confirming, arriving, seating, dismissing, notes,
@@ -958,6 +960,10 @@ paths:
         many computers, or a server set too low, is the usual cause; changed in place as the count moves; resolved when a
         check finds it at or below the share. It reads the server's status and variables only, which need no privilege beyond
         a connection.
+        In the same run: how often the server opened a table anew since the check before. In two checks one after the other for a
+        quarter or more of the tables asked for, and at least 10 times a second: a `NeedsPerson`, `Warning` alert, code
+        `db_table_cache`, title "The database server keeps too few tables open", its detail with the three settings as they are
+        (`table_open_cache`, `table_definition_cache`, `open_files_limit`); resolved below a tenth. The settings are never changed from here.
 
         *Database backups* (`DatabaseBackups`; every 30 minutes by default; does nothing while `State` of `getBackupStatus` is `NotSetUp`).
         When no good backup of the practice's records is known, or `State` is not `Good` and the last one is older than `ExpectedEveryHours` and
@@ -1049,7 +1055,7 @@ paths:
           `Statements`. So a practice's nightly billing posts its charges, ages the accounts and then bills them, as Open
           Dental's manual asks of the times ("after the Pay Plan, Repeating and Recurring charge run times").
         - *Aging* (the run of `Aging`, and the first step of every statement run): every family's aging as of today
-          (practice date), computed as `getAccountAging` computes one family's (the program's `Ledgers.ComputeAging`: the
+          (practice date), computed as `updateAccountAging` computes one family's (the program's `Ledgers.ComputeAging`: the
           30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest
           charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch
           read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,
@@ -1112,7 +1118,9 @@ paths:
             blank: the hosted statement page is not offered), as HTML when `BillingEmailType` or the dunning message's
             type says so, with the clinic's autograph when `BillingEmailIncludeAutograph`. The e-mail area records it in
             the patient's e-mail as it records every message. Marked sent (`IsSent`, `DateSent` today) once the mail
-            service took it; a message the service refused is skipped `ProviderRejected` with the service's reason. An
+            service took it; a message the service refused is skipped `ProviderRejected` with the service's reason. One
+            whose text, autograph or master template names a picture by another place than the e-mail images' folder is
+            skipped (`NotEligible`, with the reason in `ReasonDetail`) and still waits to be sent. An
             e-mail whose end is not known (the server stopped while the mail service had it, or the mail service did not
             confirm it) may have gone (additive, 2026-12-27): no run sends the statement by itself, a scheduled run does not
             delete it, and a `NeedsPerson` alert `statement_may_have_gone.<StatementNum>` names it until it is sent, marked
@@ -1290,7 +1298,10 @@ paths:
           `DynamicPayPlanPrepaymentUnearnedType` names) applied to the new charges, interest before principal, as
           `PayPlanEdit.ApplyPrepaymentToDynamicPaymentPlan`: one income transfer for the plan's guarantor (`payment`:
           today, `PayType` 0, `PayAmt` 0, `PaymentSource` `None`, `ProcessStatus` `OfficeProcessed`) whose splits move the
-          amount out of hidden unearned onto the charges (a transfer that does not sum to 0 is not saved: item `Failed`
+          amount out of hidden unearned onto the charges, with the feature `PayPlanReckoning` on `/payplans` the oldest open ones
+          first, also when nothing new is charged. A plan that had prepaid money beside open charges when the practice's server got
+          the feature is left alone in its first run, which raises the alert `payplan_prepaid.<PayPlanNum>` naming plan and amounts; the
+          next day's run moves it (a transfer that does not sum to 0 is not saved: item `Failed`
           `InternalError`), with the security log `PaymentCreate` in the program's words ending ", from the payment plan
           prepayment processing service.".
         - *Items:* one per plan given charges (`Step` `Charges`, `Done`, `/payplans/<PayPlanNum>`, `PatNum` the guarantor,
@@ -1404,6 +1415,15 @@ paths:
           `FamilyBalancerChangedSinceNumDays` days; FIFO with `FamilyBalancerUseFIFO`, else rigorous; the family's income
           transfers deleted first with `FamilyBalancerDeleteAllTransfers`; the income transfer date and the as-of date
           today. Its end sets `FamilyBalancerDateLastRun` to today.
+        - *An income transfer that is deleted* (`DeleteTransfers`, `FamilyBalancerDeleteAllTransfers`), with the feature `TransfersChecked` on
+          `/workflow/billingcharges/FamilyBalancer`: a payment of a patient of the family that is a transfer by the rule of the maintenance
+          check `PaymentIncomeTransferIssues`: amount 0, splits that add up to 0 with at least one that isn't 0, on no deposit, no card or online
+          payment, no recurring charge, and in no accounting transaction. It has no payment type; the `RecreateSplits` tool also deletes one that has.
+          One with a split of a hidden unearned type or of a patient of another family stays, and with the feature `PayPlanReckoning` on `/payplans`
+          one that took money off a payment plan (a split below 0 on a plan), within it or to elsewhere, as no transfer would make it again;
+          but `RecreateSplits`, which splits every payment anew, deletes that one too. Any other payment is money that came or went, or a
+          record of its own, and is never deleted. Each one deleted has its entry in the security log (`PaymentEdit`), and `Output` names the
+          payments that looked like a transfer and stayed.
         - *Per family* (`ThreadWorkerIncomeTransfer`): the transfers deleted when asked (`PaymentEdit.DeleteTransfersForFamily`);
           claims paid by total transferred to their procedures (`PaymentEdit.TransferClaimsPayAsTotal`, "Automatic
           transfer of claims pay as total from family balancer."); then the transfer's splits (FIFO:
@@ -1438,6 +1458,8 @@ paths:
         *Late charges* (`LateCharges`; the program's Late Charges window):
         - *Which statements:* sent on those days, not in person, no invoice or receipt, of the chosen billing types, with a balance of at least `ExcludeLessThan` (a super family's together), whose document is still there. For each the items on it that still owe something and have no late charge yet; an item on two statements counts on the
           oldest one that counted it. On a super family's statement the items of all its families count. A statement counts only what its families owe now: one of a patient who is in another family since is left to that family's own statement. A statement of the account of a guarantor who has another guarantor is charged nothing: that account is in `LeftOut`.
+        - *A payment plan's installment* still owes what the plan's money leaves open from the oldest on (`getPayPlanEdit`; feature `PayPlanReckoning` on `/payplans`), and whose money it is makes no difference. A plan is charged once for one statement: while a late charge stands for one of its installments on a statement, its others
+          there count for none, as money that moves on can leave another one open.
         - *Amount:* `Percent` of what those items still owe, between `MinCharge` and `MaxCharge`, rounded to the cent; `MinCharge` when `Percent` is 0. None when nothing is owed.
         - *Per statement, under the family's lock:* the adjustment on the guarantor with the note "Late charge for statement sent on <date>."; its number on the statements' items; the collection agency's record; the security log (`AdjustmentCreate`). Before the adjustment the run notes for itself which statement it is on: the program finds a late charge only by the statements' items, so one that a stop left without them is found by that note, by the run that continues and by the undo.
         - *A run's end* sets `LateChargeLastRunDate`, only when it got to its end. *Undo* notes each late charge for itself, then writes the security log (`AdjustmentEdit`), deletes the adjustment and frees the items; at the end the aging. An undo of the same date sent after a stop first frees what the stopped one left.
@@ -1487,8 +1509,8 @@ paths:
           audit entries, a claim snapshot when `ClaimSnapshotEnabled` with the insurance payment trigger); the next
           insurance's claims not received set to `W` (waiting to send; nothing is sent); and, once every claim of the ERA
           is received and the amounts equal the ERA's, the finalize: an automatic deposit with `ShowAutoDeposit`, one
-          `claimpayment` (`CheckDate` today, `CheckNum` `TRN02`, `CheckAmt`, `CarrierName` the payer, `ClinicNum` the
-          first patient's, `PayType` from the ERA's payment method as `X835.GetInsurancePaymentTypeDefNum`,
+          `claimpayment` (`CheckDate` today, `CheckNum` `TRN02`, `CheckAmt`, `CarrierName` the payer, `ClinicNum` that of the
+          patient with the lowest `PatNum` among the patients of the ERA's claims, `PayType` from the ERA's payment method as `X835.GetInsurancePaymentTypeDefNum`,
           `SecUserNumEntry` 0, `DepositNum`), the security log `InsPayCreate`, the claim procedures' `ClaimPaymentNum`
           and `DateCP`, and their date finalized. Then `etrans835` (`AutoProcessed`, `Status`, the amounts and names) and
           the `etrans` note ("Automatically received on <date>" or "Automatic processing attempted on <date>", with the
@@ -1555,6 +1577,33 @@ paths:
           release that ships with it no longer retrieves this clearinghouse's reports (`listClearinghouseReports` leaves
           it nothing to import), so no report computer is needed for it; the other clearinghouses are unchanged.
 
+        **Predeterminations made and sent** (`PredeterminationSubmission`, decision 2027-01-01). Every 5 minutes, for each patient that
+        `listDueWorkflowPredeterminations` has with the program's quiet time (`PredetQuietMinutes`, `forksetting`; 15 minutes unless it is
+        set), it does what the Open PMS program does when its quiet time is over: one preauthorization on the patient's primary plan for the procedures decided `Yes` that
+        wait, are treatment planned and no lab procedure, and are in none yet, and it sends it, and each unsent one that holds such a procedure, as `sendClaims` sends a claim. An unsent one goes only when every
+        procedure on it is decided `Yes`, nobody has it open in Edit Claim, and none of its procedures is on another one of the plan that is newer or was sent since the `Yes`. Where the last isn't so, or the plan is
+        no longer the patient's first, the server takes back the one that it made itself and makes another; one that a person made or worked on stays in Send Claims, and staff are told. Left alone are a procedure reported as
+        `MayHaveBeenSent` while that stands, an unsent preauthorization that holds one, and one that waits without a decision: only a person sends these. What a check stops is recorded and told
+        as `reportWorkflowPredeterminationNotSent` does it, so a client reports nothing; the procedures stay decided. The $0 question of `createClaimsFromProcedures` isn't asked, for the provider's decision answers it.
+        Beside a program that does the same nothing is made or sent twice. A patient whose predetermination a check stopped is tried
+        again after `TryAgainHours`, at once after a new decision; what only the connection stopped goes again as `ClaimSubmission` tries a claim again, and staff are told once that has lasted. What may have
+        gone is sent by nobody but a person. The job acts as the service's own user until a person chooses another; without one the `NeedsPerson` alert says that the predeterminations wait for it. A run does nothing while a program holds the catch-up
+        (`takeWorkflowPredeterminationCatchUp`), which it takes itself for its time. Settings `WorkflowPredeterminationSubmissionSettings`;
+        not deletable (`409` `job_required`). **Wherever the server sends the practice's claims the feature `SentByServer` is listed** on
+        `/workflow/predeterminations`, also while the job is paused or its runs fail: a client that knows it makes and sends nothing by itself
+        and catches nothing up. While the job is paused nobody sends; `ServerSending` of `listWorkflowPredeterminations` says so beside the
+        states, and a client shows it there. While something waits for a job that is paused (`Enabled` false), a `NeedsPerson` alert tells staff, from five minutes after the quiet time until the
+        job is on or nothing waits. The feature isn't listed where the program sends the claims, and there the job isn't offered. A client that
+        does not know it may go on: nothing is made or sent twice. One that is half way while that changes gets these answers, and each means
+        that there is no second one:
+        - `createClaimsFromProcedures` with `IsTickedByProvider`: `200` with the preauthorization that is there; `409` `record_busy` while it is
+          being made; `409` `claims_owned_by_program` where the program makes the claims.
+        - `sendClaims`: `409` `already_sent`, also while it is being sent; `409` `sent_meanwhile`; with `Context` `SendClaims` also `claim_received`
+          and `claim_not_waiting`; `409` `question` with code `may_be_with_payer`, which only a person answers.
+        - `reportWorkflowPredeterminationNotSent`: `409` `predetermination_sent`.
+
+        A client takes these without a message, reports none of them as not sent, and reads the states again.
+
         **Claims made and sent** (`ClaimCreation`, `ClaimSubmission`, decision 2026-12-16). With the claims area the
         API's (feature `ClaimsArea` on `/claims`; `getClaimsOwner`), claims are made and sent by software, primary and
         secondary, and a person sees only a claim software cannot finish. Both jobs: one per practice (category
@@ -1584,8 +1633,8 @@ paths:
           date missed while the API was down gets its own run when it is back, once, each for its own date.
         - *`ClaimSubmission`:* sends every claim `W` (waiting to send) as `sendClaims` does, each by its payer's channel
           (electronic, fax, mail); not preauthorizations. The predeterminations providers decide
-          (`workflow/predeterminations`) are made and sent by the program itself, as its predetermination design (PREDET-2)
-          describes: the preauthorization through `createClaimsFromProcedures`, sent at once through `sendClaims`, a
+          (`workflow/predeterminations`) are made and sent by `PredeterminationSubmission` while that job is on, else by the program itself, as
+          its predetermination design (PREDET-2) describes: the preauthorization through `createClaimsFromProcedures`, sent at once through `sendClaims`, a
           failure reported through `reportWorkflowPredeterminationNotSent`, and one missed caught up at the next sign-in
           through `listDueWorkflowPredeterminations`; a send by this job would race the program's own (decision
           2026-12-17). It runs when a claim becomes `W` (a claim made, a primary received
@@ -1679,7 +1728,10 @@ paths:
       summary: Configure a new job.
       description: |
         `Settings` are validated against the job type's settings schema; a mismatch is `400` with a field error
-        per problem (`Settings.Steps[1].TemplateNum`). The trigger must be one the job type supports.
+        per problem (`Settings.Steps[1].TemplateNum`). A task whose task list is 0, as in the `DefaultSettings` of a type whose task list
+        has to be chosen, or doesn't exist is taken, and `SettingsProblems` of the answer names the step
+        (`Settings.Steps[2].Task.TaskListNum`): show it, so that the list is chosen. Only the types `MergeDuplicateCharts` and
+        `PredeterminationFollowUp` refuse 0. The trigger must be one the job type supports.
 
         `StartAt` (default: now) is the moment the job starts to act: a job never acts on events, appointments
         or claims dated before it, so turning a job on never sends a backlog. A job of a type this server does not
@@ -1754,7 +1806,7 @@ paths:
         Send only the fields to change. `Enabled: false` pauses the job: no new run starts, and a run in
         progress finishes the item it is on and stops. Resuming does not send what was missed while paused
         unless `StartAt` is moved back on purpose. `Settings` are replaced as a whole and validated as on
-        create. A job acting as a user (`ActsAsUserNum`) files its tasks under that user, so changing its `Settings`
+        create; what is wrong with their task lists is in `SettingsProblems` of the answer. A job acting as a user (`ActsAsUserNum`) files its tasks under that user, so changing its `Settings`
         (the task lists, the tasks' words) needs `SecurityAdmin` as choosing the user does (403 otherwise), unless the
         same request clears `ActsAsUserNum`. Changing a job does not change runs already made. A job whose schedule is
         the practice's (`TriggerFrom` `Practice`) takes no `Trigger` but `{"Kind": "Schedule"}`; one with another `Kind`
@@ -1796,7 +1848,7 @@ paths:
         (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an
         `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and
         `Aging` jobs, nor the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting`
-        jobs (decision 2026-12-12), nor the `FinanceCharges` and `LateCharges` jobs, nor the `SignalPurge`, `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision 2026-12-16), nor the `AttendancePolicy` job (decision 2026-12-20), nor the `ConnectorImport` job (decision 2026-12-31). A job whose type this server does not run may be deleted, so the practice can
+        jobs (decision 2026-12-12), nor the `FinanceCharges` and `LateCharges` jobs, nor the `SignalPurge`, `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision 2026-12-16), nor the `AttendancePolicy` job (decision 2026-12-20), nor the `ConnectorImport` job (decision 2026-12-31), nor the `PredeterminationSubmission` job (decision 2027-01-01). A job whose type this server does not run may be deleted, so the practice can
         clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.
       tags: [Workflow jobs]
       x-since: "1.0"
@@ -1873,7 +1925,7 @@ paths:
         Only one run of a job is in progress at a time (the engine holds a lease): `409` `run_in_progress`
         if one is. A run whose process stopped is closed as `Failed` (`lease_lost`) once its lease runs out, and raises
         the job's `JobFailed` alert as any failed run does. A paused job is not run (`409` `job_disabled`), nor one whose type waits for the billing
-        engine (`409` `job_type_unavailable`).
+        engine (`409` `job_type_unavailable`). Finance charges and late charges need the settings of their window: `409` `not_run_here`, and the client opens that window (`runFinanceCharges`, `runLateCharges`).
       tags: [Workflow jobs]
       x-since: "1.0"
       x-permission: [WorkflowSetup]
@@ -1907,7 +1959,7 @@ paths:
       summary: List message templates.
       description: >-
         Templates belong to a job and step, or are shared (`JobNum: null`), such as the email templates staff
-        pick from when sending a one-off email through `comm/emails`.
+        pick from when sending a one-off email (`sendEmailMessage`).
       tags: [Workflow templates]
       x-since: "1.0"
       x-permission: [WorkflowSetup, EmailSend, TextMessageSend]
@@ -2079,59 +2131,6 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /workflow/settings:
-    get:
-      operationId: getWorkflowSettings
-      summary: Get the workflow part's practice settings.
-      deprecated: true
-      description: >-
-        **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
-      tags: [Workflow sending]
-      x-since: "1.0"
-      x-permission: []
-      responses:
-        "200":
-          description: The settings.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/WorkflowSettings'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    put:
-      operationId: updateWorkflowSettings
-      summary: Change the workflow part's practice settings.
-      deprecated: true
-      description: >-
-        **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
-
-        Only the fields sent change. Choosing `ActsAsUserNum` needs `SecurityAdmin` besides `WorkflowSetup`, and an
-        active user (or the implementation's own user for the claims jobs, which is hidden; see the claims jobs under
-        the job types).
-      tags: [Workflow sending]
-      x-since: "1.0"
-      x-permission: [WorkflowSetup]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/WorkflowSettings'}
-      responses:
-        "200":
-          description: The updated settings.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/WorkflowSettings'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /workflow/calendar:
     get:
@@ -2632,20 +2631,28 @@ paths:
       summary: List the predetermination state of one patient's procedures.
       description: |
         One item per procedure that has a decision or is in a preauthorization claim: what the provider decided,
-        and, from the patient's records, where its predetermination is. A procedure with neither is not listed;
-        which procedures are candidates (a code the carrier or the practice lists) is the client's to show.
+        and, from the patient's records, where its predetermination is. A procedure with neither is not listed, unless
+        only treatment options the patient declined hold it: that one is listed as `DeclinedOption` with no decision, by a server
+        that has the job type `PredeterminationSubmission`. Which procedures are candidates (a code the carrier or the practice lists) is the
+        client's to show.
         `PatNum` is required; the procedures due across patients are `listDueWorkflowPredeterminations`'s.
 
         | State | Meaning |
         |---|---|
-        | `Waiting` | Decided yes; not yet in a sent preauthorization claim (the client makes and sends it, since claims are billing writes it keeps) |
+        | `Waiting` | Decided yes; not yet in a sent preauthorization claim (the job `PredeterminationSubmission` makes and sends it; where it doesn't run, the client) |
         | `Declined` | Decided no |
         | `Sent` | In a sent preauthorization; `DateExpected` says when the answer is expected |
         | `Answered` | The payer's estimate is in (`PlanPays`, `PatientPays`), until `DateLapses` |
         | `Lapsed` | The estimate lapsed before the procedure was completed |
         | `DeclinedOption` | Not sent, and only treatment options the patient declined hold the procedure: it is treatment planned and on at least one saved plan declined for another option, and on no saved plan that is not declined. It is no candidate, whatever the provider decided (`Decision` keeps it): a client does not make or send its preauthorization. It is `Waiting` or `Declined` again once a saved plan that is not declined holds it. A procedure on no saved plan is never `DeclinedOption` |
 
-        A predetermination sent before the patient chose keeps its state (`Sent`, `Answered`, `Lapsed`).
+        A predetermination sent before the patient chose keeps its state (`Sent`, `Answered`, `Lapsed`). A `Lapsed` one that the provider
+        decides `Yes` again is `Waiting` from then on, and is made and sent once the quiet time is over, as any other.
+        Where the server sends, one `Yes` makes one preauthorization: after staff set it back to unsent, held it or deleted it, the procedure
+        stays `Waiting` until the provider decides anew.
+
+        `ServerSending` says how the server's own sending stands, for what is `Waiting` and decided `Yes`; it is there where the feature
+        `SentByServer` is listed.
       tags: [Workflow predeterminations]
       x-since: "1.0"
       x-permission: [TPModule, AppointmentsModule]
@@ -2686,7 +2693,9 @@ paths:
           completed, deleted or otherwise no longer planned, or a lab procedure, is not listed, though its state stays `Waiting`;
         - it was not reported as `MayHaveBeenSent` since the provider's `Yes` (`reportWorkflowPredeterminationNotSent`), whatever
           was reported after that: only a person sends that one again (`MayHaveBeenSent` of `listWorkflowPredeterminations`, which
-          also says when a report is over); and
+          also says when a report is over);
+        - where the server sends, the preauthorization that was made for this `Yes` was not deleted, and the newest one of the patient's first
+          plan is not set back to unsent, held or in process: staff have it in hand, and the provider decides anew; and
         - every decision recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one
           has changed the patient's decisions since then. Only recorded decisions count; a procedure in a preauthorization
           with no decision (one entered by hand) does not.
@@ -3061,6 +3070,7 @@ paths:
         A card whose processor the API cannot use is listed with `Processor` usable false. Feature `RecurringCharges` on
         `/workflow/jobs`. An open list compares its rows alone (`x-changed-by`): whoever opens or refreshes it, and before Send,
         asks the server. `PatientName` and `Covers` come from the version that serves `listRecurringChargeHistory`.
+        From the program's next release a user needs `PaymentCreate` for today's date too, as for the window.
       tags: [Workflow billing charges]
       x-since: "1.0"
       x-permission: [AccountModule]
@@ -3082,6 +3092,13 @@ paths:
           in: query
           description: Also list cards whose recurring charges are inactive (the window's "Show inactive"); they are never charged.
           schema: {type: boolean, default: false}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - name: Limit
+          in: query
+          description: >-
+            Maximum number of rows to return. 0, for `ToCharge` alone, only where the server lists the feature `ChargesPreview` on
+            `/workflow/billingcharges/FinanceCharges`: an earlier server refuses it.
+          schema: {type: integer, minimum: 0, maximum: 1000, default: 100}
       responses:
         "200":
           description: The charges due.
@@ -3099,6 +3116,7 @@ paths:
       description: >-
         The Open PMS program's Recurring Charges History: every recurring charge that was tried in the range, automatic or by a person, and what was owed then. By time, then number, a page at a time.
         "All clinics" are those that the user may see, and a charge without a clinic is everybody's. No token and no card number is in it.
+        From the program's next release a user needs `PaymentCreate` for today's date too, as for the window.
       tags: [Workflow billing charges]
       x-since: "1.0"
       x-permission: [AccountModule]
@@ -3248,6 +3266,13 @@ paths:
         once with the run; `getBillingChargeRun` gives its progress, the payments made and the output the window shows;
         `cancelWorkflowRun` stops it between families. Emits `workflow.run.completed` when it ends. Feature
         `FamilyBalancer` on `/workflow/jobs`.
+
+
+        **`PreviewOnly`** says how many income transfers `DeleteTransfers` would delete in the same families and with the same
+        refusals, and does nothing. It answers 200 in place of 202, also while a run of the job is queued or running. Somebody may enter
+        a payment meanwhile, so the run looks again. Send it only where the server lists the feature `TransfersChecked` on
+        `/workflow/billingcharges/FamilyBalancer`: an earlier server passes over the member and starts the run. What counts as an
+        income transfer is in `listWorkflowJobTypes`, "The billing charges"; a client offers `DeleteTransfers` only with that feature.
       tags: [Workflow billing charges]
       x-since: "1.0"
       x-permission: [SecurityAdmin]
@@ -3260,6 +3285,11 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/WorkflowFamilyBalancerRequest'}
       responses:
+        "200":
+          description: With `PreviewOnly`, what `DeleteTransfers` would delete. No run was made.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowFamilyBalancerPreview'}
         "202":
           description: The run, queued or started.
           content:
@@ -3284,6 +3314,10 @@ paths:
 
         `ContinueRunNum` goes on with a run that stopped, with its settings: the first run finds whom to charge, and how much, once before its first charge, and the runs that go on charge the rest of them, whatever the day. Before each of these charges a run that goes on looks whether the family still owes something (for a late charge: whether one of its items does). Who owes nothing any more is not charged and is in `PaidSincePatNums`; who has paid a part is charged the amount found first. A family that run has dealt with is left out, whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window's Stop. Feature `FinanceCharges` on `/workflow/jobs`.
 
+        **`PreviewOnly`** says what the run would do and does nothing: how many accounts it would charge and how much, in numbers, with the same settings and the same refusals. It answers 200 in place of 202; the questions are asked at the run. The amounts come from the balances as they are stored, of the day in `DateLastAging`:
+        the run brings them to its own day first, and somebody may pay meanwhile, so it can charge another sum. For late charges each statement is worked out, which may take seconds; after 25 it is 503 `preview_too_long`, and the run can be started without it. Send it where the server lists the feature `ChargesPreview` on
+        `/workflow/billingcharges/FinanceCharges`, which is for late charges too: an earlier server refuses the member with 400 and runs nothing.
+
         **A run or an undo that did not get to its end**, whatever stopped it, a family that could not be charged too, raises a `NeedsPerson` alert (code `charges_stopped.<run>`): the kind, the date, how many charges were made or deleted, and the patients of the first `Failures`, by `References`. Its `Resource` is the run
         (`/workflow/runs/{RunNum}`); it has no `Action`. It comes when the run ends, or within minutes when the server stopped, once for each run. It closes by itself when the run was continued or the date undone; a run that goes on and stops again has an alert of its own. Where a family can't be charged at all, a person resolves the
         alert (`resolveWorkflowAlert`), and it does not come again for that run; the run stands all the same.
@@ -3299,6 +3333,11 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/WorkflowFinanceChargeRequest'}
       responses:
+        "200":
+          description: With `PreviewOnly`, what the run would charge. No run was made.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowChargesPreview'}
         "202":
           description: The run, queued or started.
           content:
@@ -3309,6 +3348,7 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /workflow/billingcharges/FinanceCharges/Undo:
     post:
@@ -3354,7 +3394,7 @@ paths:
         The Run of the Open PMS program's Late Charges window: a run of the practice's `LateCharges` job, as "The billing charges" in `listWorkflowJobTypes` says. The client asks "Run Late Charges?" before it calls. The window's Save Defaults saves preferences and is not part of it.
 
         **Refused:** no billing type, no adjustment type for late charges in Setup (`no_adjustment_type`), a `MaxCharge` of 0 or less or below `MinCharge` (422); a `ChargeDate` in the future, unless the practice allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` and `run_stopped`, both naming the run in `references`, as for `runFinanceCharges`, and `ContinueRunNum` and the alert `charges_stopped.<run>` too.
-        Feature `LateCharges` on `/workflow/jobs`.
+        Feature `LateCharges` on `/workflow/jobs`. `PreviewOnly` as for `runFinanceCharges`.
       tags: [Workflow billing charges]
       x-since: "1.0"
       x-permission: [Setup]
@@ -3367,6 +3407,11 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/WorkflowLateChargeRequest'}
       responses:
+        "200":
+          description: With `PreviewOnly`, what the run would charge. No run was made.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowChargesPreview'}
         "202":
           description: The run, queued or started.
           content:
@@ -3377,6 +3422,7 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /workflow/billingcharges/LateCharges/Undo:
     post:
@@ -3968,7 +4014,12 @@ components:
           type: object
           description: >-
             A JSON Schema (2020-12) for the job's `Settings`, with `title` and `description` on each property
-            for the setup screen. Sequences use `WorkflowSequenceStep` for their steps.
+            for the setup screen. It is whole: every setting has its `type`, every object its `properties`, every
+            list its `items`, and what a setting refers to is in the same schema, under `$defs`. The steps of a
+            sequence are `WorkflowSequenceStep` there, with `WorkflowTaskSpec` and `WorkflowChannel` (the channels that
+            the server takes). A job type without settings has empty `properties`, and the schema's own `description`
+            says so. A server of an earlier version may leave out the properties of a step, and words of other
+            settings.
           additionalProperties: true
         DefaultSettings:
           type: object
@@ -4165,6 +4216,20 @@ components:
           description: The job's settings, valid against its job type's `SettingsSchema`.
           additionalProperties: true
           examples: [{DaysBefore: 2, Channels: [Text, Email], AskToConfirm: true}]
+        SettingsProblems:
+          type: array
+          readOnly: true
+          description: >-
+            What to correct in the settings as they are stored: a task list that was never chosen (0), or that does not
+            exist any more. The job goes on as it is, but staff find none of its tasks for such a list, and an
+            alert says so while the job is on. Empty when there is nothing to correct; absent from a
+            server of an earlier version.
+          items:
+            type: object
+            required: [Field, Message]
+            properties:
+              Field: {type: string, description: 'The setting, as a field error of a save names it.', examples: ['Settings.Steps[2].Task.TaskListNum']}
+              Message: {type: string, description: What to do about it.}
         StartAt: {type: string, format: date-time, description: 'The job never acts on anything dated before this moment (UTC).'}
         State: {allOf: [{$ref: '#/components/schemas/WorkflowJobState'}], readOnly: true}
         LastRunNum: {type: [integer, 'null'], format: int64, readOnly: true}
@@ -4476,14 +4541,16 @@ components:
         `Sent`: a message left. `Done`: a non-message action was taken (a task filed, a request closed, a 270
         sent, a report collected). `Skipped`: deliberately not acted on (see `Reason`). `Deferred`: waiting
         (quiet hours, a later step, a slow payer); it appears again when it is done. `Failed`: tried and
-        failed. `Pending`: a sequence step scheduled for later, or a text the provider took without answering, until
-        the provider's own record shows whether it went (then `Sent`, or `Failed` `ProviderUnavailable`).
-        A text that surely did not go (the provider could not be reached, or its record shows nothing sent to that
-        number then) is tried again until it goes, as a new item of a later run of the job, one try at a time: a
-        try whose outcome is not known holds the next back. Each waits longer than the last (about 2, 5, 15 and
-        30 minutes, then hourly, at the job's next run after that), and it stops when the text no longer applies
-        (`TooLate`: its window closed, which also raises a `DeliveryFailed` alert; `AppointmentChanged`: its visit
-        is past, cancelled, moved or confirmed; or an opt-out). Quiet hours put the next try off to their end. Only
+        failed. `Pending`: a sequence step scheduled for later, or a text the provider took without answering. That one may
+        have gone: it is never sent again by itself. It becomes `Sent` when the provider's own record shows it; else it stays
+        `Pending`, a `DeliveryFailed` alert tells staff, and they may send it themselves.
+        A text that surely did not go (the provider could not be reached) is tried again until it goes, as a new item of a
+        later run of the job. Each waits longer than the last (about 2, 5, 15 and
+        30 minutes, then hourly, at the job's next run after that). Its reason is asked anew before each try, by the job's own
+        conditions, and it goes to the number that the chart has by then. It stops when the text no longer applies
+        (`TooLate`: its window closed or its visit is past, which also raises a `DeliveryFailed` alert; `AppointmentChanged`: its visit
+        is cancelled, moved or confirmed; `NotEligible`, `Booked`, `AlreadyKnown`, `InConversation`, `DoNotContact` and the like: what it is
+        about is no longer so; or an opt-out). Quiet hours put the next try off to their end. Only
         the text is tried again, never the email.
       enum: [Sent, Done, Skipped, Deferred, Failed, Pending]
     WorkflowItemReason:
@@ -4575,7 +4642,10 @@ components:
         waits for a person to acknowledge and resolve it, and files its staff task after the settings' delay like any
         other open alert. `PredeterminationNotSent`: a client could not make or send the predetermination a provider
         decided (`reportWorkflowPredeterminationNotSent`, code `predetermination_not_sent.<PatNum>.<PlanNum>`, one per
-        patient and plan); resolved on its own once none of its procedures is still waiting. `NeedsPerson` is also
+        patient and plan); resolved on its own once none of its procedures is still waiting. `NeedsPerson`
+        `predeterminations_wait_for_job`: where the server sends the practice's claims, a provider's Yes waits while the job
+        `PredeterminationSubmission` is off, from five minutes after its quiet time; resolved on its own once the job is on or
+        nothing waits. `NeedsPerson` is also
         raised for the practice's own setup: a payer's typed claims address or tax ID dropped because the payer gained
         carriers and the values differed from the carriers' (code `payer_values_from_carrier.<PayerNum>`, `Resource`
         the payer, `Detail` the dropped values; staff copy what is right into the carrier), and an enabled insurance
@@ -4599,7 +4669,10 @@ components:
         (cards due at a processor the API cannot use yet) and `recurring_charge_in_doubt.<RecurringChargeNum>` (a card
         charge whose outcome is not known; resolved by `resolveRecurringChargeInDoubt`), and `ProviderDown`
         `card_processor_down.<ProgramNum>`; by EdgeExpress's reconciliation, `NeedsPerson`
-        `edgeexpress_late_result.<XWebResponseNum>`; by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`; by the
+        `edgeexpress_late_result.<XWebResponseNum>`; by a prescription that a client without the feature `AllergyAsked` on `/rxpats` saved or
+        printed though the patient is allergic to its drug, `NeedsPerson` `rx_allergy.<RxNum>` (for the holders of `RxCreate`, `Action`
+        `OpenPatient`; resolved on its own within a minute or two once the prescription is deleted or has another drug, or the allergy isn't active
+        any more; else a person resolves it); by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`; by the
         clearinghouse (decision 2026-12-16): `ItemsFailing` `report_import_failed.<ReportNum>` (a report `ReportImport`
         cannot read), `NeedsPerson` `clearinghouse_unset` (no OpenPMS API clearinghouse is set up in the program, so
         `ReportImport` and `EraPosting` wait; resolved on its own when one is), `NeedsPerson`
@@ -4627,7 +4700,12 @@ components:
         developer (`ClearinghouseFailureClass`); the work list's `NeedsPerson` alerts (`clearinghouse_delivery.<DeliveryNum>`,
         `claim_on_hold.<ClaimNum>`, `clearinghouse_mailing.<MailingNum>`, `era_not_posted.<EtransNum>`, `unpaid_claim.<ClaimNum>`,
         `attachments_needed.<ProcNum>`; `listWorkflowAlerts`, "The work list"); by the clearinghouse connectors (decision 2026-12-31;
-        `Resource` `/clearinghouse/connectors`): `connector_health.<Name>` (`NeedsPerson` when it waits for a person, `ItemsFailing` when it has been away for
+        `Resource` `/clearinghouse/connectors`; `Action`, from the feature `ConnectorsWindow` on `/clearinghouse/connectors` on: `OpenClearinghouseReport` with
+        `ReportNum` for `connector_import_failed` and `connector_payment_held`; `OpenClaim` for `connector_NobodyKnows`,
+        `connector_TakesSentBack`, `connector_WentAfterAll`, `connector_MaybeTwice`, `connector_claims_left` and `connector_claims_turned_down`, on the first
+        claim that it names, with all of them in `References`; `OpenSetup` with `SetupWindow` `Clearinghouses` for `connector_clearinghouse_unset`, and with
+        `ClearinghouseConnectors` for `connector_health`, `connector_ReportNameUsedTwice`, `connector_NewsStuck`, `connector_not_sending`, `connector_not_ready`,
+        `connector_missing` and `connector_not_asked`; none for `connector_file_turned_down` and for one that names no claim known here): `connector_health.<Name>` (`NeedsPerson` when it waits for a person, `ItemsFailing` when it has been away for
         `Workflow.Connectors.AlertMinutes`; resolved on its own once it works), `ItemsFailing` `connector_import_failed.<ReportNum>` (a report that could not be
         imported) and `NeedsPerson` `connector_payment_held.<ReportNum>` (a payment that is there already), both until
         `decideClearinghouseConnectorReport` or an import settles them, `NeedsPerson` `connector_clearinghouse_unset` (the practice has no
@@ -4637,12 +4715,28 @@ components:
         have them twice), `connector_ReportNameUsedTwice.<Name>.<ReportNum>` and `connector_NewsStuck.<Name>.0` (what it brings can't be stored); and, without a `Resource`,
         `NeedsPerson` `connector_claims_turned_down.<ReportNum>` (a report doesn't accept claims, or the payer wants something for them; resolved on its own once each
         was sent again, accepted, received or deleted) and `connector_file_turned_down.<ReportNum>.<n>` (a clearinghouse turned a file down and didn't name its claims; a
-        person resolves it); by `importMedLabMessage`, `NeedsPerson`
+        person resolves it); and of the claims that go through a connector, all `NeedsPerson`, without a `Resource` and resolved on their own once it is
+        over: `connector_not_sending.<Name>` (nothing got through it for `Workflow.Connectors.TellHours`, though claims waited), `connector_claims_left.<Name>`
+        (claims that failed for `Workflow.Connectors.LeaveHours`, which the server doesn't try any more: a person sends or saves them),
+        `connector_not_ready.<Name>` (claims wait for one that is off, has no `AgreementDate`, or doesn't say which of several clearinghouses it serves),
+        `connector_missing` (claims wait, and no connector is entered for their clearinghouse), `connector_not_asked.<Name>` (nobody can ask it what
+        became of claims that may have gone through it), and, with the claim as its `Resource` and `Action` `OpenClaim`,
+        `connector_claim_came_back.<n>` (a claim was refused, or didn't arrive, and nobody was there to hear it; `n` is no claim's number); by `importMedLabMessage`, `NeedsPerson`
         `lab_identity.<message>` (added 2026-12-24: a medical lab's results went into a chart by the patient's number, and
         the name or the birth date in the message is not the chart's; one per message, `RecipientPermission`
-        `ChartModule`, `Action` `OpenMedLab` on the message's first order; a person resolves it); and by the alert checks
+        `ChartModule`, `Action` `OpenMedLab` on the message's first order; a person resolves it); by the fetching of a medical lab's messages (added
+        2027-01-01; the feature `Hl7MedLab` on `/hl7msgs`; all `NeedsPerson`, `RecipientPermission` `Setup`, resolved on their own once it is over, and none with anything of a message): `med_lab_refused.<number>` (one per message
+        that can't be read, with the reason and its name in the image folder; the next messages go on), `med_lab_server` (the laboratory's server: no password or key, a refused sign-in, another host key, or
+        ten minutes without a connection; `Resource` the definition), `med_lab_large` (severity `Warning`: a file too large to fetch, which stays there; `Resource` the definition) and
+        `med_lab_waiting` (fetched messages that are not in the charts after half an hour); by the exchange with a medical or practice system (added 2027-01-01; the feature `Hl7Interface` on `/hl7msgs`; all `NeedsPerson`, `RecipientPermission` `Setup`, none with anything of a message but what `References` names):
+        `hl7_refused.<HL7MsgNum>` (a message that could not be taken, with the reason), `hl7_left_out.<HL7MsgNum>` (severity `Warning`: one that was taken without a part of it; a person resolves it) and `hl7_not_sent.<HL7MsgNum>` (one that the other system refused
+        five times), all with `Action` `OpenHl7Message`, the first and the last resolved on their own once the message is taken or sent; `hl7_server`, `hl7_large` and `hl7_waiting`, as the three of a medical lab. Those about a server or a definition have `Action` `OpenSetup` with `SetupWindow` `Hl7Defs`; and by the alert checks
+        after a move from another version of the program, and only there, `users_without_windows_account` (added 2027-01-01; `NeedsPerson`,
+        `RecipientPermission` `SecurityAdmin`, `Action` `OpenSetup` with `SetupWindow` `WindowsAccounts`, no `Resource`, `RunNum` or `JobNum`: users
+        who aren't hidden have no Windows account and can't sign in, their user names in `Detail`; resolved on its own when none is left);
         for the practice's servers: the database server's clock off (`clock_off`) or its check failing for a day
-        (`clock_check_failed`), and too many database connections open (`db_connections`). `Reminder`: work of the
+        (`clock_check_failed`), too many database connections open (`db_connections`), and too few tables kept open
+        (`db_table_cache`). `Reminder`: work of the
         practice that is due: a maintenance item due soon or overdue (`maint_due.*`, `maint_overdue.*`), scheduled radiology
         procedures without an order (`radiology_orders.*`). `Stock`: a supply at or below its reorder level
         (`stock_low.*`) or a lot expiring or expired (`stock_expiring.*`). `Reminder` and `Stock` alerts resolve only on
@@ -4713,7 +4807,7 @@ components:
             `AlertTask.Delay` (one per alert); closed when it is acknowledged or resolved.
         Action:
           type: [string, 'null']
-          enum: [OpenDelivery, OpenMailing, OpenClaim, OpenEra, OpenTask, CompleteAttachments, OpenIntervention, OpenPayer, OpenSetup, OpenAppointment, OpenPatient, OpenTreatPlan, OpenMedLab, null]
+          enum: [OpenDelivery, OpenMailing, OpenClaim, OpenEra, OpenTask, CompleteAttachments, OpenIntervention, OpenPayer, OpenSetup, OpenAppointment, OpenPatient, OpenTreatPlan, OpenMedLab, OpenClearinghouseReport, OpenHl7Message, null]
           description: >-
             The one action that settles the alert, which a client offers as the work list's button: open the delivery,
             the mailing, the claim, the ERA (the electronic transaction), the staff task, the intervention or the payer,
@@ -4725,7 +4819,10 @@ components:
             (`PatNum`). Added 2026-12-19 within `v1` (the payer's history and frequency limits): `OpenTreatPlan` opens the
             patient's treatment plan (`PatNum`; `AptNum` names the appointment whose planned procedures it is about, when one
             does). Added 2026-12-24 within `v1`: `OpenMedLab` opens the lab order (`MedLabNum`, with the patient's other orders
-            with the same specimen; `PatNum` is its patient). A client that does not know an action falls back to opening
+            with the same specimen; `PatNum` is its patient). Added 2026-12-31 within `v1`: `OpenClearinghouseReport` opens the list of the
+            reports that a clearinghouse's connector brought and that wait for a person, on the one of `ReportNum`
+            (`listClearinghouseConnectors` with `ReportsOnly`). Added 2027-01-01 within `v1`: `OpenHl7Message` opens HL7 Messages on the one of `HL7MsgNum`, where
+            it can be read or sent again (`retryHL7Msg`). A client that does not know an action falls back to opening
             `Resource`, as for any alert; one that can open neither shows the alert without a button, and its text says where
             to find the record.
         ActionKeys:
@@ -4743,13 +4840,15 @@ components:
             PatNum: {type: [integer, 'null'], format: int64}
             AptNum: {type: [integer, 'null'], format: int64, description: 'For `OpenAppointment`, and for `OpenTreatPlan` the appointment it is about (added 2026-12-19).'}
             MedLabNum: {type: [integer, 'null'], format: int64, description: 'For `OpenMedLab`: the lab order (added 2026-12-24).'}
+            ReportNum: {type: [integer, 'null'], format: int64, description: 'For `OpenClearinghouseReport`: the connector''s report (`ClearinghouseConnectorReport.ReportNum`; added 2026-12-31).'}
+            HL7MsgNum: {type: [integer, 'null'], format: int64, description: 'For `OpenHl7Message`: the message (`HL7Msg.HL7MsgNum`; added 2027-01-01).'}
             JobNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `WorkflowSetup`: the job (added 2026-12-19).'}
             CarrierNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Carrier`: the carrier (added 2026-12-19).'}
             EmailAddressNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `EmailAddress`: the address (added 2026-12-19).'}
             ClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Clearinghouse`: the practice''s own clearinghouse row (`ClinicNum` 0, whose `HqClearinghouseNum` is its own number), never a clinic''s override row (`ClinicNum` above 0, whose `HqClearinghouseNum` names the practice row); the window opens it with its clinic overrides (added 2026-12-19).'}
             SetupWindow:
               type: [string, 'null']
-              enum: [Clearinghouses, Clearinghouse, ClearinghousePayers, WorkflowSetup, ElectronicBilling, PreferencesAccount, PreferencesFamily, PreferencesTreatPlan, ScheduledProcesses, PaymentTypes, PracticeInfo, Providers, Carrier, CommunicationSettings, HieSetup, FrontDeskDevices, EmailAddress, TimeSynchronization, null]
+              enum: [Clearinghouses, Clearinghouse, ClearinghousePayers, WorkflowSetup, ElectronicBilling, PreferencesAccount, PreferencesFamily, PreferencesTreatPlan, ScheduledProcesses, PaymentTypes, PracticeInfo, Providers, Carrier, CommunicationSettings, HieSetup, FrontDeskDevices, EmailAddress, TimeSynchronization, ClearinghouseConnectors, Hl7Defs, WindowsAccounts, null]
               description: >-
                 For `OpenSetup` (added 2026-12-19): the window to open. `Clearinghouses` the list, `Clearinghouse` one
                 (`ClearinghouseNum`), `ClearinghousePayers` the payer IDs, `WorkflowSetup` (on `JobNum` when set),
@@ -4758,7 +4857,9 @@ components:
                 `PracticeInfo`, `Providers`, `Carrier` (`CarrierNum`), `CommunicationSettings`, `HieSetup`,
                 `FrontDeskDevices` (on its PINs: an alert about the devices' sessions or settings would need a value of its
                 own), `EmailAddress` (`EmailAddressNum`), `TimeSynchronization`; `PreferencesTreatPlan`, the preferences'
-                Treatment Plan page, where frequency limits are turned on (added 2026-12-19). A client that cannot open the
+                Treatment Plan page, where frequency limits are turned on (added 2026-12-19); `ClearinghouseConnectors`, the
+                connectors to clearinghouses (added 2026-12-31); `Hl7Defs`, the HL7 definitions (added 2027-01-01);
+                `WindowsAccounts`, which Windows account each user signs in with (added 2027-01-01). A client that cannot open the
                 window named falls back to `Resource`.
         References:
           type: array
@@ -4766,6 +4867,13 @@ components:
             The records `Title` and `Detail` name by number, with the words that name them, so a client shows each the way
             staff know it (added 2026-12-19 within `v1`, records named the way staff know them).
           items: {$ref: 'common.yaml#/components/schemas/RecordReference'}
+        HealthWaiting:
+          allOf: [{$ref: 'common.yaml#/components/schemas/HealthWaiting'}]
+          description: >-
+            Of an open alert about a form (`eform_import.<EFormNum>`): the allergies, problems and medications of that form that wait, with their
+            names (feature `HealthWaiting` on `/eforms`). A client shows the names beside the text. Put together when `listWorkflowAlerts` or
+            `getWorkflowAlert` is asked, and never stored with the alert; the answers of the other operations don't have it. Left out when none
+            waits, for a caller with neither `ChartModule` nor `FamilyModule`, and on a shared device.
         For:
           type: [object, 'null']
           description: >-
@@ -4797,7 +4905,7 @@ components:
         PatNum: {type: integer, format: int64}
         State: {$ref: '#/components/schemas/WorkflowPredeterminationState'}
         Decision:
-          description: 'The provider''s decision; null for a procedure put in a preauthorization by hand, without one.'
+          description: 'The provider''s decision; null for a procedure put in a preauthorization by hand without one, and for an undecided one that is `DeclinedOption`.'
           oneOf:
             - {$ref: '#/components/schemas/WorkflowPredeterminationDecision'}
             - {type: "null"}
@@ -4916,11 +5024,20 @@ components:
         ToothNum: {type: string, description: Empty when the payer names none.}
         Surf: {type: string, description: 'The quadrant or arch (`UR`, `UL`, `LR`, `LL`, `U`, `L`), empty when the payer names none.'}
         ProcNum: {type: [integer, 'null'], format: int64, description: 'The patient''s record of it: an Insurance History record or the practice''s own procedure; null when it could not be placed.'}
+    WorkflowPredeterminationServerSending:
+      type: string
+      enum: ["On", Paused, Failing]
+      description: >-
+        How the server's own sending of predeterminations stands (the job `PredeterminationSubmission`). `On`: what is due goes with the next
+        run. `Paused`: a person paused the job, and nothing goes until it is turned on again (Setup > Manage > Workflow). `Failing`: its runs
+        fail, or it has no user to act as; staff have an alert, and what waits goes by itself once that is mended.
     WorkflowPredeterminationList:
       type: object
       required: [Items, Next, ServerDateTime]
       properties:
         Items: {type: array, items: {$ref: '#/components/schemas/WorkflowPredetermination'}}
+        ServerSending:
+          $ref: '#/components/schemas/WorkflowPredeterminationServerSending'
         Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     WorkflowPredeterminationDue:
@@ -4965,7 +5082,7 @@ components:
       enum: [NoInsurance, NoClearinghouse, ClearinghouseNot837, DoNotBillToInsurance, MixedClinics, MixedPlacesOfService, ZeroFee,
              ClaimTypeMismatch, NoElectronicClaims, Icd9Codes, MissingInformation, PreauthorizationMissing, SendFailed,
              MayHaveBeenSent, Other]
-      description: What stopped a client from making or sending a predetermination (see `reportWorkflowPredeterminationNotSent`).
+      description: What stopped a client, or the server, from making or sending a predetermination (see `reportWorkflowPredeterminationNotSent`).
     WorkflowPredeterminationNotSent:
       type: object
       required: [PatNum, ProcNums, Reason]
@@ -4989,6 +5106,11 @@ components:
           type: [string, "null"]
           maxLength: 200
           description: 'A short note in the client''s words: numbers and codes only, never patient data. Not logged.'
+    WorkflowPredeterminationSubmissionSettings:
+      type: object
+      description: The settings of a `PredeterminationSubmission` job (its job type's settings schema refers to this shape).
+      properties:
+        TryAgainHours: {type: integer, minimum: 1, maximum: 168, default: 24, description: 'A predetermination that a person has to mend is tried again after so many hours, or at once after a new decision.'}
     WorkflowPredeterminationSettings:
       type: object
       description: >-
@@ -4997,7 +5119,7 @@ components:
         against the program's estimate when the provider decided.
       properties:
         PortionRiseTolerance: {type: number, x-money: true, minimum: 0, default: 300, description: 'A task when the payer''s answer raised the patient''s portion by more than this.'}
-        DaysBeforeAppointment: {type: integer, minimum: 0, maximum: 30, default: 2, description: 'A task when no answer is back this many working days before the appointment.'}
+        DaysBeforeAppointment: {type: integer, minimum: 0, maximum: 30, default: 2, description: 'A task when no answer is back this many working days before the appointment; it says so when the predetermination is not made or not sent yet.'}
         DefaultDaysToAnswer: {type: integer, minimum: 1, maximum: 90, default: 7, description: 'The expected time to answer for a payer with too few answers to measure.'}
         AnswersMeasured: {type: integer, minimum: 1, maximum: 200, default: 20, description: 'How many of a payer''s latest answers the expected time is the median of.'}
         AnswersNeeded: {type: integer, minimum: 1, maximum: 200, default: 5, description: 'How many answers a payer needs before its own time is used.'}
@@ -5177,7 +5299,19 @@ components:
         ExcludeNotBilledSince: {type: [string, 'null'], format: date, description: 'Leaves out accounts without a statement since this day; null: none.'}
         ProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The provider of every charge; null: each guarantor''s primary provider.'}
         ContinueRunNum: {type: integer, format: int64, minimum: 1, description: 'Sent alone: the stopped run to go on with.'}
+        PreviewOnly: {type: boolean, default: false, description: 'Only what the run would charge (200); nothing is done. Not with `ContinueRunNum`, whose run has its list already. Only where the server lists the feature `ChargesPreview`.'}
         Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+    WorkflowChargesPreview:
+      type: object
+      description: What a run of finance, billing or late charges would charge now, by the balances as they are stored.
+      required: [Count, CountAccounts, Amount, CountLeftOut, DateLastAging, IsAgedToday]
+      properties:
+        Count: {type: integer, minimum: 0, description: 'The charges: one for an account; of late charges, one for a statement.'}
+        CountAccounts: {type: integer, minimum: 0}
+        Amount: {type: number, x-money: true, description: All of them together.}
+        CountLeftOut: {type: integer, minimum: 0, description: 'Accounts whose guarantor has another guarantor: a run leaves them out (`LeftOut` of the run).'}
+        DateLastAging: {type: [string, 'null'], format: date, description: 'The day of the balances; null when they were never aged.'}
+        IsAgedToday: {type: boolean, description: 'False: the run ages all accounts first, and may find others.'}
     WorkflowLateChargeRequest:
       type: object
       description: The Late Charges window's settings. All but `Percent`, `ProvNum` and the two exclusions are required, unless `ContinueRunNum` is sent.
@@ -5194,6 +5328,7 @@ components:
         ExcludeExistingLateCharges: {type: boolean, default: false, description: 'No late charge on a late charge.'}
         ProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The provider of every charge; null: each guarantor''s primary provider.'}
         ContinueRunNum: {type: integer, format: int64, minimum: 1, description: 'Sent alone: the stopped run to go on with.'}
+        PreviewOnly: {type: boolean, default: false, description: 'Only what the run would charge (200); nothing is done. Not with `ContinueRunNum`, whose run has its list already. Only where the server lists the feature `ChargesPreview`.'}
     WorkflowRecurringChargeDue:
       type: object
       description: |
@@ -5237,6 +5372,15 @@ components:
       required: [Items, Next, ServerDateTime]
       properties:
         Items: {type: array, items: {$ref: '#/components/schemas/WorkflowRecurringChargeDue'}}
+        ToCharge:
+          type: object
+          description: >-
+            What a run would charge now, of all pages: without the cards that are inactive or in doubt, those that no processor can charge, and those of a
+            family whose balances could not be brought up to date. From the version that has `getBillingHome`.
+          required: [Count, Amount]
+          properties:
+            Count: {type: integer, minimum: 0}
+            Amount: {type: number, x-money: true}
         Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
         Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
@@ -5316,10 +5460,19 @@ components:
         DateChangedSince: {type: [string, 'null'], format: date, description: 'Only families with financial data changed since this date; null for every family. Income transfer tools only.'}
         DateIncomeTransfer: {type: [string, 'null'], format: date, description: 'The date of the transfers (not after today); income transfer tools only, required for them.'}
         DateAsOf: {type: [string, 'null'], format: date, description: 'Entries after this date are left out; income transfer and Recreate tools, required for them.'}
-        DeleteTransfers: {type: boolean, default: false, description: 'Delete the family''s income transfers first (income transfer and Recreate tools).'}
+        DeleteTransfers: {type: boolean, default: false, description: 'Delete the family''s income transfers first (income transfer and Recreate tools). What is one: `listWorkflowJobTypes`, "The billing charges".'}
+        PreviewOnly: {type: boolean, default: false, description: 'Only what `DeleteTransfers` would delete (200); nothing is done. Not with `InsuranceOverpayments`, which deletes none (422). Only where the server lists the feature `TransfersChecked`.'}
         DatePay: {type: [string, 'null'], format: date, description: The pay date of the insurance overpayment transfers; required for that tool.}
         PayTypeDefNum: {type: [integer, 'null'], format: int64, description: The payment type of the insurance overpayment transfers; required for that tool.}
         ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic selected in the program, for `PaymentClinicSetting`; null without clinics.'}
+    WorkflowFamilyBalancerPreview:
+      type: object
+      description: What a run of the Family Balancer with `DeleteTransfers` would delete now, in numbers.
+      required: [Families, TransfersToDelete, PaymentsKept]
+      properties:
+        Families: {type: integer, minimum: 0, description: The families that the run would go through.}
+        TransfersToDelete: {type: integer, minimum: 0, description: 'Their income transfers that would be deleted; 0 without `DeleteTransfers`.'}
+        PaymentsKept: {type: integer, minimum: 0, description: 'Their payments that look like a transfer and stay: without a payment type, and for `RecreateSplits` also with one where the splits add up to 0. `runLedgerMaintenanceCheck` with `PaymentIncomeTransferIssues` lists those that a person should look at. 0 without `DeleteTransfers`.'}
     WorkflowStatementRun:
       type: object
       description: A run of the practice's `Statements` job, as the Open PMS program's billing windows show it.

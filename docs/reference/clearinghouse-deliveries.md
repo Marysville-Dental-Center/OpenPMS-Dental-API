@@ -35,7 +35,7 @@ Operation: `listClearinghouseDeliveries` · since 1.0 · permission: `ClaimSend`
 | `200` | A page of deliveries. (application/json: [ClearinghouseDeliveryList](#clearinghousedeliverylist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /clearinghouse/deliveries/{DeliveryNum}`
@@ -54,7 +54,7 @@ Operation: `getClearinghouseDelivery` · since 1.0 · permission: `ClaimSend` or
 |---|---|
 | `200` | The delivery. (application/json: [ClearinghouseDelivery](#clearinghousedelivery)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -62,14 +62,14 @@ Operation: `getClearinghouseDelivery` · since 1.0 · permission: `ClaimSend` or
 
 **Retry a failed delivery, optionally on another channel.**
 
-Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax number stopped answering). Each part it reopens gets 1 more `Attempts`, on every channel, so a real retry sends under a new key and a replay of the same key sends nothing. A faxed claim's images mailing, cancelled when its fax failed, is reopened together with the claim's retry, whether the retry is by fax or by mail. Refusals: `409` `not_failed` when no part failed (also a delivery made before 2026-12-13 for a claim no channel could carry, which has no part); `422` `no_payer` when the delivery has no payer to send it to; `422` `channel_unavailable` when the payer does not take claims on that channel now (a claim no channel can carry is refused so until a channel can carry it, then it sends); `422` `channel_unavailable` too when a failed part with images would be retried by fax, the problem's detail "This claim's radiographs or other attached images are never faxed: retry it by mail": it is not split into a fax and a mailing. When the delivery's `MayBeWithPayer` is `true`, a client warns before retrying that the payer may already hold the claim and a retry could reach the payer twice, so check the payer's site first; it may still retry, on the same channel or another, after that warning. The server never refuses a retry because `MayBeWithPayer` is `true`, on any channel (decision 2026-12-12). `FailReason`'s words are unchanged. Software also retries by itself, by each failed part's class (`FailureClass`, `WaitingFor`; decision 2026-12-16): a person's retry is still taken at any time, and the part then no longer waits. `409` `attachments_incomplete` while a procedure of the claim needs attachments or a narrative its provider has not completed (`getProcedureAttachments`), the problem's `detail` naming the procedures; there is no send-anyway. Emits `clearinghouse.delivery.updated` (decision 2026-12-13).
+Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax number stopped answering). Each part it reopens gets 1 more `Attempts`, on every channel, so a real retry sends under a new key and a replay of the same key sends nothing. A faxed claim's images mailing, cancelled when its fax failed, is reopened together with the claim's retry, whether the retry is by fax or by mail. Refusals: `409` `not_failed` when no part failed (also a delivery made before 2026-12-13 for a claim no channel could carry, which has no part); `422` `no_payer` when the delivery has no payer to send it to; `422` `channel_unavailable` when the payer does not take claims on that channel now (a claim no channel can carry is refused so until a channel can carry it, then it sends); `422` `channel_unavailable` too when a failed part with images would be retried by fax, the problem's detail "This claim's radiographs or other attached images are never faxed: retry it by mail": it is not split into a fax and a mailing. When the delivery's `MayBeWithPayer` is `true`, a client warns before retrying that the payer may already hold the claim and a retry could reach the payer twice, so check the payer's site first; it may still retry, on the same channel or another, after that warning. The server never refuses a retry because `MayBeWithPayer` is `true`, on any channel (decision 2026-12-12). `FailReason`'s words are unchanged. Software also retries by itself, by each failed part's class (`FailureClass`, `WaitingFor`; decision 2026-12-16): a person's retry is still taken at any time, and the part then no longer waits. `409` `attachments_incomplete` while a procedure of the claim needs attachments or a narrative its provider has not completed (`getProcedureAttachments`), the problem's `detail` naming the procedures; there is no send-anyway. Emits `clearinghouse.delivery.updated` (decision 2026-12-13). From the program's next release, with clinics on, a user restricted to clinics retries the deliveries of the claims of theirs only, and none of no clinic: `403` `clinic_restricted` otherwise, with `ClaimNums`, before anything is written. One of no claim is anybody's.
 
 Operation: `retryClearinghouseDelivery` · since 1.0 · permission: `ClaimSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DeliveryNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -77,7 +77,7 @@ Request body (`application/json`): object
 |---|---|
 | `200` | The delivery, with the parts queued again. (application/json: [ClearinghouseDelivery](#clearinghousedelivery)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -87,14 +87,14 @@ Request body (`application/json`): object
 
 **Send a held delivery now, as a person decided.**
 
-A claim whose payer's `ElectronicClaims` is `Held` waits, its electronic parts `Held`, until a person sends it: then its held parts are queued (`Pending`) on the electronic channel, or on `Channel` when one is given (for example by mail instead). Nothing about a held claim is sent before. A delivery with no held part is `409`; a channel the payer does not offer is `422`. A part held for its claim's attachments (`WaitingFor` `Attachments`) is not sent by a person: `409` `attachments_incomplete`, naming the procedures, until each procedure's provider completes them (decision 2026-12-16), after which it goes by itself. Emits `clearinghouse.delivery.updated`.
+A claim whose payer's `ElectronicClaims` is `Held` waits, its electronic parts `Held`, until a person sends it: then its held parts are queued (`Pending`) on the electronic channel, or on `Channel` when one is given (for example by mail instead). Nothing about a held claim is sent before. A delivery with no held part is `409`; a channel the payer does not offer is `422`. A part held for its claim's attachments (`WaitingFor` `Attachments`) is not sent by a person: `409` `attachments_incomplete`, naming the procedures, until each procedure's provider completes them (decision 2026-12-16), after which it goes by itself. Emits `clearinghouse.delivery.updated`. From the program's next release, with clinics on, a user restricted to clinics sends the deliveries of the claims of theirs only, and none of no clinic: `403` `clinic_restricted` otherwise, with `ClaimNums`, before anything is written. One of no claim is anybody's.
 
 Operation: `sendClearinghouseDelivery` · since 1.0 · permission: `ClaimSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DeliveryNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -102,7 +102,7 @@ Request body (`application/json`): object
 |---|---|
 | `200` | The delivery, its held parts queued. (application/json: [ClearinghouseDelivery](#clearinghousedelivery)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -112,7 +112,7 @@ Request body (`application/json`): object
 
 **List what must be printed and mailed, oldest first.**
 
-Without `State`, lists mailings waiting to be printed or mailed. Each holds a print-ready packet: the claim form, the attachments that could not go another way, and a mailing label with the payer's claims address. The claim's attached pictures (JPEG, PNG, BMP, GIF) are printed each on a page of its own; with Feature `AttachmentPages` on `/clearinghouse/mailings`, so is every page of an attached PDF (in its own size, fitted to a letter page) and every frame of an attached TIFF, for mail and for fax alike (decision 2026-12-20). Without the feature, a claim with an attached PDF or TIFF fails to send.
+Without `State`, lists mailings waiting to be printed or mailed. Each holds a print-ready packet: the claim form, the attachments that could not go another way, and a mailing label with the payer's claims address. The claim's attached pictures (JPEG, PNG, BMP, GIF) are printed each on a page of its own; with Feature `AttachmentPages` on `/clearinghouse/mailings`, so is every page of an attached PDF (in its own size, fitted to a letter page) and every frame of an attached TIFF, for mail and for fax alike (decision 2026-12-20). A file that takes longer than two minutes to read is given up. The workflow alert `attached_file_unending` (kind `NeedsPerson`) then tells those with `SecurityAdmin`, since such files can hold up further claims with attached files, and closes by itself. Without the feature, a claim with an attached PDF or TIFF fails to send.
 
 Operation: `listClearinghouseMailings` · since 1.0 · permission: `ClaimSend`
 
@@ -129,14 +129,14 @@ Operation: `listClearinghouseMailings` · since 1.0 · permission: `ClaimSend`
 | `200` | A page of mailings. (application/json: [ClearinghouseMailingList](#clearinghousemailinglist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /clearinghouse/mailings/Print`
 
 **Fetch one PDF of several mailings, ready to print.**
 
-The packets of the given mailings (by default every one waiting), one after another, each starting on a new sheet, with labels on label pages when `Labels: Sheet`. Fetching does not mark them printed.
+The packets of the given mailings (by default every one waiting), one after another, each starting on a new sheet, with labels on label pages when `Labels: Sheet`. Fetching does not mark them printed. `409` `claim_form_picture`: a picture of one of the claim forms cannot be drawn. `detail` names the mailing and says why; nothing was printed, that mailing waits until the form is corrected, and the others are printed without it (`MailingNums`). From the program's next release, with clinics on, a user restricted to clinics prints the mailings of the claims of theirs only, and none of no clinic: with one of another claim among them, also when `MailingNums` is left out, nothing is printed, `403` `clinic_restricted`, with `ClaimNums` the claims of others; the rest can be printed without them. One of no claim is anybody's.
 
 Operation: `printClearinghouseMailings` · since 1.0 · permission: `ClaimSend`
 
@@ -150,7 +150,7 @@ Operation: `printClearinghouseMailings` · since 1.0 · permission: `ClaimSend`
 | `200` | The PDF. (application/pdf: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /clearinghouse/mailings/{MailingNum}`
@@ -167,13 +167,15 @@ Operation: `getClearinghouseMailing` · since 1.0 · permission: `ClaimSend`
 |---|---|
 | `200` | The mailing. (application/json: [ClearinghouseMailing](#clearinghousemailing)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /clearinghouse/mailings/{MailingNum}/document`
 
 **Fetch a mailing's print-ready packet, or only its label.**
+
+`409` `claim_form_picture` as in `printClearinghouseMailings`.
 
 Operation: `getClearinghouseMailingDocument` · since 1.0 · permission: `ClaimSend`
 
@@ -186,7 +188,7 @@ Operation: `getClearinghouseMailingDocument` · since 1.0 · permission: `ClaimS
 |---|---|
 | `200` | The PDF. (application/pdf: string) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -194,20 +196,20 @@ Operation: `getClearinghouseMailingDocument` · since 1.0 · permission: `ClaimS
 
 **Record that a mailing was printed.**
 
-Emits `clearinghouse.mailing.updated`.
+Emits `clearinghouse.mailing.updated`. From the program's next release, with clinics on, a user restricted to clinics marks the mailings of the claims of theirs only, and none of no clinic: `403` `clinic_restricted` otherwise, with `ClaimNums`, before anything is written. One of no claim is anybody's.
 
 Operation: `markClearinghouseMailingPrinted` · since 1.0 · permission: `ClaimSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The mailing. (application/json: [ClearinghouseMailing](#clearinghousemailing)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -216,14 +218,14 @@ Operation: `markClearinghouseMailingPrinted` · since 1.0 · permission: `ClaimS
 
 **Record that a mailing went in the mail.**
 
-Completes the mail part of its delivery. The client records the claim as printed in its own history, as it does for any paper claim. A cancelled mailing cannot be marked mailed (`409`). Emits `clearinghouse.mailing.updated` and `clearinghouse.delivery.updated`.
+Completes the mail part of its delivery. The client records the claim as printed in its own history, as it does for any paper claim. A cancelled mailing cannot be marked mailed (`409`). Emits `clearinghouse.mailing.updated` and `clearinghouse.delivery.updated`. From the program's next release, with clinics on, a user restricted to clinics marks the mailings of the claims of theirs only, and none of no clinic: `403` `clinic_restricted` otherwise, with `ClaimNums`, before anything is written. One of no claim is anybody's.
 
 Operation: `markClearinghouseMailingMailed` · since 1.0 · permission: `ClaimSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -231,7 +233,7 @@ Request body (`application/json`): object
 |---|---|
 | `200` | The mailing. (application/json: [ClearinghouseMailing](#clearinghousemailing)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -240,14 +242,14 @@ Request body (`application/json`): object
 
 **Cancel a mailing that will not be sent (the claim was resent another way or withdrawn).**
 
-The mail part of its delivery becomes `Cancelled`. A mailed one cannot be cancelled (`409`).
+The mail part of its delivery becomes `Cancelled`. A mailed one cannot be cancelled (`409`). From the program's next release, with clinics on, a user restricted to clinics cancels the mailings of the claims of theirs only, and none of no clinic: `403` `clinic_restricted` otherwise, with `ClaimNums`, before anything is written. One of no claim is anybody's.
 
 Operation: `cancelClearinghouseMailing` · since 1.0 · permission: `ClaimSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -255,7 +257,7 @@ Request body (`application/json`): object
 |---|---|
 | `200` | The mailing. (application/json: [ClearinghouseMailing](#clearinghousemailing)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |

@@ -153,12 +153,6 @@ Operation: `listICD9s` · since 1.0 · permission: any signed-in user
 
 Answer: [ICD9List](#icd9list)
 
-### `GET /icd9s/{ICD9Num}`
-
-Operation: `getICD9` · since 1.0 · permission: any signed-in user
-
-Answer: [ICD9](#icd9)
-
 ## Schemas
 
 ### Cdcrec
@@ -281,6 +275,14 @@ A HCPCS procedure code with its short description.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### ICD9List
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ICD9](#icd9) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### ICD9
 
 An ICD-9-CM diagnosis code with its description.
@@ -291,14 +293,6 @@ An ICD-9-CM diagnosis code with its description.
 | `ICD9Code` | string, at most 255 characters | Not allowed to edit this column once saved in the database |
 | `Description` | string, at most 255 characters | Description |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
-
-### ICD9List
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ICD9](#icd9) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### Icd10
 

@@ -18,15 +18,10 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/chartviews` | [list](simple-setup-lists.md#get-chartviews) · [get](simple-setup-lists.md#get-chartviewschartviewnum) · [delete](simple-setup-lists.md#delete-chartviewschartviewnum) | [`saveChartView`](setup-lists.md#post-chartviewssave) |
+| `/chartviews` | [delete](simple-setup-lists.md#delete-chartviewschartviewnum) |  |
 | `/contacts` | [list](simple-setup-lists.md#get-contacts) · [get](simple-setup-lists.md#get-contactscontactnum) · [create](simple-setup-lists.md#post-contacts) · [update](simple-setup-lists.md#put-contactscontactnum) · [delete](simple-setup-lists.md#delete-contactscontactnum) |  |
 | `/counties` | [list](simple-setup-lists.md#get-counties) · [get](simple-setup-lists.md#get-countiescountynum) · [create](simple-setup-lists.md#post-counties) · [update](simple-setup-lists.md#put-countiescountynum) · [delete](simple-setup-lists.md#delete-countiescountynum) |  |
-| `/dashboardcells` | [list](simple-setup-lists.md#get-dashboardcells) · [get](simple-setup-lists.md#get-dashboardcellsdashboardcellnum) · [create](simple-setup-lists.md#post-dashboardcells) · [update](simple-setup-lists.md#put-dashboardcellsdashboardcellnum) · [delete](simple-setup-lists.md#delete-dashboardcellsdashboardcellnum) |  |
-| `/dashboardlayouts` | [list](simple-setup-lists.md#get-dashboardlayouts) · [get](simple-setup-lists.md#get-dashboardlayoutsdashboardlayoutnum) | [`setDashboardGroup`](setup-lists.md#put-dashboardlayoutsgroupsdashboardgroupname) |
 | `/dictcustoms` | [list](simple-setup-lists.md#get-dictcustoms) · [get](simple-setup-lists.md#get-dictcustomsdictcustomnum) · [create](simple-setup-lists.md#post-dictcustoms) · [update](simple-setup-lists.md#put-dictcustomsdictcustomnum) · [delete](simple-setup-lists.md#delete-dictcustomsdictcustomnum) |  |
-| `/displayreports` | [list](simple-setup-lists.md#get-displayreports) · [get](simple-setup-lists.md#get-displayreportsdisplayreportnum) · [update](simple-setup-lists.md#put-displayreportsdisplayreportnum) |  |
-| `/eformimportrules` | [list](simple-setup-lists.md#get-eformimportrules) · [get](simple-setup-lists.md#get-eformimportruleseformimportrulenum) |  |
-| `/fielddeflinks` | [list](simple-setup-lists.md#get-fielddeflinks) · [get](simple-setup-lists.md#get-fielddeflinksfielddeflinknum) · [create](simple-setup-lists.md#post-fielddeflinks) · [delete](simple-setup-lists.md#delete-fielddeflinksfielddeflinknum) | [`replaceFieldDefLinks`](setup-lists.md#put-fielddeflinks) |
 
 ## Operations
 
@@ -40,7 +35,7 @@ Operation: `saveChartView` · since 1.0 · permission: `ChartViewsEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ChartViewNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ChartViewSave](#chartviewsave)
@@ -50,7 +45,7 @@ Request body (`application/json`): [ChartViewSave](#chartviewsave)
 | `200` | The record as stored. (application/json: [ChartViewWhole](#chartviewwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -67,7 +62,7 @@ Operation: `setChartViewOrder` · since 1.0 · permission: `ChartViewsEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -76,7 +71,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -98,7 +93,7 @@ Operation: `getChartViewWhole` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The record with its rows. (application/json: [ChartViewWhole](#chartviewwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -119,7 +114,7 @@ Operation: `getDashboardGroup` · since 1.0 · permission: `GraphicalReports`
 | `200` | The result. (application/json: [DashboardGroup](#dashboardgroup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -134,7 +129,7 @@ Operation: `setDashboardGroup` · since 1.0 · permission: `GraphicalReportSetup
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DashboardGroupName` | path | string, at most 255 characters | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [DashboardGroupUpdate](#dashboardgroupupdate)
@@ -144,7 +139,7 @@ Request body (`application/json`): [DashboardGroupUpdate](#dashboardgroupupdate)
 | `200` | The result. (application/json: [DashboardGroup](#dashboardgroup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -161,7 +156,7 @@ Operation: `setDisplayReports` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): object
@@ -171,7 +166,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [DisplayReportWholeList](#displayreportwholelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -191,7 +186,7 @@ Operation: `getAllDisplayReports` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [DisplayReportWholeList](#displayreportwholelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -206,7 +201,7 @@ Operation: `replaceFieldDefLinks` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [FieldDefLinkWholeListUpdate](#fielddeflinkwholelistupdate)
 
@@ -215,7 +210,7 @@ Request body (`application/json`): [FieldDefLinkWholeListUpdate](#fielddeflinkwh
 | `200` | The list as stored. (application/json: [FieldDefLinkWholeList](#fielddeflinkwholelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -233,7 +228,7 @@ Operation: `getAllFieldDefLinks` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The whole list. (application/json: [FieldDefLinkWholeList](#fielddeflinkwholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ## Schemas

@@ -18,11 +18,8 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/autocodeconds` | [list](simple-automation.md#get-autocodeconds) · [get](simple-automation.md#get-autocodecondsautocodecondnum) |  |
-| `/autocodeitems` | [list](simple-automation.md#get-autocodeitems) · [get](simple-automation.md#get-autocodeitemsautocodeitemnum) | [`saveAutoCode`](automation.md#post-autocodessave) |
-| `/autocodes` | [list](simple-automation.md#get-autocodes) · [get](simple-automation.md#get-autocodesautocodenum) · [delete](simple-automation.md#delete-autocodesautocodenum) | [`saveAutoCode`](automation.md#post-autocodessave) |
-| `/automationconditions` | [list](simple-automation.md#get-automationconditions) · [get](simple-automation.md#get-automationconditionsautomationconditionnum) | [`saveAutomation`](automation.md#post-automationssave) |
-| `/automations` | [list](simple-automation.md#get-automations) · [get](simple-automation.md#get-automationsautomationnum) · [delete](simple-automation.md#delete-automationsautomationnum) | [`saveAutomation`](automation.md#post-automationssave) |
+| `/autocodes` | [delete](simple-automation.md#delete-autocodesautocodenum) |  |
+| `/automations` | [delete](simple-automation.md#delete-automationsautomationnum) |  |
 
 ## Operations
 
@@ -36,7 +33,7 @@ Operation: `resetAutoCodes` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -45,7 +42,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -61,7 +58,7 @@ Operation: `saveAutoCode` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `AutoCodeNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [AutoCodeSave](#autocodesave)
@@ -71,7 +68,7 @@ Request body (`application/json`): [AutoCodeSave](#autocodesave)
 | `200` | The record as stored. (application/json: [AutoCodeWhole](#autocodewhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -94,7 +91,7 @@ Operation: `getAutoCodeWhole` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The record with its rows. (application/json: [AutoCodeWhole](#autocodewhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -108,7 +105,7 @@ Operation: `saveAutomation` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `AutomationNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [AutomationSave](#automationsave)
@@ -118,7 +115,7 @@ Request body (`application/json`): [AutomationSave](#automationsave)
 | `200` | The record as stored. (application/json: [AutomationWhole](#automationwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -130,6 +127,8 @@ Request body (`application/json`): [AutomationSave](#automationsave)
 **Get the automations whose conditions are met at a step.**
 
 A client asks at the step itself (a patient is opened, a procedure completed, a claim made), once what was done is saved: the conditions are compared with what is stored now. The answer has the automations of `Trigger` whose conditions are all met for the patient, by `AutomationNum`, which is the order to run them in. What each does is in `getReferenceData` (`Automations`), and the client does it, each with the operation for it. An automation that isn't met is left out, and nothing is said of a condition.
+
+Any signed-in user may ask, whatever their permissions: an automation is there for everybody at the step, so a warning must not be missing because the user may not open the problems, allergies, lab results or coverages that its condition is compared with. The answer therefore names the automation alone. A user who is limited to clinics gets the same answer.
 
 - With `ProcedureComplete` and `ProcSchedule`, only the automations that have one of `ProcCodes` in their own `ProcCodes` (spaces around a code don't count); without `ProcCodes` none.
 - The conditions `IsProcRequired`, `IsControlled` and `IsPatientInstructionPresent` are about the prescriptions `RxNums`, and `ClaimContainsProcCode` about the claim `ClaimNum`. Where these are not sent, or are another patient's, such a condition is not met. A controlled medication that has no `RxNum` is told with `HasControlledWithoutRx`, which counts for `IsControlled` only.
@@ -161,7 +160,7 @@ Operation: `listAutomationsToRun` · since 1.0 · permission: any signed-in user
 | `200` | The automations, in their order. (application/json: [AutomationsToRun](#automationstorun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -181,7 +180,7 @@ Operation: `getAutomationWhole` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The record with its rows. (application/json: [AutomationWhole](#automationwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 

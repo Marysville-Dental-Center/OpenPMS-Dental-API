@@ -74,11 +74,14 @@ The client opens `PageUrl` (every page: QuickScreen, application, lookup, purcha
 purchase link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`
 job, or at once with `pullbackCareCreditResponse` when the window closes. Emits `carecredit.response.updated`.
 
-Operation: `openCareCreditPage` · since 1.0 · permission: `AccountModule` or `AppointmentsModule` or `PaymentCreate` or `Setup`
+*Permissions:* the administration page (`HM` with `ServiceType` `A`) needs `Setup`. Every other page needs any one module,
+`PaymentCreate` or `Setup`, and a refund (`RF`) with `Source` `TransactionList` needs `PaymentCreate` for today.
+
+Operation: `openCareCreditPage` · since 1.0 · permission: `AccountModule` or `AppointmentsModule` or `FamilyModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` or `PaymentCreate` or `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemCareCreditPageRequest](#systemcarecreditpagerequest)
 
@@ -87,7 +90,7 @@ Request body (`application/json`): [SystemCareCreditPageRequest](#systemcarecred
 | `201` | The page's address and the row made for it. (application/json: [SystemCareCreditPage](#systemcarecreditpage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `502` | An error. |
@@ -116,7 +119,7 @@ Operation: `listCareCreditMerchants` · since 1.0 · permission: `AccountModule`
 |---|---|
 | `200` | The providers' numbers, by their state. (application/json: [SystemCareCreditMerchantList](#systemcarecreditmerchantlist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /carecredit/responses`
@@ -155,7 +158,7 @@ Operation: `listCareCreditResponses` · since 1.0 · permission: `AccountModule`
 | `200` | The rows. (application/json: [SystemCareCreditResponseList](#systemcarecreditresponselist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /carecredit/responses/{CareCreditWebResponseNum}`
@@ -172,7 +175,7 @@ Operation: `getCareCreditResponse` · since 1.0 · permission: `AccountModule` o
 |---|---|
 | `200` | The row. (application/json: [SystemCareCreditResponse](#systemcarecreditresponse)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -201,12 +204,12 @@ and so is a pullback during the refusal cooldown (60 seconds after a refusal of 
 is `502` (`carecredit_refused`, `upstream_failed`); unreachable, `503`; the row is unchanged by any of them
 (decision 2026-12-12). Emits `carecredit.response.updated` when the row changed.
 
-Operation: `pullbackCareCreditResponse` · since 1.0 · permission: `AccountModule` or `AppointmentsModule` or `PaymentCreate`
+Operation: `pullbackCareCreditResponse` · since 1.0 · permission: `AccountModule` or `AppointmentsModule` or `FamilyModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` or `PaymentCreate` or `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CareCreditWebResponseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -214,7 +217,7 @@ Request body (`application/json`): object
 |---|---|
 | `200` | The row after the pullback. (application/json: [SystemCareCreditResponse](#systemcarecreditresponse)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `502` | An error. |
@@ -232,13 +235,13 @@ Operation: `clearCareCreditResponsePayment` · since 1.0 · permission: `Payment
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CareCreditWebResponseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The row. (application/json: [SystemCareCreditResponse](#systemcarecreditresponse)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -253,7 +256,7 @@ Operation: `acknowledgeCareCreditErrors` · since 1.0 · permission: `AccountMod
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecreditresponsenums)
 
@@ -262,7 +265,7 @@ Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecre
 | `200` | The counts. (application/json: [SystemCareCreditResponseChanges](#systemcarecreditresponsechanges)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /carecredit/responses/Reprocess`
@@ -275,7 +278,7 @@ Operation: `reprocessCareCreditBatches` · since 1.0 · permission: `AccountModu
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecreditresponsenums)
 
@@ -284,7 +287,7 @@ Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecre
 | `200` | The counts. (application/json: [SystemCareCreditResponseChanges](#systemcarecreditresponsechanges)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ## Schemas
@@ -357,6 +360,7 @@ A payment as it would be saved, with its splits.
 | `CreditCardNum` | integer (int64), or null | The saved card of the recurring charge. |
 | `IsFromCollections` | boolean | It was received through the collection agency. |
 | `PlanOverpayment` | one of `Principal`, `Prepayment` | What becomes of an amount above what a dynamic payment plan's charges owe; asked with `plan_overpaid`. |
+| `PlanOverpayments` | array of object | The same for each plan, where a payment puts too much on more than one. Only where the server lists the feature `PayPlanReckoning` on `/payplans`. |
 | `PayNote` | string | What staff typed into the payment's note. In `openCareCreditPage` it is sent here, since no client brings the result: CareCredit's own note comes behind it. In `startCardTransaction` it may be sent too, for a new payment; the processor's answer comes behind it when the server writes the payment by itself, and the `PayNote` of `recordCardTransactionResult`, which the client still sends, wins over both and replaces them. For a stored payment (`PayNum`) it is not used: that keeps its note. Card numbers are masked by the rule of `recordCardTransactionResult`, "What is kept". It is kept with the transaction only until the payment is written or the transaction has another end, and never logged. |
 
 ### PaymentDraftSplit

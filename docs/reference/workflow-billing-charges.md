@@ -22,7 +22,7 @@ Operation: `runRepeatingCharges` · since 1.0 · permission: `RepeatChargeTool` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -31,7 +31,7 @@ Request body (`application/json`): object
 | `202` | The run, queued or started. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
@@ -39,7 +39,7 @@ Request body (`application/json`): object
 
 **List the recurring charges due now, as the Recurring Charges list shows them.**
 
-The Open PMS program's Recurring Charges list (its grid, Refresh and Print): every card or bank account due now and the amount the `RecurringCharges` job would charge, computed as "The billing charges" in `listWorkflowJobTypes` says, for the clinics asked (none: all the user may see), nothing written. A card in doubt is listed with `InDoubtRecurringChargeNum` and is not charged until `resolveRecurringChargeInDoubt` settles it. A card whose processor the API cannot use is listed with `Processor` usable false. Feature `RecurringCharges` on `/workflow/jobs`. An open list compares its rows alone (`x-changed-by`): whoever opens or refreshes it, and before Send, asks the server. `PatientName` and `Covers` come from the version that serves `listRecurringChargeHistory`.
+The Open PMS program's Recurring Charges list (its grid, Refresh and Print): every card or bank account due now and the amount the `RecurringCharges` job would charge, computed as "The billing charges" in `listWorkflowJobTypes` says, for the clinics asked (none: all the user may see), nothing written. A card in doubt is listed with `InDoubtRecurringChargeNum` and is not charged until `resolveRecurringChargeInDoubt` settles it. A card whose processor the API cannot use is listed with `Processor` usable false. Feature `RecurringCharges` on `/workflow/jobs`. An open list compares its rows alone (`x-changed-by`): whoever opens or refreshes it, and before Send, asks the server. `PatientName` and `Covers` come from the version that serves `listRecurringChargeHistory`. From the program's next release a user needs `PaymentCreate` for today's date too, as for the window.
 
 Operation: `listDueRecurringCharges` · since 1.0 · permission: `AccountModule`
 
@@ -47,6 +47,8 @@ Operation: `listDueRecurringCharges` · since 1.0 · permission: `AccountModule`
 |---|---|---|---|
 | `ClinicNums` | query | array of integer (int64) | The clinics (0 for the unassigned clinic); none for all the user may see. |
 | `IncludeInactive` | query | boolean | Also list cards whose recurring charges are inactive (the window's "Show inactive"); they are never charged. |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of rows to return. 0, for `ToCharge` alone, only where the server lists the feature `ChargesPreview` on `/workflow/billingcharges/FinanceCharges`: an earlier server refuses it. |
 
 | May have changed after | Which |
 |---|---|
@@ -63,14 +65,14 @@ Operation: `listDueRecurringCharges` · since 1.0 · permission: `AccountModule`
 | `200` | The charges due. (application/json: [WorkflowRecurringChargeDueList](#workflowrecurringchargeduelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /workflow/billingcharges/RecurringChargeHistory`
 
 **List the recurring charges of a range of days, with what became of them.**
 
-The Open PMS program's Recurring Charges History: every recurring charge that was tried in the range, automatic or by a person, and what was owed then. By time, then number, a page at a time. "All clinics" are those that the user may see, and a charge without a clinic is everybody's. No token and no card number is in it.
+The Open PMS program's Recurring Charges History: every recurring charge that was tried in the range, automatic or by a person, and what was owed then. By time, then number, a page at a time. "All clinics" are those that the user may see, and a charge without a clinic is everybody's. No token and no card number is in it. From the program's next release a user needs `PaymentCreate` for today's date too, as for the window.
 
 Operation: `listRecurringChargeHistory` · since 1.0 · permission: `AccountModule`
 
@@ -95,7 +97,7 @@ Operation: `listRecurringChargeHistory` · since 1.0 · permission: `AccountModu
 | `200` | The recurring charges. (application/json: [WorkflowRecurringChargeHistory](#workflowrecurringchargehistory)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /workflow/billingcharges/RecurringCharges`
@@ -108,7 +110,7 @@ Operation: `runRecurringCharges` · since 1.0 · permission: `PaymentCreate` · 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -117,7 +119,7 @@ Request body (`application/json`): object
 | `202` | The run, queued or started. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -133,7 +135,7 @@ Operation: `resolveRecurringChargeInDoubt` · since 1.0 · permission: `PaymentC
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecurringChargeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -143,7 +145,7 @@ Request body (`application/json`): object
 | `200` | The attempt, settled. (application/json: [WorkflowRecurringChargeAttempt](#workflowrecurringchargeattempt)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -155,20 +157,23 @@ Request body (`application/json`): object
 
 The Open PMS program's Family Balancer window (Database Maintenance's Tools): a run of the practice's `FamilyBalancer` job with one tool (`Tool`) and the window's options, for every family, the families changed since `DateChangedSince`, or one family (`PatNum`, single family mode), as "The billing charges" in `listWorkflowJobTypes` says. The income transfer tools also need `PaymentCreate` for `DateIncomeTransfer` (`403` otherwise), as the window checked. It waits in the billing lane. Works also while the job is paused. `409` `run_in_progress` while a run of the job is queued or running (the window ran one tool at a time). Answers at once with the run; `getBillingChargeRun` gives its progress, the payments made and the output the window shows; `cancelWorkflowRun` stops it between families. Emits `workflow.run.completed` when it ends. Feature `FamilyBalancer` on `/workflow/jobs`.
 
+**`PreviewOnly`** says how many income transfers `DeleteTransfers` would delete in the same families and with the same refusals, and does nothing. It answers 200 in place of 202, also while a run of the job is queued or running. Somebody may enter a payment meanwhile, so the run looks again. Send it only where the server lists the feature `TransfersChecked` on `/workflow/billingcharges/FamilyBalancer`: an earlier server passes over the member and starts the run. What counts as an income transfer is in `listWorkflowJobTypes`, "The billing charges"; a client offers `DeleteTransfers` only with that feature.
+
 Operation: `runFamilyBalancer` · since 1.0 · permission: `SecurityAdmin` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowFamilyBalancerRequest](#workflowfamilybalancerrequest)
 
 | Response | Meaning |
 |---|---|
+| `200` | With `PreviewOnly`, what `DeleteTransfers` would delete. No run was made. (application/json: [WorkflowFamilyBalancerPreview](#workflowfamilybalancerpreview)) |
 | `202` | The run, queued or started. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -185,6 +190,10 @@ An undo of that kind and date that did not get to its end refuses a new run in t
 
 `ContinueRunNum` goes on with a run that stopped, with its settings: the first run finds whom to charge, and how much, once before its first charge, and the runs that go on charge the rest of them, whatever the day. Before each of these charges a run that goes on looks whether the family still owes something (for a late charge: whether one of its items does). Who owes nothing any more is not charged and is in `PaidSincePatNums`; who has paid a part is charged the amount found first. A family that run has dealt with is left out, whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window's Stop. Feature `FinanceCharges` on `/workflow/jobs`.
 
+**`PreviewOnly`** says what the run would do and does nothing: how many accounts it would charge and how much, in numbers, with the same settings and the same refusals. It answers 200 in place of 202; the questions are asked at the run. The amounts come from the balances as they are stored, of the day in `DateLastAging`:
+the run brings them to its own day first, and somebody may pay meanwhile, so it can charge another sum. For late charges each statement is worked out, which may take seconds; after 25 it is 503 `preview_too_long`, and the run can be started without it. Send it where the server lists the feature `ChargesPreview` on
+`/workflow/billingcharges/FinanceCharges`, which is for late charges too: an earlier server refuses the member with 400 and runs nothing.
+
 **A run or an undo that did not get to its end**, whatever stopped it, a family that could not be charged too, raises a `NeedsPerson` alert (code `charges_stopped.<run>`): the kind, the date, how many charges were made or deleted, and the patients of the first `Failures`, by `References`. Its `Resource` is the run
 (`/workflow/runs/{RunNum}`); it has no `Action`. It comes when the run ends, or within minutes when the server stopped, once for each run. It closes by itself when the run was continued or the date undone; a run that goes on and stops again has an alert of its own. Where a family can't be charged at all, a person resolves the
 alert (`resolveWorkflowAlert`), and it does not come again for that run; the run stands all the same.
@@ -193,18 +202,20 @@ Operation: `runFinanceCharges` · since 1.0 · permission: `Setup` · billing wr
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowFinanceChargeRequest](#workflowfinancechargerequest)
 
 | Response | Meaning |
 |---|---|
+| `200` | With `PreviewOnly`, what the run would charge. No run was made. (application/json: [WorkflowChargesPreview](#workflowchargespreview)) |
 | `202` | The run, queued or started. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
 ### `POST /workflow/billingcharges/FinanceCharges/Undo`
@@ -219,7 +230,7 @@ Operation: `undoFinanceCharges` · since 1.0 · permission: `Setup` · billing w
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -228,7 +239,7 @@ Request body (`application/json`): object
 | `202` | The run, queued or started. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -240,24 +251,26 @@ Request body (`application/json`): object
 The Run of the Open PMS program's Late Charges window: a run of the practice's `LateCharges` job, as "The billing charges" in `listWorkflowJobTypes` says. The client asks "Run Late Charges?" before it calls. The window's Save Defaults saves preferences and is not part of it.
 
 **Refused:** no billing type, no adjustment type for late charges in Setup (`no_adjustment_type`), a `MaxCharge` of 0 or less or below `MinCharge` (422); a `ChargeDate` in the future, unless the practice allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` and `run_stopped`, both naming the run in `references`, as for `runFinanceCharges`, and `ContinueRunNum` and the alert `charges_stopped.<run>` too.
-Feature `LateCharges` on `/workflow/jobs`.
+Feature `LateCharges` on `/workflow/jobs`. `PreviewOnly` as for `runFinanceCharges`.
 
 Operation: `runLateCharges` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowLateChargeRequest](#workflowlatechargerequest)
 
 | Response | Meaning |
 |---|---|
+| `200` | With `PreviewOnly`, what the run would charge. No run was made. (application/json: [WorkflowChargesPreview](#workflowchargespreview)) |
 | `202` | The run, queued or started. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
 ### `POST /workflow/billingcharges/LateCharges/Undo`
@@ -271,7 +284,7 @@ Operation: `undoLateCharges` · since 1.0 · permission: `Setup` · billing writ
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -280,7 +293,7 @@ Request body (`application/json`): object
 | `202` | The run, queued or started. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -297,7 +310,7 @@ Operation: `deletePendingRecurringCharge` · since 1.0 · permission: `PaymentCr
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecurringChargeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
@@ -305,7 +318,7 @@ Operation: `deletePendingRecurringCharge` · since 1.0 · permission: `PaymentCr
 | `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -327,7 +340,7 @@ Operation: `getBillingChargeRun` · since 1.0 · permission: `RepeatChargeTool` 
 |---|---|
 | `200` | The run. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -395,6 +408,29 @@ A record a text names by number, with the exact words that name it (added 2026-1
 | `PatNum` | integer (int64) | The patient of the record, so that a client can open it, or see that a text names this patient already. A patient's is their own number, a delivery's or mailing's that of its claim, a task's the patient it is about. Only beside `Name`; absent when the record is no patient's, or gone. |
 | `IsGone` | boolean | True when the record isn't there; `Name` then says so by its kind ("a deleted claim"). Left out when it is there, and never given with `Withheld`. |
 
+### WorkflowChargesPreview
+
+What a run of finance, billing or late charges would charge now, by the balances as they are stored.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Count` | integer | **required** · The charges: one for an account; of late charges, one for a statement. |
+| `CountAccounts` | integer | **required** |
+| `Amount` | number, money | **required** · All of them together. |
+| `CountLeftOut` | integer | **required** · Accounts whose guarantor has another guarantor: a run leaves them out (`LeftOut` of the run). |
+| `DateLastAging` | string (date), or null | **required** · The day of the balances; null when they were never aged. |
+| `IsAgedToday` | boolean | **required** · False: the run ages all accounts first, and may find others. |
+
+### WorkflowFamilyBalancerPreview
+
+What a run of the Family Balancer with `DeleteTransfers` would delete now, in numbers.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Families` | integer | **required** · The families that the run would go through. |
+| `TransfersToDelete` | integer | **required** · Their income transfers that would be deleted; 0 without `DeleteTransfers`. |
+| `PaymentsKept` | integer | **required** · Their payments that look like a transfer and stay: without a payment type, and for `RecreateSplits` also with one where the splits add up to 0. `runLedgerMaintenanceCheck` with `PaymentIncomeTransferIssues` lists those that a person should look at. 0 without `DeleteTransfers`. |
+
 ### WorkflowFamilyBalancerRequest
 
 | Field | Type | Notes |
@@ -404,7 +440,8 @@ A record a text names by number, with the exact words that name it (added 2026-1
 | `DateChangedSince` | string (date), or null | Only families with financial data changed since this date; null for every family. Income transfer tools only. |
 | `DateIncomeTransfer` | string (date), or null | The date of the transfers (not after today); income transfer tools only, required for them. |
 | `DateAsOf` | string (date), or null | Entries after this date are left out; income transfer and Recreate tools, required for them. |
-| `DeleteTransfers` | boolean | Delete the family's income transfers first (income transfer and Recreate tools). |
+| `DeleteTransfers` | boolean | Delete the family's income transfers first (income transfer and Recreate tools). What is one: `listWorkflowJobTypes`, "The billing charges". |
+| `PreviewOnly` | boolean | Only what `DeleteTransfers` would delete (200); nothing is done. Not with `InsuranceOverpayments`, which deletes none (422). Only where the server lists the feature `TransfersChecked`. |
 | `DatePay` | string (date), or null | The pay date of the insurance overpayment transfers; required for that tool. |
 | `PayTypeDefNum` | integer (int64), or null | The payment type of the insurance overpayment transfers; required for that tool. |
 | `ClinicNum` | integer (int64), or null | The clinic selected in the program, for `PaymentClinicSetting`; null without clinics. |
@@ -434,6 +471,7 @@ The Billing/Finance Charges window's settings. `Kind`, `ChargeDate`, `AgeOfAccou
 | `ExcludeNotBilledSince` | string (date), or null | Leaves out accounts without a statement since this day; null: none. |
 | `ProvNum` | integer (int64), or null | The provider of every charge; null: each guarantor's primary provider. |
 | `ContinueRunNum` | integer (int64) | Sent alone: the stopped run to go on with. |
+| `PreviewOnly` | boolean | Only what the run would charge (200); nothing is done. Not with `ContinueRunNum`, whose run has its list already. Only where the server lists the feature `ChargesPreview`. |
 | `Answers` | object | The questions answered, by code. |
 
 ### WorkflowLateChargeRequest
@@ -454,6 +492,7 @@ The Late Charges window's settings. All but `Percent`, `ProvNum` and the two exc
 | `ExcludeExistingLateCharges` | boolean | No late charge on a late charge. |
 | `ProvNum` | integer (int64), or null | The provider of every charge; null: each guarantor's primary provider. |
 | `ContinueRunNum` | integer (int64) | Sent alone: the stopped run to go on with. |
+| `PreviewOnly` | boolean | Only what the run would charge (200); nothing is done. Not with `ContinueRunNum`, whose run has its list already. Only where the server lists the feature `ChargesPreview`. |
 
 ### WorkflowLeftOutAccount
 
@@ -486,6 +525,7 @@ An account that a run left out, and why.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [WorkflowRecurringChargeDue](#workflowrecurringchargedue) | **required** |
+| `ToCharge` | object | What a run would charge now, of all pages: without the cards that are inactive or in doubt, those that no processor can charge, and those of a family whose balances could not be brought up to date. From the version that has `getBillingHome`. |
 | `Covers` | [Covers](#covers) |  |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |

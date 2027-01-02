@@ -269,42 +269,6 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /comm/contacts/Sources:
-    get:
-      operationId: countCommContactSources
-      summary: Count the contacts added in a period by lead source.
-      description: >-
-        For reports: the contacts added (`DateTimeCreated`) from `DateFrom` to `DateTo` (practice dates, both
-        included), one row per lead source as stored (the practice's listed sources first in the list's order,
-        then older values, then none), each with how many of them staff have reached (`Contacted.State`
-        `Reached`), how many have booked (`Booking.State` `Scheduled` or `FirstVisitDone`) and how many have had
-        their first visit. Listed sources no contact has are given with zero. Counts only: no contact is named.
-        `Stage` narrows it to one stage (as `listCommContacts`). At most 366 days.
-      tags: [Comm contacts]
-      x-since: "1.0"
-      x-permission: [CommContacts, Reports]
-      parameters:
-        - name: DateFrom
-          in: query
-          required: true
-          schema: {type: string, format: date}
-        - name: DateTo
-          in: query
-          required: true
-          schema: {type: string, format: date}
-        - name: Stage
-          in: query
-          schema: {$ref: '#/components/schemas/CommContactStage'}
-      responses:
-        "200":
-          description: The counts.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommContactSourceCounts'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /comm/contacts/{ContactNum}:
     parameters:
       - name: ContactNum
@@ -1062,30 +1026,6 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /comm/voicemails/{VoicemailNum}:
-    parameters:
-      - name: VoicemailNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-    get:
-      operationId: getCommVoicemail
-      summary: Get one voicemail.
-      tags: [Comm calls]
-      x-since: "1.0"
-      x-permission: []
-      responses:
-        "200":
-          description: The voicemail.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommVoicemail'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /comm/voicemails/{VoicemailNum}/audio:
     parameters:
       - name: VoicemailNum
@@ -1363,6 +1303,24 @@ paths:
         `Unknown` when the provider did not answer (it is settled when the provider's history is read).
         `Idempotency-Key` is required here: a retry returns the first attempt, never sends twice. Emits
         `comm.text.sent` or `comm.text.failed`; any reply to it later closes the contact's open inbox items.
+
+        **`Marks`** sets, once the text is accepted, the confirmation status of the appointments it is about, or the status of
+        recalls with their entry in the communication log, so that a client which closes or loses its connection leaves no
+        patient who was written to and nobody who knows. Each needs the permission of the operation that does it alone
+        (`confirmAppointment`, `setRecallStatus`), and is of the patient in `PatNum` or their family.
+
+        - *Before the text goes*, each record is compared with `Seen`. If one has changed or is gone: 409 `seen_has_changed`,
+          with what there is now in `Changed`, and nothing is sent or marked.
+        - *Accepted:* each is compared once more and marked; the answer's `Marks` say what became of each. A record that
+          changed in between stays as it is (`Changed`), though the text went.
+        - *The text went and a mark could not be written:* `Waiting`. The server tries again every minute, and the same
+          `Idempotency-Key` with the same request at once; neither sends again. Where the record has changed by then, nothing
+          is marked and staff get an alert (`text_visit_changed.<AptNum>`, `text_recall_changed.<RecallNum>`).
+        - *Refused or failed:* nothing is marked (`NotSent`). *Unknown:* nothing is marked until the provider's history says
+          that it went (`Waiting`); after two days nobody waits any longer (`NotKnown`).
+
+        Send `Marks` only where the server lists the feature `MarksWithText` on `/comm/texts`: an earlier one passes over them
+        and sends the text alone.
       tags: [Comm texts]
       x-since: "1.0"
       x-permission: [TextMessageSend]
@@ -1562,127 +1520,6 @@ paths:
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ email
-  /comm/emails:
-    get:
-      operationId: listCommEmails
-      summary: List emails sent, newest first, with bounces and failures.
-      tags: [Comm email]
-      x-since: "1.0"
-      x-permission: [EmailSend]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/PatNum'}
-        - name: ContactNum
-          in: query
-          schema: {type: integer, format: int64, minimum: 1}
-        - name: State
-          in: query
-          schema: {$ref: '#/components/schemas/CommEmailState'}
-        - name: SentBy
-          in: query
-          schema: {$ref: '#/components/schemas/CommSentBy'}
-        - name: From
-          in: query
-          schema: {type: string, format: date-time}
-        - name: To
-          in: query
-          schema: {type: string, format: date-time}
-        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
-        - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
-        - {$ref: 'common.yaml#/components/parameters/Offset'}
-        - {$ref: 'common.yaml#/components/parameters/Limit'}
-      responses:
-        "200":
-          description: A page of emails.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommEmailList'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    post:
-      operationId: sendCommEmail
-      summary: Send an email, from a workflow template or written once.
-      description: |
-        Send to a patient (`PatNum`, to their email), a contact, or an address (`ToAddress`). Either name a
-        template (`TemplateNum`, from `workflow/templates`, rendered with the patient's and the given
-        appointment's variables) or give `Subject` and `Body` (plain text; an HTML version is produced in the
-        practice's layout unless `BodyHtml` is given). Documents from the patient's chart may be attached by
-        `DocNum`.
-
-        Refused when the address is not a single valid mailbox (`400`), has unsubscribed (`409`
-        `opted_out`), the patient's chart says not to contact them (`409` `do_not_contact`), the send
-        switch is off (`409` `sending_disabled`), or the practice's unsubscribe page is not set (`409`
-        `unsubscribe_page_not_set`). The email is recorded as sent in the patient's communication history, and
-        every message carries its own unsubscribe link and the `List-Unsubscribe` headers (`sendEmailMessage`,
-        "The purpose": a sealed token on the practice's unsubscribe page, redeemed by `redeemEmailUnsubscribe`). A bounce reported
-        later sets `State: Bounced` and emits `comm.email.bounced`. Emits `comm.email.sent` or
-        `comm.email.failed`.
-
-        **One sending path** (feature `EmailArea` on `/emailmessages`, decision 2026-12-12). The email goes out as
-        `sendEmailMessage` sends any email of the practice: from `EmailAddressNum`, else the email address of the
-        patient's clinic, else the practice's default address (preference `EmailDefaultAddressNum`), through that
-        address's own mail account, and it is recorded in the patient's email history (`emailmessage`, its key in
-        `EmailMessageNum`, `MsgType` `GeneralMessage`) with its attachments; this record keeps the delivery state the
-        email history has no column for. The workflow's own email (reminders, sequences, digests) is sent the same way.
-        The opt-out and do-not-contact checks and the unsubscribe link are the one rule `sendEmailMessage` applies to
-        every bulk email to patients, the program's Recall List and Confirmation List included (its "The purpose";
-        decision 2026-12-12): this operation sends with `Purpose` `General` (the workflow with `Reminder`,
-        `Confirmation` or `Recall` as its job is), and adds only its template and the send switch. A bounce is a
-        delivery report the sending address's inbox receives (the workflow job `EmailInbox`) that names a message sent
-        here. An address that is not ready to send (`CredentialState` not `Stored`) is `409` `address_not_ready`; the
-        implementation keeps no sending account of its own (decision 2026-12-12).
-      tags: [Comm email]
-      x-since: "1.0"
-      x-permission: [EmailSend]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/CommEmailSend'}
-      responses:
-        "201":
-          description: The email, with the service's verdict.
-          headers:
-            Location: {$ref: 'common.yaml#/components/headers/Location'}
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommEmail'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /comm/emails/{EmailNum}:
-    parameters:
-      - name: EmailNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-    get:
-      operationId: getCommEmail
-      summary: Get one email, with its delivery state.
-      tags: [Comm email]
-      x-since: "1.0"
-      x-permission: [EmailSend]
-      responses:
-        "200":
-          description: The email.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommEmail'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ fax
   /comm/faxes:
     get:
@@ -1721,49 +1558,6 @@ paths:
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    post:
-      operationId: sendCommFax
-      summary: Send a PDF to a fax number.
-      description: >-
-        `multipart/form-data` with a `Fax` JSON part (the number, and what it is for) and a `Document` PDF
-        part. The fax is queued and sent through the practice's fax service, retried on a busy line or no
-        answer up to the service's limit; the answer is `202` with `State: Queued`. The confirmation (pages
-        sent, the remote machine's ID, when) or the failure arrives later: `comm.fax.sent` or
-        `comm.fax.failed`. The clearinghouse part sends claim faxes this way.
-      tags: [Comm fax]
-      x-since: "1.0"
-      x-permission: [CommContacts, ClaimSend]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [Fax, Document]
-              properties:
-                Fax: {$ref: '#/components/schemas/CommFaxSend'}
-                Document: {type: string, contentMediaType: application/pdf}
-            encoding:
-              Fax: {contentType: application/json}
-              Document: {contentType: application/pdf}
-      responses:
-        "202":
-          description: Queued.
-          headers:
-            Location: {$ref: 'common.yaml#/components/headers/Location'}
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommFax'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /comm/faxes/{FaxNum}:
     parameters:
@@ -1852,40 +1646,6 @@ paths:
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ opt-outs
   /comm/optouts:
-    get:
-      operationId: listCommOptOuts
-      summary: List opt-out changes (STOP, START, unsubscribes), newest first.
-      description: >-
-        Every change is kept, so the list is also the history of a number or address. `Current: true` lists
-        only each address's latest state where it is opted out.
-      tags: [Comm opt-outs]
-      x-since: "1.0"
-      x-permission: [TextMessageView, EmailSend]
-      parameters:
-        - name: Channel
-          in: query
-          schema: {$ref: '#/components/schemas/CommOptOutChannel'}
-        - name: Address
-          in: query
-          x-personal: true
-          description: A phone number (any format) or an email address.
-          schema: {type: string, maxLength: 255}
-        - name: Current
-          in: query
-          schema: {type: boolean, default: false}
-        - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
-        - {$ref: 'common.yaml#/components/parameters/Offset'}
-        - {$ref: 'common.yaml#/components/parameters/Limit'}
-      responses:
-        "200":
-          description: A page of opt-out changes.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommOptOutList'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
     post:
       operationId: createCommOptOut
       summary: Record an opt-out (or an email opt-in) that did not arrive as a keyword.
@@ -1993,7 +1753,7 @@ paths:
         links.
 
         Every bulk email (`sendEmailMessage` with `Purpose` `Recall`, `Confirmation`, `Reminder` or `General`, and
-        `sendCommEmail`) carries its own link, `<page>?t=<token>`: the page is the practice's setting
+        those of workflow) carries its own link, `<page>?t=<token>`: the page is the practice's setting
         `Comm.Email.UnsubscribePageUrl` (settings catalog, part `Comm`), and the token is sealed (encrypted and
         authenticated) by the implementation with a key of its key store, so it cannot be read, changed or made
         up, and it carries the address, the purpose, the send and when it was made. The same link is in the
@@ -2036,36 +1796,6 @@ paths:
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ web messages
   /comm/webmessages:
-    get:
-      operationId: listCommWebMessages
-      summary: List messages from web forms, newest first.
-      tags: [Comm web messages]
-      x-since: "1.0"
-      x-permission: [CommContacts]
-      parameters:
-        - name: ContactNum
-          in: query
-          schema: {type: integer, format: int64, minimum: 1}
-        - name: Delivery
-          in: query
-          schema: {$ref: '#/components/schemas/CommWebMessageDelivery'}
-        - name: From
-          in: query
-          description: Only messages received at or after this time.
-          schema: {type: string, format: date-time}
-        - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
-        - {$ref: 'common.yaml#/components/parameters/Offset'}
-        - {$ref: 'common.yaml#/components/parameters/Limit'}
-      responses:
-        "200":
-          description: A page of web messages.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommWebMessageList'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
     post:
       operationId: createCommWebMessage
       summary: Take in a message someone sent through a web form.
@@ -2131,36 +1861,6 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /comm/webmessages/{WebMessageNum}/Resend:
-    parameters:
-      - name: WebMessageNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-    post:
-      operationId: resendCommWebMessage
-      summary: Forward a web message to the practice's inbox address again now.
-      description: >-
-        For one not delivered (or delivered to a mailbox that lost it). Tries once, now, whatever the tries before;
-        `Delivery` says how it went. `503` `mail_unavailable` when there is no mail service or inbox address. Emits
-        `comm.webmessage.updated`.
-      tags: [Comm web messages]
-      x-since: "1.0"
-      x-permission: [CommContacts]
-      x-no-body: true
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      responses:
-        "200":
-          description: The message, with how the try went.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommWebMessage'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ inbox
   /comm/inbox:
@@ -2468,59 +2168,6 @@ paths:
               schema: {$ref: '#/components/schemas/CommLineList'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /comm/lines/{LineNum}:
-    parameters:
-      - name: LineNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-    get:
-      operationId: getCommLine
-      summary: Get one phone line.
-      tags: [Comm setup]
-      x-since: "1.0"
-      x-permission: []
-      responses:
-        "200":
-          description: The line.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommLine'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    put:
-      operationId: updateCommLine
-      summary: Change a line's name, clinic, what it is used for, or the daily texting limit.
-      description: >-
-        The line's number and its connection to the phone system or provider are set up with the
-        implementation (where the credentials are), not here. Emits `comm.line.updated`.
-      tags: [Comm setup]
-      x-since: "1.0"
-      x-permission: [Setup]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/CommLineUpdate'}
-      responses:
-        "200":
-          description: The updated line.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommLine'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /comm/softphones/{ComputerNum}:
     parameters:
       - name: ComputerNum
@@ -2579,25 +2226,6 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /comm/softphones:
-    get:
-      operationId: listCommSoftphones
-      summary: List the workstations with softphone settings.
-      tags: [Comm setup]
-      x-since: "1.0"
-      x-permission: [Setup]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/Offset'}
-        - {$ref: 'common.yaml#/components/parameters/Limit'}
-      responses:
-        "200":
-          description: A page of softphone settings.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommSoftphoneList'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /comm/settings:
     get:
       operationId: getCommSettings
@@ -2618,39 +2246,6 @@ paths:
               schema: {$ref: '#/components/schemas/CommSettings'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    put:
-      operationId: updateCommSettings
-      summary: Change the communication part's practice settings.
-      deprecated: true
-      description: >-
-        **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
-
-        Only the fields sent change. Emits `comm.settings.updated`. `InboxRedMinutes` not greater than
-        `InboxAmberMinutes` (after the change) is refused (422 `red_not_after_amber`).
-      tags: [Comm setup]
-      x-since: "1.0"
-      x-permission: [Setup]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/CommSettings'}
-      responses:
-        "200":
-          description: The updated settings.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CommSettings'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /comm/status:
     get:
@@ -3385,6 +2980,7 @@ components:
         DateTime: {type: string, format: date-time, description: When it was sent or received.}
         DateTimeDelivered: {type: [string, 'null'], format: date-time}
         DateTStamp: {type: string, format: date-time}
+        Marks: {type: array, items: {$ref: '#/components/schemas/CommTextMarked'}, description: 'Only in the answer of `sendCommText` with `Marks`, in their order. The `ETag` is of the text without them.'}
     CommTextSend:
       type: object
       required: [Body]
@@ -3395,15 +2991,60 @@ components:
         LineNum: {type: [integer, 'null'], format: int64, description: The texting number to send from; default the clinic's or the practice's.}
         Body: {type: string, minLength: 1, maxLength: 2048, examples: ['Hi Alex, your visit is confirmed for Tuesday at 9:00 AM.']}
         AllowQuietHours: {type: boolean, default: false, description: 'The sender confirmed sending inside quiet hours.'}
+        Marks:
+          type: array
+          maxItems: 20
+          items: {$ref: '#/components/schemas/CommTextMark'}
+          description: 'What is marked once the text is accepted; with `PatNum` only. Only where the server lists the feature `MarksWithText` on `/comm/texts`.'
+    CommTextMark:
+      type: object
+      description: An appointment or a recall that the text is about, one of the two, and what is set for it.
+      required: [Seen]
+      properties:
+        AptNum: {type: integer, format: int64, minimum: 1}
+        Confirmed: {type: integer, format: int64, minimum: 1, description: 'With `AptNum`, and needed then: the confirmation status to set (a definition in ApptConfirmed).'}
+        Source: {type: string, enum: [ConfirmationListMessage, ScheduleMessage], default: ConfirmationListMessage, description: 'With `AptNum`: as in `confirmAppointment`.'}
+        RecallNum: {type: integer, format: int64, minimum: 1}
+        RecallStatus: {type: [integer, 'null'], format: int64, description: 'With `RecallNum`: the status to set (a definition in RecallUnschedStatus), combined as in `setRecallStatus`; null for none.'}
+        CommlogNote: {type: string, description: 'With `RecallNum`: an entry of this text in the communication log, with the mode `Text`; left out, none.'}
+        Seen:
+          type: object
+          description: The record as the sender saw it. Of an appointment `AptStatus` and `AptDateTime` are needed.
+          properties:
+            AptStatus: {type: string}
+            AptDateTime: {type: string, format: date-time}
+            Confirmed: {type: [integer, 'null'], format: int64}
+            RecallStatus: {type: [integer, 'null'], format: int64}
+            DateDue: {type: [string, 'null'], format: date}
+    CommTextMarked:
+      type: object
+      required: [AptNum, RecallNum, State]
+      properties:
+        AptNum: {type: [integer, 'null'], format: int64}
+        RecallNum: {type: [integer, 'null'], format: int64}
+        State: {type: string, enum: [Waiting, Done, Changed, NotSent, NotKnown], description: '`Waiting`: not yet, and the server goes on by itself. `Changed`: the text went, and the record was another one by then, so it stays as it is.'}
     CommSendCheck:
       type: object
       required: [Allowed]
       properties:
         Allowed: {type: boolean}
         Code: {type: [string, 'null'], description: 'Why not: `not_textable`, `opted_out`, `no_text_consent`, `quiet_hours`, `daily_limit`, `sending_disabled`, `not_on_test_allowlist`, `consent_unknown`.'}
+        Title: {type: [string, 'null'], description: 'Why not, in a short sentence for people: the `title` of the problem with which a send would be refused. Two causes of one `Code` can have different ones. `null` when allowed.'}
         NeedsQuietHoursConfirmation: {type: boolean, description: Allowed only with `AllowQuietHours`.}
         Phone: {type: [string, 'null']}
         RemainingToday: {type: [integer, 'null'], description: Texts left under the daily limit.}
+        UnknownToday:
+          type: [object, 'null']
+          description: >-
+            The newest text of today to this number of which nobody knows yet whether it went: another one may be the patient's second. Never its
+            words. From the version with the feature `MarksWithText` on `/comm/texts`.
+          required: [TextNum, DateTime, Purpose, AptNums, RecallNums]
+          properties:
+            TextNum: {type: integer, format: int64}
+            DateTime: {type: string, format: date-time}
+            Purpose: {type: string, description: '`Manual`, or the type of the job that sent it (`AppointmentReminder`...).'}
+            AptNums: {type: array, items: {type: integer, format: int64}, description: 'The appointments it was about, where that is known.'}
+            RecallNums: {type: array, items: {type: integer, format: int64}}
     CommTextList:
       type: object
       required: [Items, Next, ServerDateTime]

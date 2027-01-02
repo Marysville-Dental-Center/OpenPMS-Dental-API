@@ -6,34 +6,9 @@ STOP and START per phone number, and unsubscribes per email address. Every send 
 
 [Reference index](README.md) · Messages and calls
 
-**Other operations:** [`listCommOptOuts`](#get-commoptouts) · [`createCommOptOut`](#post-commoptouts) · [`getCommOptOutStatus`](#get-commoptoutsstatus) · [`checkCommOptOut`](#post-commoptoutsstatus) · [`redeemEmailUnsubscribe`](#post-commoptoutsunsubscribe)
+**Other operations:** [`createCommOptOut`](#post-commoptouts) · [`getCommOptOutStatus`](#get-commoptoutsstatus) · [`checkCommOptOut`](#post-commoptoutsstatus) · [`redeemEmailUnsubscribe`](#post-commoptoutsunsubscribe)
 
 ## Operations
-
-### `GET /comm/optouts`
-
-**List opt-out changes (STOP, START, unsubscribes), newest first.**
-
-Every change is kept, so the list is also the history of a number or address. `Current: true` lists only each address's latest state where it is opted out.
-
-Operation: `listCommOptOuts` · since 1.0 · permission: `TextMessageView` or `EmailSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Channel` | query | [CommOptOutChannel](enums.md#commoptoutchannel) |  |
-| `Address` | query | string, at most 255 characters | A phone number (any format) or an email address. Personal: it stands in the URL. |
-| `Current` | query | boolean |  |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of opt-out changes. (application/json: [CommOptOutList](#commoptoutlist)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
 
 ### `POST /comm/optouts`
 
@@ -57,7 +32,7 @@ Operation: `createCommOptOut` · since 1.0 · permission: `TextMessageSend` or `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [CommOptOutCreate](#commoptoutcreate)
 
@@ -66,7 +41,7 @@ Request body (`application/json`): [CommOptOutCreate](#commoptoutcreate)
 | `201` | Recorded. (application/json: [CommOptOutRecorded](#commoptoutrecorded)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -90,7 +65,7 @@ Operation: `getCommOptOutStatus` · since 1.0 · permission: `TextMessageView` o
 | `200` | The current state. (application/json: [CommOptOutStatus](#commoptoutstatus)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /comm/optouts/Status`
@@ -108,7 +83,7 @@ Request body (`application/json`): [CommOptOutLookup](#commoptoutlookup)
 | `200` | The current state. (application/json: [CommOptOutStatus](#commoptoutstatus)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /comm/optouts/Unsubscribe`
@@ -122,7 +97,7 @@ List-Unsubscribe=One-Click`, RFC 8058) to it. Never on a plain visit to the page
 links.
 
 Every bulk email (`sendEmailMessage` with `Purpose` `Recall`, `Confirmation`, `Reminder` or `General`, and
-`sendCommEmail`) carries its own link, `<page>?t=<token>`: the page is the practice's setting
+those of workflow) carries its own link, `<page>?t=<token>`: the page is the practice's setting
 `Comm.Email.UnsubscribePageUrl` (settings catalog, part `Comm`), and the token is sealed (encrypted and
 authenticated) by the implementation with a key of its key store, so it cannot be read, changed or made
 up, and it carries the address, the purpose, the send and when it was made. The same link is in the
@@ -145,7 +120,7 @@ Operation: `redeemEmailUnsubscribe` · since 1.0 · permission: `PatientPortal`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 
@@ -154,7 +129,7 @@ Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 | `200` | The address is unsubscribed. (application/json: [CommEmailUnsubscribeResult](#commemailunsubscriberesult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -185,13 +160,21 @@ Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 | `State` | one of `OptedOut`, `OptedIn` | **required** · `OptedIn` is allowed for email only. |
 | `Note` | string, at most 255 characters | How the request came, for example "asked at the front desk". |
 
-### CommOptOutList
+### CommOptOutLookup
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [CommOptOut](#commoptout) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `Address` | string, at most 255 characters | **required** · A phone number or an email address. |
+
+### CommOptOutRecorded
+
+The change as recorded, and the text that confirms it.
+
+All of: [CommOptOut](#commoptout), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `OptOutText` | [OptOutText](#optouttext) | Only when a signed-in member of staff recorded `OptedOut` for a number. |
 
 ### CommOptOut
 
@@ -209,22 +192,6 @@ Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 | `Note` | string, at most 255 characters, or null |  |
 | `DateTimeChanged` | string (date-time) | **required** |
 
-### CommOptOutLookup
-
-| Field | Type | Notes |
-|---|---|---|
-| `Address` | string, at most 255 characters | **required** · A phone number or an email address. |
-
-### CommOptOutRecorded
-
-The change as recorded, and the text that confirms it.
-
-All of: [CommOptOut](#commoptout), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `OptOutText` | [OptOutText](#optouttext) | Only when a signed-in member of staff recorded `OptedOut` for a number. |
-
 ### CommOptOutStatus
 
 | Field | Type | Notes |
@@ -233,10 +200,6 @@ All of: [CommOptOut](#commoptout), the fields below.
 | `Channel` | [CommOptOutChannel](enums.md#commoptoutchannel) |  |
 | `State` | one of `OptedOut`, `OptedIn`, `Unknown` | **required** |
 | `DateTimeChanged` | string (date-time), or null |  |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
 
 ### OptOutText
 
@@ -247,7 +210,3 @@ What became of the one text that confirms to a patient that the practice's texts
 | `State` | one of `Sent`, `NotDue`, `NotSent`, `Failed`, `Unknown` | **required** · `Sent`: the messaging provider took it. `NotDue`: none was to go, and there is nothing to tell anybody. `NotSent`: one was due and may not go now; it is not kept for later. `Failed`: the provider did not take it. `Unknown`: it was handed over and no answer came within a few seconds; it may have gone or still go, `getCommText` shows what became of it, and it is never sent again. |
 | `Reason` | one of `SettingOff`, `AlreadyStopped`, `NoChartSaidYes`, `NoNumber`, `NewNumber`, `ConfirmedToday`, `AnsweredMeanwhile`, `Deceased`, `ChartDeleted`, `QuietHours`, `SendingDisabled`, `NotOnTestAllowlist`, `DailyLimit`, `NotTextable`, `TooLate`, `CheckUnavailable`, `ProviderRejected`, `ProviderUnavailable`, `NoAnswer`, `None`, or null | **required** · Null for `Sent`; else one of these, each with one state only.  `NotDue`: `SettingOff` (the practice has not turned it on); `AlreadyStopped` (before this change another chart with the number said `No`, or the number was on the STOP list); `NoChartSaidYes` (`createCommOptOut`: no chart with the number said `Yes`); `NoNumber` (the chart has no mobile number); `NewNumber` (the mobile number was changed too, and the new one never got texts); `ConfirmedToday` (the number got this text, or the answer to a STOP or START, earlier the same day); `AnsweredMeanwhile` (a STOP or START was texted from the number since the change, which has its own answer); `Deceased`, `ChartDeleted` (the patient is deceased, or the chart deleted, with this change or before).  `NotSent`: `QuietHours`; `SendingDisabled` (texts are stopped for the practice, or not set up); `NotOnTestAllowlist` (only the test numbers can be texted now); `DailyLimit` (the most texts the practice sends in a day); `NotTextable` (the number cannot take texts); `TooLate` (more than five minutes after the change, as when a request that was cut off comes again); `CheckUnavailable` (one of the checks could not be made).  `Failed`: `ProviderRejected`; `ProviderUnavailable` (it could not be reached). `Unknown`: `NoAnswer`. |
 | `TextNum` | integer (int64), or null | **required** · The text (`getCommText`), for `Sent`, `Failed` and `Unknown`; null when there is none. |
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.

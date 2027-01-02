@@ -48,7 +48,13 @@ Better saved with [`saveAppointmentEdit`](appointments.md#post-appointmentssavee
 
 ### `GET /appointments`
 
-Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
+**Clinics:** a user who is limited to clinics gets the appointments of theirs, those without a clinic, and those in an operatory that `getAppointmentPeriod` shows them. With `PatNum`, `PatNums` or `AptNums` they are of every clinic.
+
+**Permission.** `AppointmentsModule`. With `AptNums` or `PatNum` `ChartModule` is enough: whoever charts needs the day of a procedure's appointment, and those of the patient. The appointments of archived patients are then left out for a caller without `ArchivedPatientSelect`.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -86,7 +92,9 @@ Answer: [Appointment](appointments.md#appointment)
 
 ### `POST /appointments`
 
-Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling (409 `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its pattern and color are used unless sent. `AptStatus` is `Scheduled`, `UnschedList`, `PtNote` or `PtNoteCompleted`. What is not sent is the program's own for a new appointment: the patient's providers and clinic, or those the operatory and the schedule give at that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived or deceased); with `422` `two_days`. Records a `Created` history row; emits `appointment.created`.
+Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling (409 `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its pattern and color are used unless sent. `AptStatus` is `Scheduled`, `UnschedList`, `PtNote` or `PtNoteCompleted`. What is not sent is the program's own for a new appointment: the patient's providers and clinic, or those the operatory and the schedule give at that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived or deceased); with `422` `two_days`. Records a `Created` history row; emits `appointment.created`. **Clinics:** for the operatory as in `moveAppointment`.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `createAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` or `getPatientAppointments` (`Openpms-Screen`)
 
@@ -100,7 +108,9 @@ Answer: [Appointment](appointments.md#appointment)
 
 ### `PUT /appointments/{AptNum}`
 
-Changes only the fields sent. `AptStatus` cannot be set to `Complete` or `Broken` here (use `Complete` and `Break`); setting `UnschedList` clears `Op`. Moving the appointment, or giving it to another patient, is checked as on create (409 `slot_taken`, `blockout`, `patient_restricted`). A completed appointment also needs `AppointmentCompleteEdit`. A new `Confirmed` also needs `ApptConfirmStatusEdit`, and stamps the arrival, seating or dismissal time the status is tied to, as `Confirm` does. Records a `Changed` history row; emits `appointment.updated`.
+Changes only the fields sent. `AptStatus` cannot be set to `Complete` or `Broken` here (use `Complete` and `Break`); setting `UnschedList` clears `Op`. Moving the appointment, or giving it to another patient, is checked as on create (409 `slot_taken`, `blockout`, `patient_restricted`). A completed appointment also needs `AppointmentCompleteEdit`. A new `Confirmed` also needs `ApptConfirmStatusEdit`, and stamps the arrival, seating or dismissal time the status is tied to, as `Confirm` does. Records a `Changed` history row; emits `appointment.updated`. **Clinics:** for a new `Op` as in `moveAppointment`.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `updateAppointment` · since 1.0 · permission: `AppointmentEdit`
 
@@ -204,107 +214,13 @@ Refused with 409 `in_use` while an appointment has a value of the field; the mes
 
 Operation: `deleteApptFieldDef` · since 1.0 · permission: `Setup`
 
-## `/apptfields`
-
-### `GET /apptfields`
-
-Operation: `listApptFields` · since 1.0 · permission: `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
-| `FieldName` | query | string | Only items whose FieldName is this value. No index: use it beside another filter. |
-| `AptNums` | query | array of integer (int64) | Only items whose AptNum is one of these (at most 1000). |
-
-Answer: [ApptFieldList](#apptfieldlist)
-
-### `GET /apptfields/{ApptFieldNum}`
-
-Operation: `getApptField` · since 1.0 · permission: `AppointmentsModule`
-
-Answer: [ApptField](#apptfield)
-
-### `POST /apptfields`
-
-Operation: `createApptField` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [ApptFieldCreate](#apptfieldcreate)
-
-Answer: [ApptField](#apptfield)
-
-### `PUT /apptfields/{ApptFieldNum}`
-
-Operation: `updateApptField` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [ApptFieldUpdate](#apptfieldupdate)
-
-Answer: [ApptField](#apptfield)
-
-### `DELETE /apptfields/{ApptFieldNum}`
-
-Operation: `deleteApptField` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-
-## `/asapcomms`
-
-### `GET /asapcomms`
-
-Operation: `listAsapComms` · since 1.0 · permission: `AppointmentsModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `FKeyType` | query | [AsapCommFKeyType](enums.md#asapcommfkeytype) | Only items whose FKeyType is this value. No index: use it beside another filter. |
-| `ScheduleNum` | query | integer (int64) | Only items whose ScheduleNum is this value. |
-| `ResponseStatus` | query | [AsapRSVPStatus](enums.md#asaprsvpstatus) | Only items whose ResponseStatus is this value. No index: use it beside another filter. |
-| `DateStart` | query | string (date) | Only records entered on or after this date. No index: use it beside another filter. |
-| `DateEnd` | query | string (date) | Only records entered on or before this date. No index: use it beside another filter. |
-
-Answer: [AsapCommList](#asapcommlist)
-
-### `GET /asapcomms/{AsapCommNum}`
-
-Operation: `getAsapComm` · since 1.0 · permission: `AppointmentsModule`
-
-Answer: [AsapComm](#asapcomm)
-
-### `POST /asapcomms`
-
-Operation: `createAsapComm` · since 1.0 · permission: `AppointmentEdit`
-
-Request body (`application/json`): [AsapCommCreate](#asapcommcreate)
-
-Answer: [AsapComm](#asapcomm)
-
-### `PUT /asapcomms/{AsapCommNum}`
-
-Operation: `updateAsapComm` · since 1.0 · permission: `AppointmentEdit`
-
-Request body (`application/json`): [AsapCommUpdate](#asapcommupdate)
-
-Answer: [AsapComm](#asapcomm)
-
 ## `/histappointments`
 
 ### `GET /histappointments`
+
+**Clinics:** as in `listAppointments`; with `PatNum`, `AptNum` or `AptNums` they are of every clinic.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `listHistAppointments` · since 1.0 · permission: `ViewAppointmentAuditTrail` or `AppointmentsModule`
 
@@ -488,27 +404,6 @@ The Appointment fields to change; fields left out keep their value.
 | `PatternSecondary` | string, at most 255 characters | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
 | `IsMirrored` | boolean | Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment in the secondary provider's operatory. Column only until the mirroring feature is ported |
 
-### ApptField
-
-The value of one custom appointment field on one appointment. `FieldName` names an `apptfielddefs` entry; for a picklist field the value must be one of its items. An appointment has at most one value per field.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ApptFieldNum` | integer (int64) | read-only · Primary key |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
-| `FieldName` | string, at most 255 characters | FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string, at most 65,535 bytes | Any text that the user types in. Will later allow some automation |
-
-### ApptFieldCreate
-
-Fields for a new ApptField.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AptNum` | integer (int64), or null | **required** · refers to `appointment.AptNum` · FK to appointment.AptNum |
-| `FieldName` | string, at most 255 characters | **required** · FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string, at most 65,535 bytes | **required** · Any text that the user types in. Will later allow some automation |
-
 ### ApptFieldDefCreate
 
 Fields for a new ApptFieldDef.
@@ -538,105 +433,6 @@ The ApptFieldDef fields to change; fields left out keep their value.
 | `FieldType` | [ApptFieldType](enums.md#apptfieldtype) | Text=0,PickList=1 |
 | `PickList` | string, at most 65,535 bytes | The text that contains pick list values, each separated by \r\n. Length 4000 |
 | `ItemOrder` | integer (int32) | Zero based ordering for the items |
-
-### ApptFieldList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ApptField](#apptfield) | **required** |
-| `Next` | [NextLink](appointments.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ApptFieldUpdate
-
-The ApptField fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
-| `FieldName` | string, at most 255 characters | FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string, at most 65,535 bytes | Any text that the user types in. Will later allow some automation |
-
-### AsapComm
-
-One offer of an opening to a patient on the ASAP list: which appointment or recall it is for (`FKey`, `FKeyType`), the opening (`ScheduleNum`, `DateTimeOrig`), when it expires, the text and email sent, and how the patient answered. Creating one schedules the offer and, as Open Dental does, adds the ASAP blockout for the opening to the schedule; the message itself is sent by the communication part, after the patient's consent and opt-outs are checked, and the send times and statuses are filled in as it goes. A record can be updated with the patient's answer or a note.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AsapCommNum` | integer (int64) | read-only · Primary key |
-| `FKey` | integer (int64), or null | FK to the object for which this communication was made. Usually AptNum or RecallNum |
-| `FKeyType` | [AsapCommFKeyType](enums.md#asapcommfkeytype) | The type of object for which this communication was made |
-| `ScheduleNum` | integer (int64), or null | refers to `schedule.ScheduleNum` · FK to schedule.ScheduleNum. The block on the schedule for which this communication was made |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic that is sending this AsapComm |
-| `DateTimeEntry` | string (date-time), or null | read-only · When this communication item was entered into the database |
-| `DateTimeExpire` | string (date-time), or null | When this communication item will expire |
-| `DateTimeSmsScheduled` | string (date-time), or null | The date and time when a text message is scheduled to be sent |
-| `SmsSendStatus` | [AutoCommStatus](enums.md#autocommstatus) | read-only · The status of sending the text for this communication |
-| `EmailSendStatus` | [AutoCommStatus](enums.md#autocommstatus) | read-only · The status of sending the email for this communication |
-| `DateTimeSmsSent` | string (date-time), or null | read-only · The date and time a text message was sent |
-| `DateTimeEmailSent` | string (date-time), or null | read-only · The date and time an email was sent |
-| `EmailMessageNum` | integer (int64), or null | read-only · refers to `emailmessage.EmailMessageNum` · FK to emailmessage.EmailMessageNum. The email message that was sent to the patient |
-| `ResponseStatus` | [AsapRSVPStatus](enums.md#asaprsvpstatus) | How the patient has responded to this communication |
-| `DateTimeOrig` | string (date-time), or null | The date and time of the appointment when this communication was made or the date and time of the recall date due |
-| `TemplateText` | string, at most 65,535 bytes | The template that will be used when sending a text message |
-| `TemplateEmail` | string, at most 65,535 bytes | The template that will be used when creating the body of the email message |
-| `TemplateEmailSubj` | string, at most 100 characters | The template that will be used for the email subject line |
-| `Note` | string, at most 65,535 bytes | Any notes regarding this communication item |
-| `EmailTemplateType` | [EmailType](enums.md#emailtype) | Type of markup for the template |
-| `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Added in Open Dental 25.3: the user who sent this ASAP message, 0 if unknown. Kept for data compatibility; Web Sched ASAP is not part of this program |
-
-Never returned: `GuidMessageToMobile`, `ShortGUID`.
-
-### AsapCommCreate
-
-Fields for a new AsapComm.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FKey` | integer (int64), or null | **required** · FK to the object for which this communication was made. Usually AptNum or RecallNum |
-| `FKeyType` | [AsapCommFKeyType](enums.md#asapcommfkeytype) | **required** · The type of object for which this communication was made |
-| `ScheduleNum` | integer (int64), or null | refers to `schedule.ScheduleNum` · FK to schedule.ScheduleNum. The block on the schedule for which this communication was made |
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic that is sending this AsapComm |
-| `DateTimeExpire` | string (date-time), or null | **required** · When this communication item will expire |
-| `DateTimeSmsScheduled` | string (date-time), or null | The date and time when a text message is scheduled to be sent |
-| `ResponseStatus` | [AsapRSVPStatus](enums.md#asaprsvpstatus) | How the patient has responded to this communication |
-| `DateTimeOrig` | string (date-time), or null | **required** · The date and time of the appointment when this communication was made or the date and time of the recall date due |
-| `TemplateText` | string, at most 65,535 bytes | The template that will be used when sending a text message |
-| `TemplateEmail` | string, at most 65,535 bytes | The template that will be used when creating the body of the email message |
-| `TemplateEmailSubj` | string, at most 100 characters | The template that will be used for the email subject line |
-| `Note` | string, at most 65,535 bytes | Any notes regarding this communication item |
-| `EmailTemplateType` | [EmailType](enums.md#emailtype) | Type of markup for the template |
-
-### AsapCommList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AsapComm](#asapcomm) | **required** |
-| `Next` | [NextLink](appointments.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AsapCommUpdate
-
-The AsapComm fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FKey` | integer (int64), or null | FK to the object for which this communication was made. Usually AptNum or RecallNum |
-| `FKeyType` | [AsapCommFKeyType](enums.md#asapcommfkeytype) | The type of object for which this communication was made |
-| `ScheduleNum` | integer (int64), or null | refers to `schedule.ScheduleNum` · FK to schedule.ScheduleNum. The block on the schedule for which this communication was made |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic that is sending this AsapComm |
-| `DateTimeExpire` | string (date-time), or null | When this communication item will expire |
-| `DateTimeSmsScheduled` | string (date-time), or null | The date and time when a text message is scheduled to be sent |
-| `ResponseStatus` | [AsapRSVPStatus](enums.md#asaprsvpstatus) | How the patient has responded to this communication |
-| `DateTimeOrig` | string (date-time), or null | The date and time of the appointment when this communication was made or the date and time of the recall date due |
-| `TemplateText` | string, at most 65,535 bytes | The template that will be used when sending a text message |
-| `TemplateEmail` | string, at most 65,535 bytes | The template that will be used when creating the body of the email message |
-| `TemplateEmailSubj` | string, at most 100 characters | The template that will be used for the email subject line |
-| `Note` | string, at most 65,535 bytes | Any notes regarding this communication item |
-| `EmailTemplateType` | [EmailType](enums.md#emailtype) | Type of markup for the template |
 
 ### HistAppointment
 

@@ -4,64 +4,6 @@
 
 What is each table's own. All else is alike for every table: [simple operations](../simple-operations.md). · [Equipment and Dispensary](equipment-and-dispensary.md) · [All tables](tables.md)
 
-## `/dispsupplies`
-
-### `GET /dispsupplies`
-
-Operation: `listDispSupplies` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `DateStart` | query | string (date) | Only items dispensed on or after this date. No index: use it beside another filter. |
-| `DateEnd` | query | string (date) | Only items dispensed on or before this date. No index: use it beside another filter. |
-
-Answer: [DispSupplyList](#dispsupplylist)
-
-### `GET /dispsupplies/{DispSupplyNum}`
-
-Operation: `getDispSupply` · since 1.0 · permission: any signed-in user
-
-Answer: [DispSupply](equipment-and-dispensary.md#dispsupply)
-
-### `POST /dispsupplies`
-
-Operation: `createDispSupply` · since 1.0 · permission: `Setup` · can answer with `listDispSuppliesShown` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [DispSupplyCreate](#dispsupplycreate)
-
-Answer: [DispSupply](equipment-and-dispensary.md#dispsupply)
-
-### `PUT /dispsupplies/{DispSupplyNum}`
-
-Operation: `updateDispSupply` · since 1.0 · permission: `Setup` · can answer with `listDispSuppliesShown` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [DispSupplyUpdate](#dispsupplyupdate)
-
-Answer: [DispSupply](equipment-and-dispensary.md#dispsupply)
-
-### `DELETE /dispsupplies/{DispSupplyNum}`
-
-Operation: `deleteDispSupply` · since 1.0 · permission: `Setup` · can answer with `listDispSuppliesShown` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-
 ## `/equipments`
 
 ### `GET /equipments`
@@ -107,38 +49,6 @@ The permission holds for the item's `DateEntry`, as the practice limited it by d
 Operation: `deleteEquipment` · since 1.0 · permission: `EquipmentDelete`
 
 ## Schemas
-
-### DispSupplyCreate
-
-Fields for a new DispSupply.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyNum` | integer (int64), or null | **required** · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `DateDispensed` | string (date), or null | **required** |
-| `DispQuantity` | number | **required** · Quantity given out |
-| `Note` | string, at most 65,535 bytes | Notes on the dispensed supply |
-
-### DispSupplyList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DispSupply](equipment-and-dispensary.md#dispsupply) | **required** |
-| `Next` | [NextLink](equipment-and-dispensary.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DispSupplyUpdate
-
-The DispSupply fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SupplyNum` | integer (int64), or null | refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `DateDispensed` | string (date), or null |  |
-| `DispQuantity` | number | Quantity given out |
-| `Note` | string, at most 65,535 bytes | Notes on the dispensed supply |
 
 ### Equipment
 

@@ -158,7 +158,7 @@ domains:
               What the program's Online Payments window shows: the payments of a range of days that came from a patient portal or a payment page, so that staff look at each and mark it as processed. By clinic (those without one first, then by abbreviation), date, name and number; a page at a time.
 
 
-              "All clinics" are those that the caller may see, and a payment without a clinic is everybody's. An open list compares its rows alone: whoever opens or refreshes it asks the server.
+              "All clinics" are those that the caller may see, and a payment without a clinic is everybody's. An open list compares its rows alone: whoever opens or refreshes it asks the server. From the program's next release a user needs `PaymentCreate` for today's date too, as for the window.
             permission: [AccountModule]
             query:
               - {name: DateFrom, required: true, description: 'Dated on or after this day. The window proposes 30 days.', schema: {type: string, format: date}}
@@ -191,8 +191,8 @@ domains:
                 procedure or adjustment. Where the practice enforces it (`RigorousAccounting`, Enforce Fully), a procedure, adjustment, plan or unearned type, and no unearned type on
                 a completed procedure unless it was edited with Edit Anyway.
               - Questions: `overpaid_procedure` (a split that is new or changed leaves its procedure with less than 0, on the account as it is at the moment of the save, with what others entered meanwhile; from the version that serves `getPaymentEdit` also an
-                adjustment or a payment plan's charge, and `References` names what is overpaid), `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in
-                `PlanOverpayment`).
+                adjustment or a payment plan's charge, and `References` names what is overpaid; with the feature `PayPlanReckoning` no longer a plan's charge, as its money goes on to the next), `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in
+                `PlanOverpayment`; see "Payment plans" below).
               - An income transfer takes no more from a source than the practice's limit allows (`IncomeTransfersLimitToPatPayments`; 422 `transfer_limit`, and `detail` says what takes too much).
               - The permission: `PaymentCreate` on the date of a new payment; `PaymentEdit` on the stored date and on the new one of a stored one. With `SplitCreatePastLockDate` alone,
                 splits may be added to a stored payment and nothing else changes.
@@ -217,6 +217,15 @@ domains:
               **What a card transaction owns** does not change here: source, processor's number, completed mark, receipt, processing state, and the merchant fee of a card payment. Sent as they are
               served they are no change; another value is 400. `IsProcessed` is
               taken only while the stored payment came from online and is not the office's own.
+
+              **Payment plans** (feature `PayPlanReckoning` on `/payplans`; how a plan is worked out is in `getPayPlanEdit`). Money that is put on a plan pays its installments from the oldest on. A client sends the plan, and the procedure, adjustment or provider whose money it is, and no
+              charge: `PayPlanChargeNum` changes nothing of what is paid. Left out of a new split, the server enters the oldest charge that is open, one of the split's own first, for programs that read it; sent, it stays as it was sent. A stored split keeps the one it has when none is sent for it, so a payment that is opened and saved is unchanged.
+              `plan_overpaid` is asked about what this payment itself adds above all that a dynamic plan has charged, charges that are stored for days to come counted and money of an unearned type not, with or without interest; a stored payment that puts no more on the plan than before asks nothing. One question names all such plans, and `PlanOverpayments` answers for each; `PlanOverpayment` counts for those it leaves out: `Principal` pays down the plan now, by a new charge of today without interest, so that its last payments fall away; `Prepayment` keeps the money for the installments to come.
+              Where nobody can be asked nothing changes: `createPayment`, a recurring charge and a card's payment put no more on a plan than is due, and what is above it stays the payer's unearned money.
+
+              **`PreviewOnly`** (the same feature) writes nothing, asks nothing and refuses only what has no meaning (400, or 422 for a record that isn't there); the splits need not add up, no `If-Match` is needed, and the `Idempotency-Key` isn't kept. The answer has the payment and the splits as they would be,
+              `LedgerSaveNum` 0 and `Payment.PayNum` 0 for a new one, and in `PayPlans` each plan that a split is on, worked out with these splits in place of the stored ones. So a window shows what is left while staff work, and no client has the rule a second time. It asks
+              when a split is done, not with each key.
 
               **Written, in this order:** a new payment, then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction, what
               a plan's overpayment becomes (a transfer of its own), the transfer of money paid ahead that is given back (below), the collection agency's record, the security log (one entry for the payment, one for each split added, changed or
@@ -257,6 +266,13 @@ domains:
               the program makes the transfer with what could be worked out, and so does this, with the reasons in `Errors`.
 
 
+              `PayPlan` (feature `PayPlanReckoning` on `/payplans`) is for a plan whose money was entered for another provider or clinic than it belongs to (`ToMove` in `getPayPlanEdit`): it moves `ToMove` of `PayPlanNum`, and nothing else of the account, from the splits that have it over to the charges
+              that lack it, the oldest first. What the patient owes stays the same; the providers' income changes, on the day of the transfer and never earlier. Always made by a person: no run does it. Right, lock date, preview and `Basis` are as for the others. Nothing to move writes nothing.
+
+
+              With the same feature `Rigorous`, `Fifo` and `ClaimReceived` take nothing off a payment plan and move nothing within one, whichever charge a payment on it names. Other money of the family may pay what is open on a plan's charges (`Left` in `getPayPlanEdit`), and not what is only to be moved. The Family Balancer does the same.
+
+
               Refused with 409 `transfer_refused` and the reasons in `Errors`, since 2026-12-29 also as `Reasons` (the old name stays within `v1`): a payment plan of the family that doesn't add up, negative production that must be allocated by hand, income
               on a deleted procedure. What can't be moved because the practice allows no prepayment with a provider is in `Warnings`. Nothing to move writes nothing, and `Payment` is `null`.
 
@@ -272,7 +288,8 @@ domains:
                 PatNum: {type: integer, format: int64, minimum: 1, description: 'A patient of the family, who gets the payment.'}
                 DateAsOf: {type: string, format: date, description: 'The date of the transfer, and the last day that counts; left out, today.'}
                 ClinicNum: {type: integer, format: int64, minimum: 0, description: 'The clinic the user works in; the payment''s own follows the practice''s setting.'}
-                Logic: {type: string, enum: [Rigorous, Fifo, ClaimReceived]}
+                Logic: {type: string, enum: [Rigorous, Fifo, ClaimReceived, PayPlan]}
+                PayPlanNum: {type: integer, format: int64, minimum: 1, description: 'With `PayPlan`, and only then: the plan, one that `PatNum` has or pays.'}
                 ClaimNum: {type: integer, format: int64, minimum: 1, description: 'With `ClaimReceived`, and only then: the claim, one of `PatNum`''s.'}
                 PreviewOnly: {type: boolean, default: false}
                 ExceptPayNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Only with `PreviewOnly` (422 without): the account as it is without the splits of this payment, for a stored one that is to become a transfer again. From the version that serves `getPaymentEdit`.'}
@@ -336,6 +353,8 @@ domains:
               **The program's checks over every table** look at the ledger's own here, at every row of them: `DatesNoZeros` at the dates of adjustments, payments, splits, deposits, payment plans with their charges and links, installment plans, repeating and recurring charges, saved cards, statements, X-Charge's imported transactions and the messages to the collection agency, where a date of zeros becomes the column's default, the empty date;
               `TablesWithClinicNumNegative` at the clinic of adjustments, payments, splits and plan charges, where one below 0 becomes 0 (the program looks for it in none of them);
               `SpecialCharactersInNotes` at the notes of adjustments and payments, where the program takes only the character 0 out. Its `Fix` is the window's Spec Char button. The program's Notes White Space goes over no column of the ledger.
+
+              **For one patient** (`PatNum`) `PaySplitUnearnedAttachedToCompletedProcedures` and `PaySplitWithInvalidPayNum` need no permission, only a signed-in staff member, as in `runClaimsMaintenanceCheck`; without `PatNum` they and every other check need `Setup`.
             permission: [Setup]
             billing_write: "when Mode is Fix"
             event: payment.updated
@@ -493,6 +512,7 @@ domains:
               - type: object
                 required: [PayAmt]
                 properties:
+                  PreviewOnly: {type: boolean, default: false, description: 'Only what the payment plans would show with these splits; nothing is written. Only where the server lists the feature `PayPlanReckoning` on `/payplans`.'}
                   PayAmt: {type: number, x-money: true}
                   CheckNum: {type: string, maxLength: 25}
                   BankBranch: {type: string, maxLength: 25}
@@ -623,6 +643,7 @@ domains:
                 required: [LedgerSaveNum]
                 properties:
                   TransferPayNums: {type: array, items: {type: integer, format: int64}, description: 'The transfers made of a plan''s overpayment, and the one of money paid ahead that this save gives back.'}
+                  PayPlans: {type: array, items: {$ref: '#/components/schemas/PayPlanStanding'}, description: 'With `PreviewOnly`: the plans that the splits are on, as they would stand, by number. Left out otherwise.'}
                   Guarantors: {type: array, items: {type: integer, format: int64}, description: 'The families whose aging was worked out.'}
                   AccountingTransactionSkipped: {type: boolean}
                   LedgerSaveNum: {type: integer, format: int64}
@@ -729,6 +750,11 @@ domains:
           StatementNum: 'The invoice it is on; `null` for none. Set by the statements'' operations only.'
           AdjNote: 'Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor''s number of its own card transaction, whole and of 14 digits or more.'
         descriptions:
+          list: >-
+            Adjustments, usually of one patient (`PatNum`).
+
+
+            **Permission.** With `PatNum` any one of `AccountModule`, `ChartModule`, `TPModule` and `AppointmentsModule`; without it `AccountModule`.
           create: >-
             The Save of the program's Add Adjustment window.
 
@@ -736,7 +762,7 @@ domains:
             **Fields.** `ProvNum` defaults to the procedure's provider, without a procedure to the patient's primary one; `ClinicNum` to the
             procedure's clinic, else the patient's. Only a field that is left out takes its default: `null` or 0 is none (no provider, the clinic Unassigned) and stored so. The amount is stored as sent, also when its sign does not fit its type, and every rule about a negative
             adjustment goes by the amount, not the type. A date after today is refused with 422 unless the practice allows it
-            (`FutureTransDatesAllowed`). The type must be one that is not hidden and that the user may use (`AdjustmentTypeDeny`). A
+            (`FutureTransDatesAllowed`). The type must be one that is not hidden and that the user may use (`AdjustmentTypeDeny`; 403 `type_denied`). A
             discount plan's type (`dp`) is not chosen here: the server makes those adjustments when procedures are completed.
 
 
@@ -1182,6 +1208,23 @@ domains:
 
 
               **The figures** are those of `getAccountModule`, by one rule. The running balance of a schedule is the client's subtraction, as staff may hide the rows of the past. It changes nothing and is no opening of the patient's record.
+
+
+              **How a plan is worked out** (owner, 2027-01-01; feature `PayPlanReckoning` on `/payplans`; `Standing`). One rule for everything that says what is paid, due or left of a plan: this window, `getAccountModule`, `listPayPlanFigures`, `getAccountCharges`, a preview of `savePayment`, statements,
+              recurring card charges, late charges, `PayPlanDue` and the Payment Plans report. Nothing of it is stored.
+
+              - *An installment* is all that is charged on one day; a down payment comes before the others of its day. What was charged below 0 lowers it: an offset (`IsOffset`) the charges of its own procedure or adjustment, the oldest first, an adjustment of an older plan the charge of its day.
+
+              - *What the patient owes.* All money that is entered on the plan, whatever its date, prepayments and payments below 0 too, pays the installments from the oldest on, in each the interest before the principal. What one doesn't need goes on to the next. The charge that a payment names (`PayPlanChargeNum`), its unearned type and whose payment it is
+              make no difference. What is left when everything due is paid is paid ahead. What insurance paid on a patient's plan counts too. Money on an insurance plan is what insurance paid on it, and nothing else.
+
+              - *Whose money it is.* A payment belongs to the procedure or adjustment it names, then to the other charges of its provider and clinic; one that names none to those of its provider and clinic. Where charges lack money that others have over, the installment counts as paid all the same, no late charge is made for it, and `ToMove` says how much staff should move (`createIncomeTransfer`
+              with `PayPlan`). No income changes by itself.
+
+              - *Due* is what was charged until and with the day, less all money. *Overdue* is from before it.
+
+
+              A program that doesn't know the feature goes on as it did; the figures it reads are these.
             permission: [AccountModule]
             changed_by:
               Events:
@@ -1222,14 +1265,15 @@ domains:
 
               **Checked, in this order,** all before the first write:
               - `PayPlanEdit`; the global lock on the plan's date, the stored one too, unless the practice leaves payment plans out of it. A save with `Close` is not held by the lock.
+              - The same lock on each treatment credit that this save adds, changes or leaves out, on its stored day and on its new one, with `Close` too. One that is sent as it is stored is no change, and neither is the plan's provider nor the day that a credit gets because its procedure was completed. An installment's day is not held by the lock.
               - The date is not after today, unless the practice allows it (`FutureTransDatesAllowed`). A provider is given, who with the clinic is written on every charge.
               - An insurance plan has its `PlanNum` and `InsSubNum`; a stored plan does not change from one kind to the other. A dynamic plan is 409 `dynamic_plan`: `saveDynamicPayPlan` saves it. The guarantor doesn't change while a payment is on the plan, or while it keeps charges (409 `guarantor_held`).
               - A new insurance plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account
                 with `updateTransworldAccountStatus`.
               - A credit (`ChargeType` `Credit`) names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no dynamic plan (409 `on_other_plan`), closed ones too, whether that plan has charged it or not. Another plan that isn't dynamic may hold the same procedure; how much of it both take is not checked, and the client shows what is left.
                 No credit is sent for an insurance plan: it has one, of `CompletedAmt`.
-              - A charge that has a payment is not left out (409 `charge_has_payments`, naming them), except in a save with `Close` or `IsNewSchedule`; see below.
-              - `Adjustments`, only the new ones: not on a closed plan; the practice's type for payment plans is set (`PayPlanAdjType`), its use allowed, and `AdjustmentCreate` reaches today.
+              - A charge that has a payment is not left out (409 `charge_has_payments`, naming them), except in a save with `Close` or `IsNewSchedule`; see below. With the feature `PayPlanReckoning` on `/payplans`: one that the plan's money pays, in full or in part (`getPayPlanEdit`).
+              - `Adjustments`, only the new ones: not on a closed plan; the practice's type for payment plans is set (`PayPlanAdjType`), its use allowed (403 `type_denied`), and `AdjustmentCreate` reaches today.
               - Questions: `amounts_differ`, the charges' total is not that of the treatment credits, or for an insurance plan not `CompletedAmt`; not asked where the practice's plans count no credits.
 
               **Written, in this order:** a new plan; its charges, those added, changed, and last those deleted; the adjustments, each with its log entry; for a stored plan the plan's row; the security log, one entry for each thing that changed (created,
@@ -1286,7 +1330,7 @@ domains:
               **`Close`** closes the plan in the same save, by the program's Close Plan. Closing is always of today, so the global lock does not hold it. The client asks before it sends it.
 
               - Production that was never charged comes off the plan and back to the account; the rest of the other production becomes charges due today without interest, and charges after today become due today.
-              - The plan's prepayments are moved onto those charges by an income transfer, whose splits name them; what is left over becomes ordinary unearned money by a second one, also when no charge is left to pay.
+              - The plan's prepayments are moved onto those charges by an income transfer, whose splits name them, with the feature `PayPlanReckoning` on `/payplans` onto older open ones first; what is left over becomes ordinary unearned money by a second one, also when no charge is left to pay.
 
               Written first is the recurring charge of every saved card that paid the plan, cleared and logged, so that a stop never leaves a card that is charged the whole rest; the plan's own row, closed, comes after its charges. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
 
@@ -1306,7 +1350,7 @@ domains:
             summary: Take production off a dynamic payment plan, with its charges.
             description: >-
               The program's Remove in the plan's production, on a plan that is not locked (409 `plan_locked`: it is unlocked first, with `saveDynamicPayPlan`); a closed plan's is removed like an open one's. A link of another plan is 422 `pay_plan_refused`: the client reads the plan again. For each link: its charges on this plan and the link go, with one security log entry that has their number and total.
-              An item with a payment, on itself or on one of its charges on this plan, stays, and is in `NotRemoved`; the others are removed all the same. The charges of other items, and of the same item on another plan, are never touched.
+              An item with a payment, on itself or on one of its charges on this plan, stays, and is in `NotRemoved`; the others are removed all the same. With the feature `PayPlanReckoning` on `/payplans` a payment on a charge is money of the plan that belongs to it (`getPayPlanEdit`), and not a payment that only names it. The charges of other items, and of the same item on another plan, are never touched.
 
 
               **Written, for each item in the order sent:** the log entry, the charges, the link; then the plan's completed amount and the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves an item without some of its charges, or
@@ -1358,7 +1402,7 @@ domains:
               What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges`
               workflow job does for every open dynamic plan each day: every charge due up to today that is not issued
               yet, and the plan's prepayments moved onto them by an income transfer, as `listWorkflowJobTypes`, "The
-              billing charges", says. One rule for both (decision 2026-12-12). A plan that is not dynamic or is
+              billing charges", says. With the feature `PayPlanReckoning` on `/payplans` they go on the oldest installments that are open, and also when nothing new is charged. One rule for both (decision 2026-12-12). A plan that is not dynamic or is
               closed: 409 `not_open_dynamic`. The plan held by another writer for more than 30 seconds (for example while the
               nightly run is charging it): 409 `plan_busy`; try again later. A plan with an unfinished save
               (`IsUnfinished`): 409 `plan_unfinished`, naming the save. Nothing due: nothing written. Periods missed are
@@ -1413,8 +1457,8 @@ domains:
             description: |
               The Fix of the program's Overcharged Payment Plans report. For each item named, an adjustment or a procedure on a dynamic plan, one negative charge "Offsetting overcharge.", dated today, without interest, for what the plan charged beyond the item's share: with the item's provider and clinic.
 
-              The client names the items the report showed; the API works the amount out again and never takes one from the client. The share of an item with an `AmountOverride` is that amount, and nothing is taken off it. The share of any other item is its amount (a procedure's fee with its adjustments, less what insurance paid and wrote off or is estimated to),
-              less what was paid on it outside of payment plans. Every sum is by the item alone and an item counts once: to a procedure belongs every split that names it, whatever adjustment the split names besides, and to an adjustment every split that names it. Counted against the share are the principal of all charges of this plan for the item, earlier offsets included. Charges of the same item on another plan are not counted. An item is overcharged only when the plan as a whole charged more than its production.
+              The client names the items the report showed; the API works the amount out again and never takes one from the client. The share of an item with an `AmountOverride` is that amount, and nothing is taken off it. The share of any other item is what the plan itself charges for it: its amount (a procedure's fee with the adjustments of the same patient, provider and clinic, less what insurance paid and wrote off or is estimated to),
+              less what was paid on it outside of payment plans. So a plan that charged by its own rule is never overcharged. An item counts once: to a procedure belongs every split that names it, whatever adjustment the split names besides, and to an adjustment every split that names it, dated up to the day it was put on the plan. Counted against the share are the principal of all charges of this plan for the item, earlier offsets included. Charges of the same item on another plan are not counted. An item is overcharged only when the plan as a whole charged more than its production.
               What is not overcharged any more is in `NotOffset`, and nothing is written for it, so an item is never offset twice. So are the items of a plan with an unfinished save (`Unfinished`), and of one that another save or the nightly run is writing at the moment (`Busy`): the call does not wait for it. A closed plan is offset too, as in the program.
 
 
@@ -1451,7 +1495,7 @@ domains:
 
 
               **The signature is stored only over what was signed.** Every kind but `Clear` sends the `KeyText` that `getPayPlanSignature` gave when the sheet was opened: 409 `key_changed` when it is another by now, be it for the terms or for the name of the patient or the guarantor, which the plan's `ETag` does not
-              cover. Any other change of the plan since is 412, by `If-Match`. Then nothing is stored; the sheet is made again and signed again. A plan that is closed can be signed.
+              cover. Any other change of the plan since is 412, by `If-Match`. Then nothing is stored; the sheet is made again and signed again. A plan that is closed can be signed. The global lock on the plan's date holds, as for `saveStaticPayPlan`.
 
 
               The client files the signed sheet itself, as a document in the image category for payment plans. One row is written, in one statement, so this is no ledger save: a stop leaves the old signature or the new one.
@@ -1630,6 +1674,7 @@ domains:
               Links: {type: array, items: {$ref: '#/components/schemas/PayPlanLink'}}
               IsUnfinished: {type: boolean, description: 'As in `getPayPlanWhole`.'}
               Figures: {oneOf: [{$ref: '#/components/schemas/AccountPayPlan'}, {type: 'null'}], description: 'As in `PayPlans` of `getAccountModule`; `null` for a new one.'}
+              Standing: {oneOf: [{$ref: '#/components/schemas/PayPlanStanding'}, {type: 'null'}], description: 'What is paid and left of each installment, as of today; `null` for a new one. Feature `PayPlanReckoning` on `/payplans`: an older server leaves it out.'}
               Splits: {type: array, items: {$ref: '#/components/schemas/PaySplit'}, description: 'The patients'' payments on it, by date, then number. One without a `PayPlanChargeNum` stays after the charges were cleared or worked out again.'}
               Payments:
                 type: array
@@ -1691,6 +1736,50 @@ domains:
               IsGuarantorInCollections: {type: boolean, description: 'The practice sends accounts to the collection agency and the family is with it.'}
               Patients: {type: array, items: {$ref: '#/components/schemas/AccountPerson'}, description: 'The patient, the plan''s guarantor, the patients of its splits, the subscriber, and the patient''s family, from whom a guarantor may be chosen.'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          PayPlanStanding:
+            type: object
+            x-table: payplan
+            description: >-
+              How a payment plan stands on a day, by the one rule that `getPayPlanEdit` describes. `Left` of the installments that are due, less `PaidAhead`, is `Due`.
+            required: [PayPlanNum, DateAsOf, Due, PaidAhead, Prepaid, Remaining, OverdueSince, AboveCharged, ToMove, Installments]
+            properties:
+              PayPlanNum: {type: integer, format: int64}
+              DateAsOf: {type: string, format: date, description: 'Charges count until and with this day: today; in a statement the last day that it bills. Money counts whatever its date, in a statement until its last day.'}
+              Due: {type: number, x-money: true, description: 'Charged until and with the day, less all money on the plan. Below 0 by what is paid ahead. Of an insurance plan what the insurance still has to pay.'}
+              PaidAhead: {type: number, x-money: true, description: 'Money on the plan above all that is due, prepayments too.'}
+              Prepaid: {type: number, x-money: true, description: 'What of the money is still entered as a prepayment of the plan. Where something is due the next run puts it there (`issueDynamicPayPlanCharges`).'}
+              Remaining: {type: number, x-money: true, description: 'What is left of the whole plan: all that it has charged and is still to charge, with the interest to come, less all money. A statement''s "Amount Remaining".'}
+              OverdueSince: {type: [string, 'null'], format: date, description: 'The day of the oldest installment before today that isn''t paid in full; `null` when none is.'}
+              AboveCharged: {type: number, x-money: true, description: 'In a preview of `savePayment`: how much this payment itself adds on a dynamic plan above all that it has charged, at most what it puts there more than it did as it is stored. Not 0, the save asks `plan_overpaid`. 0 elsewhere.'}
+              ToMove: {type: number, x-money: true, description: 'Money of the plan that was entered for another procedure, provider or clinic than the charges that lack it. 0: nothing to do.'}
+              Installments: {type: array, items: {$ref: '#/components/schemas/PayPlanInstallment'}, description: 'By day, those to come too: the stored ones, and what a dynamic plan is still to charge.'}
+          PayPlanInstallment:
+            type: object
+            description: All that a plan charges on one day.
+            required: [Date, IsDownPayment, IsToCome, Owed, OwedInterest, Paid, InterestPaid, Left, Charges]
+            properties:
+              Date: {type: [string, 'null'], format: date, description: '`null`: planned work that is charged once it is completed.'}
+              IsDownPayment: {type: boolean}
+              IsToCome: {type: boolean, description: 'After the day, or not charged yet, whatever its date. What is `Paid` of it is paid ahead, and it isn''t due.'}
+              Owed: {type: number, x-money: true, description: 'Principal and interest, with what was charged below 0 taken off.'}
+              OwedInterest: {type: number, x-money: true}
+              Paid: {type: number, x-money: true}
+              InterestPaid: {type: number, x-money: true}
+              Left: {type: number, x-money: true}
+              Charges:
+                type: array
+                description: The stored charges of the day, by number; empty for one that is not stored yet.
+                items:
+                  type: object
+                  required: [PayPlanChargeNum, ProvNum, ClinicNum, Paid, Left, InterestLeft, ToMove]
+                  properties:
+                    PayPlanChargeNum: {type: integer, format: int64}
+                    ProvNum: {type: [integer, 'null'], format: int64}
+                    ClinicNum: {type: [integer, 'null'], format: int64}
+                    Paid: {type: number, x-money: true, description: 'How much of the installment''s `Paid` lies on this charge: first as much as it has of its own, then in the order of the charges. By it a charge can be deleted or changed.'}
+                    Left: {type: number, x-money: true, description: 'What a payment should put on it: what its own procedure or provider has not got, without what is only to be moved. Over all charges that are due it adds up to the same as `Left` of their installments, but not within one: money for one provider pays the oldest installment for the patient, and its own charges for the provider.'}
+                    InterestLeft: {type: number, x-money: true, description: 'How much of `Left` is interest.'}
+                    ToMove: {type: number, x-money: true, description: 'The patient has paid it, and the money was entered for another one.'}
           PayPlanProduction:
             type: object
             description: A procedure or an adjustment on a dynamic plan.
@@ -1712,7 +1801,7 @@ domains:
               Amount: {type: number, x-money: true, description: 'What of it could be on the plan.'}
               AmountOverride: {type: [number, 'null'], x-money: true, description: 'Only this much of it is; `null` for all of it.'}
               Charged: {type: number, x-money: true, description: 'Principal and interest of the charges issued for it.'}
-              Paid: {type: number, x-money: true, description: 'Paid on those charges.'}
+              Paid: {type: number, x-money: true, description: 'Paid on those charges; with the feature `PayPlanReckoning` the money that belongs to them (`getPayPlanEdit`), at most `Charged`.'}
           PayPlanSaved:
             allOf:
               - {$ref: '#/components/schemas/PayPlanWhole'}
@@ -1775,6 +1864,8 @@ domains:
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit, PayPlanChargeDateEdit], delete: [PayPlanEdit]}
         keyed_update: true
         billing_write: [create, update]
+        update_extra:
+          Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The question answered, by its code: `charge_partly_paid`. Only where the server lists the feature `PayPlanReckoning` on `/payplans`.'}
         descriptions:
           list: 'The charges and credits of payment plans, by `ChargeDate`.'
           create: >-
@@ -1782,7 +1873,7 @@ domains:
             cannot exceed what is left of that production.
           update: >-
             The Save of the program's Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and on a plan with a rate `PayPlanChargeDateEdit` to change the date.
-            **Refused:** a charge with a payment (409 `charge_has_payments`) and a down payment's charge (409 `down_payment`: only a new plan has another one); a credit (409 `credit`: `saveStaticPayPlan` changes it with the plan); the words "Down Payment" in the note; on a dynamic plan more principal than
+            **Refused:** a charge with a payment (409 `charge_has_payments`; with the feature `PayPlanReckoning` on `/payplans` it is the plan's money that counts and not the charge that a payment names: a charge that is paid in full stays, and one that is paid in part is asked about (question `charge_partly_paid`, once for all that are sent, with the sum that lies on them: it goes on to the next installment). Of a day with several charges each goes by its own `Paid`) and a down payment's charge (409 `down_payment`: only a new plan has another one); a credit (409 `credit`: `saveStaticPayPlan` changes it with the plan); the words "Down Payment" in the note; on a dynamic plan more principal than
             is left of the production, or a negative one for an adjustment's charge; on a patient or insurance plan another provider or clinic, and with a rate another principal (422 `pay_plan_refused`, with the fields in `errors`). A closed plan's charges are changed like an open one's.
 
 
@@ -1797,7 +1888,7 @@ domains:
             summary: Delete charges of a payment plan.
             description: >-
               The program's Delete on a plan's charges, in its window and in the account. All are of one plan (422 `pay_plan_refused` otherwise), open or closed. A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the
-              reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with
+              reason; the others are deleted all the same. A payment: with the feature `PayPlanReckoning` on `/payplans` it is the plan's money that counts and not the charge that a payment names: a charge that is paid in full stays, and one that is paid in part is asked about (question `charge_partly_paid`, once for all that are sent, with the sum that lies on them: it goes on to the next installment). Of a day with several charges each goes by its own `Paid`; unanswered, it stays too, with `Covered`. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with
               no more than the plan's payment, so the plan lasts longer. Its period stays deleted, also on the day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge's date for that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
 
 
@@ -1811,6 +1902,7 @@ domains:
               required: [PayPlanChargeNums]
               properties:
                 PayPlanChargeNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The question answered, by its code: `charge_partly_paid`. Only where the server lists the feature `PayPlanReckoning` on `/payplans`.'}
             response: PayPlanChargesDeleted
           - name: Zero
             scope: collection
@@ -1820,7 +1912,7 @@ domains:
             summary: Set all of a dynamic plan's charges of one date to 0.
             description: >-
               The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods
-              to come, each with no more than the plan's payment, and the plan lasts longer. The client asks before it calls. 409 when one of them has a payment (`charge_has_payments`) or is the down payment's (`down_payment`); nothing is written then. A closed plan's charges are set to 0 like an open one's.
+              to come, each with no more than the plan's payment, and the plan lasts longer. The client asks before it calls. 409 when one of them has a payment (`charge_has_payments`; with the feature `PayPlanReckoning` when money of the plan pays any of it) or is the down payment's (`down_payment`); nothing is written then. A closed plan's charges are set to 0 like an open one's.
 
 
               **Written, in this order:** the charges; a security log entry for each; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of the charges as they were; the same request sent again sets the rest.
@@ -1870,6 +1962,7 @@ domains:
                   properties:
                     PayPlanChargeNum: {type: integer, format: int64}
                     Reason: {type: string, enum: [HasPayments, DownPayment, Credit]}
+                    Covered: {type: number, x-money: true, description: 'Of `HasPayments`, with the feature `PayPlanReckoning`: what of it is paid. Less than the whole charge, it can be deleted with the answer `charge_partly_paid`. Left out by an older server.'}
 
       - path: payplanlinks
         table: PayPlanLink
@@ -2295,7 +2388,7 @@ domains:
                   - required: [ClaimPaymentNums]
 
       - path: statements
-        screens: {create: [getAccountModule, getBillingList], update: [getAccountModule, getBillingList, getStatementEdit], delete: [getAccountModule, getBillingList]}
+        screens: {create: [getAccountModule, getBillingList], update: [getAccountModule, getBillingList, getStatementEdit]}
         table: Statement
         key: StatementNum
         noun: Statement
@@ -2317,7 +2410,8 @@ domains:
           (`listWorkflowJobTypes`, "Statements and aging") describe. A client routes these writes through the API only
           when the feature is listed; without it, a client that keeps no statement rule of its own refuses them with a
           message saying the API must be updated.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, update]
+        also_emits: [deleted]
         filters:
           - SuperFamily
           - IsSent
@@ -2352,10 +2446,6 @@ domains:
             `createStatementDocument`, removed by `deleteStatementDocument`). An invoice's `InsEst` stays its adjustment
             total. Marking a sent statement not sent keeps its document; the Open PMS program deletes it first with
             `deleteStatementDocument`. Emits `statement.updated`.
-          delete: >-
-            Detaches the procedures, adjustments and payment plan charges it listed, and its links. Refused with 409
-            while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS
-            program uses.
         actions:
           - name: InvoiceChoices
             scope: collection
@@ -2770,6 +2860,12 @@ domains:
             description: What the window for a statement shows.
             required: [Statement, Patient, Guarantor, SuperHead, Document, Covers]
             properties:
+              PayPlans:
+                type: array
+                items: {$ref: '#/components/schemas/PayPlanStanding'}
+                description: >-
+                  The patients' payment plans that the statement shows, as its paper has them, for a client that draws it itself: by date, without insurance plans; a closed one while something of it is open. `DateAsOf` is the statement's last day, for a plan with a fixed schedule with the days that the practice bills in advance
+                  (`PayPlansBillInAdvanceDays`); the amount due of the plan section is the sum of `Due`, and the heading has `Remaining` and `PaidAhead`. The lines under it, each charge and each payment with a running balance, stay as they are, on the paper that the server draws too. A receipt has them as a statement has, each as of its last day (`DateRangeTo`); with `SinglePatient` only the plans where that patient is the patient or the guarantor of the plan. Empty for a limited statement and an invoice. Feature `PayPlanReckoning` on `/payplans`; an older server leaves it out.
               Statement:
                 description: The statement, as `getStatement` has it.
                 allOf:
@@ -3200,7 +3296,7 @@ domains:
               **The entries** are the rows of the program's account, by its rule: a payment is one entry for each date, payment plan, patient and clinic it was split to; an
               insurance payment one for each claim, date and status; a claim, a statement and an invoice are entries without an amount. How payment plans count is the
               preference `PayPlansVersion`: 1, one credit of the completed amount; 2, the charges and credits that are due; 3, the credits; 4, nothing of patients'
-              plans. Hidden unearned money is in no entry (`HiddenSplits`).
+              plans. With `PayPlansVersion` 2 and 3 an item of a dynamic payment plan is a credit of what is left of it: a procedure's fee with the adjustments of the same patient, provider and clinic, less insurance, write-offs and the payments outside of payment plans, or an adjustment less such payments up to the day it was put on the plan. Everybody's payments count, also those of other families, as they do for what the plan charges. A procedure that isn't completed has no credit yet. An `AmountOverride` of the item goes before it. It is the same in every aging, in the account and on statements. Hidden unearned money is in no entry (`HiddenSplits`).
 
 
               **In what order:** the oldest day first. Within a day the procedures (by tooth range, tooth, code, number), then adjustments, payments, claims, insurance payments, payment
@@ -3246,7 +3342,7 @@ domains:
                   items: {$ref: '#/components/schemas/AccountModulePart'}
             changed_by:
               Events:
-                - Types: [patient.*, patientnote.*, procedure.*, procnote.*, procmultivisit.*, claimproc.*, claim.*, claimpayment.*, payment.*, paysplit.*, adjustment.*, statement.*, payplan.*, payplancharge.*, payplanlink.*, installmentplan.*, repeatcharge.*, patplan.*, inssub.*, discountplansub.*, patfield.*, patientlink.*, commlog.*, emailmessage.*, sheet.*, formpat.*, document.*, orthocase.*, orthoproclink.*, orthoplanlink.*, popup.*, clearinghouse.delivery.*]
+                - Types: [patient.*, patientnote.*, procedure.*, procnote.*, procmultivisit.*, claimproc.*, claim.*, claimpayment.*, payment.*, paysplit.*, adjustment.*, statement.*, payplan.*, payplancharge.*, payplanlink.*, installmentplan.*, repeatcharge.*, patplan.*, inssub.*, discountplansub.*, patfield.*, patientlink.*, commlog.*, emailmessage.*, sheet.*, formpat.*, document.*, orthocase.*, orthoproclink.*, orthoplanlink.*, popup.*, clearinghouse.delivery.*, etrans.*]
                   By: PatNum
                 - {Types: [insplan.*, benefit.*, carrier.*, definition.*, procedurecode.*, displayfield.*, deflink.*, patfielddef.*, discountplan.*, codegroup.*, covcat.*, covspan.*, feesched.*, provider.*, program.*, programproperty.*, referencedata.forksettings.changed], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
@@ -3254,21 +3350,6 @@ domains:
               Preferences: [PayPlansVersion, PayPlansBillInAdvanceDays, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, SalesTaxPercentage, SalesTaxDoAutomate, OrthoDefaultMonthsTreat, OrthoDebondProcCompletedSetsMonthsTreat, OrthoClaimUseDatePlacement, OrthoAutoProcCodeNum, OrthoPlacementProcsList, InsChecksFrequency, TreatPlanSortByTooth, PracticeDefaultProv, EnterpriseHygProcUsePriProvFee, MedicalFeeUsedForNewProcs, InsPpoAlwaysUseUcrFee, InsPPOsecWriteoffs, InsPlanUseUcrFeeForExclusions, InsPlanExclusionsMarkDoNotBillIns, InsPlansZeroWriteOffsOnAnnualMax, InsPlansZeroWriteOffsOnFreqOrAging, InsEstRecalcReceived, ClaimProcsAllowedToBackdate, FixedBenefitBlankLikeZero, InsOutOfNetworkBlankLikeZero, CoPay_FeeSchedule_BlankLikeZero, LanguageAndRegion, PatientDOBMasked, PatientSSNMasked, TitleBarShowSpecialty]
             response: AccountModule
             response_description: The account screen's data.
-          - name: Aging
-            scope: item
-            method: GET
-            operationId: getAccountAging
-            summary: Get a family's aging and balances.
-            description: >-
-              Computed from the ledger now, as the account screen shows it, for the family of the patient given:
-              the aged balances (credits applied to the oldest charges first), the total, pending insurance
-              estimates and write-offs, the balance after insurance for the family and for this patient, unearned
-              income and payment plan amounts due. The stored aging on the guarantor's patient record is the value
-              of the last aging run and may be older.
-            permission: [AccountModule]
-            query:
-              - {name: DateAsOf, description: 'Age as of this day; today if left out.', schema: {type: string, format: date}}
-            response: AccountModuleAging
           - name: Charges
             scope: item
             method: GET
@@ -3290,6 +3371,10 @@ domains:
 
               **A payment on the screen.** With `ExceptPayNum` the splits of that payment don't count: the client puts those of its screen on the charges itself, first the attached ones, then the rest, for which it needs `Credits`. So it asks nothing while staff work.
               What the stored splits of that payment are on is always in `Charges`: also a planned procedure without `Planned`, and a charge of a patient outside the group.
+
+
+              **Payment plans** (feature `PayPlanReckoning` on `/payplans`; the rule is in `getPayPlanEdit`). A plan's money pays the plan's charges before anything else, whichever charge it names. `LeftAttached` is then what is still to be paid of a charge by the plan's own money: what is only to be moved from another provider is not open, and stands in
+              the plan's figures (`ToMove`). `Left` is the same less what other credits of the account pay. What a plan has above what is due stays on the plan and pays no other charge of the account, so a preview of the plan changes nothing of the others. A client puts none of its own splits on a plan's charges: it takes those from a preview (`PreviewOnly` of `savePayment`), and the rest of the account as above. With `Transfer` the splits on a patient's plan are no entries.
 
 
               **All charges come,** settled ones too, and `SettledLeftOut` is 0. A later version may leave out charges that are settled by what is attached to them, with the credits that did it, and say here how many: a client adds nothing up over the whole list that needs them.
@@ -3316,6 +3401,70 @@ domains:
               Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxPercentage, SalesTaxAdjustmentType, EasyNoClinics]
             response: AccountCharges
             response_description: The charges with what is left on them.
+          - name: BillingHome
+            scope: collection
+            method: GET
+            operationId: getBillingHome
+            summary: Count what waits in Billing.
+            description: >-
+              For the first page of Billing: how much waits on each of its pages, in one answer in place of some fourteen lists. Numbers only, nobody is named, so it opens no patient's record and enters nothing in the audit
+              trail. Each number is the one that the page behind it shows to the same user with the same clinics, counted by the rules of its list.
+
+
+              **Each part** is for whoever may ask for its list: `null` says that this user may not, and a part that was not asked for is not there. Of `ClaimsHeld` each number has its own list's permission. What is
+              `null` for another reason says so at its member.
+
+
+              | Part | Counted as |
+
+              |---|---|
+
+              | `Aging` | The sums of `listReceivableAccounts`, so of the last aging (`Billing`) |
+
+              | `ClaimsToSend` | The claims of `getClaimsToSend`. Whether one is complete is not looked at (`ClaimSend`) |
+
+              | `ClaimsHeld` | `listClearinghouseDeliveries` with `State=Held`, and with `State=Failed` and `Latest=true` (`ClaimSend` or `ClaimView`); `listClearinghouseMailings` without `State` (`ClaimSend`); `listClaimSeatHolds` (`ClaimView`) |
+
+              | `PayerSites` | The open ones of `listClearinghouseInterventions` (`ClaimSend`) |
+
+              | `OrthoClaims` | `listOrthoAutoClaims` (`ClaimView`) |
+
+              | `Eras` | The ERAs of all days by these statuses, with the clinics as in `getEraList`. One that came without a summary counts once a list has made it (`InsPayCreate`) |
+
+              | `InsPayments` | The insurance payments with `IsPartial` (`ClaimView` or `AccountModule`) |
+
+              | `Statements` | `getBillingList` with `IsSent=false`, and the newest `DateSent` of those that were sent (`Billing`) |
+
+              | `ChargeRuns` | The runs of finance, billing and late charges, and of their undos, that did not get to their end and can be continued or undone; each is read with `getBillingChargeRun` (`Setup`) |
+
+              | `Collections` | The accounts that the A/R Manager lists as not sent to the agency, with the filter that the practice saved (`ArManagerBillingTypes`, `ArManagerUnsentAgeOfAccount`, `ArManagerUnsentMinBal`, `ArManagerUnsentDaysSinceLastPay`, `ArManagerExcludeBadAddresses`, `ArManagerExcludeIfUnsentProcs`, `ArManagerExcludeInsPending`) (`Billing`) |
+
+              | `CardTransactions` | The `ActionCount` of `listCardTransactions` by its kinds (`AccountModule`) |
+
+              | `Deposits` | The payments that `getNewDepositEdit` offers from `DateDepositsStarted` on (`DepositSlips`) |
+
+
+              **Not here** is what the recurring charges come to, which has to be worked out family by family: `listDueRecurringCharges` with `Limit=0`, asked once the page stands.
+
+
+              **Clinics:** as in the lists. What has no clinic in its own list (the deliveries, the mailings, the payers' sites, the runs) is always of all of them. A clinic that the user may not use is refused (403 `clinic_not_allowed`).
+
+
+              It has no `x-changed-by`: a client asks when the page opens or somebody refreshes it, and by itself not more than once a minute.
+            permission: [Billing, ClaimSend, ClaimView, InsPayCreate, AccountModule, DepositSlips, Setup]
+            query:
+              - name: Parts
+                description: Only these parts. Left out, all.
+                style: form
+                explode: false
+                schema: {type: array, items: {type: string, enum: [Aging, ClaimsToSend, ClaimsHeld, PayerSites, OrthoClaims, Eras, InsPayments, Statements, ChargeRuns, Collections, CardTransactions, Deposits]}, minItems: 1}
+              - name: ClinicNums
+                description: Only what is of these clinics (0 for none).
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000}
+            response: BillingHome
+            response_description: The numbers.
           - name: Receivables
             scope: collection
             method: GET
@@ -3345,35 +3494,13 @@ domains:
               - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
             response: ReceivableAccounts
             response_description: The accounts.
-          - name: Ledger
-            scope: item
-            method: GET
-            operationId: getAccountLedger
-            summary: Get the account ledger, a page at a time.
-            description: >-
-              The account's transactions with a running balance: completed procedures and their charges, payment
-              splits (a negative split is a charge), adjustments, insurance payments and write-offs on received
-              claims, payment plan charges and credits, and statements. Newest first. `IsFamily` gives the whole
-              family's account. What counts is what `getAccountModule` and a statement count, so the newest `Balance`
-              is the balance there; here each payment split and each claim procedure is an entry of its own, and what
-              comes to 0 is left out. A payment plan's charge is always listed; the balance has it where the practice's
-              version of payment plans (`PayPlansVersion`) says so and its day has come. A patient-facing application uses it for the account and the printable statement.
-            permission: [AccountModule]
-            query:
-              - {name: IsFamily, description: 'true: the whole family; false (default): this patient only.', schema: {type: boolean, default: false}}
-              - {name: DateFrom, description: 'Only entries on or after this date.', schema: {type: string, format: date}}
-              - {name: DateTo, description: 'Only entries on or before this date.', schema: {type: string, format: date}}
-              - {name: Types, description: 'Only these entry types.', style: form, explode: false, schema: {type: array, items: {$ref: '#/components/schemas/AccountModuleEntryType'}}}
-              - {name: Offset, description: 'Number of entries to skip.', schema: {type: integer, minimum: 0, default: 0}}
-              - {name: Limit, description: 'Maximum number of entries to return.', schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
-            response: AccountModuleLedger
           - name: Aging
             scope: item
             operationId: updateAccountAging
             screens: [getAccountModule]
             summary: Recompute a family's aging and store it.
             description: >-
-              Computes the family's aging as of today (practice date) as `getAccountAging` does and stores it on the
+              Computes the family's aging as of today (practice date), credits applied to the oldest charges first, and stores it on the
               guarantor's patient row (`Bal_0_30`, `Bal_31_60`, `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`,
               `PayPlanDue`; 0 on the other members), and each member's own balance on their row (`EstBalance`), as the Open PMS program's `Ledgers.ComputeAging` does for one
               family when its Account module opens and after a payment, an appointment set complete or a recurring
@@ -3436,6 +3563,100 @@ domains:
             response: AccountModuleAgingRun
             response_description: The latest run.
         schemas:
+          BillingHome:
+            type: object
+            description: What waits in Billing, in numbers. A part that was not asked for is not there; one whose page the user may not open is `null`.
+            required: [ServerDateTime]
+            properties:
+              Aging:
+                type: [object, 'null']
+                description: What all accounts owe together, as of the last aging.
+                required: [Bal_0_30, Bal_31_60, Bal_61_90, BalOver90, BalTotal, InsEst, DateLastAging]
+                properties:
+                  Bal_0_30: {type: number, x-money: true}
+                  Bal_31_60: {type: number, x-money: true}
+                  Bal_61_90: {type: number, x-money: true}
+                  BalOver90: {type: number, x-money: true}
+                  BalTotal: {type: number, x-money: true}
+                  InsEst: {type: number, x-money: true}
+                  DateLastAging: {type: [string, 'null'], format: date, description: '`null` when it never ran.'}
+              ClaimsToSend:
+                type: [object, 'null']
+                description: Claims that wait to be sent.
+                required: [Count]
+                properties:
+                  Count: {type: integer, minimum: 0}
+              ClaimsHeld:
+                type: [object, 'null']
+                description: 'Claims that don''t go until somebody does something.'
+                required: [CountHeld, CountFailed, CountToMail, CountWaitingForSeat]
+                properties:
+                  CountHeld: {type: [integer, 'null'], minimum: 0, description: '`null` too on a server without a clearinghouse of its own, as are `CountFailed` and `CountToMail`.'}
+                  CountFailed: {type: [integer, 'null'], minimum: 0}
+                  CountToMail: {type: [integer, 'null'], minimum: 0, description: '`null` without `ClaimSend`.'}
+                  CountWaitingForSeat: {type: [integer, 'null'], minimum: 0, description: '`null` without `ClaimView`.'}
+              PayerSites:
+                type: [object, 'null']
+                description: "Questions of payers' sites that a person has to answer. `null` too on a server without a clearinghouse of its own."
+                required: [Count, DateTimeExpires]
+                properties:
+                  Count: {type: integer, minimum: 0}
+                  DateTimeExpires: {type: [string, 'null'], format: date-time, description: 'When the first of them asks no longer; `null` when there is none.'}
+              OrthoClaims:
+                type: [object, 'null']
+                description: Ortho claims that are due.
+                required: [Count]
+                properties:
+                  Count: {type: integer, minimum: 0}
+              Eras:
+                type: [object, 'null']
+                description: ERAs that are not done.
+                required: [CountUnprocessed, CountPartial, CountNotFinalized]
+                properties:
+                  CountUnprocessed: {type: integer, minimum: 0}
+                  CountPartial: {type: integer, minimum: 0}
+                  CountNotFinalized: {type: integer, minimum: 0}
+              InsPayments:
+                type: [object, 'null']
+                description: Insurance payments that are not finished.
+                required: [CountPartial]
+                properties:
+                  CountPartial: {type: integer, minimum: 0}
+              Statements:
+                type: [object, 'null']
+                description: Statements that wait.
+                required: [Count, DateLastSent]
+                properties:
+                  Count: {type: integer, minimum: 0}
+                  DateLastSent: {type: [string, 'null'], format: date, description: 'When the newest was sent; `null` when none was.'}
+              ChargeRuns:
+                type: [object, 'null']
+                description: Runs of charges that stopped on the way.
+                required: [RunNums]
+                properties:
+                  RunNums: {type: array, items: {type: integer, format: int64}, description: 'For `getBillingChargeRun`, the oldest first.'}
+              Collections:
+                type: [object, 'null']
+                description: Accounts that could go to the collection agency.
+                required: [Count]
+                properties:
+                  Count: {type: integer, minimum: 0}
+              CardTransactions:
+                type: [object, 'null']
+                description: Card transactions that somebody has to look at.
+                required: [CountInDoubt, CountOther, CountRecurringInDoubt]
+                properties:
+                  CountInDoubt: {type: integer, minimum: 0, description: 'Nobody knows whether the card was charged.'}
+                  CountOther: {type: integer, minimum: 0, description: 'The others with something to act on.'}
+                  CountRecurringInDoubt: {type: integer, minimum: 0}
+              Deposits:
+                type: [object, 'null']
+                description: Payments that are on no deposit yet.
+                required: [Count, Amount]
+                properties:
+                  Count: {type: integer, minimum: 0}
+                  Amount: {type: number, x-money: true}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           ReceivableAccounts:
             type: object
             required: [Items, Count, Next, ServerDateTime]
@@ -4078,6 +4299,7 @@ domains:
               TotalCost: {type: number, x-money: true, description: 'All that was charged, with interest; of a dynamic plan with the charges still to be made.'}
               Balance: {type: number, x-money: true, description: 'The principal and the interest charged until today, less the payment splits on it.'}
               Due: {type: number, x-money: true, description: 'What was charged until today, less the payment splits on it.'}
+              PaidAhead: {type: number, x-money: true, description: 'As in `PayPlanStanding`. Feature `PayPlanReckoning` on `/payplans`; an older server leaves it out.'}
           AccountPayPlan:
             type: object
             description: >-
@@ -4095,12 +4317,15 @@ domains:
               IsClosed: {type: boolean}
               Principal: {type: number, x-money: true, description: 'Of a dynamic plan what its procedures and adjustments come to.'}
               TotalCost: {type: number, x-money: true, description: 'With interest; of a dynamic plan with that of the charges still to be made.'}
-              Paid: {type: number, x-money: true}
-              PrincipalPaid: {type: number, x-money: true, description: 'What was paid beyond the interest due until today, never below 0.'}
+              Paid: {type: number, x-money: true, description: 'With the feature `PayPlanReckoning` on `/payplans` prepayments count; until then they are left out here and not in `listPayPlanFigures`.'}
+              PrincipalPaid: {type: number, x-money: true, description: 'What was paid beyond the interest due until today, never below 0; with the feature `PayPlanReckoning` the principal of the installments that are paid, interest first in each.'}
               Balance: {type: number, x-money: true, description: 'The principal that is left.'}
               Due: {type: number, x-money: true, description: 'Due until today and not paid; 0 for an insurance plan.'}
               AccumulatedDue: {type: number, x-money: true, description: 'Charged until today, paid or not.'}
               IsOvercharged: {type: boolean, description: 'More was charged than the plan''s procedures and adjustments come to (`offsetOverchargedPayPlans`).'}
+              PaidAhead: {type: number, x-money: true, description: 'As in `PayPlanStanding`, like the next two. Feature `PayPlanReckoning` on `/payplans`; an older server leaves them out.'}
+              OverdueSince: {type: [string, 'null'], format: date}
+              ToMove: {type: number, x-money: true}
           AccountCommRow:
             type: object
             description: A member that has nothing to say is left out.

@@ -26,7 +26,7 @@ Answer: [Dunning](#dunning)
 
 ### `POST /dunnings`
 
-Operation: `createDunning` · since 1.0 · permission: `Setup`
+Operation: `createDunning` · since 1.0 · permission: `Setup` or `Billing`
 
 Request body (`application/json`): [DunningCreate](#dunningcreate)
 
@@ -34,7 +34,7 @@ Answer: [Dunning](#dunning)
 
 ### `PUT /dunnings/{DunningNum}`
 
-Operation: `updateDunning` · since 1.0 · permission: `Setup`
+Operation: `updateDunning` · since 1.0 · permission: `Setup` or `Billing`
 
 Request body (`application/json`): [DunningUpdate](#dunningupdate)
 
@@ -42,7 +42,7 @@ Answer: [Dunning](#dunning)
 
 ### `DELETE /dunnings/{DunningNum}`
 
-Operation: `deleteDunning` · since 1.0 · permission: `Setup`
+Operation: `deleteDunning` · since 1.0 · permission: `Setup` or `Billing`
 
 ## `/ebills`
 
@@ -64,7 +64,7 @@ Answer: [Ebill](billing-setup.md#ebill)
 
 ### `POST /ebills`
 
-Operation: `createEbill` · since 1.0 · permission: `Setup`
+Operation: `createEbill` · since 1.0 · permission: `Setup` or `Billing`
 
 Request body (`application/json`): [EbillCreate](#ebillcreate)
 
@@ -72,7 +72,7 @@ Answer: [Ebill](billing-setup.md#ebill)
 
 ### `PUT /ebills/{EbillNum}`
 
-Operation: `updateEbill` · since 1.0 · permission: `Setup`
+Operation: `updateEbill` · since 1.0 · permission: `Setup` or `Billing`
 
 Request body (`application/json`): [EbillUpdate](#ebillupdate)
 
@@ -80,7 +80,7 @@ Answer: [Ebill](billing-setup.md#ebill)
 
 ### `DELETE /ebills/{EbillNum}`
 
-Operation: `deleteEbill` · since 1.0 · permission: `Setup`
+Operation: `deleteEbill` · since 1.0 · permission: `Setup` or `Billing`
 
 ## Schemas
 

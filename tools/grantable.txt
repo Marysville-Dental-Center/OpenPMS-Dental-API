@@ -65,6 +65,7 @@ DefEdit
 DepositSlips
 EFormDelete
 EFormEdit
+EServicesSetup
 EcwAppointmentRevise
 EditReadOnlyTasks
 EhrEmergencyAccess
@@ -84,6 +85,7 @@ ImageCreate
 ImageDelete
 ImageEdit
 ImageExport
+ImageShare
 ImageSignatureCreate
 ImagingModule
 InsCarrierCombine

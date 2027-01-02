@@ -6,23 +6,9 @@ Who is calling and what they may do. Every client connects with its certificate 
 
 [Reference index](README.md) · Staff and security
 
-**Other operations:** [`listAuthMethods`](#get-authmethods) · [`listAuthSessions`](#get-authsessions) · [`createAuthSession`](#post-authsessions) · [`refreshAuthSession`](#post-authsessionsrefresh) · [`signOutAuthSession`](#post-authsessionssignout) · [`revokeOtherAuthSessions`](#post-authsessionsrevokeothers) · [`listLastSignIns`](#get-authsessionslastsignins) · [`getAuthSession`](#get-authsessionssessionnum) · [`revokeAuthSession`](#delete-authsessionssessionnum) · [`exchangeAuthToken`](#post-authtoken) · [`getAuthMe`](#get-authme) · [`checkAuthMePermission`](#get-authmecheck) · [`getSignInScreen`](#get-authsigninscreen) · [`getAuthDirectory`](#get-authdirectory) · [`findAuthDirectoryUsers`](#post-authdirectoryusers) · [`recordAuthDirectoryAttempt`](#post-authdirectoryattempts)
+**Other operations:** [`listAuthSessions`](#get-authsessions) · [`createAuthSession`](#post-authsessions) · [`refreshAuthSession`](#post-authsessionsrefresh) · [`signOutAuthSession`](#post-authsessionssignout) · [`listLastSignIns`](#get-authsessionslastsignins) · [`revokeAuthSession`](#delete-authsessionssessionnum) · [`exchangeAuthToken`](#post-authtoken) · [`getAuthMe`](#get-authme) · [`getSignInScreen`](#get-authsigninscreen) · [`getAuthDirectory`](#get-authdirectory) · [`findAuthDirectoryUsers`](#post-authdirectoryusers) · [`recordAuthDirectoryAttempt`](#post-authdirectoryattempts)
 
 ## Operations
-
-### `GET /auth/methods`
-
-**List the ways this client may open sessions.**
-
-Needs only a client certificate. `Client` (the client opens a session for a user it signed in itself) is `Enabled` for a client registered to authenticate its users, and not for any other.
-
-Operation: `listAuthMethods` · since 1.0 · client certificate only, no token
-
-| Response | Meaning |
-|---|---|
-| `200` | The methods. (application/json: object) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `default` | An error. |
 
 ### `GET /auth/sessions`
 
@@ -46,7 +32,7 @@ Operation: `listAuthSessions` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | A page of sessions. (application/json: [AuthSessionList](#authsessionlist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /auth/sessions`
@@ -69,6 +55,8 @@ asks for a new sign-in). No password is ever sent; only the salted hash of a new
 - A user that is a service account (named in communication's `ExcludedUserNames` setting, compared
   without regard to case) is refused (403 `service_account`), whatever the `AuthMethod`: a person never
   signs in as an account that writes for a program.
+- A `Badge` may not be enough for a user: 403 `badge_needs_password`, from the program's next release `badge_needs_windows_account`.
+- A `ClinicNum` of a clinic that the user may not work in is 403 `clinic_restricted`.
 - The client writes its own sign-in to the security log, or asks the server to with `LogSignIn`: the
   server then writes the program's log-on entry (permission `UserLogOnOff`, "User: <UserName> has logged
   on.", under that user, `SessionName` as the workstation) once the session is open, so no log-on stands for a
@@ -85,7 +73,7 @@ Operation: `createAuthSession` · since 1.0 · client certificate only, no token
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -94,7 +82,7 @@ Request body (`application/json`): object
 | `201` | Signed in. The tokens are returned once, here. (application/json: [AuthSessionIssued](#authsessionissued)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `423` | The account or device is locked after repeated failures. |
 | `default` | An error. |
@@ -106,8 +94,9 @@ Request body (`application/json`): object
 Needs the client certificate the session was issued to; from any other it is refused (401). The
 refresh token is rotated: the answer carries a new one and the old one stops working. Presenting a
 refresh token that was already used ends the whole session (it was copied). A session that ended by
-inactivity, sign-out or revocation cannot be refreshed. A user who has been hidden, locked out or
-whose password was changed elsewhere since sign-in is refused.
+inactivity, sign-out or revocation cannot be refreshed. A user who has been hidden or whose password
+was changed elsewhere since sign-in is refused. The program's lockout refuses nothing here: it stops new
+sign-ins (`createAuthSession`) and ends no open session.
 
 A refresh counts as activity and restarts the session's idle time, unless it carries
 `Openpms-Background: true`: a client renewing its tokens on its own timer marks the refresh so, and the
@@ -118,8 +107,8 @@ A refusal (401) says why in `code`, and for a session that has ended, how it end
 - `session_ended`: the refresh token is one the server issued for a session that has ended, now or
   before; `EndedReason` is the session's. After `Idle` (no activity for `IdleTimeout`) or `Expired` (past
   `ExpiresAt`) a client may open a new session for the same user by itself, as its own sign-in allows;
-  after `SignedOut`, `Revoked` (revoked, or the user hidden, locked out or with a password changed
-  elsewhere), `RefreshReused` (a refresh token was presented twice: it was copied) or `ClientRevoked` it
+  after `SignedOut`, `Revoked` (revoked, or the user hidden or with a password changed elsewhere),
+  `RefreshReused` (a refresh token was presented twice: it was copied) or `ClientRevoked` it
   does not, and the person signs in again.
 - `invalid_token`: the server knows no such refresh token; no `EndedReason`.
 - `token_bound_to_another_client`: the refresh token was issued to another client; no `EndedReason`, so a
@@ -129,8 +118,8 @@ Operation: `refreshAuthSession` · since 1.0 · client certificate only, no toke
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Background` | header | string | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open.  `reread` for a request that a person made to see the same thing again (a refresh of the patient already on the screen): it counts as activity.  An operation that writes in the audit trail that a patient's record was opened writes no second line for either value when this session has already opened this patient with the same operation; the first is always written, whatever the header says. Without the header, or with any other value, a request counts as activity and as an opening. A server from before `reread` was added treats it so. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Background` | header | string | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open.  `reread` for a request that a person made to see the same thing again (a refresh of the patient already on the screen): it counts as activity.  An operation that writes in the audit trail that a patient's record was opened writes no second line for either value when this session has already opened this patient with the same operation; the first is always written, whatever the header says. Without the header, or with any other value, a request counts as activity and as an opening. A server from before `reread` was added treats it so.  For a client that serves browsers (`AuthClient.ServesBrowsers`) the reads that a page shows of one patient's record without a module, such as `getPerioChart`, `listCommlogs` with `PatNum` or `getLabCaseEdit`, are openings too: one line for the session and the patient in 30 minutes, whichever operations the page asks for, and none when the session opened this patient in a module in that time. Of these, either value is also believed when the session opened the patient with another operation. |
 
 Request body (`application/json`): object
 
@@ -152,27 +141,11 @@ Operation: `signOutAuthSession` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `204` | Signed out. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `default` | An error. |
-
-### `POST /auth/sessions/RevokeOthers`
-
-**End every other session of the caller (sign out everywhere else).**
-
-Operation: `revokeOtherAuthSessions` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-| Response | Meaning |
-|---|---|
-| `200` | How many sessions were ended. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `default` | An error. |
 
@@ -188,25 +161,7 @@ Operation: `listLastSignIns` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | The sign-ins, by user and then by way. (application/json: [AuthLastSignIns](#authlastsignins)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
-### `GET /auth/sessions/{SessionNum}`
-
-**Get one session (the caller's own; anyone's with SecurityAdmin).**
-
-Operation: `getAuthSession` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SessionNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The session. (application/json: [AuthSession](#authsession)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `DELETE /auth/sessions/{SessionNum}`
@@ -225,7 +180,7 @@ Operation: `revokeAuthSession` · since 1.0 · permission: any signed-in user
 |---|---|
 | `204` | Revoked. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -263,7 +218,7 @@ Operation: `exchangeAuthToken` · since 1.0 · permission: `PatientPortal`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [AuthTokenExchange](#authtokenexchange)
 
@@ -272,7 +227,7 @@ Request body (`application/json`): [AuthTokenExchange](#authtokenexchange)
 | `201` | The patient token, returned once. (application/json: [AuthTokenIssued](#authtokenissued)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
@@ -292,34 +247,13 @@ Operation: `getAuthMe` · since 1.0 · permission: any signed-in user · patient
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `default` | An error. |
 
-### `GET /auth/me/Check`
-
-**Ask whether the caller may do one thing, for a given date and clinic.**
-
-Runs the server's own check: the permission (with its key, such as a report or a definition), its date limit against `Date`, the global lock date for the permissions it covers, and the clinic restriction. The answer says why when the caller may not, with the same codes a refused request would carry.
-
-Operation: `checkAuthMePermission` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PermType` | query | string | **required** · An `EnumPermType` name. |
-| `Date` | query | string (date) | The date of the record the action concerns (for date-limited permissions). |
-| `FKey` | query | integer (int64) | The permission's key, where it has one (a report, an adjustment type). |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-
-| Response | Meaning |
-|---|---|
-| `200` | The answer. (application/json: object) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `default` | An error. |
-
 ### `GET /auth/signinscreen`
 
 **Read what the program's log-on window shows before anybody is signed in.**
 
 For the practice's own program: a client registered with `AuthenticatesUsers` and `IsOpenPmsProgram` (otherwise 403
-`client_not_trusted_for_users`). It needs the certificate alone, as nobody is signed in yet.
+`client_not_trusted_for_users`). It needs the certificate alone, as nobody is signed in yet. A web server whose users are at
+browsers (`ServesBrowsers` in place of `IsOpenPmsProgram`) gets it too.
 
 - **The names** to pick one from (`Users`). While the practice has the name typed (`IsNameTyped`), there are none, and the
   client finds the user by what is typed (`findAuthDirectoryUsers` with `Account`). The list says nothing of a user but
@@ -337,7 +271,7 @@ Operation: `getSignInScreen` · since 1.0 · client certificate only, no token
 |---|---|
 | `200` | What the window shows. (application/json: [AuthSignInScreen](#authsigninscreen)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /auth/directory`
@@ -352,7 +286,7 @@ Operation: `getAuthDirectory` · since 1.0 · client certificate only, no token
 |---|---|
 | `200` | The settings. (application/json: [AuthDirectory](#authdirectory)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /auth/directory/Users`
@@ -374,7 +308,7 @@ read, sent as a `POST` so the account name never appears in a URL. 409 `director
 practice's domain sign-in is off or not set up (`getAuthDirectory`).
 
 **By `UserNum` or `BadgeNumber`**, for the practice's own program (a client that is also registered with
-`IsOpenPmsProgram`, otherwise 403 `client_not_trusted_for_users`): the user who was picked in the list of
+`IsOpenPmsProgram` or `ServesBrowsers`, otherwise 403 `client_not_trusted_for_users`): the user who was picked in the list of
 `getSignInScreen`, or whose badge was read. `Items` has that user, and `Account` in the answer is the account that the user
 is linked to, so that the client can ask the directory. It is empty for a user without one and for one who is locked out.
 `Items` is empty for a number that nobody has, and in the same way for a hidden user and a service account. With
@@ -385,6 +319,9 @@ is linked to, so that the client can ask the directory. It is empty for a user w
 - Questions by `UserNum`, and badge numbers that belong to nobody, are limited per computer and in all. Over the limit, 429
   `rate_limited` comes for every number, and `Retry-After` is the time that is left of it, so the client can say it. The two
   are counted apart, and a question by `Account` is never held back by them.
+- All users of a client with `ServesBrowsers` ask from one address, the web server's. It says with each question which browser it is
+  for (`Openpms-Browser-Address`). Then the limit is per browser of that client, and all its browsers together have a
+  larger one of their own, apart from that of the other computers.
 
 An account name and a badge number are never logged. Neither the request nor its answer is kept for a retry: an
 `Idempotency-Key` changes nothing, and the client simply asks again.
@@ -393,7 +330,8 @@ Operation: `findAuthDirectoryUsers` · since 1.0 · client certificate only, no 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Browser-Address` | header | string, at most 45 characters | From a client registered with `ServesBrowsers`: the address of the browser that the request is for, IPv4 or IPv6, without a port. The web server takes it from the connection, never from what the browser says of itself. Given more than once, or if it is no address, the request is refused (400 `validation_failed`). Without it the browser counts as the web server's own computer. From every other client it is ignored. |
 
 Request body (`application/json`): [AuthDirectorySearch](#authdirectorysearch)
 
@@ -402,7 +340,7 @@ Request body (`application/json`): [AuthDirectorySearch](#authdirectorysearch)
 | `200` | The linked users (none when the account is linked to nobody), or the user of the number or the badge. (application/json: [AuthDirectoryUsers](#authdirectoryusers)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `429` | Rate limited. |
 | `default` | An error. |
@@ -432,7 +370,7 @@ Operation: `recordAuthDirectoryAttempt` · since 1.0 · client certificate only,
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount) and object
 
@@ -441,7 +379,7 @@ Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 | `200` | What was recorded. (application/json: [AuthDirectoryAttempt](#authdirectoryattempt)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
@@ -535,6 +473,18 @@ Exactly one of `Account`, `UserNum` and `BadgeNumber`. One that is null or blank
 | `NewerDays` | integer, or null | The grant covers only records newer than this many days. |
 | `DateLimit` | string (date), or null | The effective cutoff today, across all the user's groups (the most lenient wins). |
 
+### AuthSessionIssued
+
+All of: [AuthSession](#authsession), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AccessToken` | string | **required** · Opaque; send it as `Authorization: Bearer <token>`. Shown once. |
+| `AccessTokenExpiresAt` | string (date-time) | **required** |
+| `TokenType` | string | **required** |
+| `RefreshToken` | string, or null | Opaque; for `POST /auth/sessions/Refresh`. Shown once. |
+| `Capabilities` | [SystemCapabilities](#systemcapabilities) |  |
+
 ### AuthSession
 
 | Field | Type | Notes |
@@ -556,18 +506,6 @@ Exactly one of `Account`, `UserNum` and `BadgeNumber`. One that is null or blank
 | `EndedReason` | one of `SignedOut`, `Revoked`, `Expired`, `Idle`, `RefreshReused`, `ClientRevoked`, `None`, or null |  |
 | `DateTimeEnd` | string (date-time), or null |  |
 | `IsCurrent` | boolean | read-only · Whether it is the session of the token in this request. |
-
-### AuthSessionIssued
-
-All of: [AuthSession](#authsession), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AccessToken` | string | **required** · Opaque; send it as `Authorization: Bearer <token>`. Shown once. |
-| `AccessTokenExpiresAt` | string (date-time) | **required** |
-| `TokenType` | string | **required** |
-| `RefreshToken` | string, or null | Opaque; for `POST /auth/sessions/Refresh`. Shown once. |
-| `Capabilities` | [SystemCapabilities](#systemcapabilities) |  |
 
 ### AuthSessionList
 
@@ -644,10 +582,10 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Version` | string | **required** · The implementation's own version. |
 | `ApiVersion` | string | **required** · The specification version it implements, for example `1.0`. |
 | `TimeZone` | string | **required** · The practice's IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in it. |
-| `SchemaVersion` | string, or null | The practice management database schema version it runs on; null or left out when the database names none or does not answer. |
+| `SchemaVersion` | string, or null | The practice management database schema version it runs on; null or left out when the database names none or does not answer, and left out without a token. |
 | `Parts` | array of [SystemPart](#systempart) | **required** |
 | `Limits` | object | **required** |
-| `Clinics` | boolean | Whether the practice uses clinics; left out while the database does not answer. |
+| `Clinics` | boolean | Whether the practice uses clinics; left out while the database does not answer, and without a token. |
 
 ### SystemPart
 

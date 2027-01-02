@@ -60,30 +60,6 @@ x-events:
   - {Type: grouppermission.updated, Resource: /grouppermissions, Description: 'A group permission was updated. `Resource` is the row''s path with its key; `Key` is null.', Permission: [SecurityAdmin]}
   - {Type: grouppermission.deleted, Resource: /grouppermissions, Description: 'A group permission was deleted. `Resource` is the row''s path with its key; `Key` is null.', Permission: [SecurityAdmin]}
 paths:
-  /auth/methods:
-    get:
-      operationId: listAuthMethods
-      summary: List the ways this client may open sessions.
-      description: >-
-        Needs only a client certificate. `Client` (the client opens a session for a user it signed in itself)
-        is `Enabled` for a client registered to authenticate its users, and not for any other.
-      tags: [Auth]
-      x-since: "1.0"
-      x-permission: []
-      security:
-        - clientCertificate: []
-      responses:
-        "200":
-          description: The methods.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [Items]
-                properties:
-                  Items: {type: array, items: {$ref: '#/components/schemas/AuthMethod'}}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /auth/sessions:
     get:
       operationId: listAuthSessions
@@ -145,6 +121,8 @@ paths:
         - A user that is a service account (named in communication's `ExcludedUserNames` setting, compared
           without regard to case) is refused (403 `service_account`), whatever the `AuthMethod`: a person never
           signs in as an account that writes for a program.
+        - A `Badge` may not be enough for a user: 403 `badge_needs_password`, from the program's next release `badge_needs_windows_account`.
+        - A `ClinicNum` of a clinic that the user may not work in is 403 `clinic_restricted`.
         - The client writes its own sign-in to the security log, or asks the server to with `LogSignIn`: the
           server then writes the program's log-on entry (permission `UserLogOnOff`, "User: <UserName> has logged
           on.", under that user, `SessionName` as the workstation) once the session is open, so no log-on stands for a
@@ -186,6 +164,7 @@ paths:
                 LogFormat: {$ref: '#/components/schemas/AuthSessionLogFormat'}
                 LogSignIn: {type: boolean, default: false, description: 'The server writes the program''s log-on entry to the security log, as the program writes its own.'}
                 WithCapabilities: {type: boolean, default: false, description: 'The answer has `Capabilities` too, so that a client that starts needs no `getCapabilities`. A server that does not know this member answers without them.'}
+                ClientVersion: {type: [string, 'null'], maxLength: 50, description: 'The version of the program that opens the session, as in its heartbeat (`1.1.0`). Kept with the session, so that two versions on one computer are told apart: what the server leaves to a program goes by it (`ImportsUnasked` on `/eforms`). An Open PMS program that names none is one before 1.1.0. A server that does not know this member leaves it aside.'}
             example: {Method: Client, UserName: jsmith, AuthMethod: Directory, ClinicNum: 1, SessionName: Front desk 2}
       responses:
         "201":
@@ -210,8 +189,9 @@ paths:
         Needs the client certificate the session was issued to; from any other it is refused (401). The
         refresh token is rotated: the answer carries a new one and the old one stops working. Presenting a
         refresh token that was already used ends the whole session (it was copied). A session that ended by
-        inactivity, sign-out or revocation cannot be refreshed. A user who has been hidden, locked out or
-        whose password was changed elsewhere since sign-in is refused.
+        inactivity, sign-out or revocation cannot be refreshed. A user who has been hidden or whose password
+        was changed elsewhere since sign-in is refused. The program's lockout refuses nothing here: it stops new
+        sign-ins (`createAuthSession`) and ends no open session.
 
         A refresh counts as activity and restarts the session's idle time, unless it carries
         `Openpms-Background: true`: a client renewing its tokens on its own timer marks the refresh so, and the
@@ -222,8 +202,8 @@ paths:
         - `session_ended`: the refresh token is one the server issued for a session that has ended, now or
           before; `EndedReason` is the session's. After `Idle` (no activity for `IdleTimeout`) or `Expired` (past
           `ExpiresAt`) a client may open a new session for the same user by itself, as its own sign-in allows;
-          after `SignedOut`, `Revoked` (revoked, or the user hidden, locked out or with a password changed
-          elsewhere), `RefreshReused` (a refresh token was presented twice: it was copied) or `ClientRevoked` it
+          after `SignedOut`, `Revoked` (revoked, or the user hidden or with a password changed elsewhere),
+          `RefreshReused` (a refresh token was presented twice: it was copied) or `ClientRevoked` it
           does not, and the person signs in again.
         - `invalid_token`: the server knows no such refresh token; no `EndedReason`.
         - `token_bound_to_another_client`: the refresh token was issued to another client; no `EndedReason`, so a
@@ -277,28 +257,6 @@ paths:
         "204": {description: Signed out.}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /auth/sessions/RevokeOthers:
-    post:
-      operationId: revokeOtherAuthSessions
-      summary: End every other session of the caller (sign out everywhere else).
-      tags: [Auth]
-      x-since: "1.0"
-      x-permission: []
-      x-no-body: true
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      responses:
-        "200":
-          description: How many sessions were ended.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [Revoked]
-                properties:
-                  Revoked: {type: integer}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /auth/sessions/LastSignIns:
     get:
       operationId: listLastSignIns
@@ -327,24 +285,6 @@ paths:
         in: path
         required: true
         schema: {type: integer, format: int64, minimum: 1}
-    get:
-      operationId: getAuthSession
-      summary: Get one session (the caller's own; anyone's with SecurityAdmin).
-      tags: [Auth]
-      x-since: "1.0"
-      x-permission: []
-      responses:
-        "200":
-          description: The session.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/AuthSession'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
     delete:
       operationId: revokeAuthSession
       summary: Revoke a session (one's own; anyone's with SecurityAdmin or CloseOtherSessions).
@@ -447,55 +387,14 @@ paths:
               schema: {$ref: '#/components/schemas/AuthMe'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /auth/me/Check:
-    get:
-      operationId: checkAuthMePermission
-      summary: Ask whether the caller may do one thing, for a given date and clinic.
-      description: >-
-        Runs the server's own check: the permission (with its key, such as a report or a definition), its
-        date limit against `Date`, the global lock date for the permissions it covers, and the clinic
-        restriction. The answer says why when the caller may not, with the same codes a refused request
-        would carry.
-      tags: [Auth]
-      x-since: "1.0"
-      x-permission: []
-      parameters:
-        - name: PermType
-          in: query
-          required: true
-          description: An `EnumPermType` name.
-          schema: {type: string}
-        - name: Date
-          in: query
-          description: The date of the record the action concerns (for date-limited permissions).
-          schema: {type: string, format: date}
-        - name: FKey
-          in: query
-          description: The permission's key, where it has one (a report, an adjustment type).
-          schema: {type: integer, format: int64, minimum: 0}
-        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
-      responses:
-        "200":
-          description: The answer.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [Allowed]
-                properties:
-                  Allowed: {type: boolean}
-                  Code: {type: [string, 'null'], enum: [not_granted, date_limit, lock_date, clinic_restricted, patient_scope, null], description: Why not.}
-                  DateLimit: {type: [string, 'null'], format: date, description: 'The earliest date the caller may act on (exclusive), when date-limited.'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /auth/signinscreen:
     get:
       operationId: getSignInScreen
       summary: Read what the program's log-on window shows before anybody is signed in.
       description: |
         For the practice's own program: a client registered with `AuthenticatesUsers` and `IsOpenPmsProgram` (otherwise 403
-        `client_not_trusted_for_users`). It needs the certificate alone, as nobody is signed in yet.
+        `client_not_trusted_for_users`). It needs the certificate alone, as nobody is signed in yet. A web server whose users are at
+        browsers (`ServesBrowsers` in place of `IsOpenPmsProgram`) gets it too.
 
         - **The names** to pick one from (`Users`). While the practice has the name typed (`IsNameTyped`), there are none, and the
           client finds the user by what is typed (`findAuthDirectoryUsers` with `Account`). The list says nothing of a user but
@@ -573,7 +472,7 @@ paths:
         practice's domain sign-in is off or not set up (`getAuthDirectory`).
 
         **By `UserNum` or `BadgeNumber`**, for the practice's own program (a client that is also registered with
-        `IsOpenPmsProgram`, otherwise 403 `client_not_trusted_for_users`): the user who was picked in the list of
+        `IsOpenPmsProgram` or `ServesBrowsers`, otherwise 403 `client_not_trusted_for_users`): the user who was picked in the list of
         `getSignInScreen`, or whose badge was read. `Items` has that user, and `Account` in the answer is the account that the user
         is linked to, so that the client can ask the directory. It is empty for a user without one and for one who is locked out.
         `Items` is empty for a number that nobody has, and in the same way for a hidden user and a service account. With
@@ -584,6 +483,9 @@ paths:
         - Questions by `UserNum`, and badge numbers that belong to nobody, are limited per computer and in all. Over the limit, 429
           `rate_limited` comes for every number, and `Retry-After` is the time that is left of it, so the client can say it. The two
           are counted apart, and a question by `Account` is never held back by them.
+        - All users of a client with `ServesBrowsers` ask from one address, the web server's. It says with each question which browser it is
+          for (`Openpms-Browser-Address`). Then the limit is per browser of that client, and all its browsers together have a
+          larger one of their own, apart from that of the other computers.
 
         An account name and a badge number are never logged. Neither the request nor its answer is kept for a retry: an
         `Idempotency-Key` changes nothing, and the client simply asks again.
@@ -594,6 +496,7 @@ paths:
         - clientCertificate: []
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+        - {$ref: 'common.yaml#/components/parameters/BrowserAddress'}
       requestBody:
         required: true
         content:
@@ -908,70 +811,6 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-    post:
-      operationId: createGroupPermission
-      summary: Create a group permission.
-      description: >-
-        The server writes the row to `forkgrouppermission` when `PermType` is 10000 or more (the program's own
-        permissions), otherwise to `grouppermission`, and answers with its `GroupPermKey`. Emits
-        `grouppermission.created`.
-
-        Refused as the program's `GroupPermissions.Insert` refuses: a permission reserved to Open Dental's
-        headquarters (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a
-        permission that takes no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a
-        group that has hidden users is `409` `hidden_users`, and for the practice's `DefaultUserGroup` `409`
-        `default_group_admin`; any grant of a group of the Central Manager is `409` `central_group` (2026-12-25). Before the program's FORK-ROWS step A is recorded, every row is written to
-        `grouppermission`.
-
-        A group has a permission once for each `FKey` (2026-12-25, within `v1`). A grant it has already is changed to the date
-        or days sent and answered with `200`; other rows that say the same are deleted with it. For `Reports`,
-        `DashboardWidget` and `AdjustmentTypeDeny` an `FKey` of 0 means every record, and the group then has that grant alone:
-        a create with 0 deletes the group's grants of that permission for single records, and one for a single record beside
-        a 0 is `409` `duplicate`.
-
-        Some grants come together, as in the program's Security window: with `ProcExistingEdit` those of
-        `ProcCompleteNote`, `ProcCompleteAddAdj` and `ProcCompleteEditMisc`, with the same date or days; with `FeeSchedEdit`
-        that of `AllowFeeEditWhileReceivingClaim`, without a date or days, which neither of the two takes. Only those the
-        group lacks are added, by a `200` as by a `201`; one that is there keeps its date or days. The answer is the grant
-        asked for.
-
-        Each row added, changed or deleted has its own event, and each permission granted, changed or taken away a line in the
-        security log, also when only the date or days change; a request that changes nothing has neither.
-
-        Every change of users, user groups and their permissions waits for another one to end; when that takes too
-        long, `409` `record_busy`.
-      tags: [Staff and Security]
-      x-since: "1.0"
-      x-permission: [SecurityAdmin]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/GroupPermissionCreate'}
-      responses:
-        "200":
-          description: The group had the grant already; it is changed.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/GroupPermission'}
-        "201":
-          description: Created.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-            Location: {$ref: 'common.yaml#/components/headers/Location'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/GroupPermission'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /grouppermissions/SetItems:
     post:
       operationId: setItemPermissions
@@ -1053,99 +892,6 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/GroupPermissionsOfGroup'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /grouppermissions/{GroupPermKey}:
-    parameters:
-      - name: GroupPermKey
-        in: path
-        required: true
-        description: >-
-          The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does
-          not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with
-          no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`.
-        schema: {type: string, maxLength: 39, pattern: '^(grouppermission|forkgrouppermission)-[1-9][0-9]{0,18}$'}
-    get:
-      operationId: getGroupPermission
-      summary: Get one group permission.
-      tags: [Staff and Security]
-      x-since: "1.0"
-      x-permission: [SecurityAdmin]
-      responses:
-        "200":
-          description: The item.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/GroupPermission'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    put:
-      operationId: updateGroupPermission
-      summary: 'Update a group permission: only the fields sent change.'
-      description: >-
-        A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused,
-        `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. An update
-        is refused as a create is (`permission_reserved`, `hidden_users`, `default_group_admin`, the date rules) and as a
-        delete is: changing a group's `SecurityAdmin` to another permission when no visible user would keep it is `409`
-        `last_admin` (decision 2026-12-14; the program's own update checks only the dates). `409` `duplicate` when the
-        group has the grant it would become already, for that `FKey` or, where 0 means every record, for all; one changed to
-        such a 0 deletes the group's grants for single records, as a create does. `409` `central_group` when the grant's group, or
-        the one it would move to, is the Central Manager's (2026-12-25). A request that changes nothing writes
-        nothing. The grants that come or go with another one follow as for a create
-        and a delete. Emits `grouppermission.updated`.
-      tags: [Staff and Security]
-      x-since: "1.0"
-      x-permission: [SecurityAdmin]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/GroupPermissionUpdate'}
-      responses:
-        "200":
-          description: The updated item.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/GroupPermission'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-    delete:
-      operationId: deleteGroupPermission
-      summary: Delete a group permission.
-      description: >-
-        A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`, counted as by
-        `setUserGroupPermissions`), and nothing of a group of the Central Manager (`409` `central_group`, 2026-12-25). A row of a
-        reserved permission stays (`422` `permission_reserved`). With `ProcCompleteNote`, `ProcCompleteAddAdj` or
-        `ProcCompleteEditMisc` the group's `ProcExistingEdit` goes too; `AllowFeeEditWhileReceivingClaim` cannot go while
-        the group has `FeeSchedEdit` (`409` `needed_by_other`). Emits `grouppermission.deleted` for each.
-      tags: [Staff and Security]
-      x-since: "1.0"
-      x-permission: [SecurityAdmin]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
-      responses:
-        "204": {description: Deleted.}
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
@@ -1550,6 +1296,7 @@ components:
         ComputerNum: {type: [integer, 'null'], format: int64, description: 'For a client that is one workstation, its Open PMS computer record; null for a client several workstations share (one certificate for all). For the log only, never identity.'}
         AuthenticatesUsers: {type: boolean, default: false, description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice''s own programs only.'}
         IsOpenPmsProgram: {type: boolean, default: false, description: 'The client is the Open PMS program on the practice''s workstations: beside `AuthenticatesUsers`, it may read what the log-on window shows (`getSignInScreen`) and find a user by number or badge (`findAuthDirectoryUsers`), and gets the sign-in to a clearinghouse with a send or request (`WithSignIn` of `beginLegacyClaimSend` and `beginLegacyRequest`).'}
+        ServesBrowsers: {type: boolean, default: false, description: 'The client is a web server whose users are at browsers: beside `AuthenticatesUsers`, it may read what a log-on page shows (`getSignInScreen`) and find a user by number or badge (`findAuthDirectoryUsers`), for which it hands over the browser''s address (`Openpms-Browser-Address`). It gets nothing else that `IsOpenPmsProgram` gives, and a client has one of the two at most (else 400 `validation_failed`).'}
         RelaysTextNotifications: {type: boolean, default: false, description: 'The client passes on the messaging provider''s notifications of new texts (`notifyCommText`): for the patient-facing application that receives the provider''s callback. Also makes reading the provider''s texts a slower safety net (`CommSettings.TextPollSeconds`).'}
         TranscribesSpeech: {type: boolean, default: false, description: 'The client is a transcription service: it claims speech jobs and live phrases and posts their text (`claimSpeechJob`, `claimSpeechPhrase`), and receives the speech queue''s events. It never posts drafts. A `Service` client only.'}
         DeviceNum: {type: [integer, 'null'], format: int64, readOnly: true, description: For a shared device.}
@@ -1580,6 +1327,7 @@ components:
         ComputerNum: {type: [integer, 'null'], format: int64}
         AuthenticatesUsers: {type: boolean, description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice''s own programs only.'}
         IsOpenPmsProgram: {type: boolean, description: 'The client is the Open PMS program on the practice''s workstations (`getSignInScreen`, `findAuthDirectoryUsers`).'}
+        ServesBrowsers: {type: boolean, description: 'The client is a web server whose users are at browsers (`getSignInScreen`, `findAuthDirectoryUsers`). Not together with `IsOpenPmsProgram`.'}
         RelaysTextNotifications: {type: boolean, description: 'The client passes on the messaging provider''s notifications of new texts (`notifyCommText`).'}
         TranscribesSpeech: {type: boolean, description: 'The client is a transcription service (`claimSpeechJob`, `claimSpeechPhrase`). A `Service` client only.'}
     AuthClientUpdate:
@@ -1601,6 +1349,7 @@ components:
         ComputerNum: {type: [integer, 'null'], format: int64}
         AuthenticatesUsers: {type: boolean, description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice''s own programs only.'}
         IsOpenPmsProgram: {type: boolean, description: 'The client is the Open PMS program on the practice''s workstations (`getSignInScreen`, `findAuthDirectoryUsers`).'}
+        ServesBrowsers: {type: boolean, description: 'The client is a web server whose users are at browsers (`getSignInScreen`, `findAuthDirectoryUsers`). Not together with `IsOpenPmsProgram`.'}
         RelaysTextNotifications: {type: boolean, description: 'The client passes on the messaging provider''s notifications of new texts (`notifyCommText`).'}
         TranscribesSpeech: {type: boolean, description: 'The client is a transcription service (`claimSpeechJob`, `claimSpeechPhrase`). A `Service` client only.'}
     AuthClientList:
@@ -1626,6 +1375,7 @@ components:
             UserGroupNums: {type: array, items: {type: integer, format: int64}}
             IsSecurityAdmin: {type: boolean}
             DateTLastLogin: {type: [string, 'null'], format: date-time}
+            IsPasswordResetRequired: {type: boolean, description: 'The user is to choose a new password before anything else; the client asks for it after the sign-in.'}
         Employee:
           type: [object, 'null']
           description: The employee, for a time-clock session or a user linked to an employee.

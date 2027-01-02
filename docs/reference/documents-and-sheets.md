@@ -8,9 +8,9 @@ Patient documents and images (records of files kept in the practice's file store
 
 **Window's reads:** [`getDocumentView`](#get-documentsdocnumview) · [`getEFormDefWhole`](#get-eformdefseformdefnumwhole) · [`getEFormWhole`](#get-eformseformnumwhole) · [`getImagesModule`](#get-imagesmodulespatnum) · [`getMountDefWhole`](#get-mountdefsmountdefnumwhole) · [`getMountView`](#get-mountsmountnumview) · [`getMountWhole`](#get-mountsmountnumwhole) · [`getSheetDefWhole`](#get-sheetdefssheetdefnumwhole) · [`getSheetWhole`](#get-sheetssheetnumwhole)
 
-**Saves:** [`saveImageAdjustments`](#post-documentsadjustments) · [`saveImageAnalysis`](#put-documentsdocnumanalysis) · [`saveChartLetterVersion`](#post-documentsdocnumchartletterversions) · [`saveDocumentThumbnail`](#put-documentsdocnumthumbnail) · [`saveEFormDef`](#post-eformdefssave) · [`saveEForm`](#post-eformssave) · [`saveMountDef`](#post-mountdefssave) · [`saveMount`](#post-mountssave) · [`saveMountThumbnail`](#put-mountsmountnumthumbnail) · [`saveSheetDef`](#post-sheetdefssave) · [`saveSheet`](#post-sheetssave)
+**Saves:** [`saveImageAdjustments`](#post-documentsadjustments) · [`saveImageAnalysis`](#put-documentsdocnumanalysis) · [`saveChartLetterVersion`](#post-documentsdocnumchartletterversions) · [`saveDocumentThumbnail`](#put-documentsdocnumthumbnail) · [`saveEFormDef`](#post-eformdefssave) · [`saveEForm`](#post-eformssave) · [`saveImageShares`](#post-imagesharessave) · [`saveMountDef`](#post-mountdefssave) · [`saveMount`](#post-mountssave) · [`saveMountThumbnail`](#put-mountsmountnumthumbnail) · [`saveSheetDef`](#post-sheetdefssave) · [`saveSheet`](#post-sheetssave)
 
-**Other operations:** [`listDocumentImports`](#get-documentimports) · [`getDocumentImport`](#get-documentimportsimportnum) · [`completeDocumentImport`](#post-documentimportsimportnumcomplete) · [`discardDocumentImport`](#post-documentimportsimportnumdiscard) · [`releaseDocumentImport`](#post-documentimportsimportnumrelease) · [`adoptPatientFiles`](#post-documentsadopt) · [`allocateDocument`](#post-documentsallocate) · [`fileCapture`](#post-documentscaptures) · [`logCaptureDiscarded`](#post-documentscapturesdiscarded) · [`findCaptures`](#post-documentscapturesfind) · [`logCaptureEvent`](#post-documentscaptureslog) · [`addCaptureOriginal`](#post-documentscapturesoriginals) · [`listChartLetters`](#get-documentschartletters) · [`createChartLetter`](#post-documentschartletters) · [`recoverChartLetterEdit`](#post-documentschartlettersrecover) · [`copyImages`](#post-documentscopy) · [`uploadDocumentFile`](#post-documentsfiles) · [`discardDocumentFile`](#post-documentsfilesdiscard) · [`importDocument`](#post-documentsimport) · [`runImagesMaintenanceCheck`](#post-documentsmaintenancecheck) · [`moveImagesToPatient`](#post-documentsmovetopatient) · [`getDocumentStore`](#get-documentsstore) · [`getImageAnalysis`](#get-documentsdocnumanalysis) · [`deleteImageAnalysis`](#delete-documentsdocnumanalysis) · [`getChartLetter`](#get-documentsdocnumchartletter) · [`updateChartLetter`](#put-documentsdocnumchartletter) · [`deleteChartLetter`](#delete-documentsdocnumchartletter) · [`logChartLetterMismatch`](#post-documentsdocnumchartletterlogmismatch) · [`convertDocumentNote`](#post-documentsdocnumconvertnote) · [`getDocumentFile`](#get-documentsdocnumfile) · [`getDocumentLocation`](#get-documentsdocnumlocation) · [`prepareDocumentImage`](#post-documentsdocnumprepare) · [`renameDocument`](#post-documentsdocnumrename) · [`signDocument`](#post-documentsdocnumsign) · [`getDocumentSignature`](#get-documentsdocnumsignature) · [`getDocumentThumbnail`](#get-documentsdocnumthumbnail) · [`createEFormDefs`](#post-eformdefssavenew) · [`fillEForm`](#post-eformsfill) · [`reorderMountDefs`](#post-mountdefsreorder) · [`setSlotRotation`](#post-mountitemsmountitemnumrotateonacquire) · [`createMountFromDef`](#post-mountsfromdef) · [`groupImagesIntoMount`](#post-mountsgroup) · [`discardMount`](#post-mountsmountnumdiscard) · [`dropImageIntoMount`](#post-mountsmountnumdrop) · [`placeMountImage`](#post-mountsmountnumplace) · [`retakeMountImage`](#post-mountsmountnumretake) · [`splitMount`](#post-mountsmountnumsplit) · [`takeImageOutOfMount`](#post-mountsmountnumtakeout) · [`getMountThumbnail`](#get-mountsmountnumthumbnail) · [`listPracticeFiles`](#get-practicefiles) · [`getPracticeFile`](#get-practicefilesfile) · [`uploadPracticeFile`](#post-practicefilesfiles) · [`convertUserDashboard`](#post-sheetdefsconvertdashboard) · [`clearKioskSheets`](#post-sheetsclearkiosk) · [`fillSheet`](#post-sheetsfill) · [`fillSheets`](#post-sheetsfillmany) · [`createSheetFromDef`](#post-sheetsfromdef) · [`logSheetOutput`](#post-sheetslog) · [`createSheets`](#post-sheetssavenew)
+**Other operations:** [`adoptPatientFiles`](#post-documentsadopt) · [`fileCapture`](#post-documentscaptures) · [`logCaptureDiscarded`](#post-documentscapturesdiscarded) · [`findCaptures`](#post-documentscapturesfind) · [`logCaptureEvent`](#post-documentscaptureslog) · [`addCaptureOriginal`](#post-documentscapturesoriginals) · [`listChartLetters`](#get-documentschartletters) · [`createChartLetter`](#post-documentschartletters) · [`recoverChartLetterEdit`](#post-documentschartlettersrecover) · [`copyImages`](#post-documentscopy) · [`uploadDocumentFile`](#post-documentsfiles) · [`discardDocumentFile`](#post-documentsfilesdiscard) · [`runImagesMaintenanceCheck`](#post-documentsmaintenancecheck) · [`moveImagesToPatient`](#post-documentsmovetopatient) · [`getDocumentStore`](#get-documentsstore) · [`getImageAnalysis`](#get-documentsdocnumanalysis) · [`deleteImageAnalysis`](#delete-documentsdocnumanalysis) · [`getChartLetter`](#get-documentsdocnumchartletter) · [`updateChartLetter`](#put-documentsdocnumchartletter) · [`deleteChartLetter`](#delete-documentsdocnumchartletter) · [`logChartLetterMismatch`](#post-documentsdocnumchartletterlogmismatch) · [`convertDocumentNote`](#post-documentsdocnumconvertnote) · [`getDocumentFile`](#get-documentsdocnumfile) · [`prepareDocumentImage`](#post-documentsdocnumprepare) · [`signDocument`](#post-documentsdocnumsign) · [`getDocumentSignature`](#get-documentsdocnumsignature) · [`getDocumentThumbnail`](#get-documentsdocnumthumbnail) · [`getEFormKind`](#get-eformdefskind) · [`createEFormDefs`](#post-eformdefssavenew) · [`fillEForm`](#post-eformsfill) · [`reorderMountDefs`](#post-mountdefsreorder) · [`setSlotRotation`](#post-mountitemsmountitemnumrotateonacquire) · [`createMountFromDef`](#post-mountsfromdef) · [`groupImagesIntoMount`](#post-mountsgroup) · [`discardMount`](#post-mountsmountnumdiscard) · [`dropImageIntoMount`](#post-mountsmountnumdrop) · [`placeMountImage`](#post-mountsmountnumplace) · [`retakeMountImage`](#post-mountsmountnumretake) · [`splitMount`](#post-mountsmountnumsplit) · [`takeImageOutOfMount`](#post-mountsmountnumtakeout) · [`getMountThumbnail`](#get-mountsmountnumthumbnail) · [`listPracticeFiles`](#get-practicefiles) · [`getPracticeFile`](#get-practicefilesfile) · [`uploadPracticeFile`](#post-practicefilesfiles) · [`convertUserDashboard`](#post-sheetdefsconvertdashboard) · [`getSheetKind`](#get-sheetdefskind) · [`clearKioskSheets`](#post-sheetsclearkiosk) · [`fillSheet`](#post-sheetsfill) · [`fillSheets`](#post-sheetsfillmany) · [`logSheetOutput`](#post-sheetslog) · [`createSheets`](#post-sheetssavenew)
 
 ## Simple operations
 
@@ -19,142 +19,14 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | Table | Operations | Better saved with |
 |---|---|---|
 | `/documents` | [list](simple-documents-and-sheets.md#get-documents) · [get](simple-documents-and-sheets.md#get-documentsdocnum) · [create](simple-documents-and-sheets.md#post-documents) · [update](simple-documents-and-sheets.md#put-documentsdocnum) · [delete](simple-documents-and-sheets.md#delete-documentsdocnum) |  |
-| `/eformdefs` | [list](simple-documents-and-sheets.md#get-eformdefs) · [get](simple-documents-and-sheets.md#get-eformdefseformdefnum) · [delete](simple-documents-and-sheets.md#delete-eformdefseformdefnum) | [`createEFormDefs`](documents-and-sheets.md#post-eformdefssavenew) (create), [`saveEFormDef`](documents-and-sheets.md#post-eformdefssave) |
-| `/eformfielddefs` | [list](simple-documents-and-sheets.md#get-eformfielddefs) · [get](simple-documents-and-sheets.md#get-eformfielddefseformfielddefnum) | [`saveEFormDef`](documents-and-sheets.md#post-eformdefssave) |
-| `/eformfields` | [list](simple-documents-and-sheets.md#get-eformfields) · [get](simple-documents-and-sheets.md#get-eformfieldseformfieldnum) | [`saveEForm`](documents-and-sheets.md#post-eformssave) |
+| `/eformdefs` | [list](simple-documents-and-sheets.md#get-eformdefs) · [delete](simple-documents-and-sheets.md#delete-eformdefseformdefnum) | [`createEFormDefs`](documents-and-sheets.md#post-eformdefssavenew) (create), [`saveEFormDef`](documents-and-sheets.md#post-eformdefssave) |
 | `/eforms` | [list](simple-documents-and-sheets.md#get-eforms) · [get](simple-documents-and-sheets.md#get-eformseformnum) · [delete](simple-documents-and-sheets.md#delete-eformseformnum) | [`saveEForm`](documents-and-sheets.md#post-eformssave) |
-| `/mountdefs` | [list](simple-documents-and-sheets.md#get-mountdefs) · [get](simple-documents-and-sheets.md#get-mountdefsmountdefnum) · [delete](simple-documents-and-sheets.md#delete-mountdefsmountdefnum) | [`saveMountDef`](documents-and-sheets.md#post-mountdefssave) |
-| `/mountitems` | [list](simple-documents-and-sheets.md#get-mountitems) · [get](simple-documents-and-sheets.md#get-mountitemsmountitemnum) | [`saveMount`](documents-and-sheets.md#post-mountssave) |
-| `/mounts` | [list](simple-documents-and-sheets.md#get-mounts) · [get](simple-documents-and-sheets.md#get-mountsmountnum) · [update](simple-documents-and-sheets.md#put-mountsmountnum) · [delete](simple-documents-and-sheets.md#delete-mountsmountnum) | [`createMountFromDef`](documents-and-sheets.md#post-mountsfromdef) (create), [`saveMount`](documents-and-sheets.md#post-mountssave) (update) |
-| `/sheetdefs` | [list](simple-documents-and-sheets.md#get-sheetdefs) · [get](simple-documents-and-sheets.md#get-sheetdefssheetdefnum) · [delete](simple-documents-and-sheets.md#delete-sheetdefssheetdefnum) | [`saveSheetDef`](documents-and-sheets.md#post-sheetdefssave) |
-| `/sheetfielddefs` | [list](simple-documents-and-sheets.md#get-sheetfielddefs) · [get](simple-documents-and-sheets.md#get-sheetfielddefssheetfielddefnum) | [`saveSheetDef`](documents-and-sheets.md#post-sheetdefssave) |
-| `/sheetfields` | [list](simple-documents-and-sheets.md#get-sheetfields) · [get](simple-documents-and-sheets.md#get-sheetfieldssheetfieldnum) | [`saveSheet`](documents-and-sheets.md#post-sheetssave) |
+| `/mountdefs` | [list](simple-documents-and-sheets.md#get-mountdefs) · [delete](simple-documents-and-sheets.md#delete-mountdefsmountdefnum) | [`saveMountDef`](documents-and-sheets.md#post-mountdefssave) |
+| `/mounts` | [update](simple-documents-and-sheets.md#put-mountsmountnum) · [delete](simple-documents-and-sheets.md#delete-mountsmountnum) | [`createMountFromDef`](documents-and-sheets.md#post-mountsfromdef) (create), [`saveMount`](documents-and-sheets.md#post-mountssave) (update) |
+| `/sheetdefs` | [list](simple-documents-and-sheets.md#get-sheetdefs) · [delete](simple-documents-and-sheets.md#delete-sheetdefssheetdefnum) | [`saveSheetDef`](documents-and-sheets.md#post-sheetdefssave) |
 | `/sheets` | [list](simple-documents-and-sheets.md#get-sheets) · [get](simple-documents-and-sheets.md#get-sheetssheetnum) · [delete](simple-documents-and-sheets.md#delete-sheetssheetnum) | [`createSheets`](documents-and-sheets.md#post-sheetssavenew) (create), [`saveSheet`](documents-and-sheets.md#post-sheetssave) |
 
 ## Operations
-
-### `GET /documentimports`
-
-**List imports from imaging programs, quarantined ones first.**
-
-The API's own record of every import, kept with its reasons; staff work the quarantined ones.
-
-Operation: `listDocumentImports` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Status` | query | one of `Accepted`, `AlreadyImported`, `Quarantined`, `Completed`, `Released`, `Discarded`, `Expired` | Only imports in this state. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ExternalSource` | query | string | Only imports from this kind of program. |
-| `DateFrom` | query | string (date-time) | Only imports started on or after this time. |
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [DocumentImportList](#documentimportlist)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /documentimports/{ImportNum}`
-
-**Get one import.**
-
-Operation: `getDocumentImport` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ImportNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [DocumentImport](#documentimport)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `POST /documentimports/{ImportNum}/Complete`
-
-**Record an accepted import once its file is written.**
-
-Checks the file at the allocated path (and its SHA-256 when the request gave one) and records the document with the import's details. If the file is missing or differs the import stays accepted and the call is refused (409 `file_missing`, 422 `hash_mismatch`). Sent again, it answers the completed import; one in any other state is refused (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`).
-
-Operation: `completeDocumentImport` · since 1.0 · permission: `ImageCreate` · can answer with `getImagesModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ImportNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [DocumentImport](#documentimport)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `POST /documentimports/{ImportNum}/Discard`
-
-**Discard a quarantined import.**
-
-Removes the quarantined file and closes the import and its alert; the decision is logged. `ImageDelete` keeps its date limit, against the day the import began. An import in any other state is refused (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`), and one whose release was stopped after the image was in a chart is not discarded (409 `import_in_chart`): release it to the same patient again, and delete the image there.
-
-Operation: `discardDocumentImport` · since 1.0 · permission: `ImageDelete`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ImportNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [DocumentImport](#documentimport)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `POST /documentimports/{ImportNum}/Release`
-
-**Attach a quarantined import to the patient a person confirmed.**
-
-Staff decide which patient the file belongs to (the one named, or another). The server moves the file from quarantine into that patient's folder under a new name, records the document, and clears the workflow alert. The decision is logged with the user. A release that was stopped is finished by the same request. One in any other state is refused (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`), and so is a file that the importer has not written yet (409 `file_missing`) or that is not the one described (422 `hash_mismatch`).
-
-Operation: `releaseDocumentImport` · since 1.0 · permission: `ImageCreate` · can answer with `getImagesModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ImportNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [DocumentImport](#documentimport)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /documents/Adjustments`
 
@@ -166,7 +38,7 @@ Operation: `saveImageAdjustments` · since 1.0 · permission: `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -175,7 +47,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ImageAdjustmentsSaved](#imageadjustmentssaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -192,7 +64,7 @@ Operation: `adoptPatientFiles` · since 1.0 · permission: `ImagingModule` · ca
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -202,38 +74,12 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [DocumentsAdopted](#documentsadopted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
-
-### `POST /documents/Allocate`
-
-**Get the folder and file name for a new document.**
-
-Gives the patient an image folder if they have none (as the client does: the letters of the last and first name and the patient number, under the folder of its first letter) and returns a file name unique in the folder and never used by a record: the label, the time and a random part, with the extension. Nothing is recorded until `POST /documents`; an unused name is simply not used. Paths are relative to the file store's root (`Store`). For a store of the kind `Folder` alone, where the client writes the file itself: 409 `store_not_folder` for any other, where the client gives the file with `uploadDocumentFile`.
-
-Operation: `allocateDocument` · since 1.0 · permission: `ImageCreate`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [DocumentAllocation](#documentallocation)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/Captures`
 
@@ -278,7 +124,7 @@ Operation: `fileCapture` · since 1.0 · permission: `ImageCreate` or `ImageEdit
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ImageCapture](#imagecapture)
@@ -288,7 +134,7 @@ Request body (`application/json`): [ImageCapture](#imagecapture)
 | `200` | The result. (application/json: [ImageCaptureFiled](#imagecapturefiled)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -305,7 +151,7 @@ Operation: `logCaptureDiscarded` · since 1.0 · permission: `ImageDelete`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -314,7 +160,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -339,7 +185,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [CapturesFound](#capturesfound)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -353,7 +199,7 @@ Operation: `logCaptureEvent` · since 1.0 · permission: `ImageCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -362,7 +208,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -393,7 +239,7 @@ Operation: `addCaptureOriginal` · since 1.0 · permission: `ImageCreate` · can
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [CaptureOriginal](#captureoriginal)
@@ -403,7 +249,7 @@ Request body (`application/json`): [CaptureOriginal](#captureoriginal)
 | `200` | The result. (application/json: [CaptureOriginalAdded](#captureoriginaladded)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -430,7 +276,7 @@ Operation: `listChartLetters` · since 1.0 · permission: `ChartModule`
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -447,7 +293,7 @@ Operation: `createChartLetter` · since 1.0 · permission: `ProcComplCreate` · 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`multipart/form-data`): object
@@ -457,7 +303,7 @@ Request body (`multipart/form-data`): object
 | `200` | The letter. (application/json: [ChartLetter](#chartletter)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -479,7 +325,7 @@ Operation: `recoverChartLetterEdit` · since 1.0 · permission: `ProcCompleteNot
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`multipart/form-data`): object
 
@@ -488,7 +334,7 @@ Request body (`multipart/form-data`): object
 | `200` | What became of it. (application/json: [ChartLetterRecovered](#chartletterrecovered)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -505,7 +351,7 @@ Operation: `copyImages` · since 1.0 · permission: `ImageCreate` · can answer 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ImagesCopy](#imagescopy)
@@ -515,7 +361,7 @@ Request body (`application/json`): [ImagesCopy](#imagescopy)
 | `200` | The result. (application/json: [ImagesCopied](#imagescopied)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -526,7 +372,7 @@ Request body (`application/json`): [ImagesCopy](#imagescopy)
 
 **Give the API a new file for a patient.**
 
-`multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `TreatPlanCopy` is no PDF, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles` is false. What a file is, its extension says. Nothing in it is checked against that: a `.dcm` file that cannot be read as DICOM is kept too, as a file whose picture nobody can show (`fileCapture` is stricter).
+`multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it the patient's image folder, made if they have none, and a name that is unique in the folder and never used by a record: the label, the time and a random part, with the extension. It writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `TreatPlanCopy` is no PDF, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles` is false. What a file is, its extension says. Nothing in it is checked against that: a `.dcm` file that cannot be read as DICOM is kept too, as a file whose picture nobody can show (`fileCapture` is stricter).
 Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe to repeat at any time later: the same key and content are answered with the same name, and no second file is made (409 `file_key_used` for another content or patient). A file that nobody records within 24 hours is recorded by the API in the first image category, as one found in the patient's folder is (`adoptPatientFiles`), so that no image is lost; `discardDocumentFile` takes one back that is not wanted.
 **Permission.** `ImageCreate` (403 `not_granted`); with `Origin`, what is asked where the file comes from, and nothing else (`DocumentOrigin`). With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about to be filed for another patient. Such a file shows nowhere until `fileCapture` files it with a `Recovery` of the kind `Reassigned`; nothing else can record it (409 `for_reassign`), and after 24 hours without it the file is removed, not recorded: the client still has the capture.
 `Purpose` `TreatPlanCopy` is the practice's own copy of a treatment plan that is about to be signed (`signTreatPlan`, `PdfFileKey`); `TreatPlanSign` is enough for it, and it is a `.pdf`. Only that operation takes it, for the same user and patient; anything else is refused with 409 `for_treat_plan`. It waits apart from the patients' files and shows nowhere, and 24 hours after it was given it is removed if no signature took it. The purpose of a file never changes: the same `FileKey` with another one is 409 `file_key_used`, and so is a `TreatPlanCopy` given again by another user.
@@ -535,7 +381,7 @@ Operation: `uploadDocumentFile` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`multipart/form-data`): object
 
@@ -544,7 +390,7 @@ Request body (`multipart/form-data`): object
 | `200` | The result. (application/json: [DocumentFileStored](#documentfilestored)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -561,7 +407,7 @@ Operation: `discardDocumentFile` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -570,69 +416,12 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
-
-### `POST /documents/Import`
-
-**Bring in a file from an imaging program, after checking the patient.**
-
-For programs that bring captures from imaging devices into patients' charts. The importer says which
-patient it believes the file belongs to (`PatNum`) and what the device recorded about the patient
-(`Identity`); the server decides. **A file is never attached to the wrong patient: on any doubt it
-is quarantined.** The checks, in order:
-
-1. `ExternalGUID` (one per capture) is the importer's idempotency key. If a document already has it
-   for this patient, the answer is `AlreadyImported` with that document; if it belongs to another
-   patient, the import is quarantined (`guid_on_other_patient`).
-2. The patient exists and is not deleted; a patient merged into another is not followed
-   (`patient_merged`): the importer must fix its own link.
-3. The identity matches the chart: last name and first name compared without case, accents, spaces
-   and punctuation (a preferred name in parentheses ignored; a chart with no first name matched on
-   the last name; names the device shortened compared on the shortened length), and the birth date
-   equal, or unknown on both sides. Every field that differs is a reason (`last_name`,
-   `first_name`, `birthdate`); reasons name fields, never values.
-4. Where the importer knows that more than one of its own patient records claims this chart, it says
-   so (`ClaimantCount`), and the import is quarantined (`ambiguous_link`).
-
-Accepted: the answer carries the folder and file name, as `Allocate` does; the importer writes the
-file there and calls `documentimports/{ImportNum}/Complete`. Quarantined: the answer carries a path
-in the store's quarantine folder, outside every patient's folder; the importer writes the file
-there, and a workflow alert asks staff to decide (`documentimports/{ImportNum}/Release` or
-`Discard`). An accepted import that is not completed within 24 hours expires, unless its file is there
-and is the one described: then the server completes it.
-
-The same capture sent again while its import is open is checked anew, under the same `ImportNum`: one
-that was quarantined is accepted once the chart or the importer's link was put right. The answer then
-has the new place, the file at the old one is deleted, and the importer writes it again. One that staff
-released to another patient is `AlreadyImported` with that document. One that staff discarded, or whose
-document was deleted since, is answered as it is and not brought in again.
-
-The importer writes the file itself, so this needs a store that is a folder (409 `store_not_folder`).
-
-Operation: `importDocument` · since 1.0 · permission: `ImageCreate` · can answer with `getImagesModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [DocumentImportRequest](#documentimportrequest)
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [DocumentImport](#documentimport)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 
 ### `POST /documents/MaintenanceCheck`
 
@@ -652,7 +441,7 @@ Operation: `runImagesMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -661,7 +450,7 @@ Request body (`application/json`): object
 | `200` | What the check found or fixed. (application/json: [ImagesMaintenanceCheckResult](#imagesmaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -672,13 +461,13 @@ Request body (`application/json`): object
 
 **Move images, or a mount with its images, to another patient.**
 
-A chart letter stays in its chart (409 `chart_letter`). Either `Documents` or `Mount`. Every record keeps its number and all that is on it: category, date, teeth, provider, type, note, signature, filters, drawings, the other image of a pair, which goes along, whether the two are single, unmounted or in a slot. A pair's other image that is in a mount which stays leaves that mount first, as `takeImageOutOfMount` does. All checks for all of them come first: `ImageDelete` with its date limit for each image (a mount's own date for the mount), and `SignedImageEdit` where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement` and `saved_treatment_plan`, with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since it was read. Then every file is copied into the other patient's folder and compared, then the records change, all or none, then the old files go: a stop leaves a file too many, never an image less. Entered in the security log of both patients. Emits `document.updated` for each, and `mount.updated`, each of them once for either patient, so that the screens of both are known to be out of date.
+A chart letter stays in its chart (409 `chart_letter`). Either `Documents` or `Mount`. Every record keeps its number and all that is on it: category, date, teeth, provider, type, note, signature, filters, drawings, the other image of a pair, which goes along, whether the two are single, unmounted or in a slot. A pair's other image that is in a mount which stays leaves that mount first, as `takeImageOutOfMount` does. All checks for all of them come first: `ImageCreate`, for the patient who gets them (from the version that serves `listSpeechRecordings`); `ImageDelete` with its date limit for each image (a mount's own date for the mount), and `SignedImageEdit` where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement` and `saved_treatment_plan`, with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since it was read. Then every file is copied into the other patient's folder and compared, then the records change, all or none, then the old files go: a stop leaves a file too many, never an image less. Entered in the security log of both patients. Emits `document.updated` for each, and `mount.updated`, each of them once for either patient, so that the screens of both are known to be out of date.
 
 Operation: `moveImagesToPatient` · since 1.0 · permission: `ImageDelete` · can answer with `getImagesModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ImagesMove](#imagesmove)
@@ -688,7 +477,7 @@ Request body (`application/json`): [ImagesMove](#imagesmove)
 | `200` | The result. (application/json: [ImagesMoved](#imagesmoved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -699,7 +488,7 @@ Request body (`application/json`): [ImagesMove](#imagesmove)
 
 **Describe the practice's file store.**
 
-Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give their files to the API (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice's image folder setting, as each kind of client reaches it) and how paths are written in it. No address, account or credential of an SFTP server or a Dropbox account is ever answered. `Allocate` and a file written by the client itself work with `Folder` alone; `uploadDocumentFile` works with every kind once `AcceptsFiles` is true.
+Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give their files to the API (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice's image folder setting, as each kind of client reaches it) and how paths are written in it. No address, account or credential of an SFTP server or a Dropbox account is ever answered. `uploadDocumentFile` works with every kind once `AcceptsFiles` is true.
 
 From the version that serves `getTreatPlanModule`, any signed-in member of the staff asks (403 `staff_only`): every program that gives a file goes by `AcceptsFiles` and `MaxFileBytes`. `Roots` and `QuarantineFolder` are left out for a caller without `ImagingModule`. An older version asks for `ImagingModule` for the whole answer (403) and answers `Kind` and `Roots` alone. The answer never waits for a slow store: `IsAvailable` is what the last check saw.
 
@@ -710,7 +499,7 @@ Operation: `getDocumentStore` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [DocumentStore](#documentstore)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -753,7 +542,7 @@ Operation: `getImageAnalysis` · since 1.0 · permission: `ImagingModule`
 | `200` | The result. (application/json: [ImageAnalysis](#imageanalysis)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -778,7 +567,7 @@ Request body (`application/json`): [ImageAnalysisSave](#imageanalysissave)
 | `200` | The result. (application/json: [ImageAnalysis](#imageanalysis)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -805,7 +594,7 @@ Operation: `deleteImageAnalysis` · since 1.0 · permission: `ImageEdit` · can 
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -828,7 +617,7 @@ Operation: `getChartLetter` · since 1.0 · permission: `ChartModule`
 | `200` | The result. (application/json: [ChartLetterState](#chartletterstate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -858,7 +647,7 @@ Request body (`application/json`): [ChartLetterChange](#chartletterchange)
 | `200` | The letter. (application/json: [ChartLetter](#chartletter)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -886,7 +675,7 @@ Operation: `deleteChartLetter` · since 1.0 · permission: `ProcCompleteNote` ·
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -903,14 +692,14 @@ Operation: `logChartLetterMismatch` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -934,7 +723,7 @@ Operation: `saveChartLetterVersion` · since 1.0 · permission: `ProcCompleteNot
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`multipart/form-data`): object
@@ -944,7 +733,7 @@ Request body (`multipart/form-data`): object
 | `200` | The current version. (application/json: [ChartLetter](#chartletter)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -962,7 +751,7 @@ Operation: `convertDocumentNote` · since 1.0 · permission: `ImageCreate` or `I
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -972,7 +761,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Document](#document)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -983,7 +772,7 @@ Request body (`application/json`): object
 
 **Get a document's file.**
 
-The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 409 `file_damaged` when the practice keeps its files in the database and this one is not there whole: never answered in part; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Pictures, PDF, plain text, sound, video and office documents have their own media type. Anything else is `application/octet-stream` and always answered as a file to be saved, also without `Attachment`: a page or a drawing that could run something (`.html`, `.svg`, `.xml`), or an extension the API does not know, is never shown by a browser. Never cached by anything between (`Cache-Control: private, no-cache`).
+The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. Without `Drawn` and `ShareNum` this is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 409 `file_damaged` when the practice keeps its files in the database and this one is not there whole: never answered in part; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Pictures, PDF, plain text, sound, video and office documents have their own media type. Anything else is `application/octet-stream` and always answered as a file to be saved, also without `Attachment`: a page or a drawing that could run something (`.html`, `.svg`, `.xml`), or an extension the API does not know, is never shown by a browser. Never cached by anything between (`Cache-Control: private, no-cache`).
 
 Without `ImagingModule`: the patient's picture (`Picture` of `getFamilyModule`), which every module shows, with the permission of any module; and with `ChartModule` a chart letter's file and that of an image the chart shows. Another is 403.
 
@@ -991,58 +780,43 @@ Without `ImagingModule`: the patient's picture (`Picture` of `getFamilyModule`),
 
 **With `SheetDefNum` and `PatNum`**, for a new sheet that is not saved yet: the pictures that `fillSheet` would put on it now, for whoever may fill it: of each `PatImage` of this layout the newest picture of its category that this patient has, and the images in it when that is a mount. Any other is 404, a picture that was the newest when the sheet was filled and is not any more too: the client fills the sheet anew. Both are needed (400), and not together with `SheetNum`.
 
+**The same two with a layout of the patient dashboard** (`PatientDashboardWidget`): the pictures that `getPatientDashboard` answers for this patient now, for whoever may open that layout there (`DashboardWidget` for it). Any other is 404. With `DashboardWidget` alone only these; another is 403.
+
 **With `For` and `PatNum`**, to choose an image: a document in the list of `getImagesToChoose` or in a mount there, for whoever may choose for that, and with `SheetNum`, `TaskNum` or `ClaimNum` as the list was asked. Without the permission to choose it is 403, and any other image is 404, to a caller who may not open it without `For` either. Not together with `SheetDefNum`.
 
 **The images the chart shows**, as the program's Chart does: a document whose category is an image category marked for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document in a mount of such a category. The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`), where the program's chart shows none.
 
 **A file that came with a laboratory's result** which is attached to no patient yet (`DocNum` of a `medlabresults` row): with `ChartModule`, from the version on that serves `getMedLabMessage`. Its document has no patient.
 
-Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `ChartModule` or `FamilyModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ManageModule`
+**With `Drawn`**, where the feature `ImageShares` is listed on `/imageshares`: not the file but a picture of the document, a JPEG that the server draws, as a patient gets it (`saveImageShares`). `Patient`: as the document shows, with its crop, turn, flip, brightness, contrast and filters. `Comparison`: as one side of a before and after, a photo without brightness, contrast and filters, as the camera took it, and an X-ray with its window alone; with `Frame` only what lies in the frame, else the whole picture. `View`: to lie over the live picture of a camera: as `Comparison`, but without the record's crop and turn, only flipped where the record says so, as a camera's live picture has neither. Drawings are in none of them. It is always drawn anew, so nothing of the file's own (where, when and with what it was taken) is in it, and it is never the stored file: 422 `not_an_image` or `picture_unreadable` when it can't be drawn, `picture_too_large` above the server's limit. The `ETag` stands for what is drawn, and is the `SourceVersion` of `saveImageShares`. With `ShareNum` it is the copy that the patient sees now, 404 when that sharing has ended or doesn't show this document. Both need `ImagingModule`. A server without the feature would answer the file itself, so a client looks for the feature first.
+
+Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `ChartModule` or `FamilyModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ManageModule` or `DashboardWidget`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
 | `Attachment` | query | boolean | true: answered as a file to be saved, under its own name. |
 | `SheetNum` | query | integer (int64) | The sheet that the picture is on, for a caller who opens it with the sheet. |
-| `SheetDefNum` | query | integer (int64) | With `PatNum`, in place of `SheetNum`: the layout of a new sheet that is not saved yet. |
-| `PatNum` | query | integer (int64) | With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is of. |
+| `SheetDefNum` | query | integer (int64) | With `PatNum`, in place of `SheetNum`: the layout of a new sheet that is not saved yet, or of the patient dashboard. |
+| `PatNum` | query | integer (int64) | With `SheetDefNum`: the patient that the new sheet or the dashboard is of. With `For`: the patient that the image is of. |
 | `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | To choose the image from the list of `getImagesToChoose`, with `PatNum`. |
 | `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
 | `ClaimNum` | query | integer (int64) | With `For` = `Claim`: the stored claim. |
+| `Drawn` | query | [ImageDrawnFor](enums.md#imagedrawnfor) | A picture that the server draws, in place of the file. |
+| `Frame` | query | array of number | With `Drawn` = `Comparison`: the frame on this picture, six numbers in this order: `AspectRatio`, `X`, `Y`, `Width`, `Degrees` (`ImageComparisonFrame`), and 1 when `IsFlipped`, else 0. |
+| `Longest` | query | integer (int32) | With `Drawn`: the longer side in pixels. It is never made larger than it is. |
+| `ShareNum` | query | integer (int64) | In place of `Drawn`: the copy of this document that the patient sees in this sharing. |
 | `Range` | header | string | A part of the file, for a video. |
 
 | Response | Meaning |
 |---|---|
-| `200` | The file. (application/octet-stream: string) |
+| `200` | The file, or the picture that was asked for. (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
-| `503` | A dependency is down (the database, the file store, an outside party). |
-
-### `GET /documents/{DocNum}/Location`
-
-**Get where a document's file is, and whether it is there.**
-
-For a client that reads the file from the practice's folder itself. 409 `store_not_folder` for a store of any other kind (`getDocumentStore`): `getDocumentFile` gives the file there, as it does for a folder.
-
-Operation: `getDocumentLocation` · since 1.0 · permission: `ImagingModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DocNum` | path | integer (int64) | **required** ·  |
-| `Hash` | query | boolean | true: also compute the file's SHA-256. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [DocumentLocation](#documentlocation)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/{DocNum}/Prepare`
@@ -1056,7 +830,7 @@ Operation: `prepareDocumentImage` · since 1.0 · permission: `ImagingModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1065,38 +839,11 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Document](#document)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
-
-### `POST /documents/{DocNum}/Rename`
-
-**Give a document's file a new name.**
-
-For a file whose label no longer fits (an image re-classified after its teeth were tagged): the server renames the file in the patient's folder and the record together, keeping the extension, and removes the stale thumbnail. Refused with 409 `name_taken` if another file or record has the new name (compared without case, as the practice's file server does), `file_missing` if the file is not in the folder, and `file_in_use` if it cannot be renamed. `ImageEdit` keeps its date limit, and a signed document needs `SignedImageEdit` as well. When a document of another patient has the new name already, the document's number is added to it (`_<DocNum>`), so that a name still means one document; the answer has the name. The `DocNum` stays. A chart letter keeps its name (409 `chart_letter`).
-
-Operation: `renameDocument` · since 1.0 · permission: `ImageEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [Document](#document)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/{DocNum}/Sign`
 
@@ -1109,7 +856,7 @@ Operation: `signDocument` · since 1.0 · permission: `ImageSignatureCreate` or 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [DocumentSignature](#documentsignature)
@@ -1119,7 +866,7 @@ Request body (`application/json`): [DocumentSignature](#documentsignature)
 | `200` | The result. (application/json: [Document](#document)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1144,7 +891,7 @@ Operation: `getDocumentSignature` · since 1.0 · permission: `ImagingModule`
 | `200` | The result. (application/json: [DocumentSignatureState](#documentsignaturestate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -1157,15 +904,16 @@ Operation: `getDocumentSignature` · since 1.0 · permission: `ImagingModule`
 
 Without `ImagingModule`: with `ChartModule` that of an image the chart shows (`getDocumentFile` says which), and with the permission of any module that of the patient's picture (`Picture` of `getFamilyModule`). Another is 403.
 
-With `For` and `PatNum` also that of an image that somebody chooses, as in `getDocumentFile`.
+With `For` and `PatNum` also that of an image that somebody chooses, as in `getDocumentFile`. With `SheetDefNum` and `PatNum` also that of a picture that the dashboard shows, as in `getDocumentFile`.
 
-Operation: `getDocumentThumbnail` · since 1.0 · permission: `ImagingModule` or `ChartModule` or `FamilyModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ManageModule`
+Operation: `getDocumentThumbnail` · since 1.0 · permission: `ImagingModule` or `ChartModule` or `FamilyModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ManageModule` or `DashboardWidget`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
 | `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | To choose the image from the list of `getImagesToChoose`, with `PatNum`. |
-| `PatNum` | query | integer (int64) | With `For`: the patient that the image is of. An image of another is 404. |
+| `SheetDefNum` | query | integer (int64) | With `PatNum`: the layout of the patient dashboard that shows the picture. |
+| `PatNum` | query | integer (int64) | With `For` or `SheetDefNum`: the patient that the image is of. An image of another is 404. |
 | `SheetNum` | query | integer (int64) | With `For` = `Sheet`: the stored sheet. |
 | `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
 | `ClaimNum` | query | integer (int64) | With `For` = `Claim`: the stored claim. |
@@ -1176,7 +924,7 @@ Operation: `getDocumentThumbnail` · since 1.0 · permission: `ImagingModule` or
 | `200` | The small picture (JPEG or PNG). (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
@@ -1204,7 +952,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1245,7 +993,44 @@ Operation: `getDocumentView` · since 1.0 · permission: `AppointmentsModule` or
 | `200` | The image as a screen shows it. (application/json: [DocumentView](#documentview)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /eformdefs/Kind`
+
+**Get what an eForm can have, and the forms that come with the program.**
+
+For an editor of eForm definitions: what can be chosen when a field is added, as the program's designer offers it, and the program's own forms. It changes with the program's versions, so a client keeps no list of its own. All fields fit all forms, whatever their `FormType`, so there is one answer for all.
+
+**`BuiltIn`** are the forms that come with the program, in its order; `Name` is what `fillEForm` takes as `BuiltIn`. Asked with a `BuiltIn`, that form has its `EFormDef` and `Fields` too, as in `getEFormDefWhole` without their numbers; `DateTCreated` is null. A copy is saved with `saveEFormDef` or `createEFormDefs`: these fields, and of `EFormDef` all but `RevID` and `DateTCreated`.
+
+**`FieldTypes`** are the kinds of field that can be added, in the order of the designer's buttons. `New` is what a new one begins with; what isn't in it is as `EFormFieldDefSave` has it when it is left out. Its `Border` is for the client to choose: the designer takes the one that most fields of the form have, and none for a signature and a medication list.
+
+**`Links`** are the places in the chart that a field of this kind can belong to, the first with an empty `DbLink` for none:
+
+- `allergy:` and `problem:` (`NeedsName`) are followed by the name from the practice's list, as `allergy:Latex`. The name is the label too.
+- `PatField:` with a name is a patient field of the practice. Those are here that aren't hidden and fit the kind: text and currency a `TextField`, a date a `DateField`, a checkbox a `CheckBox`, a pick list `RadioButtons`, with its items that aren't hidden as `Choices`.
+- `Choices` are what the designer begins with, and a practice may change them: what the patient reads (`Shown`, in `PickListVis`) and what is stored (`Stored`, in `PickListDb`), both lists divided by `|`. `StoredValues` has all that can be stored there. One with nothing in `Stored` changes nothing in the chart.
+- `CanAutoImport`: the field may have `AutoImport`. Then it is `IsRequired` as well, but for a `CheckBox` and an `InsPick`. `CanPrefillFromGuar` and `CanBeRequired` are the same for `PrefillFromGuar` and `IsRequired`.
+- An `InsPick` has three choices, and only what is shown of them can be changed. `Fields` are the questions that the designer offers to add behind it: they show when the second choice, New, is picked. Their `ConditionalParent` and `ConditionalValue` are the label and the choice as they are here; a client that changes those changes them in the fields too.
+
+**`SignerNames`** of a `TextField`: with one of these as its `ReportableName` the answer is taken as the name of whoever signs, or as the signer's relationship to the patient.
+
+**`Words`** can stand in brackets in a `Label`, as `[nameFL]`. **`MinorCondition`** is the `ConditionalParent` of a field that only shows when the patient is a minor, and no field may have it as its label.
+
+Operation: `getEFormKind` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `BuiltIn` | query | [EFormBuiltInName](enums.md#eformbuiltinname) | The form whose fields are asked for. Left out: of every form its name only. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EFormKind](#eformkind)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1261,13 +1046,15 @@ A description is required (422 `required`), and two page breaks never follow eac
 
 **Translations** of a field are its whole list when sent, and stay when left out. The texts of a radio field are its label and its options, separated by `|`: when the number of options changes, options are taken off the end of each translation or added empty, as in the designer.
 
-New and changed fields are written first, then those left out are deleted. A stop part-way leaves a definition with fields of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security log. Forms already filled do not change.
+New and changed fields are written first, then those left out are deleted. A stop part-way leaves a definition with fields of both; the same save again finishes it. A save that changes nothing writes nothing. Forms already filled do not change.
+
+Entered in the security log (`Setup`) as a sheet's layout is (`saveSheetDef`): that a definition was added, or what of it was changed, with another order of its fields, and for each label, list of choices and translation that was changed, added or deleted a line with the old and the new words.
 
 Operation: `saveEFormDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [EFormDefSave](#eformdefsave)
@@ -1277,7 +1064,7 @@ Request body (`application/json`): [EFormDefSave](#eformdefsave)
 | `200` | The definition as stored. (application/json: [EFormDefWhole](#eformdefwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1288,13 +1075,13 @@ Request body (`application/json`): [EFormDefSave](#eformdefsave)
 
 **Add several eForm definitions, the program's own or imported ones.**
 
-With `OnlyIfNone` nothing is added when the practice has a definition already, also when two clients ask at the same time: so a client gives a new practice the program's own forms the first time their list is opened. Without it each is added beside those that are there; a description that is taken, whatever its case, gets " (2)", " (3)" and so on. Everything is checked first (422, with the place in the list); a client reads the files itself and leaves out those that are no eForm. All of them are added or none is: when one cannot be written, those before it are taken back, and the same request again starts anew. One with a `FileName` is entered in the security log (`EFormEdit`) as imported from it.
+With `OnlyIfNone` nothing is added when the practice has a definition already, also when two clients ask at the same time: so a client gives a new practice the program's own forms the first time their list is opened. Without it each is added beside those that are there; a description that is taken, whatever its case, gets " (2)", " (3)" and so on. Everything is checked first (422, with the place in the list); a client reads the files itself and leaves out those that are no eForm. All of them are added or none is: when one cannot be written, those before it are taken back, and the same request again starts anew. One with a `FileName` is entered in the security log (`EFormEdit`) as imported from it, any other (`Setup`) as added.
 
 Operation: `createEFormDefs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1303,7 +1090,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1326,7 +1113,7 @@ Operation: `getEFormDefWhole` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [EFormDefWhole](#eformdefwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1348,7 +1135,7 @@ Request body (`application/json`): object
 | `200` | The filled form; nothing is stored. (application/json: [EFormFilled](#eformfilled)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -1375,18 +1162,28 @@ that is new, and empty for one that is cleared.
 
 - 422 `field_required`: a required text, date, choice or box is empty, or a required medication list without an entry and without `IsMedicationNone`. An insurance choice is never required, as an empty one means none;
 - 422 `answers_contradict`: "none" for allergies or problems beside one that is checked or written in, or neither where it is required;
-- 422 `state_invalid` (in a patient form two letters or none), `phone_invalid` in a practice in the United States or Canada, `ssn_invalid` in one in the United States, and `value_invalid` for a patient field or a vital sign that takes a number. A Social Security number that was served masked is sent back as it was, and stays.
+- 422 `state_invalid` (in a patient form two letters or none), `phone_invalid` in a practice in the United States or Canada, `ssn_invalid` in one in the United States, and `value_invalid` for a patient field or a vital sign that takes a number. A Social Security number that was served masked is sent back as it was, and stays;
+- 422 `not_of_family`: a choice of a person (`PatientList`) or of an insurance (`InsPick`) that the program would not offer for the form's patient, as the patient may have the form in their own hands. A person is one of the family who is not deleted; an insurance is a subscription of the family or a coverage of it whose plan is there and not
+  hidden, one of the patient's own coverages, or a pending insurance of the family (`getInsPlansToChoose` with `ForForm` has them). The problem names the field, and never whose the number is. Only a changed answer is looked at: one that stands there already stays, whatever became of it.
+
+**An unfinished form.** With `RequiredSkipped` nothing required is asked for (neither `field_required` nor the missing "none" of `answers_contradict`); the other checks stay. So staff can store a form, have its number and hand it to the patient on a shared device. The Windows program checks at every save and has no such form.
+The form is `IsUnfinished`, in `getEFormWhole` and in the patient's list (`getPatientForms`), until a save without `RequiredSkipped` finishes it; nobody has to clear one that is never answered. A finished form that is saved again with `RequiredSkipped` is unfinished only while something required is missing.
+The save that finishes a form that was made so hands it in: `Status` becomes `Filled`, as of a form filled on a patient's device; it counts as submitted now when it is signed and has no `DateTimeSubmitted`; and `IsAutoImportDue` is said by this save, and not by the one that made the form. This differs from the program, where
+only the save that makes the form imports: then the patient has answered nothing yet, and staff would have to import by hand what the practice set to import by itself. Who made the form finishes it without `EFormEdit`, for as long as the maker of an unsigned sheet can (the forms settings' `SheetMakerHours`), though not with `ClearSignatures`.
+With `InKiosk`, `RequiredSkipped` is refused (422 `not_in_kiosk`), and `ClearSignatures` (409 `signed`).
+
+**An age** in a field's condition (a date field's `<18`) counts today; of a form that keeps an earlier signature on the day of the form, so that it goes on as it was signed. `{PatientIsMinor}` counts on the day of the form, as `IsMinor` says it.
 
 **When it stops part-way:** an existing form loses its signatures before the first answer changes, so it can be left unsigned, but never with a signature over other answers; send it again after reading it. A new form shows only when it is complete.
 
 Entered in the security log (`EFormEdit`), once for a save that changed something, with a word when signatures were cleared; a change of patient in both charts. With `IsAutoImportDue` in the answer, the client takes the answers that import by themselves over into the chart (`importPatientForm`,
-`EFormAuto`): only the save that makes the form says so. The copy of the form in Images is the client's (`createDocument`).
+`EFormAuto`): only the save that makes the form says so, or the one that finishes a form that was made unfinished. Where the server lists `ImportsByItself` on `/eforms`, the API does it itself when it is asked to (`FromForm`), also later and by somebody else, and where it lists `ImportsUnasked` also when nobody asks: `getPatientForms` says `IsImportDue` until then. The copy of the form in Images is the client's (`createDocument`).
 
 Operation: `saveEForm` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getPatientForms` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
@@ -1397,7 +1194,7 @@ Request body (`application/json`): [EFormSaveWhole](#eformsavewhole)
 | `200` | The form as stored. (application/json: [EFormWhole](#eformwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1421,8 +1218,68 @@ Operation: `getEFormWhole` · since 1.0 · permission: `AppointmentsModule` or `
 | `200` | The result. (application/json: [EFormWhole](#eformwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /imageshares/Save`
+
+**Share images and before and afters with the patient, or change or end that.**
+
+Everything that staff do with what a patient sees of the images, in one save: `Items` says what, each with its `Do`. All items are checked first; then all are done, or none.
+
+| `Do` | Takes | Permission |
+|---|---|---|
+| `Share` | `DocNum`, `MountNum` or `ComparisonNum`, one of them; or `Comparison`, a before and after that is not kept yet or was changed, which is then saved and shared in one. `Caption`; `Version` with a `ComparisonNum`, `SourceVersion` with the others | `ImageShare` |
+| `Redraw` | `ShareNum`, `SourceVersion`: the patient gets the image as it shows now | `ImageShare` |
+| `ChangeCaption` | `ShareNum`, `Caption` | `ImageShare` |
+| `Stop` | `ShareNum` | `ImageShare` or `ImageEdit`, without a date limit: ending is always allowed |
+| `SaveComparison` | `Comparison` | `ImageCreate` or `ImageShare` |
+| `DeleteComparison` | `ComparisonNum`, `Version`. One that is shared is ended too | `ImageEdit`, with its date limit against the day on which the before and after was made, or `ImageShare`; and with `ImageCreate` whoever made it |
+| `PutAway` | `ComparisonNum`, `Version`: one that the server made and nobody wants. It is not made again for the same two images | `ImageCreate` or `ImageShare` |
+
+A member that a `Do` doesn't take is 400. The caller needs the permission of every item (403 `not_granted`).
+
+**What the patient gets** is a picture that the server draws at this moment and keeps: a JPEG, at most 2,560 pixels long (a mount 4,096), without anything of the file's own in it, never the stored file. It stays as it was shared when the image is changed afterwards, until somebody
+sends `Redraw` (`HasChanged` says so). Of a before and after two pictures are kept, exactly as large as each other, so that a client only has to lay one over the other. Drawings and the findings of an analysis service are never in them, and of a mount only what is in its slots: an unmounted image (`ItemOrder` -1), such as the one before a retake, is never shown to a patient. **Nothing is done to colors, brightness or teeth:**
+both photos of a before and after are drawn as the camera took them, without the brightness, contrast and filters of their record; X-rays through their own window alone, without filters.
+
+**Who sees it:** the patient, and whoever may act for them in the portal (`exchangeAuthToken`); `PortalReaders` of `getImagesModule` names them. They read it with `listPatientMeImages` and `getPatientMeImageFile`.
+
+**Ends by itself,** with the kept pictures deleted: when the image, the mount or an image of it, or one of the two images of a before and after is deleted or moved to another patient, or is an unmounted image of its mount now, as the earlier one after a retake (`ImageUnmounted`; a mount that was shared with it is then shared anew by somebody). An image that leaves the mount and stands by itself ends nothing. It is never shared with the other patient by that. `deleteDocument`, `deleteMount` and
+`moveImagesToPatient` don't refuse because of it, and the server asks at every look of the patient whether the image is still there and still theirs. After `mergePatients` it is shared with the patient who is kept.
+
+**Checks:** every image is `PatNum`'s (409 `other_patient`), and not an unmounted one of a mount (422 `not_in_a_slot`, also for `CompareDocNums` of `getImagesModule`), a photo, an X-ray or another picture (422 `not_an_image`) and can be drawn (422 `picture_unreadable`, `picture_too_large`); `SourceVersion`, when it is sent, is that of the picture as it would be drawn now (409 `source_changed`: show it
+again and ask); `Version` is the one that is kept (412); the practice's images are in a store that has a place for the patient's copies (409 `store_not_folder`, which `CannotShare` of `getImagesModule` says before; 503 `store_unavailable` while it is away); for `Share` the patient is not deleted, archived or deceased (409 `patient_inactive`). One that is shared already is not shared twice: `Share` then is a `Redraw` with the new caption. `Stop` of one that has ended changes nothing.
+
+**A before and after that is not kept yet** (`Comparison` without a `ComparisonNum`, of `SaveComparison` and `Share`) has no `Version` that stands for its two images. So each side takes the `SourceVersion` that `getImagesModule` answered with it: when one of the two was cropped, turned, flipped or replaced since, its frame lies
+elsewhere, and nothing is saved (409 `source_changed`: have it worked out again, and ask). A client always sends both, also of a kept one.
+
+**Which is the before** is what the client sends: to swap the two, `SaveComparison` or `Share` with the sides exchanged. A before that is younger than the after is taken, as an imported photo can carry the day of its import.
+
+**`Notify`:** the workflow job `SharedImagesNotice`, when it is on, tells the patient some time afterwards that there is something new, once for everything.
+
+Entered in the security log under `ImageShare`, for the patient and with the image's number: what was shared, drawn anew, ended or changed. Never the words. What a patient looks at is in the service's own audit events.
+
+Operation: `saveImageShares` · since 1.0 · permission: `ImageShare` or `ImageEdit` or `ImageCreate` · can answer with `getImagesModule` (`Openpms-Screen`)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was saved. (application/json: [ImageSharesSaved](#imagesharessaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
 ### `GET /imagesmodules/{PatNum}`
@@ -1439,6 +1296,10 @@ What the program's Images module shows for a patient, in one answer: the patient
 
 404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered, as is one of another clinic.
 
+**Before and after** (feature `ImageShares` on `/imageshares`). With the part `Shares` come the before and afters of the patient and what is shared with them. Nobody has to make one: **the server does, after an image was filed.** Filing never waits for it. Of each new photo or X-ray it looks for the patient's earlier image of the same view, by the records (it was taken over that one, `ViewOfDocNum` of `fileCapture`; the same slot of the same kind of mount; the same teeth; the same category) and by the pictures themselves. Of photos of the same view that were taken on one day without a mount only the newest counts, as it was taken again. **Two slots of one mount that are called before and after,** by their text or by the layout (the program's "Before and after photos"), are a pair by themselves, also when both images are of one day and whatever treatment there was. Only where a completed procedure that changes how teeth look lies between the two, or both are of its day. It lines the two up by moving, turning, zooming and, for one that was taken in a mirror, flipping, never by bending, and takes as their frame the largest part that both have, with the teeth in the middle. The images themselves are never changed. Where it is sure and nothing in the records speaks against it, the state is `Ready`, else `ToLookAt`. The patient sees neither: only what somebody shares (`saveImageShares`).
+
+With the part `Comparison` comes one of them, or what two images of somebody's choice would make: `ComparisonNum`, or `CompareDocNums`, and with `ComparePoints` lined up anew by what a person marked. Nothing is kept by it. Working it out can take seconds.
+
 Operation: `getImagesModule` · since 1.0 · permission: `ImagingModule`
 
 | Parameter | In | Type | Notes |
@@ -1447,13 +1308,16 @@ Operation: `getImagesModule` · since 1.0 · permission: `ImagingModule`
 | `Parts` | query | array of [ImagesModulePart](enums.md#imagesmodulepart) | What the answer has beside the family itself. Left out, it is `List`. |
 | `DocNum` | query | integer (int64) | The document to show at once: the answer has it as `Chosen`. Not together with `MountNum` (400). |
 | `MountNum` | query | integer (int64) | The mount to show at once: the answer has it as `Chosen`. |
+| `ComparisonNum` | query | integer (int64) | With `Comparison` of `Parts`: a before and after that is there. Not together with `CompareDocNums` (400). |
+| `CompareDocNums` | query | array of integer (int64) | With `Comparison` of `Parts`: two images of this patient, in any order; the older one is the before. Another patient's is 409 `other_patient`, one that is no photo or X-ray 422 `not_an_image`. |
+| `ComparePoints` | query | array of number | With `CompareDocNums`: two to four places that a person marked in both pictures, four numbers for each: x and y in the first of `CompareDocNums`, x and y in the second, in parts of the width and height of the whole picture as it shows (`Drawn` = `Comparison` without `Frame`). The two are then lined up by what fits them best. |
 
 | May have changed after | Which |
 |---|---|
 | `patient.*`, `patientlink.*`, `document.*`, `mount.*` | of a patient in `Covers.PatNums` |
 | `mountitem.*` | of a patient in `Covers.PatNums`, only with `DocNum`, `MountNum`, `Parts` |
 | `imagedraw.*`, `documentadjust.*` | of a patient in `Covers.PatNums`, only with `DocNum`, `MountNum` |
-| `appointment.*` | of a patient in `Covers.PatNums`, only with `Parts` |
+| `appointment.*`, `imageshare.*`, `imagecomparison.*`, `procedure.*` | of a patient in `Covers.PatNums`, only with `Parts` |
 | `definition.*`, `deflink.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
@@ -1465,7 +1329,7 @@ Operation: `getImagesModule` · since 1.0 · permission: `ImagingModule`
 | `200` | The images screen's data. (application/json: [ImagesModule](#imagesmodule)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1479,7 +1343,7 @@ Operation: `reorderMountDefs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1488,7 +1352,7 @@ Request body (`application/json`): object
 | `204` | Moved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -1502,7 +1366,7 @@ Operation: `saveMountDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `MountDefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [MountDefSave](#mountdefsave)
@@ -1512,7 +1376,7 @@ Request body (`application/json`): [MountDefSave](#mountdefsave)
 | `200` | The record as stored. (application/json: [MountDefWhole](#mountdefwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1535,7 +1399,7 @@ Operation: `getMountDefWhole` · since 1.0 · permission: `ImagingModule` or `Se
 |---|---|
 | `200` | The record with its rows. (application/json: [MountDefWhole](#mountdefwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1550,7 +1414,7 @@ Operation: `setSlotRotation` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountItemNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1559,7 +1423,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [MountItem](#mountitem)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1575,7 +1439,7 @@ Operation: `createMountFromDef` · since 1.0 · permission: `ImageCreate` · can
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1585,7 +1449,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Mount](#mount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1601,7 +1465,7 @@ Operation: `groupImagesIntoMount` · since 1.0 · permission: `ImageCreate` · c
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1611,7 +1475,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Mount](#mount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1627,7 +1491,7 @@ Operation: `saveMount` · since 1.0 · permission: `ImageEdit` · can answer wit
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `MountNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
@@ -1638,7 +1502,7 @@ Request body (`application/json`): [MountSave](#mountsave)
 | `200` | The record as stored. (application/json: [MountWhole](#mountwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1656,7 +1520,7 @@ Operation: `discardMount` · since 1.0 · permission: `ImageCreate` · can answe
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1667,7 +1531,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1684,7 +1548,7 @@ Operation: `dropImageIntoMount` · since 1.0 · permission: `ImageEdit` or `Imag
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1694,7 +1558,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1718,7 +1582,7 @@ Operation: `placeMountImage` · since 1.0 · permission: `ImageEdit` · can answ
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [MountImagePlace](#mountimageplace)
@@ -1728,7 +1592,7 @@ Request body (`application/json`): [MountImagePlace](#mountimageplace)
 | `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1745,7 +1609,7 @@ Operation: `retakeMountImage` · since 1.0 · permission: `ImageCreate` · can a
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1755,7 +1619,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1772,7 +1636,7 @@ Operation: `splitMount` · since 1.0 · permission: `ImageEdit` · can answer wi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1782,7 +1646,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1799,7 +1663,7 @@ Operation: `takeImageOutOfMount` · since 1.0 · permission: `ImageEdit` · can 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1809,7 +1673,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1821,6 +1685,8 @@ Request body (`application/json`): object
 
 As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away. With `ChartModule` alone that of a mount the chart shows, by its category as in `getDocumentFile` (403 for another). With `For` and `PatNum` also that of a mount in the list of `getImagesToChoose`, for whoever may choose for that.
 
+**With `Drawn` = `Patient`**, where the feature `ImageShares` is listed on `/imageshares`: the whole mount as the server draws it for the patient, with its ground, its images as their slots show them, and its texts, without drawings and unmounted images, `Longest` pixels long; `ShareNum` is the copy that the patient sees now. Both as in `getDocumentFile`, with `ImagingModule`.
+
 Operation: `getMountThumbnail` · since 1.0 · permission: `ImagingModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -1831,6 +1697,9 @@ Operation: `getMountThumbnail` · since 1.0 · permission: `ImagingModule` or `C
 | `SheetNum` | query | integer (int64) | With `For` = `Sheet`: the stored sheet. |
 | `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
 | `ClaimNum` | query | integer (int64) | With `For` = `Claim`: the stored claim. |
+| `Drawn` | query | [ImageDrawnFor](enums.md#imagedrawnfor) | The mount drawn by the server, in place of the small picture. Only `Patient`; another is 400. |
+| `Longest` | query | integer (int32) | With `Drawn`: the longer side in pixels. |
+| `ShareNum` | query | integer (int64) | In place of `Drawn`: the copy of this mount that the patient sees in this sharing. |
 | `Range` | header | string | A part of the file, for a video. |
 
 | Response | Meaning |
@@ -1838,7 +1707,7 @@ Operation: `getMountThumbnail` · since 1.0 · permission: `ImagingModule` or `C
 | `200` | The small picture (JPEG or PNG). (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
@@ -1864,7 +1733,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1903,7 +1772,7 @@ Operation: `getMountView` · since 1.0 · permission: `AppointmentsModule` or `F
 | `200` | The mount as a screen shows it. (application/json: [MountView](#mountview)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1923,7 +1792,7 @@ Operation: `getMountWhole` · since 1.0 · permission: `ImagingModule`
 |---|---|
 | `200` | The record with its rows. (application/json: [MountWhole](#mountwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1948,7 +1817,7 @@ Operation: `listPracticeFiles` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [PracticeFileList](#practicefilelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -1982,7 +1851,7 @@ Operation: `getPracticeFile` · since 1.0 · permission: any signed-in user
 | `200` | The file. (application/octet-stream: string) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
@@ -2004,7 +1873,7 @@ Operation: `uploadPracticeFile` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`multipart/form-data`): object
 
@@ -2013,7 +1882,7 @@ Request body (`multipart/form-data`): object
 | `200` | The file as stored. (application/json: [PracticeFile](#practicefile)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2030,17 +1899,60 @@ Operation: `convertUserDashboard` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /sheetdefs/Kind`
+
+**Get what a kind of sheet can have, and its built-in layouts; or which built-in layouts there are.**
+
+Without `SheetType` the answer has `BuiltIn` alone: the built-in layouts of all kinds, in the order of `SheetTypeEnum`, each with its kind, its `Name` and its `Description` and without its fields, for a list.
+
+For an editor of layouts: what can be chosen when a field is added, as the program's designer offers it, and the program's own layouts of this kind with every field. It changes with the program's versions, so a client keeps no list of its own.
+
+**`BuiltIn`** are the layouts that the program shows, in its order; `Name` is what `fillSheet` takes as `BuiltIn` for the kinds that it fills. `SheetDef` and `Fields` are as in `getSheetDefWhole` without their numbers, and `DateTCreated` is null. A
+copy is saved with `saveSheetDef`: these fields, and of `SheetDef` all but `RevID` and `DateTCreated`. A kind without one has an empty list.
+
+**`FieldTypes`** are the kinds of field that can be added. Lines, rectangles, pictures, signature boxes and the headers of a phone layout need no choice. For the others:
+
+- `OutputText`: one of `OutputTexts` is its `FieldName`. What is printed there is worked out when a sheet is filled.
+- `InputField`: one of `InputFields`, or `AutoNote: ` with the name of an auto note. `misc` is a field of the practice's own, told apart by its `ReportableName`.
+- `CheckBox`: one of `CheckBoxes`. Where it has `Values`, there is a box for each, with the value as `RadioButtonValue`. `allergy` and `problem` are followed by a colon and the name from the practice's list, as `allergy:Latex`. Boxes of the name `misc` belong together by their `RadioButtonGroup`. `Values` has what a box stores: `Y` and `N` for an allergy or a problem, `N` alone for `checkMed1` to `checkMed20`.
+  A `Screening` has `ProcedureBoxes` too, one for each procedure code of the whole mouth or of no area that is not hidden.
+- `ComboBox`: words of one's own, or one of `ComboBoxLists`. Its `FieldValue` is `;` and the choices divided by `|`. A list has its `FieldName`, and a field with words of one's own none. By these names a screening is filled and read, and the program finds the lists of public health; no operation fills or imports the lists of other kinds of sheet, the patient chooses in them. The program's own designer
+  stores a new list without a name; such fields stay as they are. The lists in `HiddenWithPublicHealth` are not offered while the preference `EasyHidePublicHealth` is on; they are named always, whatever it says. Those in `NeedsSnomed` are not offered either while no SNOMED codes have been imported (`HasSnomedCodes`). The program's designer then also takes fields of
+  these names out of a `PatientForm` when it saves, and says so. `saveSheetDef` does not: its `Fields` is the whole list as the client wants it.
+- `StaticText`: any text. Each of `Words` can stand in it in brackets, as `[nameFL]`; with `HasExamWords` also a field of the patient's last exam sheet, as `[ExamSheet:Description;field]`.
+- `Grid`: one of `Grids`. Its columns and its width are not the layout's: they are the program's, and of `StatementMain` and `TreatPlanMain` those that the practice chose (`setDisplayFields`). A new one grows with `DownGlobal`; only with `CanChangeGrowth` another way can be chosen.
+- `Special` and `ScreenChart`: one of `Specials` or `ScreenCharts`, in this size at first. A legend (`toothChartLegend`) keeps its size, and is printed in the middle of the page wherever it stands. A tooth chart is drawn as 410 to 307 within its frame, whatever the frame's own proportion is.
+
+**`CanSaveToImages`**: whether a layout of this kind can have `AutoCheckSaveImage`. The program shows the choice only then, and only while an image category is marked for it (`U` in its `ItemValue`).
+
+Two kinds are laid out for a window of the program and for no paper, the Chart module and the patient dashboard: their `FieldTypes` is empty. No operation fills a deposit slip, a check or a payment plan; the program does.
+
+Operation: `getSheetKind` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SheetType` | query | [SheetTypeEnum](enums.md#sheettypeenum) | The kind of sheet. Left out: the list of all built-in layouts. |
+
+| Response | Meaning |
+|---|---|
+| `200` | What this kind can have. (application/json: [SheetKind](#sheetkind)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /sheetdefs/Save`
@@ -2054,14 +1966,16 @@ The kind of sheet never changes once it is made (422 `type_fixed`), and a descri
 
 **The revision** (`RevID`) goes up by one when a field was added or taken away, in any language, or the text of a `StaticText` changed; a field is told by its number, not by how many there are, so one added and one taken away in the same save counts; not when fields only move or change otherwise. Sheets made from an older one are told apart by it. `DateTCreated` is the server's time for a new layout.
 
-New and changed fields are written first, then those left out are deleted. A stop part-way leaves a layout with fields of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security log, as only a delete is.
+New and changed fields are written first, then those left out are deleted. A stop part-way leaves a layout with fields of both; the same save again finishes it. A save that changes nothing writes nothing.
+
+Entered in the security log (`Setup`): that a layout was added, or what of it was changed, and for each text that was changed, added or deleted a line with the old and the new words; of a long text the part that is another one. What a save wrote before it failed has its lines too.
 Every save, also of a copy or an import, tells the other clients at once (`sheetdef.updated`). Who may open a dashboard is a permission of its own, given by the client.
 
 Operation: `saveSheetDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [SheetDefSave](#sheetdefsave)
@@ -2071,7 +1985,7 @@ Request body (`application/json`): [SheetDefSave](#sheetdefsave)
 | `200` | The definition as stored. (application/json: [SheetDefWhole](#sheetdefwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2082,7 +1996,7 @@ Request body (`application/json`): [SheetDefSave](#sheetdefsave)
 
 **Get one sheet definition with its fields in every language.**
 
-The `ETag` is what `saveSheetDef` takes; it changes with any of the fields.
+The `ETag` is what `saveSheetDef` takes; it changes with any of the fields. `UsedBy` says what uses the layout, for the question before it is deleted. It is not in the `ETag`, so a use that came meanwhile refuses no save; read it without `If-None-Match`.
 
 Operation: `getSheetDefWhole` · since 1.0 · permission: any signed-in user
 
@@ -2095,7 +2009,7 @@ Operation: `getSheetDefWhole` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [SheetDefWhole](#sheetdefwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -2109,7 +2023,7 @@ Operation: `clearKioskSheets` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2118,7 +2032,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2128,7 +2042,7 @@ Request body (`application/json`): object
 
 **Fill a new sheet or label from the records, without saving it.**
 
-For a window that shows a new sheet and may be left without a trace, and for labels, which are printed and never kept. `saveSheet` stores what the user made of it. The layout is one of the practice's (`SheetDefNum`) or a built-in one (`BuiltIn`), exactly one of the two.
+For a window that shows a new sheet and may be left without a trace, and for labels and the paper of a treatment plan, which are printed and never kept as a sheet. `saveSheet` stores what the user made of it. The layout is one of the practice's (`SheetDefNum`) or a built-in one (`BuiltIn`), exactly one of the two; only for a treatment plan both may be left out.
 
 **What is filled:** the fields that the layout's kind knows, the words in brackets in static texts (`[nameFL]`; a word that is not known stays as it is written), and of each `PatImage` the newest picture of its category, as its `DocNum` or `MountNum:` and the number. A label, a routing slip and a screening are in the practice's language, every other sheet in the patient's where the layout has it.
 Social Security numbers and birth dates are whole, as they are printed. Dates, times and amounts are written as the session's `LogFormat` has them (`createAuthSession`), else as in `en-US`; months and days have English names. A field for a Social Security number has its dashes (`123-45-6789`) only where the session's `LogCulture` is `en-US` or was not sent.
@@ -2157,18 +2071,46 @@ The words stay as they are written where none of a group is marked, without such
 | `Screening` | `ScreenGroupNum`; `PatNum` and `ProvNum` where they are known |
 | `ReferralSlip`, `ReferralLetter` | `PatNum`, `ReferralNum` |
 | `LabelPatient` | `PatNum`; not needed when `Text` is sent |
+| `TreatmentPlan` | `PatNum`, `TreatPlanNum` |
 | all others | `PatNum` |
 
-Statements, treatment plans, payment plans, deposit slips, checks and ERAs come from their own operations, and the layouts of the patient dashboard and the Chart are no sheets (422 `not_filled_here`). A prescription or a lab case without a provider: 422 `no_provider`.
+**The paper of a treatment plan** (kind `TreatmentPlan`; only where the server lists the feature `TreatPlanPaper` on `/sheets/Fill`; served by no release yet: an earlier server refuses the kind with 422 `not_filled_here`, and `TreatPlanNum` and `TreatPlanShow` with 400). `TreatPlanNum` is an active, inactive or saved plan of the patient, and `TreatPlanShow` says what of it is shown, as the boxes of the program's Treatment Plan module do. It needs `TPModule` (403), as that module does.
+**It is an opening of the patient's record**, as `getTreatPlanModule` is: entered in the security log as a view of the treatment plan module before anything is answered, and when that can't be done the answer is 503 and has nothing of the patient. With `Openpms-Background` there is no second entry after one of `getTreatPlanModule`, or of this, for the same patient in the same session.
+An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`), and the opening is entered all the same.
+Without `SheetDefNum` and `BuiltIn` it is the layout of the clinic (`ClinicNum`), where it has one of its own for treatment plans, else the practice's, else the built-in one.
+Nothing is drawn here and nothing is stored: a client draws the sheet, files its copy (`createDocument`) and tells of a print (`logPrinting`). A saved plan that the patient signed can have its PDF already (`DocNum`, `IsFileThere` of `getTreatPlanModule`): where the preference `TreatPlanSaveSignedToPdf` is on, a client shows that one and fills none.
 
-**From an earlier sheet** (`FromSheetNum`, of the same patient). "The same field" is the one with the same `SheetFieldDefNum`. From it comes:
+| Field | |
+|---|---|
+| `Heading`, `Note`, `SignatureText`, `SignaturePracticeText` | The plan's |
+| `DateTSigned`, `DateTPracticeSigned` | Date and time; blank when not signed |
+| `tpPatPortionEst` | The sum of the patient's part (`Pat`) of all rows, whatever is shown |
+| `defaultHeading` | Lines: the title of the patient's clinic, without one of the practice; its phone number; the patient's formal name, `, DOB ` and the birth date; `Responsible Party: ` and the name, where the plan has one; the day of a saved plan, today for another |
+
+**The rows** are those of `getTreatPlanModule`: of a saved plan as they are stored, in their order, whatever `AsOf` and `WithoutMax` say; of another plan worked out as of `AsOf`, with the amounts and words that `saveTreatPlan` would save with the same `WithoutMax`. They are put in words in `TreatPlanGrids`, for the grids that the layout has, and `Grids` is empty:
+
+- `TreatPlanMain` has the columns that the practice shows in its Treatment Plan module, in their order, with their names and widths, but never `Predet` and `Appt`. A plan of the type `Discount` has no `Pri Ins`, `Sec Ins` and `Allowed`, any other no `DPlan`.
+  `ShowFees` off takes away `Fee`, `ShowIns` off `Pri Ins`, `Sec Ins`, `DPlan` and `Allowed`, `ShowDiscount` off `Discount`, which isn't there either when no row has a discount. Without the insurance and the discount `Pat` goes too, unless there is a column `Tax Est`.
+  The grid stands in the middle of the page: the `XPos` of its field is filled so.
+- After the last row of a priority comes a `Subtotal`, after all rows the `Total`, with the sums of every column of amounts. `Done` has an `X` when the procedure is completed now, `Sub` when a plan of the patient pays another code for it. `Allowed` is `X` for a procedure that isn't billed to the insurance, which is in no sum.
+- Amounts have two decimals and no sign for the currency. While the preference `TreatPlanItemized` is off, they stand in the subtotals and the total only.
+- `TreatPlanBenefitsFamily` has the rows `Family Maximum` and `Family Deductible`, `TreatPlanBenefitsIndividual` has `Annual Maximum`, `Deductible`, `Deductible Remaining`, `Insurance Used`, `Pending` and `Remaining`, each for the first and the second coverage: the figures of `Summary` in `getTreatPlanModule`, but always as of today, for a saved plan too.
+  A cell is blank without such a coverage or amount. With `ShowIns` off both grids have no rows; a client then draws nothing for them and moves up what is below.
+
+**The tooth chart** (`Special`, `toothChart`) is a picture that the client puts in the place of the field; it isn't sent here. `ToothChart` has what it is drawn from: the plan's procedures, as their rows have tooth, surfaces and code, each as planned whatever its status is now; referred work and conditions; with `ShowCompleted` completed and existing work too. With `ShowToothChart` false the field is left out, with its legend (`toothChartLegend`).
+
+**Signatures:** the boxes (`SigBox` the patient's, `SigBoxPractice` the practice's) have no `FieldValue`; `TreatPlanSignatures` has what is drawn in them. One that is no longer valid, for the plan was changed after it, is drawn as an empty box.
+
+Statements, payment plans, deposit slips, checks and ERAs come from their own operations, and the layouts of the patient dashboard and the Chart are no sheets (422 `not_filled_here`). A prescription or a lab case without a provider: 422 `no_provider`.
+
+**From an earlier sheet** (`FromSheetNum`, of the same patient; not for a treatment plan, 400 `not_allowed`). "The same field" is the one with the same `SheetFieldDefNum`. From it comes:
 - what the records leave empty, except static texts, insurance (`ins1…`, `ins2…`) and signatures;
 - of check boxes only `misc`, and allergies and problems where the patient has none at all, inactive ones included; all other boxes are from the records alone;
 - medications where the patient has no active one;
 - a list box always, when the earlier sheet has a value;
 - the procedures of a grid of chosen procedures, when `ProcNums` is left out.
 
-The answer has no keys yet. Heights are the layout's: a client measures its texts itself. A tooth chart (`Special`) is drawn by the client.
+The answer has no keys yet. Heights are the layout's: a client measures its texts itself. A tooth chart (`Special`) is drawn by the client, which puts its picture there.
 
 Operation: `fillSheet` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` · only reads, so it may be sent again
 
@@ -2179,7 +2121,7 @@ Request body (`application/json`): [SheetFill](#sheetfill)
 | `200` | The filled sheet; nothing is stored. (application/json: [SheetFilled](#sheetfilled)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -2200,32 +2142,7 @@ Request body (`application/json`): [SheetsFill](#sheetsfill)
 | `200` | The filled sheets; nothing is stored. (application/json: [SheetsFilled](#sheetsfilled)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `POST /sheets/FromDef`
-
-**Create a patient's sheet from a sheet definition, filled from their records.**
-
-Makes the sheet that `fillSheet` answers with, and saves it with its fields. Consent forms, letters, patient forms, medical histories and exam sheets can be made this way; a kind that needs more than the patient is filled with `fillSheet` and saved with `saveSheet`.
-
-Operation: `createSheetFromDef` · since 1.0 · permission: `SheetEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [SheetWithFields](#sheetwithfields)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -2239,7 +2156,7 @@ Operation: `logSheetOutput` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2248,7 +2165,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2269,7 +2186,8 @@ Request body (`application/json`): object
 - nothing else about the fields that would give the values another meaning is written: see `Fields`;
 - the date, description, note, submitted date, place in the queue, patient, text size and a restore can change. They are not part of what was signed.
 
-With `InKiosk` a signed sheet cannot be unlocked at all.
+With `InKiosk` a signed sheet cannot be unlocked at all. From the version that serves `listSpeechRecordings` the staff's part of the sheet stays then too (422 `not_in_kiosk`): its
+patient, date, description, note, submitted date and place in the queue, `ToKiosk`, and new fields other than drawings and pictures.
 
 **Fields.** `Fields` is the whole list, or it is left out and no field changes. A field with its `SheetFieldNum` is that field, one without is new; what a field does not send stays, so its number alone is enough. Only a `Drawing` and a
 `PatImage` can be left out, and are deleted then; 422 `fields_missing` for any other, and nothing is written. Of an existing field `FieldValue`, the font and the place can change; of a `PatImage` also `FieldName`. The rest is as it was
@@ -2281,7 +2199,7 @@ spaces, updates existing fields in place and never writes them anew, and gives n
 A box restricted to providers needs a signer who is linked to one (403 `providers_only`); an electronic signature needs a box that allows it (422 `no_digital_signature`). After a change of user at a box `Openpms-Signer` has that person; with more than one, each
 box names its own in `SignerUserNum`. `UserSigned` keeps that person when they are a provider, and the security log says who signed. The box's own `FieldValue`, `DateTimeSig` and `UserSigned` are not taken from the request.
 
-**Required fields** are checked (422 `field_required`, with the field) unless `RequiredSkipped`: a box's signature, a text, a check box, one of a group. In a patient form `State` has two letters or none (422 `state_invalid`), checked always except with `ToKiosk`.
+**Required fields** are checked (422 `field_required`, with the field) unless `RequiredSkipped`, which is not for the patient's own save on a shared device (422 `not_in_kiosk` with `InKiosk`): a box's signature, a text, a check box, one of a group. In a patient form `State` has two letters or none (422 `state_invalid`), checked always except with `ToKiosk`.
 
 **A letter kept as a PDF.** A referral letter with a chart or a table of procedures cannot be opened again as a sheet: the client files its PDF first (`createDocument`) and makes the sheet with its `DocNum` and its parameters only. Such a sheet takes no fields later (409 `kept_as_document`).
 
@@ -2293,7 +2211,7 @@ Operation: `saveSheet` · since 1.0 · permission: any signed-in user · can ans
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas. Rows that name nobody are the first one's, unless the operation says otherwise; the signed-in user needs no place here. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
@@ -2305,7 +2223,7 @@ Request body (`application/json`): [SheetSave](#sheetsave)
 | `200` | The sheet as stored. (application/json: [SheetWhole](#sheetwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -2322,7 +2240,7 @@ Operation: `createSheets` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2331,7 +2249,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2363,7 +2281,7 @@ Operation: `getSheetWhole` · since 1.0 · permission: `AppointmentsModule` or `
 | `200` | The result. (application/json: [SheetWhole](#sheetwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -2490,15 +2408,6 @@ Represents a single document in the imaging module.
 
 Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 
-### DocumentAllocation
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64) | **required** |
-| `Folder` | string | **required** · The patient's folder, relative to the store root, with `/` separators (for example `S/SampleJane1001`). |
-| `FileName` | string | **required** |
-| `Path` | string | **required** · Folder and file name together. |
-
 ### DocumentFileStored
 
 Where the file is. `FileName` goes into `createDocument`.
@@ -2512,73 +2421,14 @@ All of: [DocumentAllocation](#documentallocation), the fields below.
 | `Sha256` | string | **required** |
 | `DocNum` | integer (int64), or null | The document that has it already, when the call is a repeated one. |
 
-### DocumentImport
+### DocumentAllocation
 
 | Field | Type | Notes |
 |---|---|---|
-| `ImportNum` | integer (int64) | **required** |
-| `Status` | one of `Accepted`, `AlreadyImported`, `Quarantined`, `Completed`, `Released`, `Discarded`, `Expired` | **required** |
-| `PatNum` | integer (int64) | **required** · The chart the importer named. |
-| `Reasons` | array of one of `guid_on_other_patient`, `patient_not_found`, `patient_deleted`, `patient_merged`, `last_name`, `first_name`, `birthdate`, `ambiguous_link`, `file_missing`, `hash_mismatch` | Why it was quarantined. |
-| `ExternalGUID` | string | **required** |
-| `ExternalSource` | string |  |
-| `ExternalPatientId` | string |  |
-| `Allocation` | [DocumentAllocation](#documentallocation) or null | Where to write the file, when accepted. |
-| `QuarantinePath` | string, or null | Where to write the file, when quarantined. |
-| `DocNum` | integer (int64), or null | The document, once recorded (or the existing one). |
-| `DateTimeCreated` | string (date-time) | **required** |
-| `DateTimeResolved` | string (date-time), or null |  |
-| `ResolvedByUserNum` | integer (int64), or null |  |
-| `Request` | [DocumentImportRequest](#documentimportrequest) |  |
-
-### DocumentImportList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DocumentImport](#documentimport) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DocumentImportRequest
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64) | **required** · The chart the importer believes the file belongs to. |
-| `Identity` | [DocumentImportIdentity](#documentimportidentity) | **required** |
-| `ClaimantCount` | integer | How many of the importer's own patient records point at this chart, when it knows. |
-| `ExternalGUID` | string, at most 255 characters | **required** · The capture's identity in the importing program, unique per capture (for example `image:4711`). |
-| `ExternalSource` | string, at most 255 characters | Which kind of program imported it. |
-| `Extension` | string | **required** · By the rule of `uploadDocumentFile`. |
-| `Label` | string, at most 160 characters | The start of the file name (for example the image type and teeth); `File_` comes before some, as in `Allocate`. |
-| `DocCategory` | integer (int64) | **required** · An image-category definition. |
-| `ImgType` | [ImageType](enums.md#imagetype) |  |
-| `Description` | string, at most 255 characters |  |
-| `DateCreated` | string (date-time) | When the image was taken. |
-| `ToothNumbers` | string, at most 255 characters | Comma-separated teeth in universal numbering. |
-| `ProvNum` | integer (int64), or null |  |
-| `Note` | string |  |
-| `Sha256` | string | The content's SHA-256, checked on completion. |
-
-### DocumentImportIdentity
-
-What the imaging program recorded about the patient.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LName` | string | **required** |
-| `FName` | string |  |
-| `Birthdate` | string (date), or null |  |
-| `ExternalPatientId` | string | The program's own patient identifier, kept on the import for staff. |
-
-### DocumentLocation
-
-| Field | Type | Notes |
-|---|---|---|
-| `DocNum` | integer (int64) | **required** |
-| `Path` | string | **required** · Relative to the store root. |
-| `Exists` | boolean | **required** |
-| `Size` | integer (int64), or null |  |
-| `Sha256` | string, or null |  |
+| `PatNum` | integer (int64) | **required** |
+| `Folder` | string | **required** · The patient's folder, relative to the store root, with `/` separators (for example `S/SampleJane1001`). |
+| `FileName` | string | **required** |
+| `Path` | string | **required** · Folder and file name together. |
 
 ### DocumentSignature
 
@@ -2681,7 +2531,7 @@ The display filters saved for one image (gamma, sharpening, smoothing, automatic
 
 ### EFormDefUpdate
 
-The EFormDef fields to change; fields left out keep their value.
+The EFormDef fields to change; fields left out keep their value. As part of a whole save it may be empty; changed alone it has at least one (`400`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2867,6 +2717,48 @@ Individual fields for EForm. Each field generally includes a label and a value. 
 | `PickListVisEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
 | `DateTimeSig` | string (date-time), or null | Added in Open Dental 26.1: when the signature in this field was made. MinValue when unsigned or for other field types |
 
+### EFormKind
+
+| Field | Type | Notes |
+|---|---|---|
+| `BuiltIn` | array of [EFormBuiltIn](#eformbuiltin) | **required** |
+| `FieldTypes` | array of [EFormFieldKind](#eformfieldkind) | **required** |
+| `Words` | array of string | **required** |
+| `MinorCondition` | string | **required** |
+
+### EFormBuiltIn
+
+| Field | Type | Notes |
+|---|---|---|
+| `Name` | [EFormBuiltInName](enums.md#eformbuiltinname) | **required** |
+| `Description` | string | **required** |
+| `FormType` | [EnumEFormType](enums.md#enumeformtype) | **required** |
+| `EFormDef` | [EFormDef](#eformdef) | Only of the form that was asked for. |
+| `Fields` | array of [EFormFieldDef](#eformfielddef) | Only of the form that was asked for; in `ItemOrder`. |
+
+### EFormFieldKind
+
+| Field | Type | Notes |
+|---|---|---|
+| `FieldType` | [EnumEFormFieldType](enums.md#enumeformfieldtype) | **required** |
+| `New` | [EFormFieldDefSave](#eformfielddefsave) | **required** |
+| `SignerNames` | array of string | Of a `TextField` only. |
+| `Links` | array of [EFormLink](#eformlink) | **required** · At least the one for no link. |
+
+### EFormLink
+
+| Field | Type | Notes |
+|---|---|---|
+| `DbLink` | string | **required** · Empty for no link. |
+| `Label` | string | **required** · The label that the designer proposes; empty where it has none. |
+| `NeedsName` | boolean | **required** · A name belongs behind it. |
+| `Choices` | array of object | **required** · Empty for a kind without choices, and for `RadioButtons` without a link. |
+| `StoredValues` | array of string | **required** · Empty where anything can be stored, or nothing is. |
+| `CanAutoImport` | boolean | **required** |
+| `CanPrefillFromGuar` | boolean | **required** |
+| `CanBeRequired` | boolean | **required** |
+| `Fields` | array of [EFormFieldDefSave](#eformfielddefsave) | Of an `InsPick` for the first or the second insurance: the questions that go with it. |
+
 ### EFormSaveWhole
 
 | Field | Type | Notes |
@@ -2876,6 +2768,8 @@ Individual fields for EForm. Each field generally includes a label and a value. 
 | `Fields` | array of [EFormFieldSaveWhole](#eformfieldsavewhole) | Required for a new form. |
 | `ClearSignatures` | boolean | The person unlocked the signed form and knows that its signatures go when an answer changes. |
 | `IsMedicationNone` | boolean | "None" is checked under the medication list. It is not kept with the form. |
+| `RequiredSkipped` | boolean | The form is saved although something required may be missing: to be handed to the patient, for example. It is `IsUnfinished` then. Where the server lists the feature `UnfinishedForms` on `/eforms`. |
+| `InKiosk` | boolean | The patient fills it on a shared device, where a staff member is signed in. `ClearSignatures` is refused then (409 `signed`), and so is `RequiredSkipped` (422 `not_in_kiosk`). As `RequiredSkipped`, where the server lists `UnfinishedForms`. |
 
 ### EFormFieldSaveWhole
 
@@ -2950,7 +2844,8 @@ The EForm fields to change; fields left out keep their value.
 | `EForm` | [EForm](#eform) | **required** |
 | `Fields` | array of [EFormField](#eformfield) | **required** · In `ItemOrder`. |
 | `Signatures` | array of object | **required** · One for each signature box. |
-| `IsAutoImportDue` | boolean | **required** · This save made the form, and it has answers that import by themselves. |
+| `IsAutoImportDue` | boolean | **required** · The form has answers that import by themselves, and this save is the one after which the client takes them over: the one that made the form, or the one that finished a form that was made unfinished. |
+| `IsUnfinished` | boolean | It was saved with `RequiredSkipped` and is not finished yet. An earlier version leaves it out. |
 | `IsMinor` | boolean, or null | Whether the patient was younger than the forms settings' `MinorAge` on the day of the form (`DateTimeShown`; today without one): what a field with the condition `{PatientIsMinor}` is shown by. `null` without a birth date, and for one before 1880 or after that day: such a field isn't shown then. From the version that serves `getTreatPlanModule`, for every caller. The `ETag` for a save doesn't cover it. |
 
 ### FormBoxSignature
@@ -3011,14 +2906,15 @@ What was done in one signature box; left out, its signature stays. One of `Strok
 | `ImgType` | one of `Radiograph`, `Photo`, `Document`, `File` |  |
 | `PrintHeading` | boolean | true for a radiograph if left out, else false. |
 | `ToothNumbers` | string, at most 255 characters | The teeth that the user chose; left out: those of the slot, if one is named. |
-| `DegreesRotated` | integer (int32) | How the image is turned; left out: as the slot turns what is taken into it, if one is named, else 0. |
+| `DegreesRotated` | integer (int32) | How the image is turned; left out: as the slot turns what is taken into it, if one is named, else 0. An image is flipped first and turned after. So for a photo taken in a mirror whose camera stood turned by 90 or 270 degrees it is 360 less the camera's turn. |
 | `IsFlipped` | boolean | true for a photo taken in a mirror. false does not undo the mount's own flip. |
-| `Description` | string, at most 255 characters | Of a single or an `Extra` image; empty if left out. |
+| `Description` | string, at most 255 characters | Empty if left out; of an `Extra` image with a slot, "Recovered:" and the slot. For an image in a slot from the version that serves `listSpeechRecordings`; before it 422 there. |
 | `ImagingDeviceNum` | integer (int64), or null |  |
 | `CaptureId` | string, at most 255 characters | The number that the device's own software gave the image. Kept with a pair. |
 | `Rendering` | string, at most 255 characters | How the display image was made; the first 32 characters are kept. With a pair only. |
 | `Adjustments` | string | The same: what was changed in the display image. |
 | `LogText` | string, at most 2,000 characters | The device, its software and how the image came, for the security log; without it no such line. Never a patient's name. |
+| `ViewOfDocNum` | integer (int64), or null | The earlier image that was shown over the live picture when this one was taken (`Views` of `getImagesModule`): the server then knows that both show the same view. Another patient's or one that is gone is left out of account and refuses nothing. It may come with a `Recovery` too, for a photo that waited on its computer. Feature `ImageShares` on `/imageshares`; a server without it is not sent this. |
 | `Recovery` | [ImageCaptureRecovery](#imagecapturerecovery) |  |
 
 ### ImageCaptureFile
@@ -3099,6 +2995,95 @@ A drawing of the service. The fields are those of an image drawing.
 | `Details` | string | Shown when the pointer is over it. |
 | `Layer` | integer (int32) | **required** · Which of the service's layers it is in, to show and hide them. |
 
+### ImageSharesSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Shares` | array of [ImageShare](#imageshare) | **required** · Those that the items were about, as they are now. |
+| `Comparisons` | array of [ImageComparison](#imagecomparison) | **required** · The same of the before and afters; without one that was put away or deleted. |
+
+### ImageComparison
+
+Two images of a patient, lined up. The images themselves are as they were.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ComparisonNum` | integer (int64), or null | **required** · `null` for one that was only worked out (`CompareDocNums`) and is not kept. |
+| `Version` | string | Changes with every change; left out without a number. |
+| `PatNum` | integer (int64) | **required** |
+| `State` | [ImageComparisonState](enums.md#imagecomparisonstate) | **required** |
+| `SetNum` | integer (int64) | The same number for those that belong together, several views of the same two days: shown together and shared with one press. Left out for one alone. |
+| `ProcNums` | array of integer (int64) | **required** · The completed procedures whose work it shows. |
+| `Title` | string, at most 100 characters | **required** · For the patient, in plain words from the teeth or the view ("Your upper front tooth"). Never the name or code of a procedure. |
+| `View` | string, or null | The view in a word or two, for staff to choose among those of a `SetNum` ("Front", "Right side"): the slot's text, or what the client that took it was given as `Label`. `null` when nothing says it. |
+| `Caption` | string, at most 500 characters, or null | Words for the patient. |
+| `ShowsDates` | boolean | **required** |
+| `StartAt` | integer | **required** · Where the slider begins, in percent from the left. The server proposes a place beside what has changed. |
+| `AspectRatio` | number | **required** · The frame's width divided by its height, the same for both. The server proposes, of a few usual shapes from 3:4 to 2.8:1, the one that shows the most teeth, so it is often wider than 4:3. |
+| `Before` | [ImageComparisonSide](#imagecomparisonside) | **required** |
+| `After` | [ImageComparisonSide](#imagecomparisonside) | **required** |
+| `LinedUpBy` | one of `Server`, `Points`, `Person` | **required** · `Points`: the server, from the places that a person marked. |
+| `IsSure` | boolean | **required** · They lie right on each other, as far as `Fits` says. It says nothing about whose teeth they are. |
+| `Fits` | one of `All`, `Upper`, `Lower` | Where they lie right: everywhere, or, when the mouth was open differently, only the upper or only the lower teeth. Left out when nothing fits for sure. One of which only one jaw fits is `Ready` when all teeth that were treated are of that jaw. |
+| `Compared` | integer | **required** · How many parts of the picture were compared one by one; with `Fits` `Upper` or `Lower` those of that jaw. |
+| `Agreeing` | integer | **required** · How many of them lie right. |
+| `Reason` | one of `few_parts`, `two_ways`, `little_in_common`, `another_angle`, `other_picture`, `one_jaw`, `image_changed` | Why it is `ToLookAt`; left out for any other. `few_parts`: too little to go by. `two_ways`: it fits nearly as well in another way, such as mirrored. `little_in_common`. `another_angle`: taken from elsewhere, which no moving and turning undoes. `other_picture`: the records say that the two don't show the same. `one_jaw`: only one jaw fits, and the records don't say that it is the treated one; `IsSure` may be true then. `image_changed`: one of the two images was cropped, turned or flipped after a person had worked on this or it was shared, so the frame lies elsewhere now (said from the next answer on); `IsSure` is false, and the patient keeps what was shared until a `Redraw`. Until it is saved again, `Share` and `Redraw` of it are 409 `source_changed`. One that only the server made is made anew instead. The same reason stands at one that a person worked on and of which an image is an unmounted one of its mount now: it can't be shared while that is so (422 `not_in_a_slot`), and a sharing of it has ended (`ImageUnmounted`). |
+| `Proposed` | object | What the server proposed, for a way back; only of one that a person has changed, and only with `Comparison` of `Parts`. |
+| `Closer` | object | A second, closer frame as an offer; the first one always shows the whole. Only with `Comparison` of `Parts`, and left out when there is none. The server gives it when the work was on one or two teeth, the whole frame is wide, and the two pictures differ clearly in one place: 4:3, about two fifths as wide as the whole frame, and inside it.  It is no finding: the server takes the place where the two pictures differ most, and staff decide whether that is the one to show. To use it a client sends its `AspectRatio` and its two frames with `SaveComparison` or `Share`, with `LinedUpBy` `Server`. |
+| `DateTimeMade` | string (date-time) |  |
+| `UserNumChanged` | integer (int64), or null | `null` while only the server worked on it. |
+
+### ImageComparisonSide
+
+All of: [ImageComparisonFrame](#imagecomparisonframe), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocNum` | integer (int64) | **required** |
+| `SourceVersion` | string | **required** · Stands for the image as it is at this answer, and is the `SourceVersion` of `ImageComparisonSideSave`. Another one once the image was cropped, turned, flipped or replaced. When that was after the frame was laid, `State` and `Reason` say so (`image_changed`). |
+| `Label` | string | **required** · `Before` and `After`, until a person writes something else. |
+| `DateCreated` | string (date-time), or null | **required** · The image's. |
+| `PixelWidth` | integer (int32) | **required** · The size of the whole picture, as `X`, `Y` and `Width` are parts of it. |
+| `PixelHeight` | integer (int32) | **required** |
+| `Unfilled` | number | **required** · The part of the frame that this picture doesn't fill. 0 for an X-ray in a frame that the server proposed; for a photo there up to 0.02, at a corner and never where a tooth is. So little is drawn in the color at the picture's edge; more than that, and all of an X-ray's, stays black. |
+
+### ImageComparisonFrame
+
+Where the frame of a before and after lies on one of the two pictures. Everything is in parts of the picture as it is drawn with `Drawn` = `Comparison` and without `Frame`, so with its own crop, turn and flip, whatever size it is drawn in.  A place in the frame is `(u, v)`, from the frame's middle, in parts of the frame's width: `u` from -0.5 to 0.5, `v` from `-0.5 / AspectRatio` to `0.5 / AspectRatio`, down is more. On a picture of `w` by `h` pixels it shows what is there at  1. `a = -u` when `IsFlipped`, else `u`; `b = v`. 2. `x = X w + Width w (a cos - b sin)`, `y = Y h + Width w (a sin + b cos)`, with the angle `Degrees`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `X` | number | **required** · The frame's middle, in parts of the picture's width. |
+| `Y` | number | **required** · The same in parts of its height. |
+| `Width` | number | **required** · How wide the frame is, in parts of the picture's width: half of it is twice the zoom. |
+| `Degrees` | number | **required** · How the frame is turned on the picture, clockwise. The picture seems turned the other way around. |
+| `IsFlipped` | boolean | **required** · The picture shows mirrored in the frame: one of the two was taken in a mirror. |
+
+### ImageShare
+
+One image, mount or before and after that the patient sees or saw. Exactly one of `DocNum`, `MountNum` and `ComparisonNum` is there.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ShareNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `DocNum` | integer (int64) |  |
+| `MountNum` | integer (int64) |  |
+| `ComparisonNum` | integer (int64) |  |
+| `Caption` | string, or null | **required** |
+| `DateTimeShared` | string (date-time) | **required** |
+| `UserNumShared` | integer (int64) | **required** |
+| `DateTimeDrawn` | string (date-time) | When the picture that the patient sees was drawn: the last `Redraw`, or the sharing. |
+| `HasChanged` | boolean | The image would be drawn differently now than the patient sees it. Left out when it is not so. |
+| `DateTimeEnded` | string (date-time), or null | **required** · `null` while the patient sees it. |
+| `UserNumEnded` | integer (int64), or null |  |
+| `EndReason` | one of `Stopped`, `ImageDeleted`, `ImageMoved`, `ImageUnmounted`, `ComparisonDeleted` | Of one that has ended. What ends by itself (the image was deleted, moved or unmounted) is never shown to the patient again from that moment; here it may stand up to two minutes later. |
+| `Looks` | integer | **required** · How often it was opened large; looks of one sign-in within 30 minutes count once. |
+| `DateTimeFirstLook` | string (date-time), or null |  |
+| `DateTimeLastLook` | string (date-time), or null |  |
+| `LookedPatNums` | array of integer (int64) | Who looked: the patient, or who acts for them. |
+| `Notice` | one of `None`, `Waiting`, `Sent`, `NotSent` | `NotSent`: it was wanted and could not go, or there was no need any more. |
+
 ### ImagesCopied
 
 | Field | Type | Notes |
@@ -3142,6 +3127,11 @@ What the images screen shows for one patient. A part that was not asked for is l
 | `Images` | array of [ImagesModuleRow](#imagesmodulerow) | By `DateCreated`, the oldest first; at the same time documents before mounts, then by number. Without chart letters, which the chart lists, and without the documents in mounts. |
 | `MountedImages` | array of [MountedImageRow](#mountedimagerow) | The documents in mounts, by mount, then by their place in it, then by number. |
 | `Capture` | object |  |
+| `Shares` | array of [ImageShare](#imageshare) | What is shared with the patient, and what was. The newest first. |
+| `Comparisons` | array of [ImageComparison](#imagecomparison) | The before and afters, the newest first; without those that were put away or deleted. None is made of an unmounted image of a mount. |
+| `CannotShare` | one of `ImagesInDatabase`, `StoreNotSetUp` | With the part `Shares`, only where nothing can be shared at this practice, so that a client says so before somebody presses: the way the practice keeps its images leaves no place for the patient's copies. Before and afters are made all the same, as far as the images can be read.  - `ImagesInDatabase`: the images are in the database. - `StoreNotSetUp`: the images are in a store that this service doesn't serve: none is set up, or its files don't go through the API.  A store that is only away for the moment isn't named here: saving is then 503 `store_unavailable`. |
+| `PortalReaders` | array of object | Who sees in the patient portal what is shared with this patient, themselves first. Each is a member of `Family`. |
+| `Comparison` | [ImageComparison](#imagecomparison) or null | Only with `Comparison` of `Parts`. `null` when it is gone or another patient's. |
 | `Chosen` | object, or null | Only with `DocNum` or `MountNum`: the item, with exactly one of the two members. `null` when it is gone or another patient's: no error, because the list is right all the same. |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, as in `getFamilyModule`; here the patient's. |
 | `Covers` | [Covers](#covers) | **required** |
@@ -3453,10 +3443,6 @@ A document in a mount. `IsSigned` is left out when it is `false`.
 | `HasSmallPicture` | boolean | As in `ImagesModuleRow`. |
 | `SmallPictureVersion` | string | As in `ImagesModuleRow`. |
 
-### NextLink
-
-The URL of the next page, or null on the last page.
-
 ### PatientFamily
 
 A family (every patient sharing a guarantor), and its super family.
@@ -3696,10 +3682,6 @@ A patient as a picker shows them, from the patient table.
 |---|---|---|
 | `Items` | array of [PracticeFile](#practicefile) | **required** |
 
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.
-
 ### SheetDefSave
 
 | Field | Type | Notes |
@@ -3712,7 +3694,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 ### SheetDefUpdate
 
-The SheetDef fields to change; fields left out keep their value.
+The SheetDef fields to change; fields left out keep their value. As part of a whole save it may be empty; changed alone it has at least one (`400`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -3736,6 +3718,7 @@ The SheetDef fields to change; fields left out keep their value.
 |---|---|---|
 | `SheetDef` | [SheetDef](#sheetdef) | **required** |
 | `Fields` | array of [SheetFieldDef](#sheetfielddef) | **required** · Of every language, in the order of `SheetFieldDefNum`. |
+| `UsedBy` | array of [SheetDefUse](#sheetdefuse) | Empty when nothing uses it. An earlier version leaves it out. |
 
 ### SheetDef
 
@@ -3759,6 +3742,14 @@ A definition (template) for a sheet. Can be pulled from the database, or it can 
 | `RevID` | integer (int32) | read-only · Revision ID. Gets updated any time a sheet field is added or deleted from a sheetdef (this includes any time a new language is added) or a static text field is changed. Used to determine in conjunction with PrefillMode for eClipboard to determine whether to show a patient a new form or have them update their last filled out form. Must match up with Sheet RevID to show a filled out form |
 | `AutoCheckSaveImage` | boolean | Indicates whether sheets created with this sheet def load with the "Save to Images" box checked |
 | `AutoCheckSaveImageDocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Used to override the category that is selected when auto saving the sheet to the imaging module. This allows users to choose the category that a sheet is saved to on a per sheet basis |
+
+### SheetDefUse
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Referral`, `Automation`, `Laboratory`, `PracticeDefault`, `ClinicDefault`, `SharedDevice`, `PayPlan`, `PayPlanTemplate` | **required** · A referral source or a laboratory has it as its slip; `SharedDevice` is a rule by which patients are asked to fill it. |
+| `Count` | integer (int64) | **required** |
+| `PreventsDeleting` | boolean | **required** · `deleteSheetDef` is refused for it (409 `in_use`). Payment plans and their templates go back to the default layout instead. |
 
 ### SheetFieldDef
 
@@ -3845,7 +3836,7 @@ Which layout, and which records it is filled from.
 | Field | Type | Notes |
 |---|---|---|
 | `SheetDefNum` | integer (int64) |  |
-| `BuiltIn` | one of `LabelPatientMail`, `LabelPatientLFAddress`, `LabelPatientLFChartNumber`, `LabelPatientLFPatNum`, `LabelPatientRadiograph`, `LabelText`, `LabelCarrier`, `LabelReferral`, `LabelAppointment`, `ReferralSlip`, `ReferralLetter`, `Rx`, `RxMulti`, `RxInstruction`, `Consent`, `PatientLetter`, `PatientLetterTxFinder`, `PatientRegistration`, `FinancialAgreement`, `HIPAA`, `COVID19`, `RoutingSlip`, `MedicalHist`, `LabSlip`, `ExamSheet`, `Screening`, `MedLabResults` | A layout that every practice has. |
+| `BuiltIn` | one of `LabelPatientMail`, `LabelPatientLFAddress`, `LabelPatientLFChartNumber`, `LabelPatientLFPatNum`, `LabelPatientRadiograph`, `LabelText`, `LabelCarrier`, `LabelReferral`, `LabelAppointment`, `ReferralSlip`, `ReferralLetter`, `Rx`, `RxMulti`, `RxInstruction`, `Consent`, `PatientLetter`, `PatientLetterTxFinder`, `PatientRegistration`, `FinancialAgreement`, `HIPAA`, `COVID19`, `RoutingSlip`, `MedicalHist`, `LabSlip`, `ExamSheet`, `Screening`, `MedLabResults`, `TreatmentPlan` | A layout that every practice has. |
 | `PatNum` | integer (int64) |  |
 | `AptNum` | integer (int64) | Also for a letter whose texts name an appointment; for a layout whose texts name none it changes nothing. |
 | `ProcNums` | array of integer (int64) | The procedures chosen for the grids `ProcsWithFee` and `ProcsNoFee`. |
@@ -3860,6 +3851,8 @@ Which layout, and which records it is filled from.
 | `Text` | string, at most 4,000 characters | The text of a text label; empty for an empty one. Left out: the patient's name and address. |
 | `ClinicNum` | integer (int64), or null | The clinic the user works in, for the texts that name it. `null`, 0 or left out: the practice. |
 | `FromSheetNum` | integer (int64) | An earlier sheet whose answers fill what the records leave empty. |
+| `TreatPlanNum` | integer (int64) | The plan of a `TreatmentPlan` layout, only where the server lists the feature `TreatPlanPaper` on `/sheets/Fill`; with a layout of another kind 400 `not_allowed`, as `TreatPlanShow`. |
+| `TreatPlanShow` | [SheetTreatPlanShow](#sheettreatplanshow) |  |
 
 ### SheetFilled
 
@@ -3868,6 +3861,9 @@ Which layout, and which records it is filled from.
 | `Sheet` | [Sheet](#sheet) | **required** · As a new one starts; without `SheetNum`. |
 | `Fields` | array of [SheetField](#sheetfield) | **required** · In the order in which `saveSheet` takes them, parameters first; without `SheetFieldNum` and `SheetNum`. |
 | `Grids` | array of [SheetGrid](#sheetgrid) | **required** |
+| `TreatPlanGrids` | array of [SheetTreatPlanGrid](#sheettreatplangrid) | Only of a treatment plan: its grids, in the order of their fields. |
+| `ToothChart` | [ToothChartDrawn](#toothchartdrawn) |  |
+| `TreatPlanSignatures` | array of [SheetTreatPlanSignature](#sheettreatplansignature) | Only of a treatment plan: one for each signature box of the layout. |
 
 ### Sheet
 
@@ -3944,6 +3940,42 @@ The rows of a grid of procedures. They are not kept with the sheet but read when
 | `FieldName` | one of `ProcsWithFee`, `ProcsNoFee`, `ReferralLetterProceduresCompleted` | **required** · The grid's field. |
 | `Rows` | array of object | **required** · The chosen procedures; for `ReferralLetterProceduresCompleted` those completed on the sheet's day. |
 
+### SheetKind
+
+Asked with a `SheetType` it has every member, without one only `BuiltIn`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) |  |
+| `BuiltIn` | array of [SheetBuiltIn](#sheetbuiltin) | **required** |
+| `IsSinglePage` | boolean | It has one page, whatever `PageCount` says. |
+| `HasMobileLayout` | boolean | It can have a layout for phones. |
+| `CanSaveToImages` | boolean | A layout can say that its sheets are saved to Images by themselves. |
+| `FieldTypes` | array of [SheetFieldType](enums.md#sheetfieldtype) |  |
+| `OutputTexts` | array of string |  |
+| `InputFields` | array of string |  |
+| `CheckBoxes` | array of object |  |
+| `ComboBoxLists` | array of object |  |
+| `HiddenWithPublicHealth` | array of string | Names of `ComboBoxLists` that are not offered while `EasyHidePublicHealth` is on. |
+| `NeedsSnomed` | array of string | Names of `ComboBoxLists` that are only offered when SNOMED codes have been imported. |
+| `HasSnomedCodes` | boolean | With `NeedsSnomed`: there are some. |
+| `ProcedureBoxes` | array of object | Of a `Screening` only. |
+| `Grids` | array of object |  |
+| `Specials` | array of [SheetSpecialField](#sheetspecialfield) and object |  |
+| `ScreenCharts` | array of [SheetSpecialField](#sheetspecialfield) and object |  |
+| `Words` | array of string |  |
+| `HasExamWords` | boolean |  |
+
+### SheetBuiltIn
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) | **required** |
+| `Name` | string | **required** |
+| `Description` | string | **required** |
+| `SheetDef` | [SheetDef](#sheetdef) | Only of one kind. |
+| `Fields` | array of [SheetFieldDef](#sheetfielddef) | Only of one kind. |
+
 ### SheetSave
 
 | Field | Type | Notes |
@@ -3954,7 +3986,7 @@ The rows of a grid of procedures. They are not kept with the sheet but read when
 | `ClearSignatures` | boolean | The person unlocked the signed sheet and knows that its signatures go when a value changes. |
 | `RequiredSkipped` | boolean | The sheet is saved to be printed, sent by e-mail, made a PDF or sent to a shared device, although something required may be missing. |
 | `ToKiosk` | boolean | Put it at the end of the patient's queue for a shared device: `ShowInTerminal` becomes the next number, at most 255. Not for a letter kept as a PDF (409 `kept_as_document`). |
-| `InKiosk` | boolean | The patient fills it on a shared device, where a staff member is signed in. `ClearSignatures` is refused then (409 `signed`), and so are an electronic signature and another signer (422 `not_in_kiosk`). |
+| `InKiosk` | boolean | The patient fills it on a shared device, where a staff member is signed in. `ClearSignatures` is refused then (409 `signed`), and so are `RequiredSkipped`, an electronic signature, another signer and a change of the staff's part of the sheet (422 `not_in_kiosk`). |
 
 ### SheetFieldSave
 
@@ -3999,9 +4031,57 @@ The SheetField fields to change; fields left out keep their value.
 | `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
 | `UserSigned` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Added in Open Dental 25.2: for signature boxes signed by a logged-in provider user, the user who signed. 0 otherwise |
 
+### SheetSpecialField
+
+| Field | Type | Notes |
+|---|---|---|
+| `FieldName` | string | **required** |
+| `Width` | integer (int64) | **required** |
+| `Height` | integer (int64) | **required** |
+
+### SheetTreatPlanGrid
+
+A grid of a treatment plan's paper in words, ready to be drawn.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FieldName` | one of `TreatPlanMain`, `TreatPlanBenefitsFamily`, `TreatPlanBenefitsIndividual` | **required** · The grid's field. |
+| `Title` | string | **required** · The line above it: `Family Insurance Benefits`, `Individual Insurance Benefits`, and none for the procedures. |
+| `Columns` | array of object | **required** |
+| `Rows` | array of object | **required** |
+
+### SheetTreatPlanShow
+
+What the paper of a treatment plan shows. Every member may be left out, and the whole too: then it is as the program's boxes stand when somebody opens the plan.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ShowFees` | boolean |  |
+| `ShowIns` | boolean | The insurance's columns and the two grids of benefits. Left out: on with `ShowFees` for a patient with insurance (not while the preference `EasyHideInsurance` hides it), and for one with a discount plan; also on when a row has an amount of the insurance or an allowed fee. |
+| `ShowDiscount` | boolean | Left out as `ShowFees`. |
+| `ShowSubtotals` | boolean | Left out as `ShowFees`. |
+| `ShowTotals` | boolean | Left out as `ShowFees`. |
+| `ShowCompleted` | boolean | Completed and existing work in the tooth chart. Left out: the preference `TreatPlanShowCompleted`. |
+| `ShowToothChart` | boolean | False when the client has no picture to put there. |
+| `WithoutMax` | boolean | As in `saveTreatPlan`; nothing for a saved plan. |
+| `AsOf` | string (date) | As in `getTreatPlanModule`; nothing for a saved plan. |
+| `SortByTooth` | boolean | The order within a priority: by tooth, or by date and number. Left out: the preference `TreatPlanSortByTooth`. It moves rows and changes no amount; nothing for a saved plan. |
+
+### SheetTreatPlanSignature
+
+| Field | Type | Notes |
+|---|---|---|
+| `Box` | one of `Patient`, `Practice` | **required** · `SigBox` or `SigBoxPractice`. |
+| `IsSigned` | boolean | **required** |
+| `Valid` | boolean, or null | **required** · As in `SheetSignatureState`. Of a signature pad's, which has to be opened with the pad's own software, a client reads the stored text with `getTreatPlanModule` (part `Signatures`). |
+| `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
+| `BoxWidth` | number | With `Strokes`, as `BoxHeight`. |
+| `BoxHeight` | number |  |
+| `Text` | string | Of a valid electronic signature: the words that stand in the box. |
+
 ### SheetUpdate
 
-The Sheet fields to change; fields left out keep their value.
+The Sheet fields to change; fields left out keep their value. As part of a whole save it may be empty; changed alone it has at least one (`400`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -4046,13 +4126,12 @@ The Sheet fields to change; fields left out keep their value.
 | `SheetFieldNum` | integer (int64) | **required** |
 | `IsSigned` | boolean | **required** |
 | `Valid` | boolean, or null | **required** · Whether it is still bound to the values as they are stored. `null` for an empty box, and for a signature pad's, which only the client can open. |
-
-### SheetWithFields
-
-| Field | Type | Notes |
-|---|---|---|
-| `Sheet` | [Sheet](#sheet) | **required** |
-| `Fields` | array of [SheetField](#sheetfield) | **required** |
+| `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
+| `BoxWidth` | number | With `Strokes`, as `BoxHeight`: the size of the field on the sheet. |
+| `BoxHeight` | number |  |
+| `Text` | string | Of a valid electronic signature: the words that stand in the box. |
+| `IsTypedInWebForms` | boolean | `true` with `Strokes` that only stand for a name typed in a web form: the program writes "Typed Signature in Webforms:" in place of "Signed:". Left out otherwise. |
+| `SignedBy` | string | The name of `UserSigned` of the field, for "By:" below the signature, also of one that is no longer valid. Blank when that user is gone; left out when the field names nobody. |
 
 ### SheetsFill
 
@@ -4073,6 +4152,48 @@ Which layout, and the records it is filled for.
 |---|---|---|
 | `Sheets` | array of object | **required** · In the order of the request. |
 | `LeftOut` | array of integer (int64) | **required** · The numbers of the request whose record no longer exists. |
+
+### ToothChartDrawn
+
+What a tooth chart is drawn from.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Procedures` | array of object | **required** · Every procedure of the patient that is not deleted, by date, then by number. |
+| `ToothInitials` | array of [ToothInitial](#toothinitial) | **required** · By number. |
+| `OrthoHardwares` | array of [OrthoHardware](#orthohardware) | **required** · Of every exam, by date, kind and teeth. |
+
+### OrthoHardware
+
+One bracket, wire or elastic charted for a patient on an exam date, on a tooth or a range of teeth, of a kind from `orthohardwarespecs`. Hidden rather than deleted once removed from the mouth.
+
+| Field | Type | Notes |
+|---|---|---|
+| `OrthoHardwareNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `DateExam` | string (date), or null | Every hardware entry is tied to a single date. At each exam, a copy can be made of the hardware from the previous exam, and then it can be edited. It normally shows the most recent exam, and the hardware items showing in the ortho grid only include the most recent exam. Not sure yet how we will show hardware for previous exams/dates |
+| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | set on create only · Bracket, Wire, or Elastic |
+| `OrthoHardwareSpecNum` | integer (int64), or null | refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. This is where the description and color come from |
+| `ToothRange` | string, at most 255 characters | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets, always use single tooth numbers, like 8. For wires, must use a range like 2-15. For elastics, typically use 2 teeth separated with commas, but more are allowed |
+| `Note` | string, at most 255 characters |  |
+| `IsHidden` | boolean |  |
+
+### ToothInitial
+
+Used to track missing teeth, primary teeth, movements, and drawings.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ToothInitialNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `ToothNum` | string, at most 2 characters | 1-32 or A-Z. Supernumeraries not supported here yet |
+| `InitialType` | [ToothInitialType](enums.md#toothinitialtype) |  |
+| `Movement` | number | Shift in mm, or rotation / tipping in degrees |
+| `DrawingSegment` | string, at most 65,535 bytes | Point data for a drawing segment. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive numbers are used. 0,0 is the upper left of the tooth chart, and the lower right is at 410,307. This scale of 410,307 is always used, regardless of how the tooth chart control is scaled for viewing. Floats with tenths can be included. If the pen is picked up, it becomes a new segment, so a new row in the database |
+| `ColorDraw` | integer (int32) |  |
+| `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `DrawText` | string, at most 255 characters | For text not associated with any tooth. The location of the text within 410,307 is incorporated into this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used |
 
 ### TreatPlanStrokes
 

@@ -218,17 +218,17 @@ domains:
             description: Only events on or before this date.
             schema: {type: string, format: date}
         create_required: [EventType, DateTEvent]
-        permissions: {read: [ChartModule], create: [], update: [ChartModule, EhrMeasureEventEdit], delete: [ChartModule]}
+        permissions: {read: [ChartModule], create: [], update: [ChartModule, EhrMeasureEventEdit], delete: [EhrMeasureEventEdit, ChartModule]}
         descriptions:
           create: >-
             Recorded as the client does the counted thing; any signed-in user may. `PatNum` is required, except for what the practice does as a whole: `DrugDrugInteractChecking`,
             `DrugFormularyChecking`, `ProtectElectHealthInfo`, `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have no patient. For the
             first five of these, which hold an explanation, a `MoreInfo` that is not the last one's of the type enters the security log, and so does a `DateTEvent` on another day than today. For these and a tobacco use assessment, a `DateTEvent` of null is refused (400).
           update: >-
-            Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral, `FKey` alone, and to correct a
+            Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral, `FKey` alone, and for a client without a user to correct a
             tobacco use assessment (`TobaccoUseAssessed`): `DateTEvent`, `MoreInfo`, `DateStartTobacco` and `TobaccoCessationDesire`, not its status or codes. The stored type counts, not one sent. 403
             `not_granted` when any other field would change. A field sent as it is served is no change. `DateTEvent` can't be emptied (400); an event stored without it can still be changed while its date is left alone. A changed date or `MoreInfo` enters the security log.
-          delete: The delete enters the security log.
+          delete: Needs `EhrMeasureEventEdit` of a user, and nothing beside it; a client without a user needs `ChartModule`. The delete enters the security log.
 
       - path: ehrsummaryccds
         table: EhrSummaryCcd
@@ -348,6 +348,10 @@ domains:
             description: >-
               The documents of the patient attached to the order, as they are to be; one left out is detached and stays with the patient. An order waits for
               images only while it has none.
+
+
+              **Another computer**: `DocNumsOld` and `IsWaitingOld` say what was last read (`listEhrLabImages`). When the order has other images by now, or another mark, and not already what is sent, nothing
+              is written: `409` `changed_elsewhere`, with the `DocNums` and the `IsWaiting` that are there now. Without them the last save wins. From the version that serves `getEFormKind`.
             permission: [ChartModule]
             request:
               type: object
@@ -355,6 +359,8 @@ domains:
               properties:
                 IsWaiting: {type: boolean, default: false, description: The order waits for its images.}
                 DocNums: {type: array, uniqueItems: true, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                IsWaitingOld: {type: boolean, description: '`IsWaiting` as last read.'}
+                DocNumsOld: {type: array, uniqueItems: true, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: '`DocNums` as last read, in any order.'}
             response:
               type: object
               required: [EhrLabNum, IsWaiting, DocNums]
@@ -369,9 +375,8 @@ domains:
         label: lab order clinical information
         label_one: lab order clinical information item
         description: Clinical information sent with a lab order (a coded item with its text), as in OBR-13.
-        ops: [list, get]
+        ops: []
         also_emits: [created, updated, deleted]
-        filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -392,9 +397,8 @@ domains:
         label: lab notes
         label_one: lab note
         description: A note on a lab order or on one of its results (`EhrLabResultNum`; 0 for the order).
-        ops: [list, get]
+        ops: []
         also_emits: [created, updated, deleted]
-        filters: [EhrLabNum, EhrLabResultNum]
         create_required: [EhrLabNum, Comments]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -418,9 +422,8 @@ domains:
         label: lab result copy recipients
         label_one: lab result copy recipient
         description: A person a lab order's results are also sent to.
-        ops: [list, get]
+        ops: []
         also_emits: [created, updated, deleted]
-        filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -429,9 +432,8 @@ domains:
         label: lab specimens
         label_one: lab specimen
         description: A specimen of a lab order, with its type and collection times.
-        ops: [list, get]
+        ops: []
         also_emits: [created, updated, deleted]
-        filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -440,9 +442,8 @@ domains:
         label: lab specimen conditions
         label_one: lab specimen condition
         description: A coded condition of a lab specimen (SPM-24).
-        ops: [list, get]
+        ops: []
         also_emits: [created, updated, deleted]
-        filters: [EhrLabSpecimenNum]
         create_required: [EhrLabSpecimenNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -451,9 +452,8 @@ domains:
         label: lab specimen reject reasons
         label_one: lab specimen reject reason
         description: A coded reason a lab rejected a specimen (SPM-21).
-        ops: [list, get]
+        ops: []
         also_emits: [created, updated, deleted]
-        filters: [EhrLabSpecimenNum]
         create_required: [EhrLabSpecimenNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -477,6 +477,7 @@ domains:
         field_descriptions:
           PatNum: Not used; 0.
           ProvKey: The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24).
+        left_out_without: {permission: Setup, fields: [ProvKey]}
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           create: >-
@@ -491,9 +492,8 @@ domains:
         description: >-
           One quality measure with the numerator and denominator thresholds the office checks against. The set of
           measures is fixed by the program. The measures' results are computed by the client's EHR reports.
-        ops: [list, get]
+        ops: []
         also_emits: [updated]
-        filters: [MeasureType]
         read_only: [MeasureType]
         permissions: {read: [], update: [Setup]}
 
@@ -709,9 +709,17 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [IsEnabled]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: A user who is restricted to clinics adds one only for those, or for `ClinicNum` 0 (`403` `clinic_restricted`).
+          update: >-
+            A user who is restricted to clinics changes only those of these clinics and of `ClinicNum` 0, and gives them to no other
+            clinic (`403` `clinic_restricted`).
+          delete: A user who is restricted to clinics deletes only those of these clinics and of `ClinicNum` 0 (`403` `clinic_restricted`).
         whole_list:
           order: by `HieClinicNum`
-          description: An enabled one needs its folder (`PathExportCCD`).
+          description: >-
+            An enabled one needs its folder (`PathExportCCD`). A user who is restricted to clinics sends those of other clinics back as they
+            are (`403` `clinic_restricted`, nothing is written).
 
   - tag: EHR Code Systems
     description: >-
@@ -831,7 +839,7 @@ domains:
         label_one: ICD-9-CM code
         event: icd9
         description: An ICD-9-CM diagnosis code with its description.
-        ops: [list, get]
+        ops: [list]
         filters:
           - ICD9Code
           - name: Search

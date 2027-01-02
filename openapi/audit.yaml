@@ -296,7 +296,8 @@ paths:
         | `ComputerGraphicsOpened` | `ComputerPrefNum`, of another computer | `Setup` | `GraphicsRemoteEdit` | Edited graphical settings for *computer* |
 
         `ModuleOpened` is entered once each time a module shows another patient than before, and not when it is refreshed. The reads of the modules (`getAccountModule`, `getTreatPlanModule`, `getChartModule`)
-        don't enter it: they can't know, as they are also asked for a refresh or ahead of time, and a client that shows a kept answer may ask nothing.
+        enter an opening of the patient's record by themselves, unless they are asked with `Openpms-Background: true` for a refresh or ahead of time. This line is the program's own, beside
+        that one: for a client that shows a kept answer and asks nothing.
         `PatientSelected` is only for a practice that has `AuditTrailPatientSelected` on; how soon the same patient counts again is the client's to judge.
         `getEra` and `listEras` enter the opening of their windows themselves (`Opened`).
 
@@ -309,9 +310,11 @@ paths:
         | `CcdCreated` | `PatNum` | | `Copy` | CCD generated |
         | `AutoNotesExported` | | `AutoNoteQuickNoteEdit` | | Auto Note Export |
         | `MedicationsExported` | `Count` | `MedicationDefEdit` | `Setup` | Exported 250 medications |
+        | `ListExported` | `Count`, the rows; `List` or, for a report of `listReportDefinitions`, `Report` | | `Copy` | Recall list exported: 250 rows |
         | `SheetCopied` | `SheetNum`, the sheet copied from; `IsPreFill` | | `Copy` | Patient form *description* from 1/5/2026 copied via Pre-Fill |
         | `EmailsSent` | `List`, `Count` | `EmailSend` | | Recall Emails Sent: 12 |
 
+        `ListExported` is for a list that a client writes into a file. Its `List` is the `Kind` that the same list has in `logPrinting`.
         `SheetCopied` and `EmailsSent` are *beside*: they are told once the copy is saved, and once for all e-mails of a list. No file's name and no folder is in a line; the description and the date say what it was.
 
         **Done.** *Beside.*
@@ -549,7 +552,7 @@ components:
           type: string
           description: What happened; the tables of `logAuditLines` have them all.
           enum: [
-            WindowOpened, ModuleOpened, PatientSelected, PayPlanChargeOpened, ComputerGraphicsOpened, ImageCopied, ImageExported, CcdCreated, AutoNotesExported, MedicationsExported,
+            WindowOpened, ModuleOpened, PatientSelected, PayPlanChargeOpened, ComputerGraphicsOpened, ImageCopied, ImageExported, CcdCreated, AutoNotesExported, MedicationsExported, ListExported,
             SheetCopied, EmailsSent, ScheduleCopied, SubscriberMoveCanceled, PatientSchedulingBlocked, ProgramLinkFailed, MaintenanceStep, CameraButtonLearned, CameraSettingsChanged,
             ImageFolderCreated, ScannerChoiceChanged, SoftphoneSettingsChanged, ClockSet, CardResultRemoved, CardVoidUnclear, CardOutcomeUnknown, ImagePathChanged,
             EFormImported]
@@ -594,7 +597,17 @@ components:
         Transaction: {type: string, enum: [Void, Refund], description: 'What the card company was asked for.'}
         IsWithoutDrawings: {type: boolean, default: false, description: 'The drawings on the image were left out.'}
         IsPreFill: {type: boolean, default: false, description: 'The new sheet was filled in from the old one and the patient''s records.'}
-        List: {type: string, enum: [Confirmation, Recall, Reactivation], description: 'The list from which the e-mails were sent.'}
+        List:
+          type: string
+          description: The list from which the e-mails were sent, one of the first three; or the one that was exported, one of the others.
+          enum: [
+            Confirmation, Recall, Reactivation,
+            AsapList, AuditTrail, BillingList, Certifications, ClaimHistory, CollectionsExcluded, CollectionsSent, CollectionsUnsent, ConfirmationList,
+            DatabaseMaintenance, EhrMeasures, EhrPatientList, Equipment, IncompleteProcNotes, InsPayPlansPastDue, InsPlanFees, LabCases,
+            MaintenanceHistory, OutstandingInsClaims, PatientsSharingEmail, PlannedTracker, ReactivationList, RecallList, Reconcile, RecurringCharges,
+            ReferredProcedures, StaffSchedule, SuppliesNeeded, SupplyList, SupplyUsage, TimeCards, TreatmentFinderList, UnfinalizedInsPayments,
+            UnscheduledList]
+        Report: {type: string, maxLength: 100, description: 'The report that was exported, by its name in `listReportDefinitions`.'}
         Count: {type: integer, format: int32, minimum: 0, maximum: 1000000, description: 'How many.'}
         DateFrom: {type: string, format: date, description: 'The first day copied.'}
         DateTo: {type: string, format: date, description: 'The last day copied; the same as `DateFrom` for one day, and never before it.'}

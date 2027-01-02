@@ -16,7 +16,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/patientlinks` | [list](simple-patient-details.md#get-patientlinks) · [get](simple-patient-details.md#get-patientlinkspatientlinknum) |  |
+| `/patientlinks` | [list](simple-patient-details.md#get-patientlinks) |  |
 | `/payortypes` | [list](simple-patient-details.md#get-payortypes) · [get](simple-patient-details.md#get-payortypespayortypenum) · [create](simple-patient-details.md#post-payortypes) · [update](simple-patient-details.md#put-payortypespayortypenum) · [delete](simple-patient-details.md#delete-payortypespayortypenum) |  |
 | `/reactivations` | [list](simple-patient-details.md#get-reactivations) · [get](simple-patient-details.md#get-reactivationsreactivationnum) · [create](simple-patient-details.md#post-reactivations) · [update](simple-patient-details.md#put-reactivationsreactivationnum) · [delete](simple-patient-details.md#delete-reactivationsreactivationnum) |  |
 
@@ -26,13 +26,13 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 **Forget a customer number PaySimple no longer knows.**
 
-Every patient's link to it is deleted; when there is none, nothing is done.
+Every patient's link to it is deleted; when there is none, nothing is done. Of a user it needs `AccountModule` or `PaymentCreate`.
 
 Operation: `deletePaySimpleCustomer` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -41,7 +41,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -51,13 +51,13 @@ Request body (`application/json`): object
 
 **Keep a patient's customer number at PaySimple.**
 
-The patient has one; another takes its place. Emits `patientlink.updated`.
+The patient has one; another takes its place. Of a user it needs `AccountModule` or `PaymentCreate`. Emits `patientlink.updated`.
 
 Operation: `setPaySimpleCustomer` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -66,7 +66,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PatientLink](#patientlink)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -124,7 +124,7 @@ Operation: `listReactivationList` · since 1.0 · permission: `AppointmentsModul
 | `200` | The reactivation list. (application/json: [ReactivationListRowList](#reactivationlistrowlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -132,13 +132,13 @@ Operation: `listReactivationList` · since 1.0 · permission: `AppointmentsModul
 
 **Set the contact status of one or more patients.**
 
-A patient without a reactivation record gets one. Emits `reactivation.created` or `reactivation.updated` for each that changed.
+A patient without a reactivation record gets one. Needs `AppointmentsModule` of a user. Emits `reactivation.created` or `reactivation.updated` for each that changed.
 
 Operation: `setReactivationStatus` · since 1.0 · permission: any signed-in user · can answer with `listReactivationList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -148,7 +148,7 @@ Request body (`application/json`): object
 | `200` | The patients' reactivation records. (application/json: [ReactivationList](#reactivationlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -182,7 +182,7 @@ The URL of the next page, or null on the last page.
 
 ### Reactivation
 
-A patient's state on the reactivation list (patients with past completed work who have not been back): the contact status (a definition), a note and whether not to contact them. Contact attempts are the commlogs of the reactivation commlog type.
+A patient's state on the reactivation list (patients with past completed work who have not been back): the contact status (a definition), a note and whether not to contact them. Contact attempts are the commlogs of the reactivation commlog type. Every change needs `AppointmentsModule` of a user, which opens the list.
 
 | Field | Type | Notes |
 |---|---|---|

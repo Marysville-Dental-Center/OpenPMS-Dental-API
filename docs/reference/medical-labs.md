@@ -10,18 +10,6 @@ Medical lab orders and results received from a lab's HL7 interface (structured f
 
 **Other operations:** [`getMedLabResultHistory`](#get-medlabresultsmedlabresultnumhistory) · [`importMedLabMessage`](#post-medlabsimport) · [`reconcileMedLabs`](#post-medlabsreconcile) · [`deleteMedLabReport`](#post-medlabsmedlabnumdeletereport) · [`getMedLabMessage`](#get-medlabsmedlabnummessage) · [`moveMedLabsToPatient`](#post-medlabsmedlabnumpatient) · [`setMedLabProvider`](#post-medlabsmedlabnumprovider)
 
-## Simple operations
-
-How they work: [simple operations](../simple-operations.md). What is a table's own: [simple-medical-labs.md](simple-medical-labs.md).
-
-| Table | Operations | Better saved with |
-|---|---|---|
-| `/medlabfacattaches` | [list](simple-medical-labs.md#get-medlabfacattaches) · [get](simple-medical-labs.md#get-medlabfacattachesmedlabfacattachnum) |  |
-| `/medlabfacilities` | [list](simple-medical-labs.md#get-medlabfacilities) · [get](simple-medical-labs.md#get-medlabfacilitiesmedlabfacilitynum) |  |
-| `/medlabresults` | [list](simple-medical-labs.md#get-medlabresults) · [get](simple-medical-labs.md#get-medlabresultsmedlabresultnum) |  |
-| `/medlabs` | [list](simple-medical-labs.md#get-medlabs) · [get](simple-medical-labs.md#get-medlabsmedlabnum) |  |
-| `/medlabspecimens` | [list](simple-medical-labs.md#get-medlabspecimens) · [get](simple-medical-labs.md#get-medlabspecimensmedlabspecimennum) |  |
-
 ## Operations
 
 ### `GET /medlabresults/{MedLabResultNum}/History`
@@ -41,7 +29,7 @@ Operation: `getMedLabResultHistory` · since 1.0 · permission: `ChartModule`
 | `200` | The result. (application/json: [MedLabResultList](#medlabresultlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -49,7 +37,7 @@ Operation: `getMedLabResultHistory` · since 1.0 · permission: `ChartModule`
 
 **Take in a result message of a medical lab.**
 
-Reads one HL7 message (`ORU`) of a medical lab by the lab interface that is enabled in HL7 Defs, and stores each order in it with its results, specimens, facilities and embedded files.
+Reads one HL7 message (`ORU`) of a medical lab by the lab interface that is enabled in HL7 Defs, and stores each order in it with its results, specimens, facilities and embedded files. Where the feature `Hl7MedLab` is listed on `/hl7msgs` the server fetches the messages from the laboratory and does the same with each by itself; this is for one that came another way.
 
 **The patient** is the one whose number the message has (PID.2); else the one the alternate number (PID.4) is known for, when the name and the birth date fit; else the only patient with that name and birth date: of two, neither, but a clone and its original, or two clones of one original, are one patient, and the original gets the orders, or the clone where the original is archived or deleted. With none the orders are stored without a patient (`Unmatched`), and `moveMedLabsToPatient` gives them one. The alternate number of a patient found by the first way is kept (`oidexternals`). **The provider** is found by the national provider ID, the Medicaid ID or the name. A facility the practice does not have yet is added. A patient found by the message's number gets the orders also when the name or the birth date differs. Then staff get one alert for the message (`NeedsPerson`, code `lab_identity.<message>`, for the holders of `ChartModule`): it references the patient and says which of the two differs, but not what the message has. It opens the lab itself (`Action` `OpenMedLab`, `ActionKeys.MedLabNum`: the message's first order) and says where Medical Labs is, for a client that does not know the action. It is for the patient's clinic where the practice uses clinics. Upper and lower case, accents, spaces, hyphens, apostrophes, a middle initial behind the first name and the end of a name that a lab cuts off (the last name after 25 characters, the first name after 15) are no difference; the chart's preferred name counts as a first name, and the names and birth dates of the charts that were merged into it count too. The same message sent again raises none, also after the alert was resolved, nor does one whose every order is in the same chart already, with the same patient segment, status and reported time. Orders that staff moved to another patient since do not count: the message puts them into this chart once more, and staff are told. The number of a patient who was merged into another means that other one, whatever the old chart's status is; that of a deleted patient who was not merged finds nobody, and the orders wait for a patient. So they do when the charts were merged into each other in a circle.
 
@@ -65,7 +53,7 @@ Operation: `importMedLabMessage` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -74,7 +62,7 @@ Request body (`application/json`): object
 | `200` | What the message became. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -116,7 +104,7 @@ Operation: `listMedLabOrders` · since 1.0 · permission: `ChartModule`
 | `200` | The orders. (application/json: [MedLabOrders](#medlaborders)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -136,14 +124,14 @@ Operation: `reconcileMedLabs` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | What was done. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -155,22 +143,26 @@ Operation: `reconcileMedLabs` · since 1.0 · permission: `ChartModule`
 
 Deletes this order and the patient's other orders with the same specimen: their facility links, specimens and results, and the documents extracted from the messages. The messages themselves stay in the file store. A document that cannot be deleted stays and is counted. Enters the security log.
 
+`If-Match` is the `ETag` of `getMedLabReport`, of whichever of its orders: when an order or a result is another by now, or one more came, nothing is deleted (412). From the version that serves `getEFormKind`.
+
 Operation: `deleteMedLabReport` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `If-Match` | header | string | The `ETag` of `getMedLabReport`, as it was read. |
 
 | Response | Meaning |
 |---|---|
 | `200` | What was deleted. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 
@@ -178,7 +170,7 @@ Operation: `deleteMedLabReport` · since 1.0 · permission: `ChartModule`
 
 **Get the laboratory's message that an order came in.**
 
-The archived HL7 message (`FileName`) as text, as the program's window for an order shows it. Several orders can have come in one message; the client asks once for each `FileName`. It has a patient's name, birth date and results, so the answer has `Cache-Control: no-store`. 404 `file_missing` when the message is not in the store any more, or its stored name leads out of it; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. The message's PID segment is as `OriginalPIDSegment` of `MedLab` has it for the caller, and of a next of kin's segment NK1-16 (birth date) is empty without `PatientDOBView`, NK1-33 and NK1-37 (identifiers and social security number) without `PatientSSNView`; a message that can't be taken apart for certain has `IsLeftOut` and no `Text` for a caller without `PatientDOBView` or `PatientSSNView`. Reading is no entry in the security log. The files in a message are documents of their own (`DocNum` of `medlabresults`, `getDocumentFile`).
+The archived HL7 message (`FileName`) as text, as the program's window for an order shows it. Several orders can have come in one message; the client asks once for each `FileName`. It has a patient's name, birth date and results, so the answer has `Cache-Control: no-store`. 404 `file_missing` when the message is not in the store any more, or its stored name leads out of it; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. The message's PID segment is as `OriginalPIDSegment` of `MedLab` has it for the caller, and of a next of kin's segment NK1-16 (birth date) is empty without `PatientDOBView`, NK1-33 and NK1-37 (identifiers and social security number) without `PatientSSNView`; a message that can't be taken apart for certain has `IsLeftOut` and no `Text` for a caller without `PatientDOBView` or `PatientSSNView`. Numbers and birth dates elsewhere in the message are masked as in `getEtransMessageText`. Reading is no entry in the security log. The files in a message are documents of their own (`DocNum` of `medlabresults`, `getDocumentFile`).
 
 Operation: `getMedLabMessage` · since 1.0 · permission: `ChartModule`
 
@@ -191,7 +183,7 @@ Operation: `getMedLabMessage` · since 1.0 · permission: `ChartModule`
 | `200` | The result. (application/json: [MedLabMessage](#medlabmessage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -202,12 +194,14 @@ Operation: `getMedLabMessage` · since 1.0 · permission: `ChartModule`
 
 Sets the patient of this order and of the patient's other orders with the same specimen, moves the result documents extracted from the messages to that patient's folder, and emits `medlab.updated` for each. Used for results that did not match a patient, or matched the wrong one. A file that cannot be moved stays where it is, with its document, and is counted.
 
-Operation: `moveMedLabsToPatient` · since 1.0 · permission: `ChartModule` or `SheetEdit` · can answer with `listMedLabOrders` or `getMedLabReport` (`Openpms-Screen`)
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `moveMedLabsToPatient` · since 1.0 · permission: `ChartModule` · can answer with `listMedLabOrders` or `getMedLabReport` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -217,7 +211,7 @@ Request body (`application/json`): object
 | `200` | The orders as stored. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -235,7 +229,7 @@ Operation: `setMedLabProvider` · since 1.0 · permission: `ChartModule` · can 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -245,7 +239,7 @@ Request body (`application/json`): object
 | `200` | The orders as stored. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -261,7 +255,7 @@ Facts, not words: which results a report shows and the numbers its laboratories 
 
 **Another patient:** `PatientDifference` of an order says when its message names another patient than the chart it is in.
 
-**Masks:** of the patient, `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` left out without `PatientDOBView`; both for everybody while the preference `PatientSSNMasked` or `PatientDOBMasked` is on. `showPatientField` with `Place` `MedLabEdit` answers the one that somebody asks to see. `OriginalPIDSegment` and `PatAge` of the orders go by the two permissions alone, as in `getMedLab`: a field that is empty there is no difference to the patient, and `PatientDifference` says whether there is one.
+**Masks:** of the patient, `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` left out without `PatientDOBView`; both for everybody while the preference `PatientSSNMasked` or `PatientDOBMasked` is on. `showPatientField` with `Place` `MedLabEdit` answers the one that somebody asks to see. `OriginalPIDSegment` and `PatAge` of the orders go by the two permissions alone: a field that is empty there is no difference to the patient, and `PatientDifference` says whether there is one.
 
 Reading is no entry in the security log. 404 for a number that is no order. The report of a deleted or merged patient is answered, as is one of another clinic. A window in which somebody types says that the report has changed, and does not fill itself in again.
 
@@ -284,7 +278,7 @@ Operation: `getMedLabReport` · since 1.0 · permission: `ChartModule`
 | `200` | The report. (application/json: [MedLabReport](#medlabreport)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -367,13 +361,13 @@ A lab facility that performed tests, with its address, phone and director, as re
 
 ### MedLabReportOrder
 
-An order of the report, as `getMedLab` has it.
+An order of the report.
 
 All of: [MedLab](#medlab), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ETag` | string | **required** · The `ETag` that `getMedLab` answers with. |
+| `ETag` | string | **required** · Of the order, for `If-Match`. |
 | `PatientDifference` | one of `Name`, `Birthdate`, `NameAndBirthdate`, `None`, or null | **required** · What of the patient whom the order's message names is not the chart's, by the rule of the alert of `importMedLabMessage`: the name, the birth date or both, never what either has. Both are compared as stored, also for a caller who sees a mask or no birth date, and the names and birth dates of the charts that were merged into the patient count as the patient's. A message without a name differs in the name, and one without a birth date in the birth date, unless one of these charts has none either; one that has nothing of the patient differs in the same way. The message is read by the lab interface that is enabled, or by the built-in one while none is.  `null` has two meanings: nothing differs, or nothing was compared, because the order is attached to no patient or the patient's record is gone. A client tells them apart by the order's `PatNum` (and `Patient`, which is `null` where the record is gone). |
 
 ### MedLab
@@ -432,7 +426,7 @@ One medical lab order with its status, as reported by the lab: the patient (0 un
 
 ### MedLabReportResult
 
-A result of the report, as `getMedLabResult` has it.
+A result of the report.
 
 All of: [MedLabResult](#medlabresult), the fields below.
 

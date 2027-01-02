@@ -76,7 +76,7 @@ Answer: [PerioExam](procedures.md#perioexam)
 
 ### `POST /perioexams`
 
-As the program's Add, Default and Copy Previous, by `Kind`. `ExamDate` defaults to today, and `ProvNum` to the caller's own provider, else the patient's secondary provider, else the primary one. The skipped teeth, unless `SkippedTeeth` is sent, are those of the patient's last exam; on a first exam, or when the practice skips missing teeth, also the permanent teeth charted missing or hidden, without the implants the practice shows. `Default` adds the practice's default probing depths for the teeth not skipped (422 `no_default_exam` when none is set up); `Copy` adds the measurements of an earlier exam (422 `no_exam` when the patient has none: the first one is made with another `Kind`), one row for each kind and tooth, without its note. `Measures` are readings to store with it, as when another user changed the exam being charted and its readings are saved as a new one. `PerioEdit` is asked with today's date and its date limit. The answer is the exam with its measurements.
+As the program's Add, Default and Copy Previous, by `Kind`. `ExamDate` defaults to today, and `ProvNum` to the caller's own provider, else the patient's secondary provider, else the primary one. The skipped teeth, unless `SkippedTeeth` is sent, are those of the patient's last exam; on a first exam, or when the practice skips missing teeth, also the permanent teeth charted missing or hidden, without the implants the practice shows. `Default` adds the practice's default probing depths for the teeth not skipped (422 `no_default_exam` when none is set up); `Copy` adds the measurements of an earlier exam (422 `no_exam` when the patient has none: the first one is made with another `Kind`), one row for each kind and tooth, without its note. `Measures` are readings to store with it, as when another user changed the exam being charted and its readings are saved as a new one. `PerioEdit` is asked with today's date and its date limit, and `PerioEditCopy` of a user for `Copy`, as the program shows the button only then. The answer is the exam with its measurements.
 
 Operation: `createPerioExam` · since 1.0 · permission: `PerioEdit` · can answer with `getPerioChart` (`Openpms-Screen`)
 
@@ -116,50 +116,6 @@ Operation: `deletePerioExam` · since 1.0 · permission: `PerioEdit` · can answ
 |---|---|
 | `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
-
-## `/periomeasures`
-
-### `GET /periomeasures`
-
-One row per exam, tooth (1 to 32) and kind of measurement; attachment levels are computed, never stored.
-
-Operation: `listPerioMeasures` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PerioExamNum` | query | integer (int64) | Only items whose PerioExamNum is this value. |
-| `SequenceType` | query | [PerioSequenceType](enums.md#periosequencetype) | Only items whose SequenceType is this value. No index: use it beside another filter. |
-| `IntTooth` | query | integer (int32) | Only items whose IntTooth is this value. No index: use it beside another filter. |
-
-Answer: [PerioMeasureList](#periomeasurelist)
-
-### `GET /periomeasures/{PerioMeasureNum}`
-
-Operation: `getPerioMeasure` · since 1.0 · permission: `ChartModule`
-
-Answer: [PerioMeasure](#periomeasure)
-
-### `POST /periomeasures`
-
-At most one row per exam, tooth and kind. Mobility and skipped teeth use `ToothValue`; the others use the six site values (`null` for not measured): probing depths, gingival margins (negative values for hyperplasia), mucogingival junctions (facial only on upper teeth), furcations, and bleeding, suppuration, plaque and calculus as flags.
-
-Operation: `createPerioMeasure` · since 1.0 · permission: `PerioEdit`
-
-Request body (`application/json`): [PerioMeasureCreate](#periomeasurecreate)
-
-Answer: [PerioMeasure](#periomeasure)
-
-### `PUT /periomeasures/{PerioMeasureNum}`
-
-Operation: `updatePerioMeasure` · since 1.0 · permission: `PerioEdit`
-
-Request body (`application/json`): [PerioMeasureUpdate](#periomeasureupdate)
-
-Answer: [PerioMeasure](#periomeasure)
-
-### `DELETE /periomeasures/{PerioMeasureNum}`
-
-Operation: `deletePerioMeasure` · since 1.0 · permission: `PerioEdit`
 
 ## `/procedurecodes`
 
@@ -215,7 +171,7 @@ Better saved with [`saveProcedure`](procedures.md#post-procedurelogsprocnumsave)
 
 Deleted procedures are left out unless `D` is asked for. Asked by `ProcNums` without a status, the deleted ones are there too, with `ProcStatus` `D`: an old claim, a payment or an entry of the audit trail can name one. Group-note procedures (code `~GRP~`) are included; `GroupNotes` gives them with their members. Asked by `ProcNums`, each procedure also says whether a payment is attached and whether the insurance has answered (`HasPaySplits`, `HasReceivedClaimProc`); otherwise the two are left out. Both from the version that serves `getTreatPlanModule`.
 
-Operation: `listProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule`
+Operation: `listProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` or `ClaimView`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -254,7 +210,7 @@ Answer: [ProcedureList](#procedurelist)
 
 ### `GET /procedurelogs/{ProcNum}`
 
-Operation: `getProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule`
+Operation: `getProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` or `ClaimView`
 
 Answer: [Procedure](procedures.md#procedure)
 
@@ -288,7 +244,9 @@ Answer: [Procedure](procedures.md#procedure)
 
 ### `DELETE /procedurelogs/{ProcNum}`
 
-As Edit Procedure's Delete. A procedure not done needs `ProcDelete` within its date limit; a completed one `ProcCompleteStatusEdit` and `ProcCompleteEdit`, existing work `ProcExistingEdit`, and either is a billing write. Refused with 409 when the procedure is on a claim (other than a pre-authorization), has insurance or patient payments, adjustments, a prescription, a referral or a payment plan attached, is the last procedure of a pre-authorization, or of an appointment when the practice wants none empty, is one its appointment's type requires, or is linked to an ortho case. The row is kept with status `D`; its estimates are removed. A locked procedure is only invalidated (`invalidateProcedure`). The procedure's labs (Canada) are deleted with it, and one that may not be deleted refuses the whole.
+As Edit Procedure's Delete. A procedure not done needs `ProcDelete` within its date limit; a completed one `ProcCompleteStatusEdit` and `ProcCompleteEdit`, existing work `ProcExistingEdit`, and either is a billing write. Refused with 409 when the procedure is on a claim (other than a pre-authorization), has insurance or patient payments, adjustments, a prescription, a referral or a payment plan attached, is the last procedure of a pre-authorization (`last_on_preauth`), or of an appointment when the practice wants none empty (`last_on_appointment`), is one its appointment's type requires (`required_procedure`), or is linked to an ortho case (`ortho_procedure`). The row is kept with status `D`; its estimates are removed. A group note is deleted with `deleteProcedureGroupNote` (409 `group_note`). A locked procedure is only invalidated (`invalidateProcedure`). The procedure's labs (Canada) are deleted with it, and one that may not be deleted refuses the whole.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `deleteProcedure` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` or `ProcExistingEdit` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
@@ -638,65 +596,6 @@ The PerioExam fields to change; fields left out keep their value.
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Note` | string, at most 65,535 bytes | Note box for exam based notes |
 
-### PerioMeasure
-
-One row can hold up to six measurements for one tooth, all of the same type. Always attached to a perioexam.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PerioMeasureNum` | integer (int64) | read-only · Primary key |
-| `PerioExamNum` | integer (int64), or null | set on create only · refers to `perioexam.PerioExamNum` · FK to perioexam.PerioExamNum |
-| `SequenceType` | [PerioSequenceType](enums.md#periosequencetype) | set on create only · eg probing, mobility, recession, etc |
-| `IntTooth` | integer (int32) | set on create only · Valid values are 1-32. Every measurement must be associated with a tooth |
-| `ToothValue` | integer (int32) | This is used when the measurement does not apply to a surface(mobility and skiptooth). Valid values for all surfaces are 0 through 19, or -1 to represent no measurement taken |
-| `MBvalue` | integer (int32) | -1 represents no measurement. Values of 100+ represent negative values (only used for Gingival Margins). e.g. To use a value of 105, subtract it from 100. (100 - 105 = -5) |
-| `Bvalue` | integer (int32) |  |
-| `DBvalue` | integer (int32) |  |
-| `MLvalue` | integer (int32) |  |
-| `Lvalue` | integer (int32) |  |
-| `DLvalue` | integer (int32) |  |
-| `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
-| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
-
-### PerioMeasureCreate
-
-Fields for a new PerioMeasure.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PerioExamNum` | integer (int64), or null | **required** · set on create only · refers to `perioexam.PerioExamNum` · FK to perioexam.PerioExamNum |
-| `SequenceType` | [PerioSequenceType](enums.md#periosequencetype) | **required** · set on create only · eg probing, mobility, recession, etc |
-| `IntTooth` | integer (int32) | **required** · set on create only · Valid values are 1-32. Every measurement must be associated with a tooth |
-| `ToothValue` | integer (int32) | This is used when the measurement does not apply to a surface(mobility and skiptooth). Valid values for all surfaces are 0 through 19, or -1 to represent no measurement taken |
-| `MBvalue` | integer (int32) | -1 represents no measurement. Values of 100+ represent negative values (only used for Gingival Margins). e.g. To use a value of 105, subtract it from 100. (100 - 105 = -5) |
-| `Bvalue` | integer (int32) |  |
-| `DBvalue` | integer (int32) |  |
-| `MLvalue` | integer (int32) |  |
-| `Lvalue` | integer (int32) |  |
-| `DLvalue` | integer (int32) |  |
-
-### PerioMeasureList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PerioMeasure](#periomeasure) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](procedures.md#serverdatetime) | **required** |
-
-### PerioMeasureUpdate
-
-The PerioMeasure fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ToothValue` | integer (int32) | This is used when the measurement does not apply to a surface(mobility and skiptooth). Valid values for all surfaces are 0 through 19, or -1 to represent no measurement taken |
-| `MBvalue` | integer (int32) | -1 represents no measurement. Values of 100+ represent negative values (only used for Gingival Margins). e.g. To use a value of 105, subtract it from 100. (100 - 105 = -5) |
-| `Bvalue` | integer (int32) |  |
-| `DBvalue` | integer (int32) |  |
-| `MLvalue` | integer (int32) |  |
-| `Lvalue` | integer (int32) |  |
-| `DLvalue` | integer (int32) |  |
-
 ### ProcNoteList
 
 | Field | Type | Notes |
@@ -934,7 +833,7 @@ Fields for a new Procedure.
 
 ### ProcedureUpdate
 
-The Procedure fields to change; fields left out keep their value.
+The Procedure fields to change; fields left out keep their value. As part of a whole save it may be empty; changed alone it has at least one (`400`).
 
 | Field | Type | Notes |
 |---|---|---|

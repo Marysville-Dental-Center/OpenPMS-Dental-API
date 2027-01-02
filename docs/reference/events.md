@@ -71,12 +71,12 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `feesched.created` | `/feescheds` | A fee schedule was created. | any signed-in user |
 | `feesched.updated` | `/feescheds` | A fee schedule was updated. | any signed-in user |
 | `feesched.deleted` | `/feescheds` | A fee schedule was deleted. | any signed-in user |
-| `procedure.created` | `/procedurelogs` | A procedure was created (including group notes). | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
-| `procedure.updated` | `/procedurelogs` | A procedure was updated. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
-| `procedure.deleted` | `/procedurelogs` | A procedure was deleted. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
-| `procedure.completed` | `/procedurelogs` | A procedure was set complete. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
-| `procnote.created` | `/procedurelogs` | A procedure note was written (a new row; the newest is the procedure's note). | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
-| `procedureattachments.updated` | `/procedurelogs` | A procedure's attachments entry changed: it became needed, a draft was saved, its provider completed it, or an edit reopened it. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
+| `procedure.created` | `/procedurelogs` | A procedure was created (including group notes). | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule`, `ClaimView` |
+| `procedure.updated` | `/procedurelogs` | A procedure was updated. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule`, `ClaimView` |
+| `procedure.deleted` | `/procedurelogs` | A procedure was deleted. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule`, `ClaimView` |
+| `procedure.completed` | `/procedurelogs` | A procedure was set complete. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule`, `ClaimView` |
+| `procnote.created` | `/procedurelogs` | A procedure note was written (a new row; the newest is the procedure's note). | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule`, `ClaimView` |
+| `procedureattachments.updated` | `/procedurelogs` | A procedure's attachments entry changed: it became needed, a draft was saved, its provider completed it, or an edit reopened it. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule`, `ClaimView` |
 | `procedurecode.created` | `/procedurecodes` | A procedure code was created. | any signed-in user |
 | `procedurecode.updated` | `/procedurecodes` | A procedure code was updated. | any signed-in user |
 | `codegroup.created` | `/codegroups` | A procedure code group was created. | any signed-in user |
@@ -94,7 +94,7 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `treatplanattach.deleted` | `/treatplanattaches` | A treatment plan procedure was deleted. | `TPModule` |
 | `toothinitial.created` | `/toothinitials` | A tooth chart mark was created. | `ChartModule` |
 | `toothinitial.updated` | `/toothinitials` | A tooth chart mark was updated. | `ChartModule` |
-| `toothinitial.deleted` | `/toothinitials` | A tooth chart mark was removed. | `ChartModule` |
+| `toothinitial.deleted` | `/toothinitials` | A tooth chart mark was deleted. | `ChartModule` |
 | `perioexam.created` | `/perioexams` | A perio exam was created. | `ChartModule` |
 | `perioexam.updated` | `/perioexams` | A perio exam was updated. | `ChartModule` |
 | `perioexam.deleted` | `/perioexams` | A perio exam was deleted. | `ChartModule` |
@@ -137,9 +137,9 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `labturnaround.created` | `/labturnarounds` | A lab turnaround time was created. | any signed-in user |
 | `labturnaround.updated` | `/labturnarounds` | A lab turnaround time was updated. | any signed-in user |
 | `labturnaround.deleted` | `/labturnarounds` | A lab turnaround time was deleted. | any signed-in user |
-| `commlog.created` | `/commlogs` | A commlog entry was created. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule`, `TPModule` |
-| `commlog.updated` | `/commlogs` | A commlog entry was updated. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule`, `TPModule` |
-| `commlog.deleted` | `/commlogs` | A commlog entry was deleted. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule`, `TPModule` |
+| `commlog.created` | `/commlogs` | A commlog entry was created. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule`, `TPModule`, `ReferralEdit`, `ImagingModule`, `ManageModule` |
+| `commlog.updated` | `/commlogs` | A commlog entry was updated. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule`, `TPModule`, `ReferralEdit`, `ImagingModule`, `ManageModule` |
+| `commlog.deleted` | `/commlogs` | A commlog entry was deleted. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule`, `TPModule`, `ReferralEdit`, `ImagingModule`, `ManageModule` |
 | `popup.created` | `/popups` | A popup was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule` |
 | `popup.updated` | `/popups` | A popup was updated. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule` |
 | `task.created` | `/tasks` | A task was created. | any signed-in user |
@@ -176,11 +176,13 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `document.created` | `/documents` | A document was created. | `ImagingModule` |
 | `document.updated` | `/documents` | A document was updated. | `ImagingModule` |
 | `document.deleted` | `/documents` | A document was deleted. | `ImagingModule` |
-| `document.signed` | `/documents` | A document was signed, its signature cleared or its note changed. | `ImagingModule` |
 | `documentimport.created` | `/documents` | An imaging program started an import (accepted or quarantined). | `ImagingModule` |
-| `documentimport.completed` | `/documentimports` | An import was recorded as a document. | `ImagingModule` |
-| `documentimport.released` | `/documentimports` | A quarantined import was attached to a patient by staff. | `ImagingModule` |
+| `document.signed` | `/documents` | A document was signed, its signature cleared or its note changed. | `ImagingModule` |
+| `imagecomparison.updated` | `/imageshares` | A before and after was made by the server, changed, put away or deleted, or ended with one of its images. The event names it and its patient. | `ImagingModule` |
+| `imageshare.updated` | `/imageshares` | Something was shared with a patient, drawn anew or ended, its words were changed, or the patient looked at it for the first time. The event names the sharing and its patient. | `ImagingModule` |
 | `documentimport.discarded` | `/documentimports` | A quarantined import was discarded by staff. | `ImagingModule` |
+| `documentimport.released` | `/documentimports` | A quarantined import was attached to a patient by staff. | `ImagingModule` |
+| `documentimport.completed` | `/documentimports` | An import was recorded as a document. | `ImagingModule` |
 | `mount.created` | `/mounts` | A mount was created. | `ImagingModule` |
 | `mount.updated` | `/mounts` | A mount was changed. | `ImagingModule` |
 | `mount.deleted` | `/mounts` | A mount was deleted. | `ImagingModule` |
@@ -217,18 +219,18 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `carrier.created` | `/carriers` | A insurance carrier was created. | `FamilyModule`, `ClaimView` |
 | `carrier.updated` | `/carriers` | A insurance carrier was updated. | `FamilyModule`, `ClaimView` |
 | `carrier.deleted` | `/carriers` | A insurance carrier was deleted. | `FamilyModule`, `ClaimView` |
-| `insplan.created` | `/insplans` | A insurance plan was created. | `FamilyModule`, `ClaimView`, `TPModule` |
-| `insplan.updated` | `/insplans` | A insurance plan was updated. | `FamilyModule`, `ClaimView`, `TPModule` |
-| `insplan.deleted` | `/insplans` | A insurance plan was deleted. | `FamilyModule`, `ClaimView`, `TPModule` |
-| `inssub.created` | `/inssubs` | A insurance subscriber was created. | `FamilyModule`, `ClaimView` |
-| `inssub.updated` | `/inssubs` | A insurance subscriber was updated. | `FamilyModule`, `ClaimView` |
-| `inssub.deleted` | `/inssubs` | A insurance subscriber was deleted. | `FamilyModule`, `ClaimView` |
-| `patplan.created` | `/patplans` | A patient coverage was created. | `FamilyModule`, `ClaimView`, `TPModule` |
-| `patplan.updated` | `/patplans` | A patient coverage was updated. | `FamilyModule`, `ClaimView`, `TPModule` |
-| `patplan.deleted` | `/patplans` | A patient coverage was deleted. | `FamilyModule`, `ClaimView`, `TPModule` |
-| `benefit.created` | `/benefits` | A benefit was created. | `FamilyModule`, `TPModule`, `ClaimView` |
-| `benefit.updated` | `/benefits` | A benefit was updated. | `FamilyModule`, `TPModule`, `ClaimView` |
-| `benefit.deleted` | `/benefits` | A benefit was deleted. | `FamilyModule`, `TPModule`, `ClaimView` |
+| `insplan.created` | `/insplans` | A insurance plan was created. | `FamilyModule`, `ClaimView`, `TPModule`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
+| `insplan.updated` | `/insplans` | A insurance plan was updated. | `FamilyModule`, `ClaimView`, `TPModule`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
+| `insplan.deleted` | `/insplans` | A insurance plan was deleted. | `FamilyModule`, `ClaimView`, `TPModule`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
+| `inssub.created` | `/inssubs` | A insurance subscriber was created. | `FamilyModule`, `ClaimView`, `TPModule`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
+| `inssub.updated` | `/inssubs` | A insurance subscriber was updated. | `FamilyModule`, `ClaimView`, `TPModule`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
+| `inssub.deleted` | `/inssubs` | A insurance subscriber was deleted. | `FamilyModule`, `ClaimView`, `TPModule`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
+| `patplan.created` | `/patplans` | A patient coverage was created. | `FamilyModule`, `ClaimView`, `TPModule`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
+| `patplan.updated` | `/patplans` | A patient coverage was updated. | `FamilyModule`, `ClaimView`, `TPModule`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
+| `patplan.deleted` | `/patplans` | A patient coverage was deleted. | `FamilyModule`, `ClaimView`, `TPModule`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
+| `benefit.created` | `/benefits` | A benefit was created. | `FamilyModule`, `TPModule`, `ClaimView`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
+| `benefit.updated` | `/benefits` | A benefit was updated. | `FamilyModule`, `TPModule`, `ClaimView`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
+| `benefit.deleted` | `/benefits` | A benefit was deleted. | `FamilyModule`, `TPModule`, `ClaimView`, `AccountModule`, `ChartModule`, `AppointmentsModule`, `InsuranceVerification` |
 | `covcat.created` | `/covcats` | A coverage category was created. | any signed-in user |
 | `covcat.updated` | `/covcats` | A coverage category was updated. | any signed-in user |
 | `covspan.created` | `/covspans` | A coverage span was created. | any signed-in user |
@@ -237,18 +239,18 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `insverify.updated` | `/insverifies` | A insurance verification was updated. | `InsuranceVerification`, `InsPlanVerifyList` |
 | `insverify.verified` | `/insverifies` | A coverage or a plan's benefits were verified. | `InsuranceVerification`, `InsPlanVerifyList` |
 | `claim.created` | `/claims` | A claim was created. | `ClaimView` |
-| `claim.updated` | `/claims` | A claim was updated. | `ClaimView` |
+| `claim.updated` | `/claims` | A claim was updated. | `ClaimView`, `ClaimSend` |
 | `claim.deleted` | `/claims` | A claim was deleted. | `ClaimView` |
 | `claim.split` | `/claims` | Procedures were moved from a claim to a new claim. | `ClaimView` |
-| `claim.sent` | `/claims` | A claim was marked sent. | `ClaimView` |
+| `claim.sent` | `/claims` | A claim was marked sent. | `ClaimView`, `ClaimSend` |
 | `claimeditlock.changed` | `/claims` | Somebody took a claim for editing, gave it back or had it released (`getClaimEditLock`). | `ClaimView` |
 | `claim.received` | `/claims` | A claim was received: every procedure on it has its insurance payment entered. | `ClaimView` |
 | `claim.owner.updated` | `/claims` | The component that owns the claims area changed. | `ClaimView` |
 | `claim.seathold.released` | `/claims` | Procedures held for their seat were released and their claims dated. | `ClaimView` |
 | `claim.seathold.updated` | `/claims` | A person chose to keep a claim waiting for its seat. | `ClaimView` |
-| `claimproc.updated` | `/claimprocs` | A claim procedure was updated. | `ClaimView`, `AccountModule`, `TPModule` |
-| `claimproc.deleted` | `/claimprocs` | A claim procedure was deleted. | `ClaimView`, `AccountModule`, `TPModule` |
-| `claimproc.created` | `/claimprocs` | A claim procedure row was created by an action (supplemental payments). | `ClaimView`, `AccountModule`, `TPModule` |
+| `claimproc.updated` | `/claimprocs` | A claim procedure was updated. | `ClaimView`, `AccountModule`, `TPModule`, `ChartModule`, `AppointmentsModule` |
+| `claimproc.deleted` | `/claimprocs` | A claim procedure was deleted. | `ClaimView`, `AccountModule`, `TPModule`, `ChartModule`, `AppointmentsModule` |
+| `claimproc.created` | `/claimprocs` | A claim procedure row was created by an action (supplemental payments). | `ClaimView`, `AccountModule`, `TPModule`, `ChartModule`, `AppointmentsModule` |
 | `claimpayment.created` | `/claimpayments` | A insurance payment was created. | `ClaimView`, `AccountModule` |
 | `claimpayment.updated` | `/claimpayments` | A insurance payment was updated. | `ClaimView`, `AccountModule` |
 | `claimpayment.deleted` | `/claimpayments` | A insurance payment was deleted. | `ClaimView`, `AccountModule` |
@@ -763,13 +765,13 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `wikipage.deleted` | `/wikipages` | A wiki page was deleted. | any signed-in user |
 | `wikipagehist.updated` | `/wikipagehists` | A wiki page version was updated. | any signed-in user |
 | `wikilistheaderwidth.updated` | `/wikilistheaderwidths` | A wiki list column was updated. | any signed-in user |
-| `wikilisthist.updated` | `/wikilisthists` | A wiki list version was updated. | any signed-in user |
 | `wikilisthist.created` | `/wikilisthists` | A version of a wiki list was saved. | any signed-in user |
-| `patient.created` | `/patients` | A patient was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
-| `patient.updated` | `/patients` | A patient was updated. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
-| `patient.deleted` | `/patients` | A patient was deleted. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
-| `patient.balances_updated` | `/patients` | A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the nightly aging, sends one event without a `PatNum`. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule`, `Billing` |
-| `patient.family_changed` | `/patients` | A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the family that was left, one for the family joined. When a family joins or leaves a super family, or it is disbanded, there is one for the super family too, with its head as `PatNum`. A new patient joins a family too (`savePatientEdit`, `addFamily`, a clone): the event names the guarantor, as nobody who shows the family knows the new number. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
+| `wikilisthist.updated` | `/wikilisthists` | A wiki list version was updated. | any signed-in user |
+| `patient.created` | `/patients` | A patient was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule`, `ImagingModule`, `ManageModule`, `ClaimView` |
+| `patient.updated` | `/patients` | A patient was updated. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule`, `ImagingModule`, `ManageModule`, `ClaimView` |
+| `patient.deleted` | `/patients` | A patient was deleted. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule`, `ImagingModule`, `ManageModule`, `ClaimView` |
+| `patient.balances_updated` | `/patients` | A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the nightly aging, sends one event without a `PatNum`. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule`, `ImagingModule`, `ManageModule`, `ClaimView`, `Billing` |
+| `patient.family_changed` | `/patients` | A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the family that was left, one for the family joined. When a family joins or leaves a super family, or it is disbanded, there is one for the super family too, with its head as `PatNum`. A new patient joins a family too (`savePatientEdit`, `addFamily`, a clone): the event names the guarantor, as nobody who shows the family knows the new number. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule`, `ImagingModule`, `ManageModule`, `ClaimView` |
 | `patientnote.updated` | `/patientnotes` | A patient note was updated. | `FamilyModule`, `ChartModule`, `AppointmentsModule`, `AccountModule` |
 | `patfield.created` | `/patfields` | A patient field value was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule` |
 | `patfield.updated` | `/patfields` | A patient field value was updated. | `FamilyModule`, `AppointmentsModule`, `ChartModule` |
@@ -910,7 +912,7 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `patient.feedback.received` | `/patient/me/visits` | A patient rated a visit. | `FamilyModule` |
 | `patient.intake.created` | `/patient/intake` | A new patient or a referral came in; a prospective chart was created. | `FamilyModule` |
 | `frontdesk.device.enrolled` | `/frontdesk/devices` | A shared device was enrolled. | `SecurityAdmin` |
-| `frontdesk.device.revoked` | `/frontdesk/devices` | A shared device was revoked (by an administrator or for being unused). | `SecurityAdmin` |
+| `frontdesk.device.revoked` | `/frontdesk/devices` | A shared device was revoked (by an administrator, for being unused, or a phone by its person). | `SecurityAdmin` |
 | `frontdesk.device.locked` | `/frontdesk/devices` | A shared device was locked after repeated failures. | `SecurityAdmin` |
 | `frontdesk.device.unlocked` | `/frontdesk/devices` | A locked device was unlocked. | `SecurityAdmin` |
 | `frontdesk.kiosk.updated` | `/frontdesk/kiosks` | A kiosk was opened or removed, a patient was put on it or taken off, or the forms queued for its patient changed: one was added, saved or handed in. `PatNum` is null; the kiosk says who is on it. | any signed-in user |
@@ -961,7 +963,7 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `clearinghouse.reply.held` | `/clearinghouse/transactions` | A reply the implementation built (271, 277 or 835) failed validation and was held back; a workflow alert is raised too. | `ClaimSend` |
 | `clearinghouse.intervention.requested` | `/clearinghouse/interventions` | A payer's site needs a person (a one-time code, a terms page, a changed sign-in). | `ClaimSend` |
 | `clearinghouse.intervention.updated` | `/clearinghouse/interventions` | An intervention was answered, dismissed or expired. | `ClaimSend` |
-| `clearinghouse.connector.updated` | `/clearinghouse/connectors` | What `listClearinghouseConnectors` answers changed: the connectors were saved, one worked for the first time, began to have an error, has another one or none any more, or a report began to wait for a person or was decided. It has no `Key`. | `Setup` |
+| `clearinghouse.connector.updated` | `/clearinghouse/connectors` | What `listClearinghouseConnectors` answers changed: the connectors were saved, one worked for the first time, began to have an error, has another one or none any more, or a report began to wait for a person, was decided or was opened again. It has no `Key`. | `Setup`, `InsPayCreate` |
 | `workflow.job.created` | `/workflow/jobs` | A job was configured. | `WorkflowSetup` |
 | `workflow.job.updated` | `/workflow/jobs` | A job's settings, trigger or state changed (including pausing and resuming). | `WorkflowSetup` |
 | `workflow.job.deleted` | `/workflow/jobs` | A job was deleted; its runs are kept. | `WorkflowSetup` |

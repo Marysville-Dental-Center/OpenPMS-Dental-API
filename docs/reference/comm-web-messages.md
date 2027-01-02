@@ -6,32 +6,9 @@ Messages people send through a web form of a patient-facing application (a conta
 
 [Reference index](README.md) · Messages and calls
 
-**Other operations:** [`listCommWebMessages`](#get-commwebmessages) · [`createCommWebMessage`](#post-commwebmessages) · [`getCommWebMessage`](#get-commwebmessageswebmessagenum) · [`resendCommWebMessage`](#post-commwebmessageswebmessagenumresend)
+**Other operations:** [`createCommWebMessage`](#post-commwebmessages) · [`getCommWebMessage`](#get-commwebmessageswebmessagenum)
 
 ## Operations
-
-### `GET /comm/webmessages`
-
-**List messages from web forms, newest first.**
-
-Operation: `listCommWebMessages` · since 1.0 · permission: `CommContacts`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ContactNum` | query | integer (int64) |  |
-| `Delivery` | query | [CommWebMessageDelivery](enums.md#commwebmessagedelivery) |  |
-| `From` | query | string (date-time) | Only messages received at or after this time. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of web messages. (application/json: [CommWebMessageList](#commwebmessagelist)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
 
 ### `POST /comm/webmessages`
 
@@ -57,7 +34,7 @@ Operation: `createCommWebMessage` · since 1.0 · permission: `PatientPortal`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [CommWebMessageCreate](#commwebmessagecreate)
 
@@ -66,7 +43,7 @@ Request body (`application/json`): [CommWebMessageCreate](#commwebmessagecreate)
 | `201` | Kept, and forwarded or queued to be. (application/json: [CommWebMessageReceipt](#commwebmessagereceipt)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `429` | Rate limited. |
 | `default` | An error. |
 
@@ -84,30 +61,8 @@ Operation: `getCommWebMessage` · since 1.0 · permission: `CommContacts`
 |---|---|
 | `200` | The message. (application/json: [CommWebMessage](#commwebmessage)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `POST /comm/webmessages/{WebMessageNum}/Resend`
-
-**Forward a web message to the practice's inbox address again now.**
-
-For one not delivered (or delivered to a mailbox that lost it). Tries once, now, whatever the tries before; `Delivery` says how it went. `503` `mail_unavailable` when there is no mail service or inbox address. Emits `comm.webmessage.updated`.
-
-Operation: `resendCommWebMessage` · since 1.0 · permission: `CommContacts`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `WebMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The message, with how the try went. (application/json: [CommWebMessage](#commwebmessage)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
 ## Schemas
@@ -145,14 +100,6 @@ Operation: `resendCommWebMessage` · since 1.0 · permission: `CommContacts`
 | `FormUrl` | string, at most 255 characters, or null | The page the form is on, quoted in the forwarded email. |
 | `SenderAddress` | string, at most 45 characters, or null | The sender's network address, for abuse reports only. |
 
-### CommWebMessageList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [CommWebMessage](#commwebmessage) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### CommWebMessageReceipt
 
 What the sender's application learns: that it is kept, and whether it reached the practice yet.
@@ -162,11 +109,3 @@ What the sender's application learns: that it is kept, and whether it reached th
 | `WebMessageNum` | integer (int64) | **required** |
 | `Delivery` | [CommWebMessageDelivery](enums.md#commwebmessagedelivery) | **required** |
 | `DateTimeReceived` | string (date-time) | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.

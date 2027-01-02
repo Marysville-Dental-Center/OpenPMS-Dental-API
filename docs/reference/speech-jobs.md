@@ -2,7 +2,7 @@
 
 # Speech jobs
 
-A **dictation job**: a recording a workstation made, waiting to be transcribed, then reviewed by the person who spoke. The workstation writes the recording as a WAV file to the practice's dictation folder on its file share, named by a random ID only (`AudioFileName`, never anything of the patient's), and creates the job with the file's SHA-256. **The API never stores or serves audio:** the share holds the file; the API holds the job.  A **transcription service** (a client registered with `TranscribesSpeech`) hears of new jobs on the event stream (`speech.job.queued`), or reads the queue every few seconds while the stream is down, claims the next job with a lease, reads the file from the share, checks its hash and format, transcribes it, and posts the transcript or the reason it could not. It knows nothing of what the text becomes, and it deletes the audio of every closed job (`getSpeechQueue`'s `AudioToDelete`, then `markSpeechJobAudioDeleted`).  \| State \| Meaning \| \|---\|---\| \| `Waiting` \| Created (or retried), waiting for the transcription service \| \| `Transcribing` \| Claimed; the lease runs until `LeaseExpires`. A lapsed lease returns the job to `Waiting` (or `Failed` with `lease_lapsed` after `MaxAttempts` tries) \| \| `Ready` \| The transcript is in (and any drafts asked for since): waiting for the author's review \| \| `Failed` \| The service could not transcribe it; `Failure` says why. Retry or discard \| \| `Accepted` \| The author (or an assistant allowed for their provider) accepted it; the client saved the result through its usual code \| \| `Discarded` \| Thrown away by its reviewer \| \| `Expired` \| Not reviewed within the settings' `RetentionDays` \|  Recording itself is the workstation's own state: a job exists once the recording is written and sent.  **Who sees a job:** its author, and the users the settings' `ReviewAssistants` allow for the author's provider (both with `SpeechDictate`); the transcription service. Nobody else, whatever their other permissions. With Feature `SpeakingProvider` on `/speech/jobs`, the job's provider is the one who spoke, whom the client may name (`SpeechJobCreate.ProvNum`): the users allowed for that provider see it, and so does the user who is that provider.  **Its events** (`speech.job.*`) reach the same people only, worked out per job as each event is sent: the job's reviewers (the audience `SpeechReviewers`: its author and the users `ReviewAssistants` allow for the author's provider, with `SpeechDictate`) and, for changes to the queue, the transcription service (the audience `SpeechTranscriber`: a client registered with `TranscribesSpeech`, acting with no user). Neither is a user permission. The events carry the job number only, never the patient (`PatNum` is null); a reviewer reads the job for the rest.  **Patient data:** transcripts and drafts are patient information. They are kept in the job only until it is closed (accepted, discarded or expired), then removed; a closed job's record (IDs, states and times, never text) is deleted `RetentionDays` after it closed, once its audio is gone. Logs, errors, events and paths carry job numbers only. Answers carrying a transcript, a draft or audio are never stored for idempotent replay: a retried key runs the request again.
+A **dictation job**: a recording a workstation made, waiting to be transcribed, then reviewed by the person who spoke. The workstation writes the recording as a WAV file to the practice's dictation folder on its file share, named by a random ID only (`AudioFileName`, never anything of the patient's), and creates the job with the file's SHA-256. **The API never serves audio:** the share holds the file; the API holds the job. A client that can't reach the folder, as a page in a browser, gives the API the sound piece by piece (**Speech recordings**), and the API writes the file there.  A **transcription service** (a client registered with `TranscribesSpeech`) hears of new jobs on the event stream (`speech.job.queued`), or reads the queue every few seconds while the stream is down, claims the next job with a lease, reads the file from the share, checks its hash and format, transcribes it, and posts the transcript or the reason it could not. It knows nothing of what the text becomes, and it deletes the audio of every closed job (`getSpeechQueue`'s `AudioToDelete`, then `markSpeechJobAudioDeleted`).  \| State \| Meaning \| \|---\|---\| \| `Waiting` \| Created (or retried), waiting for the transcription service \| \| `Transcribing` \| Claimed; the lease runs until `LeaseExpires`. A lapsed lease returns the job to `Waiting` (or `Failed` with `lease_lapsed` after `MaxAttempts` tries) \| \| `Ready` \| The transcript is in (and any drafts asked for since): waiting for the author's review \| \| `Failed` \| The service could not transcribe it; `Failure` says why. Retry or discard \| \| `Accepted` \| The author (or an assistant allowed for their provider) accepted it; the client saved the result through its usual code \| \| `Discarded` \| Thrown away by its reviewer \| \| `Expired` \| Not reviewed within the settings' `RetentionDays` \|  Recording itself is the workstation's own state, or a speech recording: a job exists once the recording is written and sent.  **Who sees a job:** its author, and the users the settings' `ReviewAssistants` allow for the author's provider (both with `SpeechDictate`); the transcription service. Nobody else, whatever their other permissions. With Feature `SpeakingProvider` on `/speech/jobs`, the job's provider is the one who spoke, whom the client may name (`SpeechJobCreate.ProvNum`): the users allowed for that provider see it, and so does the user who is that provider.  **Its events** (`speech.job.*`) reach the same people only, worked out per job as each event is sent: the job's reviewers (the audience `SpeechReviewers`: its author and the users `ReviewAssistants` allow for the author's provider, with `SpeechDictate`) and, for changes to the queue, the transcription service (the audience `SpeechTranscriber`: a client registered with `TranscribesSpeech`, acting with no user). Neither is a user permission. The events carry the job number only, never the patient (`PatNum` is null); a reviewer reads the job for the rest.  **Patient data:** transcripts and drafts are patient information. They are kept in the job only until it is closed (accepted, discarded or expired), then removed; a closed job's record (IDs, states and times, never text) is deleted `RetentionDays` after it closed, once its audio is gone. Logs, errors, events and paths carry job numbers only. Answers carrying a transcript, a draft or audio are never stored for idempotent replay: a retried key runs the request again.
 
 [Reference index](README.md) · Chart and procedures
 
@@ -32,7 +32,7 @@ Operation: `listSpeechJobs` · since 1.0 · permission: `SpeechDictate`
 | `200` | A page of jobs. (application/json: [SpeechJobList](#speechjoblist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /speech/jobs`
@@ -45,6 +45,15 @@ assistant, unless the client names the provider who spoke (`ProvNum`, Feature `S
 `/speech/jobs`): often an assistant is signed in while the doctor speaks. `AudioFileName` is the file's name in the folder, a random 128-bit ID in hex and `.wav`; it must
 be new (`409` `audio_name_taken`). The job starts `Waiting` and `speech.job.queued` is emitted.
 
+**A recording that the API took** (`beginSpeechRecording`) ends here: `RecordingNum` and `Pieces` stand in place of
+`AudioFileName`, `AudioSha256` and `AudioSeconds`. `Kind`, `PatNum` and `AptNum` are those with which it began (`422`
+`not_this_recording`). Pieces 0 to `Pieces` - 1 must be there and none after them (`409` `pieces_missing`; a piece's
+answer says with `NextPiece` where the first is missing). The server writes the file, measures it and makes the job
+in one step: where that can't be done nothing is made, the recording stays, and the same request can be sent again
+(`503` `recordings_unavailable`). One that has ended already answers the job that came of it.
+
+A client whose users are at browsers (`ServesBrowsers`) can't name a file, as it has made none (`400`).
+
 A `Document` job has no recording: it carries the text it is written from (`SourceText`: the chart's
 accepted notes and procedures, as the client chose them) and starts `Ready`.
 
@@ -56,7 +65,7 @@ Operation: `createSpeechJob` · since 1.0 · permission: `SpeechDictate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SpeechJobCreate](#speechjobcreate)
 
@@ -65,7 +74,7 @@ Request body (`application/json`): [SpeechJobCreate](#speechjobcreate)
 | `201` | The job. (application/json: [SpeechJob](#speechjob)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -94,14 +103,14 @@ Operation: `claimSpeechJob` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The claimed job, with what the service needs to read and check its file. (application/json: [SpeechClaim](#speechclaim)) |
 | `204` | No job is waiting. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /speech/jobs/{JobNum}`
@@ -120,7 +129,7 @@ Operation: `getSpeechJob` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The job. (application/json: [SpeechJob](#speechjob)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -135,7 +144,7 @@ Operation: `renewSpeechJobLease` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SpeechAttempt](#speechattempt)
 
@@ -144,7 +153,7 @@ Request body (`application/json`): [SpeechAttempt](#speechattempt)
 | `200` | The new lease. (application/json: [SpeechLease](#speechlease)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -160,7 +169,7 @@ Operation: `postSpeechJobTranscript` · since 1.0 · permission: any signed-in u
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SpeechTranscript](#speechtranscript)
 
@@ -169,7 +178,7 @@ Request body (`application/json`): [SpeechTranscript](#speechtranscript)
 | `204` | Stored. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -185,7 +194,7 @@ Operation: `failSpeechJob` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SpeechFailure](#speechfailure)
 
@@ -194,7 +203,7 @@ Request body (`application/json`): [SpeechFailure](#speechfailure)
 | `204` | Recorded. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -210,13 +219,13 @@ Operation: `markSpeechJobAudioDeleted` · since 1.0 · permission: any signed-in
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `204` | Recorded. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -232,13 +241,13 @@ Operation: `retrySpeechJob` · since 1.0 · permission: `SpeechDictate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The job. (application/json: [SpeechJob](#speechjob)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -254,7 +263,7 @@ Operation: `acceptSpeechJob` · since 1.0 · permission: `SpeechDictate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SpeechAccept](#speechaccept)
 
@@ -263,7 +272,7 @@ Request body (`application/json`): [SpeechAccept](#speechaccept)
 | `200` | The closed job. (application/json: [SpeechJob](#speechjob)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -279,13 +288,13 @@ Operation: `discardSpeechJob` · since 1.0 · permission: `SpeechDictate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The closed job. (application/json: [SpeechJob](#speechjob)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -506,9 +515,11 @@ A sentence or paragraph of a draft's free text, with its quotes and mark; the ki
 | `AptNum` | integer (int64), or null | The appointment, when there is one; required for `Ambient`. |
 | `ProvNum` | integer (int64), or null | The provider who spoke, when the client knows it (the microphone is assigned to them, or it was chosen on screen); null or left out, the signed-in user's provider, as before. It must be a provider who is not hidden (`422`). Feature `SpeakingProvider` on `/speech/jobs`. |
 | `Place` | [SpeechPlace](#speechplace) | **required** |
-| `AudioFileName` | string, or null | The recording in the dictation folder: a random 128-bit ID in hex. Required for every kind but `Document`. |
+| `AudioFileName` | string, or null | The recording in the dictation folder: a random 128-bit ID in hex. Required for every kind but `Document`, unless `RecordingNum` is there. |
 | `AudioSha256` | string, or null | The file's SHA-256 (hex); the service checks it before reading the file. |
 | `AudioSeconds` | number, or null | The recording's length, as the workstation measured it: at most 30 minutes, or the settings' `AmbientMaxMinutes` for `Ambient` (`422` `too_long`). |
+| `RecordingNum` | integer (int64), or null | The caller's own recording that the API took, in place of a file (Feature `TakesRecordings` on `/speech/recordings`). |
+| `Pieces` | integer, or null | With `RecordingNum`, and required then: how many pieces it has in all. |
 | `Prompt` | string, at most 1,000 characters, or null | The words the transcription is primed with (the practice's own terms, provider names, numbering): never anything of the patient's. |
 | `SourceText` | string, at most 100,000 characters, or null | For a `Document` job only: the text it is written from. It may carry the client's own tokens `[patient name]`, `[doctor]`, `[practice]` and `[practice phone]`, exactly so (decision 2026-12-22): they are not taken out as identifiers, and a draft uses one only where the source has it, for the client to fill in. `[patient]` and the words of `Placeholders` `Kinds` are blanks for a person to complete; a client never fills them by itself. |
 

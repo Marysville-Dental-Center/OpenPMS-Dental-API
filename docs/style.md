@@ -109,9 +109,12 @@ A new operation comes only when none of these can do it, and its row in [decisio
 - **An operation given up** (2026-12-23): `v1` changes only by addition, so an operation that was published and is not going to be served
   stays, `deprecated: true` and `x-not-served: true`, and its description says why. The catalog entry's `retired:` gives the reason for its
   `create`, `update` or `delete`, an action's `retired:` its own. An operation that was never published is simply left out.
-- **An operation taken out before the first whole release** (owner, 2026-12-29): one that **no release had ever served** could be taken out until the first version of the program that uses the whole API was
-  released. **That ended with the releases of 2027-01-01:** now none, ever. One that a release serves is never taken out, and neither is a schema, a member, a value or an event type that a release answers with. Each one taken out has a line in
-  `tools/taken-out.tsv` with its reason and what does the work instead, and its name is never used again.
+- **What becomes stricter** for an operation that a version of the service already served stands in `tools/stricter.tsv` with an operation that the same version serves
+  first; the end of the description then says from which version it holds.
+- **An operation taken out** has a line in `tools/taken-out.tsv` with its reason and what does the work instead, and its name is never used again. Two decisions of the owner allowed it. Before the first version of the
+  program that uses the whole API was released (until 2027-01-01), one that **no release had ever served** could go (2026-12-29: `never served`, `planned`). And on 2027-01-01 those went that **nothing uses** (`unused`):
+  no released version of the program calls it or asks for its name, and no other client uses it or plans to. A schema, a member, a value or an event type that a release answers with never goes, nor does an operation
+  that anybody is known to use. Taking out more needs a decision of its own. A server answers `410` `operation_removed` for an `unused` one ([guide](guide.md), section 8).
 - **A question never goes into an operation that writes** (2026-12-27): an operation without a body never gets a member or a parameter that keeps it from writing (`PreviewOnly`, `CountOnly`), nor one that narrows what it writes: a version that does not know it would write.
   The question is a read of its own, which an older version answers with 404. Where an operation has a body, such a member's description says from which version it holds, unless every version that serves the operation refuses members it does not know.
 - **An update sent again** (2026-12-22): a `PUT` that lists `Idempotency-Key` (catalog `keyed_update: true`, and every list
@@ -248,6 +251,10 @@ own beside it (an auto note's procedure codes) goes in `beside:`, the same map, 
 A list whose rows can have more when it is asked for has `parts:` in the catalog entry (`{Name: what it is}`): the parameter `Parts`, which is no filter and has
 no `x-filter`. What it adds stands in `computed:` and says there that it comes only with it.
 
+A field that a read answers only to some callers goes in the entry's `left_out_without:` (`permission`, `fields`, and in `own`
+whose row is answered whole without it). It is marked `x-left-out-without: <Permission>`, and its description says so. Left out
+means missing, never blank or zero, so such a field is never `required`; a write that does not name it leaves it as it is.
+
 A field that is answered as a mask, which its dashes make longer than the column, has that length in `mask_lengths:`
 (`{Field: length}`). The bodies take it too, so that a client can send back what it read, and say what is stored at most.
 
@@ -262,6 +269,9 @@ A field that is answered as a mask, which its dashes make longer than the column
   `x-max-bytes` for a `text` column, which holds 65,535 bytes. `gen_core.py` gives it to the fields of a table, and to a request's own field with
   the name of a column of its resource's table. One that goes elsewhere names its column in the catalog, `x-column: claimtracking.Note`. A field
   marked `x-any-length: true` holds another system's text, which is shortened and never refused.
+- A text of several lines may come with `\n`, `\r\n` or both. The API stores notes and the other fields that the program keeps with `\r\n` in that
+  form, where a line end counts as two signs of the limit, and answers them so; every other text stays as it was sent. Other line ends alone
+  are no change: not of a field that is sent back, nor of a `ValueOld`.
 - Examples use synthetic data only: fictional patients, 555-01xx phone numbers, example.com addresses.
 
 ## What never appears

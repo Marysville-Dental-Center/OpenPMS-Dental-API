@@ -10,7 +10,7 @@ What is each table's own. All else is alike for every table: [simple operations]
 
 Give `PlanNum` for a plan's benefits or `PatPlanNum` for the overrides that apply to one patient's coverage.
 
-Operation: `listBenefits` · since 1.0 · permission: `FamilyModule` or `TPModule` or `ClaimView`
+Operation: `listBenefits` · since 1.0 · permission: `FamilyModule` or `TPModule` or `ClaimView` or `AccountModule` or `ChartModule` or `AppointmentsModule` or `InsuranceVerification`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Answer: [BenefitList](#benefitlist)
 
 ### `GET /benefits/{BenefitNum}`
 
-Operation: `getBenefit` · since 1.0 · permission: `FamilyModule` or `TPModule` or `ClaimView`
+Operation: `getBenefit` · since 1.0 · permission: `FamilyModule` or `TPModule` or `ClaimView` or `AccountModule` or `ChartModule` or `AppointmentsModule` or `InsuranceVerification`
 
 Answer: [Benefit](insurance.md#benefit)
 
@@ -205,13 +205,15 @@ Answer: [ClaimPayment](insurance.md#claimpayment)
 
 ### `PUT /claimpayments/{ClaimPaymentNum}`
 
-`ClinicNum` cannot change once claims are attached. A `CheckAmt` that no longer equals the attached amounts makes the payment partial. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), as the program's windows save it (`ClaimPayments.Update`): a `CheckDate` changed with claims attached moves their claim procedures' `DateCP` to it, transfers excepted (`ClaimProcs.SynchDateCP`, Edit Insurance Payment's save); `DepositNum` attaches the payment to a deposit or detaches it (0), as Edit Deposit's save, its delete and its detach write it (`FormDepositEdit.SaveToDB`, `Deposits.Delete`, `Deposits.DetachFromDeposit`), and the amount of a payment on a deposit cannot change ("Not allowed to change the amount on checks attached to deposits.", `422`): when the practice makes deposits automatically, the deposit's amount must still equal its payments with this one's; `IsPartial` false finishes the payment, as the batch window's close does when its amount equals the attached total (`422` when it does not), true makes it partial again. The security log is the window's: `InsPayCreate` for the first save of a payment `createClaimPaymentBatch` made from a claim (`FinalizeClaimNum`) or `finalizeEraPayment` made with `Partial` (Edit Insurance Payment's `IsCreateLogEntry`), `InsPayEdit` with the previous and new amounts otherwise; a save that only finishes the payment (`IsPartial` false alone) writes none, since the batch window's close has a line of its own. **Permissions, by case, as the program checks them** (decision 2026-12-17, S8; the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `Context` `DepositEdit`, Edit Deposit's save, delete and detach (`FormDepositEdit`, `Deposits`), needs only `DepositSlips`, and `DepositNum` is then the only field (`422` otherwise); the payment's first save (`IsCreateLogEntry`: a payment just made by Finalize Payment, Create Check or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment checks it; `IsPartial` false alone on a payment that is partial, the batch window's close with OK, needs `InsPayCreate` or `InsPayEdit` whatever its `CheckDate`, as the window asks nothing when it finishes the payment (2026-12-24; a field sent with its stored value is no change); every other update, finished back to partial too, needs `InsPayEdit`, as published.
+`ClinicNum` cannot change once claims are attached. A `CheckAmt` that no longer equals the attached amounts makes the payment partial. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), as the program's windows save it (`ClaimPayments.Update`): a `CheckDate` changed with claims attached moves their claim procedures' `DateCP` to it, transfers excepted (`ClaimProcs.SynchDateCP`, Edit Insurance Payment's save); `DepositNum` attaches the payment to a deposit or detaches it (0), as Edit Deposit's save, its delete and its detach write it (`FormDepositEdit.SaveToDB`, `Deposits.Delete`, `Deposits.DetachFromDeposit`), and the amount of a payment on a deposit cannot change ("Not allowed to change the amount on checks attached to deposits.", `422`): when the practice makes deposits automatically, the deposit's amount must still equal its payments with this one's; `IsPartial` false finishes the payment, as the batch window's close does when its amount equals the attached total (`422` when it does not), true makes it partial again. The security log is the window's: `InsPayCreate` for the first save of a payment `createClaimPaymentBatch` made from a claim (`FinalizeClaimNum`) or `finalizeEraPayment` made with `Partial` (Edit Insurance Payment's `IsCreateLogEntry`), `InsPayEdit` with the previous and new amounts otherwise; a save that only finishes the payment (`IsPartial` false alone) writes none, since the batch window's close has a line of its own. **Permissions, by case, as the program checks them** (decision 2026-12-17, S8; the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `Context` `DepositEdit`, Edit Deposit's save, delete and detach (`FormDepositEdit`, `Deposits`), needs only `DepositSlips`, and `DepositNum` is then the only field (`422` otherwise); the payment's first save (`IsCreateLogEntry`: a payment just made by Finalize Payment, Create Check or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment checks it; `IsPartial` false alone on a payment that is partial, the batch window's close, needs what opens the window whatever its `CheckDate`: `InsPayCreate`, `InsPayEdit`, `Reports` for Unfinalized Insurance Payments, or `ClaimView` for a payment that is on a claim, as the window asks nothing when it finishes the payment (2026-12-26; a field sent with its stored value is no change); every other update, finished back to partial too, needs `InsPayEdit`, as published. Another `ClinicNum` while claims are attached is 422 `claims_attached`, and a payment that is to be finished while its amount isn't the total of its claims is 422 `amounts_differ`. So a program stores such a change before it charges a card for the payment.
 
 A changed `Note` is masked as in `createClaimPayment`. What stays in it whole is the payment's own: its `CheckNum`, the trace number of the 835 that has its claims, and a number that stood behind the same label in the stored note. A note that is sent as it is stored is no change.
 
 **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved with the payment in one call; not with a `Context` (400). A payment on no deposit gets one, as in `createClaimPayment`. For one that has its automatic deposit, the deposit's amount follows a changed `CheckAmt`, but only while the deposit is still an automatic one: `ShowAutoDeposit` is on, this payment is alone on it, without a patient payment, and it has no accounting transaction; otherwise a changed amount is 422 `deposit_amount`, as without the object, and the deposit keeps its amount. A payment that keeps its deposit and its amount is never refused for it. The other fields of a deposit that is there are changed with `saveDeposit`: sent as they are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log entry, or the amount of the one that is there; then the payment as above. A `DepositNum` beside the object is the one the payment has, which is no change; another is 400. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the new one and the payment's the old one; the same request sent again finishes it. Without the object an `Idempotency-Key` may be sent too: the same request sent again is then answered with the payment as it is now. Nothing else is different from before, and a server without the feature refuses the object with 400.
 
-Operation: `updateClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` or `DepositSlips` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimPaymentEdit` or `listInsurancePayments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `updateClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` or `DepositSlips` or `ClaimView` or `Reports` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimPaymentEdit` or `listInsurancePayments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -228,13 +230,13 @@ Refused with 409 while an EOB is attached or the payment is on a deposit, except
 deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9), which is
 then deleted with it. A deposit is the payment's own only while `ShowAutoDeposit` is on, nothing else is on it, no patient
 payment either, and it has no accounting transaction (2026-12-24); its
-claim procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's
-and Unfinalized Insurance Payments' delete check none (S8); any other needs `InsPayEdit` for its `CheckDate`. With the feature `ClaimsArea` on `/claims`, the payment's create, update and delete are the program's
+claim procedures are detached first. A partial payment (`IsPartial`) needs what leads to it, any one of
+`InsPayCreate`, `InsPayEdit` and `Reports` for Unfinalized Insurance Payments, or `ClaimView` for the payment of a claim; from the program's next release `InsPayCreate`, or `InsPayEdit` for its `CheckDate`. Any other needs `InsPayEdit` for its `CheckDate`. With the feature `ClaimsArea` on `/claims`, the payment's create, update and delete are the program's
 insurance payment window's (`ClaimPayments`), step for step, with its security log (decision 2026-12-16).
 
 **A new payment that is not kept** (`DeleteEobs`, decision 2026-12-24): the batch window that follows Finalize Payment, Create Check or the
 ERA window's Batch is closed without OK, and the user has said yes to deleting the payment. Its EOBs are then deleted with it, in one
-act and with no permission beyond the delete's own: such a payment is partial, so none. A payment is new when all of this holds, by the server's own
+act and with no permission beyond the delete's own: that of a partial payment. A payment is new when all of this holds, by the server's own
 record and not by the client's word:
 - `createClaimPaymentBatch` with `FinalizeClaimNum`, or `finalizeEraPayment` with `Partial`, made it for the same user, not longer
   ago than the server allows (24 hours unless set otherwise), or since the user signed in when that is longer ago;
@@ -250,7 +252,9 @@ delete that was interrupted leaves the payment with the EOBs not yet deleted; th
 payment's entry in the security log says how many EOBs went with it, when there was one, and `Openpms-Deleted-Eobs` gives the number to the
 client; both count those an interrupted request had deleted already.
 
-Operation: `deleteClaimPayment` · since 1.0 · permission: `InsPayEdit` · can answer with `getAccountModule` or `getClaimEdit` or `listInsurancePayments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `deleteClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` or `ClaimView` or `Reports` · can answer with `getAccountModule` or `getClaimEdit` or `listInsurancePayments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -271,7 +275,9 @@ Better saved with [`saveClaimProc`](insurance.md#post-claimprocsclaimprocnumsave
 
 One row per procedure and coverage: an estimate (`Estimate`, `CapEstimate`), a procedure on a claim (`NotReceived`, `Received`, `Preauth`, `CapClaim`), a supplemental payment (`Supplemental`), a total adjustment of benefits used (`Adjustment`) or insurance history (`InsHist`). Treatment plans read the estimate rows; the account reads the received ones.
 
-Operation: `listClaimProcs` · since 1.0 · permission: `ClaimView` or `AccountModule` or `TPModule`
+**Permission.** `ClaimView`, `AccountModule` or `TPModule`. With `ProcNum`, `ProcNums`, `ClaimNum`, `ClaimNums` or `PatNum`, `ChartModule` or `AppointmentsModule` is enough: `getProcedureEditData` has the same rows for both.
+
+Operation: `listClaimProcs` · since 1.0 · permission: `ClaimView` or `AccountModule` or `TPModule` or `ChartModule` or `AppointmentsModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -297,15 +303,17 @@ Answer: [ClaimProcList](insurance.md#claimproclist)
 
 ### `GET /claimprocs/{ClaimProcNum}`
 
-Operation: `getClaimProc` · since 1.0 · permission: `ClaimView` or `AccountModule` or `TPModule`
+Operation: `getClaimProc` · since 1.0 · permission: `ClaimView` or `AccountModule` or `TPModule` or `ChartModule` or `AppointmentsModule`
 
 Answer: [ClaimProc](insurance.md#claimproc)
 
 ### `PUT /claimprocs/{ClaimProcNum}`
 
-Recomputed the way the client does it. What may change depends on the row's and the claim's status: `InsPayAmt` is locked once a check is attached; a received row needs `ClaimProcReceivedEdit`; write-offs need `InsWriteOffEdit` within its date limit. `Status` may be set to `NotReceived`, `Received`, `Preauth`, `Supplemental` or `Estimate`; marking a row received stamps when. Setting `ClaimPaymentNum` attaches this row and the claim's other received rows to that insurance payment (0 detaches them). Transfers and capitation rows are refused. An adjustment row (`Status` `Adjustment`) takes only `ProcDate` (`0001-01-01` for no date, S22), `InsPayAmt` and `DedApplied` (any other field `422`), as Edit Insurance Adjustment's save writes them (`FormInsAdj.butSave_Click`, `ClaimProcs.Update`; decision 2026-12-17, G28); the benefit year's totals are set with `InsAdjust`. The claim's totals are recomputed. **Permissions, by case, as the program checks them** (the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise; a case that needs none is open to any signed-in user): an adjustment row needs none, as the Insurance Plan window and Edit Insurance Adjustment check none; `Context` `PreauthClaimCheck`, Edit Claim's repair inside the claim's check on a preauthorization (`ClaimL.ClaimIsValid`: each row of a claim of type `PreAuth` whose status is not `Preauth` set back to `Preauth`, written with no check of its own), needs only `ClaimView`, the permission Edit Claim is opened with, and the request then sets only `Status` `Preauth` on a row of a preauthorization (`422` otherwise); every other update needs `ClaimEdit`, `ClaimProcReceivedEdit` or `InsPayEdit`, with the checks above, as published. **The program's own row updates** (decision 2026-12-17, S6 and S11), which it writes with `ClaimProcs.Update`, no check of their own and no security log; with each `Context` only its fields are taken (any other `422`), the row must fit (`422`), capitation rows are not refused where the case names them, and no log is written: `MarkAllReceived`, Yes to "Not all claim procedures on the claim are marked received. Would you like to mark them all as received?" after By Procedure or Pay in Place (`FormClaimEdit.MarkAllReceived`): a `NotReceived` row that is not a pending over- or underpayment, or its lab's row, set `Received` with `DateCP` today and `DateEntry` now (the request sends `Status` `Received`); `ClaimView`. `OrthoAutoZero`, By Procedure on Edit Claim's ortho auto rows: `Status` `Received`, `DateEntry` now, `InsPayAmt` 0, then the claim's supplemental transfers removed (`RemoveSupplementalTransfersForClaims`); `InsPayCreate`, as By Procedure checks it. `ProcEditNoBillIns`, Edit Procedure's Do Not Bill to Ins: `NoBillIns` on an `Estimate`, `CapClaim` or `CapEstimate` row; `InsWriteOffEdit` at the procedure's `DateEntryC`. `ProcFieldsToRows`, Edit Procedure's save carrying the procedure's date, provider and clinic to its rows, rows on claims included (`FormProcEdit`, `TrySetProvFromProc`), and Edit All Procedures' (`FormProcEditAll`): `ProcDate`, `ProvNum` and `ClinicNum`; none, as the program checks none at this step beyond the procedure's own edit, which the window checked before. A row on a claim dated on its seat (feature `ClaimSeatDate`: its procedure's hold released `On` `Seat`) keeps its `ProcDate`, the seat's, and takes the provider and clinic. From the version that serves `getTreatPlanModule`, the update of a row on a claim ends by bringing the blue book's rows of the claim up to date. From the version that serves `getTreatPlanModule`, `MarkAllReceived` answers a row that is `Received` already as it is and writes nothing; a `Supplemental` row that is not a lab's changed since it was read and is refused with `409` `row_changed` and its `ClaimProcNum`.
+Recomputed the way the client does it. What may change depends on the row's and the claim's status: `InsPayAmt` is locked once a check is attached; a received row needs `ClaimProcReceivedEdit`; write-offs need `InsWriteOffEdit` within its date limit. `Status` may be set to `NotReceived`, `Received`, `Preauth`, `Supplemental` or `Estimate`; marking a row received stamps when. Setting `ClaimPaymentNum` attaches this row and the claim's other received rows to that insurance payment (0 detaches them). Transfers and capitation rows are refused. An adjustment row (`Status` `Adjustment`) takes only `ProcDate` (`0001-01-01` for no date, S22), `InsPayAmt` and `DedApplied` (any other field `422`), as Edit Insurance Adjustment's save writes them (`FormInsAdj.butSave_Click`, `ClaimProcs.Update`; decision 2026-12-17, G28); the benefit year's totals are set with `InsAdjust`. The claim's totals are recomputed. **Permissions, by case, as the program checks them** (the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise; a case that needs none is open to any signed-in user): an adjustment row needs one of the permissions that open the patient's insurance plan window (`FamilyModule`, `InsuranceVerification`); `Context` `PreauthClaimCheck`, Edit Claim's repair inside the claim's check on a preauthorization (`ClaimL.ClaimIsValid`: each row of a claim of type `PreAuth` whose status is not `Preauth` set back to `Preauth`, written with no check of its own), needs only `ClaimView`, the permission Edit Claim is opened with, and the request then sets only `Status` `Preauth` on a row of a preauthorization (`422` otherwise); every other update needs `ClaimEdit`, `ClaimProcReceivedEdit` or `InsPayEdit`, with the checks above, as published. **The program's own row updates** (decision 2026-12-17, S6 and S11), which it writes with `ClaimProcs.Update`, no check of their own and no security log; with each `Context` only its fields are taken (any other `422`), the row must fit (`422`), capitation rows are not refused where the case names them, and no log is written: `MarkAllReceived`, Yes to "Not all claim procedures on the claim are marked received. Would you like to mark them all as received?" after By Procedure or Pay in Place (`FormClaimEdit.MarkAllReceived`): a `NotReceived` row that is not a pending over- or underpayment, or its lab's row, set `Received` with `DateCP` today and `DateEntry` now (the request sends `Status` `Received`); `ClaimView`. `OrthoAutoZero`, By Procedure on Edit Claim's ortho auto rows: `Status` `Received`, `DateEntry` now, `InsPayAmt` 0, then the claim's supplemental transfers removed (`RemoveSupplementalTransfersForClaims`); `InsPayCreate`, as By Procedure checks it. `ProcEditNoBillIns`, Edit Procedure's Do Not Bill to Ins: `NoBillIns` on an `Estimate`, `CapClaim` or `CapEstimate` row; `InsWriteOffEdit` at the procedure's `DateEntryC`. `ProcFieldsToRows`, Edit Procedure's save carrying the procedure's date, provider and clinic to its rows, rows on claims included (`FormProcEdit`, `TrySetProvFromProc`), and Edit All Procedures' (`FormProcEditAll`): `ProcDate`, `ProvNum` and `ClinicNum`; none, as program 0.5.3 checks none at this step beyond the procedure's own edit, which the window checked before. From the program's next release on it needs of a user what Edit Procedure asks: for an existing procedure `ProcExistingEdit`; for a complete one `ProcCompleteEdit` for another date or provider than the procedure's, this or `ProcCompleteEditMisc` for another clinic, and any one of `ProcCompleteEdit`, `ProcCompleteEditMisc`, `ProcCompleteNote` and `ProcCompleteStatusEdit` for a row that only follows its procedure; `ProcComplCreate` is enough for one completed today; none for a procedure of another status. A row on a claim dated on its seat (feature `ClaimSeatDate`: its procedure's hold released `On` `Seat`) keeps its `ProcDate`, the seat's, and takes the provider and clinic. From the version that serves `getTreatPlanModule`, the update of a row on a claim ends by bringing the blue book's rows of the claim up to date. From the version that serves `getTreatPlanModule`, `MarkAllReceived` answers a row that is `Received` already as it is and writes nothing; a `Supplemental` row that is not a lab's changed since it was read and is refused with `409` `row_changed` and its `ClaimProcNum`.
 
-Operation: `updateClaimProc` · since 1.0 · permission: `ClaimEdit` or `ClaimProcReceivedEdit` or `InsPayEdit` or `ClaimView` or `InsPayCreate` or `InsWriteOffEdit` · can answer with `getAccountModule` or `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `updateClaimProc` · since 1.0 · permission: `ClaimEdit` or `ClaimProcReceivedEdit` or `InsPayEdit` or `ClaimView` or `InsPayCreate` or `InsWriteOffEdit` or `FamilyModule` or `InsuranceVerification` or `ProcExistingEdit` or `ProcCompleteEdit` or `ProcCompleteEditMisc` or `ProcCompleteNote` or `ProcCompleteStatusEdit` · can answer with `getAccountModule` or `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -319,15 +327,17 @@ Answer: [ClaimProc](insurance.md#claimproc)
 
 ### `DELETE /claimprocs/{ClaimProcNum}`
 
-Refused with 409 if the row is attached to an insurance payment, has supplemental payments, is the last procedure on its claim, or is an estimate the client manages (`estimate_managed`; the `Context` cases `AddEstimateCancel`, `ClaimProcWindow` and `NewProcedureCancel` skip it). **Permissions, by case, as the program checks them** (decision 2026-12-17; `Context` names the caller's case and the row must fit it, `422` otherwise; the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise; a case that needs none is open to any signed-in user): without `Context`, `InsWriteOffEdit`, as published. `AddEstimateCancel`, the Claim Procedure window's Cancel after Edit Procedure's Add Estimate (`butAddEstimate_Click` deletes the row it made): an estimate on no claim (`Estimate`, `CapEstimate` or `CapComplete`), as `createClaimProcEstimate` made it (`Created` true); `InsWriteOffEdit` at the procedure's `DateEntryC`, as the Add checked it, and the estimate refusal above does not apply. `OverpaidUnderpaid`, Edit Claim's Overpaid/Underpaid save clearing a pending row (`FormClaimOverpay`: both amounts 0 again): a pending over- or underpayment row (`IsOverpay`); only `ClaimView`, the permission Edit Claim is opened with, as the window checks none. `NewClaimIncompleteProcedures`, a new claim's procedures that are not complete taken off as Edit Claim's first showing does (`ClaimProcs.DeleteMany` of their rows): a row of an unsent claim whose procedure is not complete; only `ClaimView`. `InsuranceAdjustment`, Edit Insurance Adjustment's Delete (`FormInsAdj.butDelete_Click`): an adjustment row (`Adjustment`); none, as the Insurance Plan window checks none (the insurance edit log stays the program's). `ClaimProcWindow`, the Claim Procedure window's Delete (`FormClaimProc.butDelete_Click`, "Delete this estimate?" and its other confirmations; decision 2026-12-17, G32): any row the window shows; `InsWriteOffEdit` at the procedure's `DateEntryC` (the row's `SecDateEntry` for a row with no procedure or no procedure date, `ClaimProcs.IsInsWriteOffEditAuthorized`), and, as the window enables its Delete (`FormClaimProc`): a received or supplemental row on a claim needs `ClaimProcReceivedEdit` at its `DateEntry`; any other row on a sent or received claim `ClaimSentEdit` at the claim's date sent; and with `Opener` `ProcEdit` (the window opened from Edit Procedure's insurance grid, `NoPermissionProc`) the delete is refused (`403`) when the procedure is locked or the caller lacks `ProcCompleteEdit` (`ProcExistingEdit` for `EO` and `EC`) at its date for the check, as for `saveClaimProc`'s `Context` `ProcEdit` (decision 2026-12-17); refused with `409` and the program's words as `ClaimProcs.DeleteAfterValidating` refuses (on a claim: supplemental payments for the procedure, "Not allowed to delete this procedure until all supplementals for this procedure are deleted first."; a pending supplemental, "Not allowed to delete this estimate until all pending supplementals for this procedure are zeroed out first."; the last procedure, "Not allowed to delete the last procedure from a claim.  The entire claim would have to be deleted."; and for any row a procedure in an ortho case, "Not allowed to delete claim procedures attached to ortho cases. The procedure would need to be detached from the ortho case first."); then the claim's supplemental transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`); the estimate refusal does not apply. `NewProcedureCancel`, Edit Procedure's Cancel of a new procedure (`FormProcEdit_FormClosing`: each row the window made deleted, `ClaimProcs.Delete`, no check): the row must be the program's case, else `422`: on no claim; an estimate row as `ClaimProcs.CreateEst` makes it there (`Estimate`, or `CapEstimate` for a capitation plan, `CapComplete` when the new procedure is complete); of a procedure the calling user entered (`procedurelog.SecUserNumEntry` the API's acting user) today (`DateEntryC`, in the practice's time zone). Those are every row the window's Cancel deletes, so this is no deviation; no permission, as the window checks none at its Cancel. From the version that serves `getTreatPlanModule`, the delete of a row on a claim ends by bringing the blue book's rows of the claim up to date.
+From the program's next release, with clinics on, a row on a claim whose clinic is none of the caller's is refused with `403` `clinic_restricted`, with `ClaimNums`, as Edit Claim is only to be read then (a user restricted to clinics has theirs and not the claims of no clinic, and a hidden clinic is nobody's); not asked with an `Opener`, nor with `Context` `OverpaidUnderpaid`, which Edit Procedure opens too. Refused with 409 if the row is attached to an insurance payment, has supplemental payments, is the last procedure on its claim, or is an estimate the client manages (`estimate_managed`; the `Context` cases `AddEstimateCancel`, `ClaimProcWindow` and `NewProcedureCancel` skip it). **Permissions, by case, as the program checks them** (decision 2026-12-17; `Context` names the caller's case and the row must fit it, `422` otherwise; the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise; a case that needs none is open to any signed-in user): without `Context`, `InsWriteOffEdit`, as published. `AddEstimateCancel`, the Claim Procedure window's Cancel after Edit Procedure's Add Estimate (`butAddEstimate_Click` deletes the row it made): an estimate on no claim (`Estimate`, `CapEstimate` or `CapComplete`), as `createClaimProcEstimate` made it (`Created` true); `InsWriteOffEdit` at the procedure's `DateEntryC`, as the Add checked it, and the estimate refusal above does not apply. `OverpaidUnderpaid`, Edit Claim's Overpaid/Underpaid save clearing a pending row (`FormClaimOverpay`: both amounts 0 again): a pending over- or underpayment row (`IsOverpay`); only `ClaimView`, the permission Edit Claim is opened with, as the window checks none. `NewClaimIncompleteProcedures`, a new claim's procedures that are not complete taken off as Edit Claim's first showing does (`ClaimProcs.DeleteMany` of their rows): a row of an unsent claim whose procedure is not complete; only `ClaimView`. `InsuranceAdjustment`, Edit Insurance Adjustment's Delete (`FormInsAdj.butDelete_Click`): an adjustment row (`Adjustment`); one of the permissions that open the patient's insurance plan window (`FamilyModule`, `InsuranceVerification`) (the insurance edit log stays the program's). `ClaimProcWindow`, the Claim Procedure window's Delete (`FormClaimProc.butDelete_Click`, "Delete this estimate?" and its other confirmations; decision 2026-12-17, G32): any row the window shows; `InsWriteOffEdit` at the procedure's `DateEntryC` (the row's `SecDateEntry` for a row with no procedure or no procedure date, `ClaimProcs.IsInsWriteOffEditAuthorized`), and, as the window enables its Delete (`FormClaimProc`): a received or supplemental row on a claim needs `ClaimProcReceivedEdit` at its `DateEntry`; any other row on a sent or received claim `ClaimSentEdit` at the claim's date sent; and with `Opener` `ProcEdit` (the window opened from Edit Procedure's insurance grid, `NoPermissionProc`) the delete is refused (`403`) when the procedure is locked or the caller lacks `ProcCompleteEdit` (`ProcExistingEdit` for `EO` and `EC`) at its date for the check, as for `saveClaimProc`'s `Context` `ProcEdit` (decision 2026-12-17); refused with `409` and the program's words as `ClaimProcs.DeleteAfterValidating` refuses (on a claim: supplemental payments for the procedure, "Not allowed to delete this procedure until all supplementals for this procedure are deleted first."; a pending supplemental, "Not allowed to delete this estimate until all pending supplementals for this procedure are zeroed out first."; the last procedure, "Not allowed to delete the last procedure from a claim.  The entire claim would have to be deleted."; and for any row a procedure in an ortho case, "Not allowed to delete claim procedures attached to ortho cases. The procedure would need to be detached from the ortho case first."); then the claim's supplemental transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`); the estimate refusal does not apply. `NewProcedureCancel`, Edit Procedure's Cancel of a new procedure (`FormProcEdit_FormClosing`: each row the window made deleted, `ClaimProcs.Delete`, no check): the row must be the program's case, else `422`: on no claim; an estimate row as `ClaimProcs.CreateEst` makes it there (`Estimate`, or `CapEstimate` for a capitation plan, `CapComplete` when the new procedure is complete); of a procedure the calling user entered (`procedurelog.SecUserNumEntry` the API's acting user) today (`DateEntryC`, in the practice's time zone). Those are every row the window's Cancel deletes, so this is no deviation; no permission, as the window checks none at its Cancel. From the version that serves `getTreatPlanModule`, the delete of a row on a claim ends by bringing the blue book's rows of the claim up to date. From the version that serves `listSpeechRecordings`, the claim's totals (`ClaimFee`, `DedApplied`, `InsPayEst`, `InsPayAmt`, `WriteOff`) are those of its rows afterwards, without a save of the claim, when the row was on a claim; `claim.updated` tells of it.
 
-Operation: `deleteClaimProc` · since 1.0 · permission: `InsWriteOffEdit` or `ClaimView` or `ClaimSentEdit` or `ClaimProcReceivedEdit` · can answer with `getAccountModule` or `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `deleteClaimProc` · since 1.0 · permission: `InsWriteOffEdit` or `ClaimView` or `ClaimSentEdit` or `ClaimProcReceivedEdit` or `FamilyModule` or `InsuranceVerification` or `InsPayEdit` or `ProcCompleteEdit` or `ProcExistingEdit` · can answer with `getAccountModule` or `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 | `Context` | query | one of `AddEstimateCancel`, `OverpaidUnderpaid`, `NewClaimIncompleteProcedures`, `InsuranceAdjustment`, `ClaimProcWindow`, `NewProcedureCancel` | The caller's case, when the program checks other permissions in it (decision 2026-12-17): `AddEstimateCancel`, `OverpaidUnderpaid`, `NewClaimIncompleteProcedures`, `InsuranceAdjustment`, `ClaimProcWindow` or `NewProcedureCancel`, as the operation states them. Left out: the delete as published. |
-| `Opener` | query | one of `ProcEdit`, `EraClaimPay` | With `Context` `ClaimProcWindow`: where the window was opened from; `ProcEdit`, Edit Procedure's insurance grid (decision 2026-12-17); `EraClaimPay`, the ERA payment window (decision 2026-12-27). Left out: Edit Claim. |
+| `Opener` | query | one of `ProcEdit`, `EraClaimPay` | With `Context` `ClaimProcWindow`: where the window was opened from; `ProcEdit`, Edit Procedure's insurance grid (decision 2026-12-17); `EraClaimPay`, the ERA payment window (decision 2026-12-27), which a user opens with `InsPayCreate`, whatever its date limit, besides what the delete needs. Left out: Edit Claim. |
 | `InsEditLog` | query | boolean | Also write the subscription's edit log (`InsEditPatLogs`, type `Adjustment`), as Edit Insurance Adjustment does. Left out: the client writes it, as before. Only with `Context` `InsuranceAdjustment`. |
 
 | Response | Meaning |
@@ -344,6 +354,7 @@ Better saved with [`saveClaimEdit`](insurance.md#post-claimsclaimnumsave).
 Claims, pre-authorizations and other claim types, by `DateService`. `Outstanding=true` with `DateSentBefore` gives the follow-up list of claims sent and not paid.
 **The claims area moves to the API whole** (feature `ClaimsArea` on `/claims`, decision 2026-12-16). With the feature listed and the program's setting Legacy Open Dental claims (`forksetting`) off (`getClaimsOwner`), the API is the one writer of `claim`, `claimproc` (every status: estimates included), `claimattach`, `claimattachkind`, `claimtracking`, `claimvalcodelog`, `claimcondcodelog`, `claimsnapshot`, `claimpayment` (its deposit link only), the claims' `etrans` and message texts, `etrans835`, `etrans835attach` and the clearinghouse's batch number: claims are made, validated, sent, resent, retried, printed, edited, split, deleted, tracked and paid through these operations, each the program's own logic step for step (`recomputeClaimEstimates`, `createClaimsFromProcedures`, `validateClaims`, `sendClaims`, `resendClaim`, `retryClaim`, `markClaimsPrinted`, `saveClaimEdit`, `deleteClaimWithProcedures`, `splitClaim`, `saveClaimProc`, `receiveClaimPayment`, `createSupplementalClaimProc`, `setPendingSupplementalClaimProc`, `createClaimPaymentBatch`, `attachClaimsToClaimPayment`, `detachClaimsFromClaimPayment`, `fixInsurancePayments`, `zeroOutClaims`, `updateClaimsCustomTracking`, `assignClaimTrackings`, `attachEraClaim`, `detachEraClaim`, `receiveEraClaim`, `autoProcessEra`, `finalizeEraPayment`, `acknowledgeEras`; and the writers the program's design found besides, added so the area moves whole: `updateEtransNote`, `deleteEra`, `addMissingEraSummaries`, `undoClaimSends`, `updateMultiVisitClaims`, `deleteProcedureClaimProcs`, `saveInsuranceHistoryClaimProcs`, `reassignClaimReferences`, `cancelNewClaim`, `setClaimPaymentRowOrder`, `transferClaimsPayAsTotal`, `transferInsuranceOverpayments`, `detachClaimProcsFromPayPlan`, `runClaimsMaintenanceCheck`, `finalizeClaimPaymentDates`, `splitEraClaim` and `applyNextInsuranceClaims`), and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program's windows keep their screens and save through them; estimates the windows show before saving come from `previewClaimEstimates`, so there is one estimate rule, the API's, and the ERA claim payment window's rows from `previewEraClaim`. The API's automatic writes skip a claim another user holds open in Edit Claim (the program's record lock) and take it up at the next run. With the program owning the area, each answers `409` `claims_owned_by_program`. The program's claims code for its other connections stays the program's (the legacy path).
 **The program sends, the API does the rest** (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23). The setting Legacy Open Dental claims then says only who sends claims and fetches reports: with it on, and the second row `ClaimsLegacySendingOnly` = `1` in `forksetting` (every program on the database leaves the area to the API), the API is the one writer of the area as above, and the program sends through its own connections with two calls: `beginLegacyClaimSend` before it builds the file, `finishLegacyClaimSend` after. `sendClaims` and `resendClaim` then answer `409` `claims_sent_by_program`; `retryClaim`, `markClaimsPrinted`, `markClaimSent` and `requestEligibility` serve as before. Without the row nothing changes: the setting on is the program's area. With the setting off nothing changes either, and the operations of the program's sends answer `409` `claims_sent_by_api`. **A claim being sent,** or of which nobody knows whether it went (`LegacySend` `State` `Sending` or `Unknown`), is not sent, changed or deleted: `409` `claim_being_sent`, naming the claims, from `beginLegacyClaimSend`, `saveClaimEdit`, `splitClaim`, `deleteClaimWithProcedures`, `cancelNewClaim`, `undoClaimSends`, `markClaimsPrinted`, `markClaimSent`, `retryClaim`, `releaseClaimSeatHold` and from the delete of its clearinghouse. `updateMultiVisitClaims` leaves such a claim as it is, and `runClaimsMaintenanceCheck` skips and names one its fix would delete or change in status or rows. Payments, ERAs, tracking, notes, estimates and the merges of patients, plans, providers and referrals are not refused; a payment or an ERA of the claim proves that it went. **An older program:** with the setting on and the row there, the area answers `409` `older_program_running`, naming the computers in `detail`, while a computer runs a program that does not know the row (`recordComputerHeartbeat`).
+**A practice in Canada** (feature `ClaimsCanada` on `/claims`, decision 2027-01-01): the preference `LanguageAndRegion` ends in `-CA`. With the feature the claims area knows Canada's rules (the laboratories on their procedure's line, seven procedures on a claim, codes of five characters, the second plan's claim made after the first one's EOB), and the program sends through Canada's network (CDAnet) with the same two calls. Who sends there is always the program, whatever the setting Legacy Open Dental claims says: the two calls and the requests for Canada's formats are never `409` `claims_sent_by_api`. Without the feature a Canadian practice must not start with this API.
 
 Operation: `listClaims` · since 1.0 · permission: `ClaimView`
 
@@ -417,7 +428,9 @@ Answer: [ClaimTracking](insurance.md#claimtracking)
 
 ### `PUT /claimtrackings/{ClaimTrackingNum}`
 
-Changes the note or the status, or assigns the entry to a user (`UserNum`); the entry's time is renewed. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), an update that carries `TrackingDefNum` also sets the claim's `CustomTracking` to it, as the program's tracking window saves an entry (`FormClaimCustomTrackingUpdate`: the claim's status set with the entry's, whichever entry it is and whether or not it changed), and emits `claim.updated`. An entry keeps its `TrackingType`: another one is 400 (`read_only`), the stored one may be sent from the version that serves `getTreatPlanModule`; one before it refuses the member. A client leaves it out.
+Changes the note or the status, or assigns the entry to a user (`UserNum`); the entry's time is renewed. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), an update that carries `TrackingDefNum` also sets the claim's `CustomTracking` to it, as the program's tracking window saves an entry (`FormClaimCustomTrackingUpdate`: the claim's status set with the entry's, whichever entry it is and whether or not it changed), and emits `claim.updated`. With clinics on, an entry of a claim whose clinic is none of the caller's is refused with `403` `clinic_restricted`, with `ClaimNums`, as Edit Claim is only to be read then. An entry keeps its `TrackingType`: another one is 400 (`read_only`), the stored one may be sent from the version that serves `getTreatPlanModule`; one before it refuses the member. A client leaves it out.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `updateClaimTracking` · since 1.0 · permission: `UpdateCustomTracking` · can answer with `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`)
 
@@ -574,7 +587,9 @@ Answer: [DiscountPlanSub](insurance.md#discountplansub)
 
 A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` is stored as no date, `DateTerm` `null` means no end. The discounts of the patient's treatment planned procedures are worked out again after every write. 409: `has_insurance`, or `exists` when the patient has a discount plan.
 
-Operation: `createDiscountPlanSub` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getTreatPlanModule` (`Openpms-Screen`)
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `createDiscountPlanSub` · since 1.0 · permission: `FamilyModule` · can answer with `getFamilyModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -588,7 +603,9 @@ Answer: [DiscountPlanSub](insurance.md#discountplansub)
 
 As `dropDiscountPlanSub`, with the subscriber note not kept.
 
-Operation: `deleteDiscountPlanSub` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getTreatPlanModule` (`Openpms-Screen`)
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `deleteDiscountPlanSub` · since 1.0 · permission: `FamilyModule` · can answer with `getFamilyModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -605,6 +622,10 @@ Better saved with [`attachEob`](insurance.md#post-eobattachesfiles) (create).
 
 ### `GET /eobattaches`
 
+EOBs, usually of one insurance payment (`ClaimPaymentNum`) or one pre-authorization (`ClaimNumPreAuth`).
+
+**Permission.** With `ClaimPaymentNum` any one of `ClaimView`, `InsPayCreate` and `InsPayEdit`; without it `ClaimView`.
+
 Operation: `listEobAttaches` · since 1.0 · permission: `ClaimView`
 
 | Parameter | In | Type | Notes |
@@ -615,6 +636,10 @@ Operation: `listEobAttaches` · since 1.0 · permission: `ClaimView`
 Answer: [EobAttachList](#eobattachlist)
 
 ### `GET /eobattaches/{EobAttachNum}`
+
+One EOB, without its file (`getEobFile`).
+
+**Permission.** An insurance payment's: any one of `ClaimView`, `InsPayCreate` and `InsPayEdit`; a pre-authorization's: `ClaimView`.
 
 Operation: `getEobAttach` · since 1.0 · permission: `ClaimView`
 
@@ -640,13 +665,14 @@ Operation: `deleteEobAttach` · since 1.0 · permission: `ClaimView` or `InsPayC
 
 ### `GET /etransmessagetexts/{EtransMessageTextNum}`
 
-The raw text of a transaction (usually X12), as `MessageText`. Several transaction records can share one text.
+The text of a transaction (usually X12), as `MessageText`. Several transaction records can share one text. A Social Security number in it is masked as in `getEtransEdit` for a caller without `PatientSSNView`, and a birth date for one without `PatientDOBView`; with `ForPrint` it is whole. The `ETag` is that of the text as the caller reads it.
 
 Operation: `getEtransMessageText` · since 1.0 · permission: `ClaimView`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ForPrint` | query | boolean | true: the text is for a print, such as that of an ERA's Raw Message. The print is entered in the Audit Trail (`Printing`, "Message printed") before anything is answered, with the first of the transactions that share the text and with their patient when they have one alone; when that can't be done the answer is 503 `audit_unavailable`. The answer has `Cache-Control: no-store` and no `ETag`: a client asks for it when it prints and does not keep it. It is entered under a user, so a client that acts as none is 403 `user_required`. From the version that serves `getEtransEdit`; one before it answers as without it and enters nothing. |
+| `ForClaim` | query | boolean | true: the text is for a message to a payer that the program makes of it, such as a claim to the second plan, which takes over what the first claim said. By the rules of `ForClaim` of `getPatient`, for the patient of the transactions that share the text; what is whole is as in `getEtransEdit`. Not together with `ForPrint` (400). Only where `/claims` lists the feature `ClaimsCanada`. |
 
 Answer: [EtransMessageText](#etransmessagetext)
 
@@ -654,7 +680,7 @@ Answer: [EtransMessageText](#etransmessagetext)
 
 ### `GET /etranss`
 
-The log of every claim, eligibility, status and remittance transaction, and of claims printed or sent outside the clearinghouse. Read-only here: rows are written by the clearinghouse part, by `Sent` and by the client. The raw text is in `etransmessagetexts`.
+The log of every claim, eligibility, status and remittance transaction, and of claims printed or sent outside the clearinghouse. Read-only here: rows are written by the clearinghouse part, by `Sent` and by the client. The raw text is in `etransmessagetexts`. With `ClaimNum` or `ClaimNums`, `ClaimSend` is enough.
 
 The benefit requests that were made for one coverage: `PlanNum` and `InsSubNum`, with `Etype` `BenefitInquiry270` or, in Canada, `Eligibility_CA`. Both filters come from the version that serves `getTreatPlanModule`.
 
@@ -691,7 +717,7 @@ Better saved with [`saveInsPlanEdit`](insurance.md#post-insplanssave).
 
 ### `GET /insplans`
 
-Operation: `listInsPlans` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule`
+Operation: `listInsPlans` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `AccountModule` or `ChartModule` or `AppointmentsModule` or `InsuranceVerification`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -710,7 +736,7 @@ Answer: [InsPlanList](#insplanlist)
 
 ### `GET /insplans/{PlanNum}`
 
-Operation: `getInsPlan` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule`
+Operation: `getInsPlan` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `AccountModule` or `ChartModule` or `AppointmentsModule` or `InsuranceVerification`
 
 Answer: [InsPlan](insurance.md#insplan)
 
@@ -756,7 +782,7 @@ Operation: `deleteInsPlan` · since 1.0 · permission: `InsPlanEdit` · can answ
 
 `Subscriber` is the subscriber's `PatNum`. `SubscriberID` matches exactly, so a registration can find whether a card is already on file before adding it again.
 
-Operation: `listInsSubs` · since 1.0 · permission: `FamilyModule` or `ClaimView`
+Operation: `listInsSubs` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `AccountModule` or `ChartModule` or `AppointmentsModule` or `InsuranceVerification`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -771,13 +797,15 @@ Answer: [InsSubList](#inssublist)
 
 ### `GET /inssubs/{InsSubNum}`
 
-Operation: `getInsSub` · since 1.0 · permission: `FamilyModule` or `ClaimView`
+Operation: `getInsSub` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `AccountModule` or `ChartModule` or `AppointmentsModule` or `InsuranceVerification`
 
 Answer: [InsSub](insurance.md#inssub)
 
 ### `POST /inssubs`
 
-Records that a person (`Subscriber`, a `PatNum`) holds a plan with this member ID. It gives nobody coverage until a `patplans` record attaches a patient. `ReleaseInfo` defaults to true and `AssignBen` to the practice's setting.
+Records that a person (`Subscriber`, a `PatNum`) holds a plan with this member ID. It gives nobody coverage until a `patplans` record attaches a patient. `ReleaseInfo` defaults to true and `AssignBen` to the practice's setting. Of a user it needs `FamilyModule`; a client without one, which files what a patient entered, needs none.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `createInsSub` · since 1.0 · permission: any signed-in user
 
@@ -787,7 +815,9 @@ Answer: [InsSub](insurance.md#inssub)
 
 ### `PUT /inssubs/{InsSubNum}`
 
-`PlanNum` cannot change here: a subscription moves to another plan with `saveInsPlanEdit`. Changing `Subscriber` needs `InsPlanChangeSubsc` and is refused with 409 once claims, payment plans or transaction records refer to the subscriber (procedures' estimates alone do not refuse it, and the practice's setting may allow it). Changing `AssignBen` needs `InsPlanChangeAssign`. The `InsSubNum` stays the same, so family members' coverage keeps pointing at it. The estimates of the subscriber's patients are recomputed.
+Any change needs `FamilyModule` or `InsuranceVerification` of a user, which open its window. `PlanNum` cannot change here: a subscription moves to another plan with `saveInsPlanEdit`. Changing `Subscriber` needs `InsPlanChangeSubsc` and is refused with 409 once claims, payment plans or transaction records refer to the subscriber (procedures' estimates alone do not refuse it, and the practice's setting may allow it). Changing `AssignBen` needs `InsPlanChangeAssign`. The `InsSubNum` stays the same, so family members' coverage keeps pointing at it. The estimates of the subscriber's patients are recomputed.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `updateInsSub` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` (`Openpms-Screen`)
 
@@ -881,7 +911,7 @@ Answer: [InsVerifyHist](#insverifyhist)
 
 A patient's coverage in order (`Ordinal` 1 is primary). Without coverage a patient is self-pay.
 
-Operation: `listPatPlans` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule`
+Operation: `listPatPlans` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `AccountModule` or `ChartModule` or `AppointmentsModule` or `InsuranceVerification`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -897,13 +927,15 @@ Answer: [PatPlanList](#patplanlist)
 
 ### `GET /patplans/{PatPlanNum}`
 
-Operation: `getPatPlan` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule`
+Operation: `getPatPlan` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `AccountModule` or `ChartModule` or `AppointmentsModule` or `InsuranceVerification`
 
 Answer: [PatPlan](insurance.md#patplan)
 
 ### `POST /patplans`
 
-Covers a patient under a subscriber's plan, with the patient's `Relationship` to the subscriber. `Ordinal` defaults to the next free position; giving the position of an existing coverage moves that coverage and the ones after it down. Refused with 409 if the patient is already covered through this subscriber. An enrollment verification record is created. The patient's `HasIns` is set and their appointments that are not complete, broken or notes carry the primary and secondary dental plans (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient reported that staff have not yet checked. The insurance estimates of the patient's procedures that are not completed are recomputed; claims and the ledger do not change. When that fails the coverage stands and `Warnings` says so.
+Covers a patient under a subscriber's plan, with the patient's `Relationship` to the subscriber. `Ordinal` defaults to the next free position; giving the position of an existing coverage moves that coverage and the ones after it down. Refused with 409 if the patient is already covered through this subscriber. An enrollment verification record is created. The patient's `HasIns` is set and their appointments that are not complete, broken or notes carry the primary and secondary dental plans (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient reported that staff have not yet checked. The insurance estimates of the patient's procedures that are not completed are recomputed; claims and the ledger do not change. When that fails the coverage stands and `Warnings` says so. Of a user it needs `FamilyModule`; a client without one, which files what a patient entered, needs none.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `createPatPlan` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` (`Openpms-Screen`)
 
@@ -917,7 +949,9 @@ Answer: [PatPlan](insurance.md#patplan)
 
 ### `PUT /patplans/{PatPlanNum}`
 
-`PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient's other coverage the same way creating does. The patient's estimates are recomputed. Not so for the orthodontic fields (`OrthoAutoFeeBilledOverride`, `OrthoAutoNextClaimDate`), nor when `Ordinal` only takes one of two coverages at the same position to a free one: that is written alone, with no edit log entry and no estimates.
+`PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient's other coverage the same way creating does. The patient's estimates are recomputed. Not so for the orthodontic fields (`OrthoAutoFeeBilledOverride`, `OrthoAutoNextClaimDate`), nor when `Ordinal` only takes one of two coverages at the same position to a free one: that is written alone, with no edit log entry and no estimates. Needs `AccountModule` or `FamilyModule`; a change of `OrthoAutoNextClaimDate` alone needs neither, as the completion of an orthodontic procedure makes it.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `updatePatPlan` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` (`Openpms-Screen`)
 
@@ -933,7 +967,9 @@ Answer: [PatPlan](insurance.md#patplan)
 
 Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already made are not affected. The coverages that stay are numbered from 1 in their order, and the patient's estimates and appointments are brought up to date. Refused with 409 (`in_use`) while the patient has a claim for the plan dated today: delete it first.
 
-Operation: `deletePatPlan` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` (`Openpms-Screen`)
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
+Operation: `deletePatPlan` · since 1.0 · permission: `FamilyModule` or `InsuranceVerification` or `InsPlanEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

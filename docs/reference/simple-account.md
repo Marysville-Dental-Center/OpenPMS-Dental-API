@@ -8,6 +8,10 @@ What is each table's own. All else is alike for every table: [simple operations]
 
 ### `GET /adjustments`
 
+Adjustments, usually of one patient (`PatNum`).
+
+**Permission.** With `PatNum` any one of `AccountModule`, `ChartModule`, `TPModule` and `AppointmentsModule`; without it `AccountModule`.
+
 Operation: `listAdjustments` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
@@ -38,7 +42,7 @@ Answer: [Adjustment](account.md#adjustment)
 
 The Save of the program's Add Adjustment window.
 
-**Fields.** `ProvNum` defaults to the procedure's provider, without a procedure to the patient's primary one; `ClinicNum` to the procedure's clinic, else the patient's. Only a field that is left out takes its default: `null` or 0 is none (no provider, the clinic Unassigned) and stored so. The amount is stored as sent, also when its sign does not fit its type, and every rule about a negative adjustment goes by the amount, not the type. A date after today is refused with 422 unless the practice allows it (`FutureTransDatesAllowed`). The type must be one that is not hidden and that the user may use (`AdjustmentTypeDeny`). A discount plan's type (`dp`) is not chosen here: the server makes those adjustments when procedures are completed.
+**Fields.** `ProvNum` defaults to the procedure's provider, without a procedure to the patient's primary one; `ClinicNum` to the procedure's clinic, else the patient's. Only a field that is left out takes its default: `null` or 0 is none (no provider, the clinic Unassigned) and stored so. The amount is stored as sent, also when its sign does not fit its type, and every rule about a negative adjustment goes by the amount, not the type. A date after today is refused with 422 unless the practice allows it (`FutureTransDatesAllowed`). The type must be one that is not hidden and that the user may use (`AdjustmentTypeDeny`; 403 `type_denied`). A discount plan's type (`dp`) is not chosen here: the server makes those adjustments when procedures are completed.
 
 **The procedure** must be the patient's and completed, not linked to an ortho case (409 `ortho_procedure`: the user picks another one, or none), and `ProcCompleteAddAdj` must reach its date. One is required where the practice enforces it (`RigorousAdjustments`, Enforce Fully); a provider or clinic other than the procedure's then needs `Setup`.
 
@@ -391,7 +395,7 @@ Answer: [PayPlanCharge](account.md#payplancharge)
 
 ### `PUT /payplancharges/{PayPlanChargeNum}`
 
-The Save of the program's Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and on a plan with a rate `PayPlanChargeDateEdit` to change the date. **Refused:** a charge with a payment (409 `charge_has_payments`) and a down payment's charge (409 `down_payment`: only a new plan has another one); a credit (409 `credit`: `saveStaticPayPlan` changes it with the plan); the words "Down Payment" in the note; on a dynamic plan more principal than is left of the production, or a negative one for an adjustment's charge; on a patient or insurance plan another provider or clinic, and with a rate another principal (422 `pay_plan_refused`, with the fields in `errors`). A closed plan's charges are changed like an open one's.
+The Save of the program's Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and on a plan with a rate `PayPlanChargeDateEdit` to change the date. **Refused:** a charge with a payment (409 `charge_has_payments`; with the feature `PayPlanReckoning` on `/payplans` it is the plan's money that counts and not the charge that a payment names: a charge that is paid in full stays, and one that is paid in part is asked about (question `charge_partly_paid`, once for all that are sent, with the sum that lies on them: it goes on to the next installment). Of a day with several charges each goes by its own `Paid`) and a down payment's charge (409 `down_payment`: only a new plan has another one); a credit (409 `credit`: `saveStaticPayPlan` changes it with the plan); the words "Down Payment" in the note; on a dynamic plan more principal than is left of the production, or a negative one for an adjustment's charge; on a patient or insurance plan another provider or clinic, and with a rate another principal (422 `pay_plan_refused`, with the fields in `errors`). A closed plan's charges are changed like an open one's.
 
 **Written, in this order:** the charge; the security log with the names of the fields that changed, never the note's text; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the charge changed without its log entry; the same request sent again adds it.
 
@@ -586,21 +590,6 @@ Operation: `updateStatement` · since 1.0 · permission: `AccountModule` or `Bil
 Request body (`application/json`): [StatementChange](#statementchange)
 
 Answer: [Statement](account.md#statement)
-
-### `DELETE /statements/{StatementNum}`
-
-Detaches the procedures, adjustments and payment plan charges it listed, and its links. Refused with 409 while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS program uses.
-
-Operation: `deleteStatement` · since 1.0 · permission: `AccountModule` or `Billing` · can answer with `getAccountModule` or `getBillingList` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
 
 ## Schemas
 
@@ -838,6 +827,7 @@ The PayPlanCharge fields to change; fields left out keep their value.
 | `LinkType` | [PayPlanLinkType](enums.md#payplanlinktype) | Only present for dynamic payment plans |
 | `IsOffset` | boolean | Set to true if this charge is created to offset an overcharge. Dynamic payment plans can get into this rare scenario where a charge has been inserted into the database for too much value. There is a 'fix' that users can apply from within the dynamic payment plan overcharge report which will create offsetting negative charges. The Income Transfer logic needs to know that this is an overcharge in order to remove value from corresponding charge that is linked to the same production entry (proc, adj, etc) |
 | `IsDownPayment` | boolean | Added in Open Dental 25.1: marks a debit charge as (part of) the down payment. A plan may have several. On a database that comes from 24.3, the fork migration sets it once from the "Down payment" charge note that 24.3 used to recognize down payments |
+| `Answers` | object | The question answered, by its code: `charge_partly_paid`. Only where the server lists the feature `PayPlanReckoning` on `/payplans`. |
 
 ### PayPlanDynamicCreate
 

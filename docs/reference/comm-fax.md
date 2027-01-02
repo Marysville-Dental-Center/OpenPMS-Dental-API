@@ -6,7 +6,7 @@ Faxes sent (a PDF to a number, with delivery confirmation) and received.
 
 [Reference index](README.md) · Messages and calls
 
-**Other operations:** [`listCommFaxes`](#get-commfaxes) · [`sendCommFax`](#post-commfaxes) · [`getCommFax`](#get-commfaxesfaxnum) · [`updateCommFax`](#put-commfaxesfaxnum) · [`getCommFaxDocument`](#get-commfaxesfaxnumdocument)
+**Other operations:** [`listCommFaxes`](#get-commfaxes) · [`getCommFax`](#get-commfaxesfaxnum) · [`updateCommFax`](#put-commfaxesfaxnum) · [`getCommFaxDocument`](#get-commfaxesfaxnumdocument)
 
 ## Operations
 
@@ -33,32 +33,7 @@ Operation: `listCommFaxes` · since 1.0 · permission: `CommContacts`
 | `200` | A page of faxes. (application/json: [CommFaxList](#commfaxlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
-### `POST /comm/faxes`
-
-**Send a PDF to a fax number.**
-
-`multipart/form-data` with a `Fax` JSON part (the number, and what it is for) and a `Document` PDF part. The fax is queued and sent through the practice's fax service, retried on a busy line or no answer up to the service's limit; the answer is `202` with `State: Queued`. The confirmation (pages sent, the remote machine's ID, when) or the failure arrives later: `comm.fax.sent` or `comm.fax.failed`. The clearinghouse part sends claim faxes this way.
-
-Operation: `sendCommFax` · since 1.0 · permission: `CommContacts` or `ClaimSend`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`multipart/form-data`): object
-
-| Response | Meaning |
-|---|---|
-| `202` | Queued. (application/json: [CommFax](#commfax)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `GET /comm/faxes/{FaxNum}`
@@ -75,7 +50,7 @@ Operation: `getCommFax` · since 1.0 · permission: `CommContacts`
 |---|---|
 | `200` | The fax. (application/json: [CommFax](#commfax)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -99,7 +74,7 @@ Request body (`application/json`): object
 | `200` | The updated fax. (application/json: [CommFax](#commfax)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -119,7 +94,7 @@ Operation: `getCommFaxDocument` · since 1.0 · permission: `CommContacts`
 |---|---|
 | `200` | The PDF. (application/pdf: string) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 

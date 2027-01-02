@@ -6,7 +6,7 @@ People who are not patients yet. A **new patient without an account** gives thei
 
 [Reference index](README.md) · Forms and the front desk
 
-**Other operations:** [`createPatientMeIntakeNewPatient`](#post-patientintakenewpatients) · [`getPatientIntake`](#get-patientintakeintakenum)
+**Other operations:** [`createPatientMeIntakeNewPatient`](#post-patientintakenewpatients)
 
 ## Operations
 
@@ -68,7 +68,7 @@ Operation: `createPatientMeIntakeNewPatient` · since 1.0 · permission: any sig
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [PatientMeIntakeNewPatient](#patientmeintakenewpatient)
 
@@ -77,30 +77,10 @@ Request body (`application/json`): [PatientMeIntakeNewPatient](#patientmeintaken
 | `201` | Taken in (see `Outcome`). (application/json: [PatientMeIntake](#patientmeintake)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
-| `default` | An error. |
-
-### `GET /patient/intake/{IntakeNum}`
-
-**Get an intake's result (for a confirmation page).**
-
-Scope `intake`, by the same application that created it, for `PatientMeSettings.Intake.LifetimeDays` (7) or until the day after the booked visit, whichever is later. First name, the booked time and whether the notice policy applies; nothing else about the chart.
-
-Operation: `getPatientIntake` · since 1.0 · permission: any signed-in user · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `IntakeNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The intake. (application/json: [PatientMeIntake](#patientmeintake)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ## Schemas
@@ -146,7 +126,7 @@ Operation: `getPatientIntake` · since 1.0 · permission: any signed-in user · 
 | `GroupNum` | string, at most 25 characters, or null |  |
 | `Relationship` | one of `Self`, `Spouse`, `Child`, `Other` | **required** · The patient's relationship to the subscriber. |
 | `SubscriberName` | string, at most 200 characters, or null | When not the patient. |
-| `SubscriberBirthdate` | string (date), or null |  |
+| `SubscriberBirthdate` | string (date), or null | With `SubscriberName`; from 1900 to today. |
 | `Note` | string, at most 500 characters, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. `SubscriberID` and `GroupNum` of this request stay. |
 
 ### PatientMeIntakePerson

@@ -63,9 +63,19 @@ paths:
         The implementation, its version, the parts and resources it implements with the version each was
         added in, the practice's time zone, and its limits. The Open PMS client uses it to decide, area by
         area, whether to call the API or (during the move onto the API) the database.
+
+
+        A registered client that signs its users in is also answered by its certificate alone, without a token, and then without `SchemaVersion` and
+        `Clinics`: an update of the program asks before its first change whether the server does what the program's version before did itself (the
+        features on `/hl7msgs`), and nobody is signed in then. What is implemented is no secret of the practice. A token that is no longer good is
+        refused with `401` as elsewhere, so that a client notices the end of its session.
       tags: [System]
       x-since: "1.0"
       x-permission: []
+      security:
+        - clientCertificate: []
+          bearerToken: []
+        - clientCertificate: []
       responses:
         "200":
           description: The server's capabilities.
@@ -816,9 +826,12 @@ paths:
         The client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund, the self-service
         purchase link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`
         job, or at once with `pullbackCareCreditResponse` when the window closes. Emits `carecredit.response.updated`.
+
+        *Permissions:* the administration page (`HM` with `ServiceType` `A`) needs `Setup`. Every other page needs any one module,
+        `PaymentCreate` or `Setup`, and a refund (`RF`) with `Source` `TransactionList` needs `PaymentCreate` for today.
       tags: [CareCredit]
       x-since: "1.0"
-      x-permission: [AccountModule, AppointmentsModule, PaymentCreate, Setup]
+      x-permission: [AccountModule, AppointmentsModule, FamilyModule, TPModule, ChartModule, ImagingModule, ManageModule, PaymentCreate, Setup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -964,7 +977,7 @@ paths:
         (decision 2026-12-12). Emits `carecredit.response.updated` when the row changed.
       tags: [CareCredit]
       x-since: "1.0"
-      x-permission: [AccountModule, AppointmentsModule, PaymentCreate]
+      x-permission: [AccountModule, AppointmentsModule, FamilyModule, TPModule, ChartModule, ImagingModule, ManageModule, PaymentCreate, Setup]
       x-billing-write-when: ApplyResults is true, or the purchase is a card transaction, and a completed purchase or refund makes or completes a payment
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
@@ -1334,10 +1347,10 @@ paths:
         every family member's `BillingType` set to `NewBillingType` (never the collection billing type: `422`), and
         the security log `PatientBillingEdit` for each patient changed, in the program's words ("... due to a status
         update message being sent to Transworld from the A/R manager." for `ArManager`, "... from the account module."
-        for `AccountModule`). Emits `patient.updated`.
+        for `AccountModule`). `AccountModule` needs `PayPlanEdit` as well. Emits `patient.updated`.
       tags: [Transworld]
       x-since: "1.0"
-      x-permission: [Billing, PayPlanEdit]
+      x-permission: [Billing]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -1414,7 +1427,8 @@ paths:
         Send only the keys to change, with the part's `ETag` in `If-Match` (`412` when the part changed since it was read). The caller
         needs the `Permission` of every key sent (`403` names none of the values). All or nothing: `422` with code `unknown_setting` for a
         key the catalog does not have, `not_a_setting` for a `Derived` or `Constant` entry, `invalid_setting_value` for a value of the
-        wrong type or outside the entry's limits, or a reference to a record that does not exist; the problem's `Errors` name each key,
+        wrong type or outside the entry's limits, or a reference to a record that does not exist, `red_not_after_amber` when a message in the inbox
+        would turn red no later than amber; the problem's `Errors` name each key,
         and within a `ProcedureCodeGroups` value the group by its index and the field, as `<key>[i].Name`, `<key>[i].PrepCodes` or
         `<key>[i].SeatCodes` (`i` from 0; a code in the `PrepCodes` of two groups names the later group).
         `null` puts a nullable entry back to none; to go back to the default, send the `Default`. Emits `settings.updated` with the part

@@ -15,7 +15,7 @@ The practice's standard reports in one form: a few choices, one or more tables w
 **List the reports, with what each one takes and answers.**
 
 For each report that the server runs: who may run it, its choices with their defaults, its tables with every column that can come,
-its sums and its order. The answer is the same for every user and practice. What the practice offers in its menu is in `listDisplayReports`.
+its sums and its order. The answer is the same for every user and practice. What the practice offers in its menu is in `getAllDisplayReports`.
 It is for users with any permission that a report asks for.
 
 A client doesn't need it to run a report. It is for a client's tests, which can compare its headings and choices with it.
@@ -574,8 +574,8 @@ In the order of `Date`, `PayPlanNum`, `LinkType`, `FKey`.
 | `ClinicNum` | Clinic |  | Its clinic, or null for none. (The practice has clinics.) |
 | `ProcCode` | Text |  | The procedure code, or null for an adjustment. |
 | `IsOverridden` | YesNo |  | Whether staff entered the amount that is on the plan (`AmountOverride`). |
-| `PatPortion` | Money | yes | The patient's share: the fee for all units with the procedure's adjustments, less what insurance paid, wrote off or is estimated to; or the amount of the adjustment. |
-| `PatPaidOutsidePlan` | Money | yes | What the patient paid for it outside of payment plans. |
+| `PatPortion` | Money | yes | The patient's share: the fee for all units with the adjustments of the procedure's patient, provider and clinic, less what insurance paid, wrote off or is estimated to; or the amount of the adjustment. As the plan charges it. |
+| `PatPaidOutsidePlan` | Money | yes | What was paid for it outside of payment plans, by anybody; for an adjustment only up to the day it was put on the plan. |
 | `PatPortionOnPlan` | Money | yes | `PatPortion` less `PatPaidOutsidePlan`, or the amount that staff entered. |
 | `PlanDebits` | Money | yes | What the plan has charged for it, without interest. |
 | `Overcharged` | Money | yes | How much `PlanDebits` is more than `PatPortionOnPlan`. |
@@ -735,6 +735,33 @@ In the order of `LastName`, `FirstName`, `-Amount`, `AdjNum`.
 | `Preferred` | Text |  | The name they prefer. |
 | `Date` | Date |  | The day of the charge. |
 | `Amount` | Money | yes | The charge. |
+
+#### FinishedReminders
+
+The tasks that are reminders and were finished in a period, with their notes: a log of work that comes back, such as the care of the equipment. A finished reminder stays in its list; of a repeating one the next is a task of its own. Those of an archived list are there too. It shows what the task lists show: whoever may run it sees the tasks of every list, somebody's inbox too, and a user who is limited to clinics those of their clinics and those without one. A task's clinic is that of the patient or the appointment that it is about.
+
+Permission: `Reports` · read at once · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1M` | The first day on which a reminder was finished. |
+| `DateTo` | | `Today` | The last day. |
+| `Text` | | no limit | Part of the description, the short description or one of the notes. `%` and `_` in it are plain characters. The row has all notes of the task, not only those with the text. |
+| `Options.TaskListNum` | Number | `0` | Only the reminders in this task list and in all lists below it, archived ones too; 0 is every list, and what is in none. A list that is not in the database has no rows. |
+
+**Table `Reminders`.** A row for each finished reminder. One that was opened again, by a new note for example, is not finished, and one without a time of finishing is in no period.
+
+In the order of `DateTimeFinished`, `TaskNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `DateTimeFinished` | DateTime |  | When it was finished, as the task has it. Whoever finishes it can enter another time. |
+| `FinishedUserNum` | User |  | Who finished it, by the task's history; null when the history does not say it: its old entries can be deleted, and a task that was made as a finished one has none. |
+| `Descript` | Text |  | The task's description, with its line breaks. |
+| `NoteDateTimes` | list of DateTime |  | When each note was written, the oldest first; an empty text for one without a time. |
+| `NoteUserNums` | list of User |  | Who wrote each note, in the same order; 0 for nobody. |
+| `Notes` | list of Text |  | The notes in the same order, each with its line breaks. The three lists of a row have the same length. |
+| `TaskNum` | Number |  | The task's `TaskNum`. |
 
 #### GeneralLedger
 
@@ -3013,7 +3040,7 @@ for one of the report's `Entries`, or, for a report without entries, for any rep
 to one who is hidden, deleted or not in the database any more. So a client with "All" chosen leaves them out and doesn't send a list.
 
 **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
-own provider, and `403` for another. A user who is limited to clinics gets the rows of these and those without a clinic, also in a report that takes no `ClinicNums`, and `403`
+own provider, and `403` `provider_not_allowed` for another. A user who is limited to clinics gets the rows of these and those without a clinic, also in a report that takes no `ClinicNums`, and `403`
 `clinic_not_allowed` for another. A row goes by its own clinic, and one that has none but is of a patient by the patient's. A report over rows that were chosen in a list goes by the clinic that the
 list goes by, so that nothing chosen is missing. A report that goes by another clinic says so. Accounts, referrals, screenings and fees have none, so everybody sees
 them. A report that can only be of the whole practice says so in its `Description`; for such a user it is `403` `clinic_restricted`. `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
@@ -3036,7 +3063,7 @@ Operation: `runReport` · since 1.0 · permission: `Reports` or `GraphicalReport
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Report` | path | string, at most 60 characters | **required** · The report's name as `listReportDefinitions` has it. A report with one entry in `listDisplayReports` has that entry's `InternalName` without the `OD` at the start, for example `AgingAR`. Any other is `404`. |
+| `Report` | path | string, at most 60 characters | **required** · The report's name as `listReportDefinitions` has it. A report with one entry in `getAllDisplayReports` has that entry's `InternalName` without the `OD` at the start, for example `AgingAR`. Any other is `404`. |
 
 Request body (`application/json`): [ReportRunRequest](#reportrunrequest)
 
@@ -3045,7 +3072,7 @@ Request body (`application/json`): [ReportRunRequest](#reportrunrequest)
 | `200` | The run, with the first rows of its tables when it is done. (application/json: [ReportRun](#reportrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `429` | Rate limited. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -3076,7 +3103,7 @@ Operation: `getReportRun` · since 1.0 · permission: any signed-in user · the 
 | `200` | The run. (application/json: [ReportRun](#reportrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -3099,7 +3126,7 @@ Operation: `listReportRunRows` · since 1.0 · permission: any signed-in user ·
 | `200` | The next rows. (application/json: [ReportRows](#reportrows)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -3120,7 +3147,7 @@ Operation: `cancelReportRun` · since 1.0 · permission: any signed-in user
 |---|---|
 | `204` | The run has ended and its result is gone. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /graphs/AccountsReceivable/Reset`
@@ -3135,7 +3162,7 @@ Operation: `resetAccountsReceivableMonths` · since 1.0 · permission: `Graphica
 |---|---|
 | `204` | No month is kept. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ## Schemas
@@ -3154,7 +3181,7 @@ Operation: `resetAccountsReceivableMonths` · since 1.0 · permission: `Graphica
 | `Report` | string | **required** |
 | `Description` | string | **required** |
 | `Permissions` | array of string | **required** · The permissions a user needs, all of them. `Reports` is needed for one of `Entries`, or for any report where these are empty. |
-| `Entries` | array of [ReportEntry](#reportentry) | **required** · The report's entries in `listDisplayReports`. `Reports` for any of them that is not hidden (`IsHidden`) is enough (the `FKey` of `/grouppermissions` is the entry's `DisplayReportNum`, or 0 for all). Empty for a report without `Reports` in `Permissions`, and for one that isn't in `listDisplayReports`. |
+| `Entries` | array of [ReportEntry](#reportentry) | **required** · The report's entries in `getAllDisplayReports`. `Reports` for any of them that is not hidden (`IsHidden`) is enough (the `FKey` of `/grouppermissions` is the entry's `DisplayReportNum`, or 0 for all). Empty for a report without `Reports` in `Permissions`, and for one that isn't in `getAllDisplayReports`. |
 | `IsLogged` | boolean | **required** · Whether running it has a line in the audit trail (`runReport` says when). |
 | `AllProviders` | string, or null | **required** · The permission without which a user gets only the rows of their own provider and of those with the same first and last name. A user without it and without a provider of their own can't run the report (`403`). Null when the report is not limited so. |
 | `Fields` | array of [ReportField](#reportfield) | **required** · Which of the common choices the report takes. |

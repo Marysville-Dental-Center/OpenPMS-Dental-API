@@ -6,7 +6,7 @@ A request for a time that staff confirm later: an unscheduled appointment (with 
 
 [Reference index](README.md) · Appointments and schedule
 
-**Other operations:** [`listSchedulingRequests`](#get-schedulingrequests) · [`createSchedulingRequest`](#post-schedulingrequests) · [`getSchedulingRequest`](#get-schedulingrequestsrequestnum) · [`updateSchedulingRequest`](#put-schedulingrequestsrequestnum) · [`bookSchedulingRequest`](#post-schedulingrequestsrequestnumbook) · [`withdrawSchedulingRequest`](#post-schedulingrequestsrequestnumwithdraw) · [`declineSchedulingRequest`](#post-schedulingrequestsrequestnumdecline) · [`closeBookedSchedulingRequests`](#post-schedulingrequestsclosebooked)
+**Other operations:** [`listSchedulingRequests`](#get-schedulingrequests) · [`createSchedulingRequest`](#post-schedulingrequests) · [`getSchedulingRequest`](#get-schedulingrequestsrequestnum) · [`updateSchedulingRequest`](#put-schedulingrequestsrequestnum) · [`withdrawSchedulingRequest`](#post-schedulingrequestsrequestnumwithdraw)
 
 ## Operations
 
@@ -29,7 +29,7 @@ Operation: `listSchedulingRequests` · since 1.0 · permission: `AppointmentsMod
 |---|---|
 | `200` | A page of requests. (application/json: [SchedulingRequestList](#schedulingrequestlist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /scheduling/requests`
@@ -52,7 +52,7 @@ Operation: `createSchedulingRequest` · since 1.0 · permission: `AppointmentCre
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SchedulingRequestCreate](#schedulingrequestcreate)
 
@@ -61,7 +61,7 @@ Request body (`application/json`): [SchedulingRequestCreate](#schedulingrequestc
 | `201` | Filed. (application/json: [SchedulingRequest](#schedulingrequest)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
@@ -81,7 +81,7 @@ Operation: `getSchedulingRequest` · since 1.0 · permission: `AppointmentsModul
 |---|---|
 | `200` | The request. (application/json: [SchedulingRequest](#schedulingrequest)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -105,35 +105,9 @@ Request body (`application/json`): [SchedulingRequestUpdate](#schedulingrequestu
 | `200` | The updated request. (application/json: [SchedulingRequest](#schedulingrequest)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `POST /scheduling/requests/{RequestNum}/Book`
-
-**Confirm a request at a time (staff).**
-
-Turns the request's unscheduled appointment into a scheduled one at the given time, keeping its procedures. Staff are not bound by the online rules, only by overlaps (409 `slot_taken`). When the appointment left the Unscheduled List meanwhile (staff scheduled or broke it in the client), nothing is changed and the answer is 409 `appointment_changed`. The request closes as `Booked`, its task is marked done, and `scheduling.request.closed` and `scheduling.booking.created` are emitted.
-
-Operation: `bookSchedulingRequest` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RequestNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | Booked. (application/json: [SchedulingRequest](#schedulingrequest)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -148,59 +122,15 @@ Operation: `withdrawSchedulingRequest` · since 1.0 · permission: `AppointmentE
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RequestNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | Withdrawn. (application/json: [SchedulingRequest](#schedulingrequest)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `POST /scheduling/requests/{RequestNum}/Decline`
-
-**Decline a request (staff), for example when it is not a fit.**
-
-As withdrawing, with the reason recorded and the request closed as `Declined`.
-
-Operation: `declineSchedulingRequest` · since 1.0 · permission: `AppointmentEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RequestNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `200` | Declined. (application/json: [SchedulingRequest](#schedulingrequest)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `POST /scheduling/requests/CloseBooked`
-
-**Close the open requests of patients who now have a scheduled appointment.**
-
-The work behind workflow's "close booked requests" job, also run at once whenever this part books a patient. For each open request whose patient has a scheduled appointment from now on (made by any client), the request closes as `Booked` with that appointment, its unscheduled appointment is removed from the unscheduled list (broken with a "booked" stamp, its procedures moved to the booked appointment where they are not already on it), and its task is marked done. Returns what it closed.
-
-Operation: `closeBookedSchedulingRequests` · since 1.0 · permission: `AppointmentEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The requests closed. (application/json: object) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ## Schemas

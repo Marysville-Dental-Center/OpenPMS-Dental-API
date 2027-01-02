@@ -55,6 +55,9 @@ def enum_value(text, members):
     except Exception:
         return None
 
+# Values of an enum that a client of the API has and the program doesn't: it reads such a row as one of no kind. Their numbers stay free there.
+ADDED_VALUES = {"UserOdFkeyType": [("ScreenSettings", 115)]}
+
 def read_enums(opms):
     """name -> {members: [(name, value)], flags: bool, summary: str}"""
     enums = {}
@@ -88,6 +91,10 @@ def read_enums(opms):
                 members.append((mm.group(1), val))
                 nxt = (val + 1) if isinstance(val, int) else nxt + 1
             if members and name not in enums:
+                for added, value in ADDED_VALUES.get(name, ()):
+                    if any(m == added or v == value for m, v in members):
+                        sys.exit(f"error: enum {name}: the program has {added} or {value} now")
+                    members.append((added, value))
                 enums[name] = {"members": members, "flags": flags, "summary": summary}
     return enums
 
@@ -204,11 +211,16 @@ def read_keys():
 
 WORDS = {"StartsWith": "starts with this text", "Contains": "contains this text"}
 
+# Lists whose rows the API keeps in a table of its own: the columns that an index of that table begins with.
+IN_WHOLE_SAVES = {"Sheet", "SheetDef", "EFormDef", "Claim", "Procedure"}
+OWN_KEYS = {"commloghist": {"commlognum": "CommlogNum", "patnum": "PatNum"}}
+
 def compared(cls, table, param):
     """The parameter of a list with `x-filter`: what it compares, for a client that makes its queries from the specification."""
     if "$ref" in param:  # one that other operations share: here it says its own column
         param = copy.deepcopy(SHARED[param["$ref"].rsplit("/", 1)[-1]])
-    if table.lower() not in KEYS:  # its rows are not in the program's database: there is no query to make
+    keys = KEYS.get(table.lower()) or OWN_KEYS.get(table.lower())
+    if keys is None:  # its rows are in no table that this knows: there is no query to make
         return param
     name = param["name"]
     if (cls, name) in COMPARE:
@@ -220,7 +232,7 @@ def compared(cls, table, param):
     if how == "Special":
         param["x-filter"] = "Special"
         return param
-    key = "small" if cls in SMALL else "none" if how == "Contains" else KEYS.get(table.lower(), {}).get(column.lower(), "none")
+    key = "small" if cls in SMALL else "none" if how == "Contains" else keys.get(column.lower(), "none")
     param["x-filter"] = {"Column": column, "Compare": how, "Key": key}
     return param
 LIMITS = ("maxLength", "x-max-bytes")
@@ -399,6 +411,23 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
     key = res.get("key") or next((n for n, s in props.items() if s.get("readOnly") and n.endswith("Num")), None)
     full = {"type": "object", "description": (res.get("description") or t["summary"] or cls).strip(),
             "x-table": t["table"], "properties": props}
+    # left_out_without: fields a read answers only with a permission, marked `x-left-out-without`; what a write takes is not marked.
+    rule = res.get("left_out_without")
+    if rule:
+        full["properties"] = props_read = dict(props)
+        perm = rule["permission"]
+        for name in rule["fields"]:
+            sch = copy.deepcopy(props[name])
+            if "$ref" in sch:
+                sch = {"allOf": [sch]}
+            said = sch.get("description", "")
+            if "otherwise left out" not in said:
+                if said and not said.endswith("."):
+                    said += "."
+                own = f", or {rule['own']}" if rule.get("own") else ""
+                said = (said + f" Only for a signed-in user with `{perm}`{own}; otherwise left out, and always for a client "
+                        "without a signed-in user.").strip()
+            props_read[name] = dict(sch, description=said, **{"x-left-out-without": perm})
     if key:
         full["x-key"] = key
     # One that `computed` gives back in another form is answered.
@@ -412,6 +441,11 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
         create["required"] = req
     update = {"type": "object", "description": f"The {cls} fields to change; fields left out keep their value.",
               "minProperties": 1, "properties": {n: s for n, s in writable.items() if not s.get("x-write-once")}}
+    # One that a whole save takes too (the sheet with its fields, the claim with its procedures): there nothing of the row itself may
+    # have changed, so an empty object is taken. Changed alone, without a field, it is refused as before.
+    if cls in IN_WHOLE_SAVES:
+        del update["minProperties"]
+        update["description"] += " As part of a whole save it may be empty; changed alone it has at least one (`400`)."
     # update_writable: read-only fields an update may still set (a window that changes them on a saved row), not a create.
     for name in res.get("update_writable", []):
         if name in props:
@@ -581,7 +615,7 @@ def build(catalog, tables, enums):
                     params.append({"name": "Parts", "in": "query", "description": f"What else each item has. {said} Left out, nothing.", "style": "form", "explode": False,
                                    "schema": {"type": "array", "items": {"type": "string", "enum": list(res["parts"])}}})
                 coll["get"] = {"operationId": opid("list" + plural), "summary": f"List {res.get('label', plural)}.",
-                               "tags": [tag], "x-since": since, "x-permission": perms.get("read", []),
+                               "tags": [tag], "x-since": since, "x-permission": perms.get("list", perms.get("read", [])),
                                "parameters": params,
                                "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{page}"}, "A page of items."), *STD_READ, ("400", "BadRequest"))}
             if "create" in ops:
@@ -628,13 +662,15 @@ def build(catalog, tables, enums):
                 if not composite and (needs in ops or (verb == "updated" and (res.get("actions") or res.get("whole_list"))) or (verb != "deleted" and res.get("tree"))
                                       or verb in res.get("also_emits", [])):  # also_emits: a verb only an action does
                     events.append({"Type": f"{evname}.{verb}", "Resource": p, "Description": f"A {res.get('label_one', noun)} was {verb}.",
-                                   "Permission": perms.get("read", [])})
+                                   "Permission": res.get("event_permission", {}).get(f"{evname}.{verb}", perms.get("read", []))})  # event_permission: who else hears of it
             # descriptions: {list|create|get|update|delete: text}; billing_write: [ops] or {op: true | "when ..."}
             # marks the operations that change the ledger or insurance (x-billing-write, docs/decisions.md).
             bw = res.get("billing_write") or {}
             bw = bw if isinstance(bw, dict) else {v: True for v in bw}
             for verb, op in (("list", coll.get("get")), ("create", coll.get("post")), ("get", item.get("get")),
                              ("update", item.get("put")), ("delete", item.get("delete"))):
+                if op and verb == "list" and res.get("list_certificate_alone"):  # as an action's `certificate_alone`
+                    op["security"] = [{"clientCertificate": [], "bearerToken": []}, {"clientCertificate": []}]
                 if op and (res.get("descriptions") or {}).get(verb):
                     op["description"] = res["descriptions"][verb]
                 if op and bw.get(verb):
@@ -757,7 +793,7 @@ def build(catalog, tables, enums):
                     emitted = next((e for e in events if e["Type"] == a["event"]), None)
                     if emitted is None:
                         emitted = {"Type": a["event"], "Resource": p, "Description": a["summary"],
-                                   "Permission": perms.get("read", [])}
+                                   "Permission": res.get("event_permission", {}).get(a["event"], perms.get("read", []))}
                         events.append(emitted)
                     # event_description: one text for the event, whichever actions say it, also in place of the plain operations' own.
                     said = a.get("event_description")
@@ -765,8 +801,8 @@ def build(catalog, tables, enums):
                         warnings.append(f"error: {p}: the event {a['event']} has two texts: {said}")
                     emitted["Description"] = said or emitted["Description"]
                 params = []
-                if on_item:
-                    params.append({"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}})
+                if on_item:  # key_minimum: 0 where a query parameter names in its place what has no row yet
+                    params.append({"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": a.get("key_minimum", 1)}})
                 for q in a.get("path_params", []):  # what the action's name has in braces beside the key (`Categories/{Category}`)
                     params.append({"name": q["name"], "in": "path", "required": True, "schema": q["schema"],
                                    **({"description": q["description"]} if q.get("description") else {})})

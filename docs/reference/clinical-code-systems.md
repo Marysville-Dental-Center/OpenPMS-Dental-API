@@ -15,5 +15,5 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/loincs` | [list](simple-clinical-code-systems.md#get-loincs) · [get](simple-clinical-code-systems.md#get-loincsloincnum) |  |
 | `/rxnorms` | [list](simple-clinical-code-systems.md#get-rxnorms) · [get](simple-clinical-code-systems.md#get-rxnormsrxnormnum) |  |
 | `/snomeds` | [list](simple-clinical-code-systems.md#get-snomeds) · [get](simple-clinical-code-systems.md#get-snomedssnomednum) |  |
-| `/sops` | [list](simple-clinical-code-systems.md#get-sops) · [get](simple-clinical-code-systems.md#get-sopssopnum) |  |
+| `/sops` | [list](simple-clinical-code-systems.md#get-sops) |  |
 | `/ucums` | [list](simple-clinical-code-systems.md#get-ucums) · [get](simple-clinical-code-systems.md#get-ucumsucumnum) |  |

@@ -10,7 +10,7 @@ The ledger: patient payments and how they are split, adjustments, payment plans 
 
 **Saves:** [`saveDeposit`](#post-depositssave) · [`saveFees`](#post-feessave) · [`savePayment`](#post-paymentssave) · [`saveDynamicPayPlan`](#post-payplanssavedynamic) · [`saveStaticPayPlan`](#post-payplanssavestatic)
 
-**Other operations:** [`updateFamiliesAging`](#post-accountmodulesaging) · [`listReceivableAccounts`](#get-accountmodulesreceivables) · [`getAgingRunProgress`](#get-accountmodulesrunaging) · [`runAging`](#post-accountmodulesrunaging) · [`getAccountAging`](#get-accountmodulespatnumaging) · [`updateAccountAging`](#post-accountmodulespatnumaging) · [`getAccountLedger`](#get-accountmodulespatnumledger) · [`createAdjustments`](#post-adjustmentsmany) · [`createSalesTaxAdjustments`](#post-adjustmentssalestax) · [`getDepositQuickBooksOnlineSend`](#get-depositsdepositnumquickbooksonlinesend) · [`resolveDepositQuickBooksOnlineSend`](#post-depositsdepositnumresolvequickbooksonlinesend) · [`sendDepositToQuickBooksOnline`](#post-depositsdepositnumsendtoquickbooksonline) · [`lookupFee`](#get-feeslookup) · [`startFeeToolRun`](#post-feestoolruns) · [`getFeeToolRun`](#get-feestoolrunsrunnum) · [`cancelFeeToolRun`](#post-feestoolrunsrunnumcancel) · [`logFeeWindowOpened`](#post-feeswindowopened) · [`cleanUpFeeScheds`](#post-feeschedscleanup) · [`generateAllowedFeeScheds`](#post-feeschedsgenerateallowed) · [`hideUnusedFeeScheds`](#post-feeschedshideunused) · [`reorderFeeScheds`](#post-feeschedsreorder) · [`listLedgerSaves`](#get-ledgersaves) · [`settleLedgerSave`](#post-ledgersavesledgersavenumsettle) · [`listConversionIncomeTransfers`](#get-paymentsconversiontransfers) · [`detachInvalidPayPlanPayments`](#post-paymentsdetachinvalidpayplans) · [`createIncomeTransfer`](#post-paymentsincometransfer) · [`runLedgerMaintenanceCheck`](#post-paymentsmaintenancecheck) · [`moveConversionIncomeTransfers`](#post-paymentsmovetoconversiondate) · [`refundPayment`](#post-paymentspaynumrefund) · [`deletePayPlanCharges`](#post-payplanchargesdelete) · [`listProjectedPayPlanCharges`](#get-payplanchargesprojected) · [`zeroPayPlanCharges`](#post-payplanchargeszero) · [`closePaidPayPlans`](#post-payplansclosepaid) · [`offsetOverchargedPayPlans`](#post-payplansoffsetovercharged) · [`issueDynamicPayPlanCharges`](#post-payplanspayplannumissuecharges) · [`issueNextPayPlanCharge`](#post-payplanspayplannumissuenextcharge) · [`removePayPlanProduction`](#post-payplanspayplannumremoveproduction) · [`signPayPlan`](#post-payplanspayplannumsign) · [`getPayPlanSignature`](#get-payplanspayplannumsignature) · [`deleteStatements`](#post-statementsdelete) · [`detachStatementDocument`](#post-statementsdetachdocument) · [`createStatementInvoice`](#post-statementsinvoice) · [`createLimitedStatement`](#post-statementslimited) · [`updateStatements`](#post-statementsupdatemany) · [`deleteStatementDocument`](#post-statementsstatementnumdeletedocument) · [`createStatementDocument`](#post-statementsstatementnumdocument) · [`previewStatementEmail`](#get-statementsstatementnumemailpreview)
+**Other operations:** [`updateFamiliesAging`](#post-accountmodulesaging) · [`getBillingHome`](#get-accountmodulesbillinghome) · [`listReceivableAccounts`](#get-accountmodulesreceivables) · [`getAgingRunProgress`](#get-accountmodulesrunaging) · [`runAging`](#post-accountmodulesrunaging) · [`updateAccountAging`](#post-accountmodulespatnumaging) · [`createAdjustments`](#post-adjustmentsmany) · [`createSalesTaxAdjustments`](#post-adjustmentssalestax) · [`getDepositQuickBooksOnlineSend`](#get-depositsdepositnumquickbooksonlinesend) · [`resolveDepositQuickBooksOnlineSend`](#post-depositsdepositnumresolvequickbooksonlinesend) · [`sendDepositToQuickBooksOnline`](#post-depositsdepositnumsendtoquickbooksonline) · [`lookupFee`](#get-feeslookup) · [`startFeeToolRun`](#post-feestoolruns) · [`getFeeToolRun`](#get-feestoolrunsrunnum) · [`cancelFeeToolRun`](#post-feestoolrunsrunnumcancel) · [`logFeeWindowOpened`](#post-feeswindowopened) · [`cleanUpFeeScheds`](#post-feeschedscleanup) · [`generateAllowedFeeScheds`](#post-feeschedsgenerateallowed) · [`hideUnusedFeeScheds`](#post-feeschedshideunused) · [`reorderFeeScheds`](#post-feeschedsreorder) · [`listLedgerSaves`](#get-ledgersaves) · [`settleLedgerSave`](#post-ledgersavesledgersavenumsettle) · [`listConversionIncomeTransfers`](#get-paymentsconversiontransfers) · [`detachInvalidPayPlanPayments`](#post-paymentsdetachinvalidpayplans) · [`createIncomeTransfer`](#post-paymentsincometransfer) · [`runLedgerMaintenanceCheck`](#post-paymentsmaintenancecheck) · [`moveConversionIncomeTransfers`](#post-paymentsmovetoconversiondate) · [`refundPayment`](#post-paymentspaynumrefund) · [`deletePayPlanCharges`](#post-payplanchargesdelete) · [`listProjectedPayPlanCharges`](#get-payplanchargesprojected) · [`zeroPayPlanCharges`](#post-payplanchargeszero) · [`closePaidPayPlans`](#post-payplansclosepaid) · [`offsetOverchargedPayPlans`](#post-payplansoffsetovercharged) · [`issueDynamicPayPlanCharges`](#post-payplanspayplannumissuecharges) · [`issueNextPayPlanCharge`](#post-payplanspayplannumissuenextcharge) · [`removePayPlanProduction`](#post-payplanspayplannumremoveproduction) · [`signPayPlan`](#post-payplanspayplannumsign) · [`getPayPlanSignature`](#get-payplanspayplannumsignature) · [`deleteStatements`](#post-statementsdelete) · [`detachStatementDocument`](#post-statementsdetachdocument) · [`createStatementInvoice`](#post-statementsinvoice) · [`createLimitedStatement`](#post-statementslimited) · [`updateStatements`](#post-statementsupdatemany) · [`deleteStatementDocument`](#post-statementsstatementnumdeletedocument) · [`createStatementDocument`](#post-statementsstatementnumdocument) · [`previewStatementEmail`](#get-statementsstatementnumemailpreview)
 
 ## Simple operations
 
@@ -27,7 +27,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/payplanlinks` | [list](simple-account.md#get-payplanlinks) · [get](simple-account.md#get-payplanlinkspayplanlinknum) |  |
 | `/payplans` | [list](simple-account.md#get-payplans) · [get](simple-account.md#get-payplanspayplannum) · [create](simple-account.md#post-payplans) · [delete](simple-account.md#delete-payplanspayplannum) | [`saveDynamicPayPlan`](account.md#post-payplanssavedynamic), [`saveStaticPayPlan`](account.md#post-payplanssavestatic) |
 | `/paysplits` | [list](simple-account.md#get-paysplits) · [get](simple-account.md#get-paysplitssplitnum) |  |
-| `/statements` | [list](simple-account.md#get-statements) · [get](simple-account.md#get-statementsstatementnum) · [create](simple-account.md#post-statements) · [update](simple-account.md#put-statementsstatementnum) · [delete](simple-account.md#delete-statementsstatementnum) |  |
+| `/statements` | [list](simple-account.md#get-statements) · [get](simple-account.md#get-statementsstatementnum) · [create](simple-account.md#post-statements) · [update](simple-account.md#put-statementsstatementnum) |  |
 
 ## Operations
 
@@ -41,7 +41,7 @@ Operation: `updateFamiliesAging` · since 1.0 · permission: `AccountModule` or 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -50,10 +50,55 @@ Request body (`application/json`): object
 | `200` | The families updated. (application/json: [AccountModuleAgingUpdate](#accountmoduleagingupdate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /accountmodules/BillingHome`
+
+**Count what waits in Billing.**
+
+For the first page of Billing: how much waits on each of its pages, in one answer in place of some fourteen lists. Numbers only, nobody is named, so it opens no patient's record and enters nothing in the audit trail. Each number is the one that the page behind it shows to the same user with the same clinics, counted by the rules of its list.
+
+**Each part** is for whoever may ask for its list: `null` says that this user may not, and a part that was not asked for is not there. Of `ClaimsHeld` each number has its own list's permission. What is `null` for another reason says so at its member.
+
+| Part | Counted as |
+|---|---|
+| `Aging` | The sums of `listReceivableAccounts`, so of the last aging (`Billing`) |
+| `ClaimsToSend` | The claims of `getClaimsToSend`. Whether one is complete is not looked at (`ClaimSend`) |
+| `ClaimsHeld` | `listClearinghouseDeliveries` with `State=Held`, and with `State=Failed` and `Latest=true` (`ClaimSend` or `ClaimView`); `listClearinghouseMailings` without `State` (`ClaimSend`); `listClaimSeatHolds` (`ClaimView`) |
+| `PayerSites` | The open ones of `listClearinghouseInterventions` (`ClaimSend`) |
+| `OrthoClaims` | `listOrthoAutoClaims` (`ClaimView`) |
+| `Eras` | The ERAs of all days by these statuses, with the clinics as in `getEraList`. One that came without a summary counts once a list has made it (`InsPayCreate`) |
+| `InsPayments` | The insurance payments with `IsPartial` (`ClaimView` or `AccountModule`) |
+| `Statements` | `getBillingList` with `IsSent=false`, and the newest `DateSent` of those that were sent (`Billing`) |
+| `ChargeRuns` | The runs of finance, billing and late charges, and of their undos, that did not get to their end and can be continued or undone; each is read with `getBillingChargeRun` (`Setup`) |
+| `Collections` | The accounts that the A/R Manager lists as not sent to the agency, with the filter that the practice saved (`ArManagerBillingTypes`, `ArManagerUnsentAgeOfAccount`, `ArManagerUnsentMinBal`, `ArManagerUnsentDaysSinceLastPay`, `ArManagerExcludeBadAddresses`, `ArManagerExcludeIfUnsentProcs`, `ArManagerExcludeInsPending`) (`Billing`) |
+| `CardTransactions` | The `ActionCount` of `listCardTransactions` by its kinds (`AccountModule`) |
+| `Deposits` | The payments that `getNewDepositEdit` offers from `DateDepositsStarted` on (`DepositSlips`) |
+
+**Not here** is what the recurring charges come to, which has to be worked out family by family: `listDueRecurringCharges` with `Limit=0`, asked once the page stands.
+
+**Clinics:** as in the lists. What has no clinic in its own list (the deliveries, the mailings, the payers' sites, the runs) is always of all of them. A clinic that the user may not use is refused (403 `clinic_not_allowed`).
+
+It has no `x-changed-by`: a client asks when the page opens or somebody refreshes it, and by itself not more than once a minute.
+
+Operation: `getBillingHome` · since 1.0 · permission: `Billing` or `ClaimSend` or `ClaimView` or `InsPayCreate` or `AccountModule` or `DepositSlips` or `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Parts` | query | array of one of `Aging`, `ClaimsToSend`, `ClaimsHeld`, `PayerSites`, `OrthoClaims`, `Eras`, `InsPayments`, `Statements`, `ChargeRuns`, `Collections`, `CardTransactions`, `Deposits` | Only these parts. Left out, all. |
+| `ClinicNums` | query | array of integer (int64) | Only what is of these clinics (0 for none). |
+
+| Response | Meaning |
+|---|---|
+| `200` | The numbers. (application/json: [BillingHome](#billinghome)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /accountmodules/Receivables`
@@ -81,7 +126,7 @@ Operation: `listReceivableAccounts` · since 1.0 · permission: `Billing`
 | `200` | The accounts. (application/json: [ReceivableAccounts](#receivableaccounts)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -98,7 +143,7 @@ Operation: `getAgingRunProgress` · since 1.0 · permission: `AccountModule` or 
 | `200` | The latest run. (application/json: [AccountModuleAgingRun](#accountmoduleagingrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -112,7 +157,7 @@ Operation: `runAging` · since 1.0 · permission: `AccountModule` or `Billing` o
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -121,7 +166,7 @@ Request body (`application/json`): object
 | `200` | The run started, running, or finished today. (application/json: [AccountModuleAgingRun](#accountmoduleagingrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -135,7 +180,7 @@ What the program's Account module shows for a patient or for the whole family, i
 
 **All figures come from one reading** and agree with each other: a member's balance is the sum of their entries, and `InsEstimates` add up to the aging's insurance estimate and write-offs. Nothing stored earlier is in them, so no aging has to be run for the screen first.
 
-**The entries** are the rows of the program's account, by its rule: a payment is one entry for each date, payment plan, patient and clinic it was split to; an insurance payment one for each claim, date and status; a claim, a statement and an invoice are entries without an amount. How payment plans count is the preference `PayPlansVersion`: 1, one credit of the completed amount; 2, the charges and credits that are due; 3, the credits; 4, nothing of patients' plans. Hidden unearned money is in no entry (`HiddenSplits`).
+**The entries** are the rows of the program's account, by its rule: a payment is one entry for each date, payment plan, patient and clinic it was split to; an insurance payment one for each claim, date and status; a claim, a statement and an invoice are entries without an amount. How payment plans count is the preference `PayPlansVersion`: 1, one credit of the completed amount; 2, the charges and credits that are due; 3, the credits; 4, nothing of patients' plans. With `PayPlansVersion` 2 and 3 an item of a dynamic payment plan is a credit of what is left of it: a procedure's fee with the adjustments of the same patient, provider and clinic, less insurance, write-offs and the payments outside of payment plans, or an adjustment less such payments up to the day it was put on the plan. Everybody's payments count, also those of other families, as they do for what the plan charges. A procedure that isn't completed has no credit yet. An `AmountOverride` of the item goes before it. It is the same in every aging, in the account and on statements. Hidden unearned money is in no entry (`HiddenSplits`).
 
 **In what order:** the oldest day first. Within a day the procedures (by tooth range, tooth, code, number), then adjustments, payments, claims, insurance payments, payment plans, and statements, each by its number; with the preference `RandomPrimaryKeys` by the time of the last change instead. The practice's sales tax comes last in its day, and a lab fee directly after its procedure. A client keeps this order, as `Balance` follows it.
 
@@ -164,7 +209,7 @@ Operation: `getAccountModule` · since 1.0 · permission: `AccountModule`
 
 | May have changed after | Which |
 |---|---|
-| `patient.*`, `patientnote.*`, `procedure.*`, `procnote.*`, `procmultivisit.*`, `claimproc.*`, `claim.*`, `claimpayment.*`, `payment.*`, `paysplit.*`, `adjustment.*`, `statement.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `installmentplan.*`, `repeatcharge.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patfield.*`, `patientlink.*`, `commlog.*`, `emailmessage.*`, `sheet.*`, `formpat.*`, `document.*`, `orthocase.*`, `orthoproclink.*`, `orthoplanlink.*`, `popup.*`, `clearinghouse.delivery.*` | of a patient in `Covers.PatNums` |
+| `patient.*`, `patientnote.*`, `procedure.*`, `procnote.*`, `procmultivisit.*`, `claimproc.*`, `claim.*`, `claimpayment.*`, `payment.*`, `paysplit.*`, `adjustment.*`, `statement.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `installmentplan.*`, `repeatcharge.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patfield.*`, `patientlink.*`, `commlog.*`, `emailmessage.*`, `sheet.*`, `formpat.*`, `document.*`, `orthocase.*`, `orthoproclink.*`, `orthoplanlink.*`, `popup.*`, `clearinghouse.delivery.*`, `etrans.*` | of a patient in `Covers.PatNums` |
 | `insplan.*`, `benefit.*`, `carrier.*`, `definition.*`, `procedurecode.*`, `displayfield.*`, `deflink.*`, `patfielddef.*`, `discountplan.*`, `codegroup.*`, `covcat.*`, `covspan.*`, `feesched.*`, `provider.*`, `program.*`, `programproperty.*`, `referencedata.forksettings.changed` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
@@ -176,29 +221,7 @@ Operation: `getAccountModule` · since 1.0 · permission: `AccountModule`
 | `200` | The account screen's data. (application/json: [AccountModule](#accountmodule)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /accountmodules/{PatNum}/Aging`
-
-**Get a family's aging and balances.**
-
-Computed from the ledger now, as the account screen shows it, for the family of the patient given: the aged balances (credits applied to the oldest charges first), the total, pending insurance estimates and write-offs, the balance after insurance for the family and for this patient, unearned income and payment plan amounts due. The stored aging on the guarantor's patient record is the value of the last aging run and may be older.
-
-Operation: `getAccountAging` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-| `DateAsOf` | query | string (date) | Age as of this day; today if left out. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [AccountModuleAging](#accountmoduleaging)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -206,14 +229,14 @@ Operation: `getAccountAging` · since 1.0 · permission: `AccountModule`
 
 **Recompute a family's aging and store it.**
 
-Computes the family's aging as of today (practice date) as `getAccountAging` does and stores it on the guarantor's patient row (`Bal_0_30`, `Bal_31_60`, `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`; 0 on the other members), and each member's own balance on their row (`EstBalance`), as the Open PMS program's `Ledgers.ComputeAging` does for one family when its Account module opens and after a payment, an appointment set complete or a recurring charge. The API is the one writer of the stored aging (feature `StatementsArea` on `/statements`), and does this itself after its own writes of the family's ledger. It may run while the practice's aging runs: a family's row is written with figures read in the same transaction. Emits no event (the program reads the stored aging when it shows the account). Answers with the aging stored.
+Computes the family's aging as of today (practice date), credits applied to the oldest charges first, and stores it on the guarantor's patient row (`Bal_0_30`, `Bal_31_60`, `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`; 0 on the other members), and each member's own balance on their row (`EstBalance`), as the Open PMS program's `Ledgers.ComputeAging` does for one family when its Account module opens and after a payment, an appointment set complete or a recurring charge. The API is the one writer of the stored aging (feature `StatementsArea` on `/statements`), and does this itself after its own writes of the family's ledger. It may run while the practice's aging runs: a family's row is written with figures read in the same transaction. Emits no event (the program reads the stored aging when it shows the account). Answers with the aging stored.
 
 Operation: `updateAccountAging` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `InsPayCreate` or `AdjustmentCreate` or `AppointmentsModule` · can answer with `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
@@ -221,7 +244,7 @@ Operation: `updateAccountAging` · since 1.0 · permission: `AccountModule` or `
 | `200` | The family's aging, as stored. (application/json: [AccountModuleAging](#accountmoduleaging)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -238,6 +261,8 @@ Every procedure, adjustment and payment plan charge of a patient, a family or a 
 **`Transfer`** gives the account as an income transfer sees it: payment splits are entries of their own, planned procedures and the money that is kept for them are out, and only what is attached counts, so `Left` is `null`. `Problems` then says why no transfer can be made for these patients, and `CanTransfer` and `CanTransferFifo` whether one would move anything. What insurance paid by total and isn't on the procedures yet is in none of these: `ClaimPaysAsTotal` has it, and a client whose window opens sends `transferClaimsPayAsTotal` first when there is some.
 
 **A payment on the screen.** With `ExceptPayNum` the splits of that payment don't count: the client puts those of its screen on the charges itself, first the attached ones, then the rest, for which it needs `Credits`. So it asks nothing while staff work. What the stored splits of that payment are on is always in `Charges`: also a planned procedure without `Planned`, and a charge of a patient outside the group.
+
+**Payment plans** (feature `PayPlanReckoning` on `/payplans`; the rule is in `getPayPlanEdit`). A plan's money pays the plan's charges before anything else, whichever charge it names. `LeftAttached` is then what is still to be paid of a charge by the plan's own money: what is only to be moved from another provider is not open, and stands in the plan's figures (`ToMove`). `Left` is the same less what other credits of the account pay. What a plan has above what is due stays on the plan and pays no other charge of the account, so a preview of the plan changes nothing of the others. A client puts none of its own splits on a plan's charges: it takes those from a preview (`PreviewOnly` of `savePayment`), and the rest of the account as above. With `Transfer` the splits on a patient's plan are no entries.
 
 **All charges come,** settled ones too, and `SettledLeftOut` is 0. A later version may leave out charges that are settled by what is attached to them, with the credits that did it, and say here how many: a client adds nothing up over the whole list that needs them.
 
@@ -272,34 +297,7 @@ Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `C
 | `200` | The charges with what is left on them. (application/json: [AccountCharges](#accountcharges)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /accountmodules/{PatNum}/Ledger`
-
-**Get the account ledger, a page at a time.**
-
-The account's transactions with a running balance: completed procedures and their charges, payment splits (a negative split is a charge), adjustments, insurance payments and write-offs on received claims, payment plan charges and credits, and statements. Newest first. `IsFamily` gives the whole family's account. What counts is what `getAccountModule` and a statement count, so the newest `Balance` is the balance there; here each payment split and each claim procedure is an entry of its own, and what comes to 0 is left out. A payment plan's charge is always listed; the balance has it where the practice's version of payment plans (`PayPlansVersion`) says so and its day has come. A patient-facing application uses it for the account and the printable statement.
-
-Operation: `getAccountLedger` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-| `IsFamily` | query | boolean | true: the whole family; false (default): this patient only. |
-| `DateFrom` | query | string (date) | Only entries on or after this date. |
-| `DateTo` | query | string (date) | Only entries on or before this date. |
-| `Types` | query | array of [AccountModuleEntryType](enums.md#accountmoduleentrytype) | Only these entry types. |
-| `Offset` | query | integer | Number of entries to skip. |
-| `Limit` | query | integer | Maximum number of entries to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [AccountModuleLedger](#accountmoduleledger)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -319,7 +317,7 @@ Operation: `createAdjustments` · since 1.0 · permission: `AdjustmentCreate` or
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -329,7 +327,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [AdjustmentsMade](#adjustmentsmade)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -360,7 +358,7 @@ Operation: `getNewAdjustmentEdit` · since 1.0 · permission: `AccountModule` or
 | `200` | The new adjustment's window. (application/json: [AdjustmentEditWindow](#adjustmenteditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -376,7 +374,7 @@ Operation: `createSalesTaxAdjustments` · since 1.0 · permission: `AccountModul
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -386,7 +384,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [AdjustmentsMade](#adjustmentsmade)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -417,7 +415,7 @@ Operation: `getAdjustmentEdit` · since 1.0 · permission: `AccountModule` or `C
 | `200` | The adjustment's window. (application/json: [AdjustmentEditWindow](#adjustmenteditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -453,7 +451,7 @@ Operation: `getDepositList` · since 1.0 · permission: `DepositSlips` or `Accou
 | `200` | The deposits. (application/json: [DepositListData](#depositlistdata)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -494,7 +492,7 @@ Operation: `getNewDepositEdit` · since 1.0 · permission: `DepositSlips`
 | `200` | What the slip can take. (application/json: [NewDepositEdit](#newdepositedit)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -538,7 +536,7 @@ Operation: `saveDeposit` · since 1.0 · permission: `DepositSlips` · can answe
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
@@ -549,7 +547,7 @@ Request body (`application/json`): [DepositSave](#depositsave)
 | `200` | The result. (application/json: [DepositSaved](#depositsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -574,7 +572,7 @@ Operation: `getDepositQuickBooksOnlineSend` · since 1.0 · permission: `Deposit
 | `200` | The result. (application/json: [DepositQuickBooksOnlineSend](#depositquickbooksonlinesend)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -589,7 +587,7 @@ Operation: `resolveDepositQuickBooksOnlineSend` · since 1.0 · permission: `Dep
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DepositNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -598,7 +596,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [DepositQuickBooksOnlineSend](#depositquickbooksonlinesend)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -642,7 +640,7 @@ Operation: `sendDepositToQuickBooksOnline` · since 1.0 · permission: `DepositS
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DepositNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [DepositQuickBooksOnlineRequest](#depositquickbooksonlinerequest)
@@ -652,7 +650,7 @@ Request body (`application/json`): [DepositQuickBooksOnlineRequest](#depositquic
 | `200` | The result. (application/json: [DepositQuickBooksOnlineSend](#depositquickbooksonlinesend)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -686,7 +684,7 @@ Operation: `getDepositWhole` · since 1.0 · permission: `DepositSlips` or `InsP
 | `200` | The result. (application/json: [DepositWhole](#depositwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -716,7 +714,7 @@ Operation: `lookupFee` · since 1.0 · permission: any signed-in user
 | `200` | The result. (application/json: [FeeLookupResult](#feelookupresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -730,7 +728,7 @@ Operation: `saveFees` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -739,7 +737,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [FeesSaved](#feessaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -763,7 +761,7 @@ Operation: `startFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [FeeToolRunStart](#feetoolrunstart)
 
@@ -772,7 +770,7 @@ Request body (`application/json`): [FeeToolRunStart](#feetoolrunstart)
 | `200` | The result. (application/json: [FeeToolRun](#feetoolrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -793,7 +791,7 @@ Operation: `getFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
 | `200` | The result. (application/json: [FeeToolRun](#feetoolrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -808,14 +806,14 @@ Operation: `cancelFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RunNum` | path | integer (int64) | **required** · The run `startFeeToolRun` answered. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [FeeToolRun](#feetoolrun)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -831,7 +829,7 @@ Operation: `logFeeWindowOpened` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -840,7 +838,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [FeeWindowOpened](#feewindowopened)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -856,14 +854,14 @@ Operation: `cleanUpFeeScheds` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [FeeSchedCount](#feeschedcount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -879,14 +877,14 @@ Operation: `generateAllowedFeeScheds` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [FeeSchedCount](#feeschedcount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -902,14 +900,14 @@ Operation: `hideUnusedFeeScheds` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [FeeSchedCount](#feeschedcount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -925,7 +923,7 @@ Operation: `reorderFeeScheds` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -934,7 +932,7 @@ Request body (`application/json`): object
 | `204` | Moved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -961,7 +959,7 @@ Operation: `listLedgerSaves` · since 1.0 · permission: `AccountModule`
 | `200` | The result. (application/json: [LedgerSaveList](#ledgersavelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -976,7 +974,7 @@ Operation: `settleLedgerSave` · since 1.0 · permission: `AdjustmentCreate` or 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LedgerSaveNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -985,7 +983,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [LedgerSave](#ledgersave)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1008,7 +1006,7 @@ Operation: `listConversionIncomeTransfers` · since 1.0 · permission: `Setup`
 | `200` | The result. (application/json: [ConversionTransferList](#conversiontransferlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1025,7 +1023,7 @@ Operation: `detachInvalidPayPlanPayments` · since 1.0 · permission: `Setup` ·
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
@@ -1033,7 +1031,7 @@ Operation: `detachInvalidPayPlanPayments` · since 1.0 · permission: `Setup` ·
 | `200` | The result. (application/json: [DetachedPlanPayments](#detachedplanpayments)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1049,6 +1047,10 @@ With `PreviewOnly` nothing is written: the answer has the splits, the warnings, 
 
 `ClaimReceived` is the transfer the program makes by itself when Edit Claim closes on a received claim whose payment was entered: only between the procedures of `ClaimNum` and the family's unearned money, today. Where the practice doesn't want it (`IncomeTransfersMadeUponClaimReceived`), or nothing is to be moved, it writes nothing and `Payment` is `null`. The client calls it after `saveClaimEdit`, with the claim's `ClaimNum`, for a claim of any type, a preauthorization too; one that is not received is 422. It needs `PaymentCreate` for today, whatever `DateAsOf` says. The program leaves the transfer out without a word when the user hasn't that, so a client takes the 403 as nothing to do. `transfer_refused` below is not for it: the program makes the transfer with what could be worked out, and so does this, with the reasons in `Errors`.
 
+`PayPlan` (feature `PayPlanReckoning` on `/payplans`) is for a plan whose money was entered for another provider or clinic than it belongs to (`ToMove` in `getPayPlanEdit`): it moves `ToMove` of `PayPlanNum`, and nothing else of the account, from the splits that have it over to the charges that lack it, the oldest first. What the patient owes stays the same; the providers' income changes, on the day of the transfer and never earlier. Always made by a person: no run does it. Right, lock date, preview and `Basis` are as for the others. Nothing to move writes nothing.
+
+With the same feature `Rigorous`, `Fifo` and `ClaimReceived` take nothing off a payment plan and move nothing within one, whichever charge a payment on it names. Other money of the family may pay what is open on a plan's charges (`Left` in `getPayPlanEdit`), and not what is only to be moved. The Family Balancer does the same.
+
 Refused with 409 `transfer_refused` and the reasons in `Errors`, since 2026-12-29 also as `Reasons` (the old name stays within `v1`): a payment plan of the family that doesn't add up, negative production that must be allocated by hand, income on a deleted procedure. What can't be moved because the practice allows no prepayment with a provider is in `Warnings`. Nothing to move writes nothing, and `Payment` is `null`.
 
 **Written, in this order:** the payment, its splits, the security log (with the logic used); then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves a payment without all its splits; the same request sent again finishes it with the splits it began with, and does not work them out anew.
@@ -1057,7 +1059,7 @@ Operation: `createIncomeTransfer` · since 1.0 · permission: `PaymentCreate` ·
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1067,7 +1069,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [IncomeTransferMade](#incometransfermade)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1093,11 +1095,13 @@ As `runClaimsMaintenanceCheck`, for the checks of the program's Database Mainten
 `TablesWithClinicNumNegative` at the clinic of adjustments, payments, splits and plan charges, where one below 0 becomes 0 (the program looks for it in none of them);
 `SpecialCharactersInNotes` at the notes of adjustments and payments, where the program takes only the character 0 out. Its `Fix` is the window's Spec Char button. The program's Notes White Space goes over no column of the ledger.
 
+**For one patient** (`PatNum`) `PaySplitUnearnedAttachedToCompletedProcedures` and `PaySplitWithInvalidPayNum` need no permission, only a signed-in staff member, as in `runClaimsMaintenanceCheck`; without `PatNum` they and every other check need `Setup`.
+
 Operation: `runLedgerMaintenanceCheck` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1106,7 +1110,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [LedgerMaintenanceCheckResult](#ledgermaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1125,7 +1129,7 @@ Operation: `moveConversionIncomeTransfers` · since 1.0 · permission: `Setup` �
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1134,7 +1138,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ConversionTransfersMoved](#conversiontransfersmoved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1168,7 +1172,7 @@ Operation: `getNewPaymentEdit` · since 1.0 · permission: `AccountModule` or `P
 | `200` | The new payment's window. (application/json: [PaymentEditWindow](#paymenteditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1178,7 +1182,7 @@ Operation: `getNewPaymentEdit` · since 1.0 · permission: `AccountModule` or `P
 
 What the program's Online Payments window shows: the payments of a range of days that came from a patient portal or a payment page, so that staff look at each and mark it as processed. By clinic (those without one first, then by abbreviation), date, name and number; a page at a time.
 
-"All clinics" are those that the caller may see, and a payment without a clinic is everybody's. An open list compares its rows alone: whoever opens or refreshes it asks the server.
+"All clinics" are those that the caller may see, and a payment without a clinic is everybody's. An open list compares its rows alone: whoever opens or refreshes it asks the server. From the program's next release a user needs `PaymentCreate` for today's date too, as for the window.
 
 Operation: `listOnlinePayments` · since 1.0 · permission: `AccountModule`
 
@@ -1204,7 +1208,7 @@ Operation: `listOnlinePayments` · since 1.0 · permission: `AccountModule`
 | `200` | The payments. (application/json: [OnlinePaymentList](#onlinepaymentlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1222,8 +1226,8 @@ another provider. There is no payment before it is saved: a window that is close
   procedure or adjustment. Where the practice enforces it (`RigorousAccounting`, Enforce Fully), a procedure, adjustment, plan or unearned type, and no unearned type on
   a completed procedure unless it was edited with Edit Anyway.
 - Questions: `overpaid_procedure` (a split that is new or changed leaves its procedure with less than 0, on the account as it is at the moment of the save, with what others entered meanwhile; from the version that serves `getPaymentEdit` also an
-  adjustment or a payment plan's charge, and `References` names what is overpaid), `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in
-  `PlanOverpayment`).
+  adjustment or a payment plan's charge, and `References` names what is overpaid; with the feature `PayPlanReckoning` no longer a plan's charge, as its money goes on to the next), `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in
+  `PlanOverpayment`; see "Payment plans" below).
 - An income transfer takes no more from a source than the practice's limit allows (`IncomeTransfersLimitToPatPayments`; 422 `transfer_limit`, and `detail` says what takes too much).
 - The permission: `PaymentCreate` on the date of a new payment; `PaymentEdit` on the stored date and on the new one of a stored one. With `SplitCreatePastLockDate` alone,
   splits may be added to a stored payment and nothing else changes.
@@ -1249,6 +1253,15 @@ such a label is masked like any other. Reading a payment hides nothing of its no
 served they are no change; another value is 400. `IsProcessed` is
 taken only while the stored payment came from online and is not the office's own.
 
+**Payment plans** (feature `PayPlanReckoning` on `/payplans`; how a plan is worked out is in `getPayPlanEdit`). Money that is put on a plan pays its installments from the oldest on. A client sends the plan, and the procedure, adjustment or provider whose money it is, and no
+charge: `PayPlanChargeNum` changes nothing of what is paid. Left out of a new split, the server enters the oldest charge that is open, one of the split's own first, for programs that read it; sent, it stays as it was sent. A stored split keeps the one it has when none is sent for it, so a payment that is opened and saved is unchanged.
+`plan_overpaid` is asked about what this payment itself adds above all that a dynamic plan has charged, charges that are stored for days to come counted and money of an unearned type not, with or without interest; a stored payment that puts no more on the plan than before asks nothing. One question names all such plans, and `PlanOverpayments` answers for each; `PlanOverpayment` counts for those it leaves out: `Principal` pays down the plan now, by a new charge of today without interest, so that its last payments fall away; `Prepayment` keeps the money for the installments to come.
+Where nobody can be asked nothing changes: `createPayment`, a recurring charge and a card's payment put no more on a plan than is due, and what is above it stays the payer's unearned money.
+
+**`PreviewOnly`** (the same feature) writes nothing, asks nothing and refuses only what has no meaning (400, or 422 for a record that isn't there); the splits need not add up, no `If-Match` is needed, and the `Idempotency-Key` isn't kept. The answer has the payment and the splits as they would be,
+`LedgerSaveNum` 0 and `Payment.PayNum` 0 for a new one, and in `PayPlans` each plan that a split is on, worked out with these splits in place of the stored ones. So a window shows what is left while staff work, and no client has the rule a second time. It asks
+when a split is done, not with each key.
+
 **Written, in this order:** a new payment, then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction, what
 a plan's overpayment becomes (a transfer of its own), the transfer of money paid ahead that is given back (below), the collection agency's record, the security log (one entry for the payment, one for each split added, changed or
 deleted); then the aging of every family with a split, before or after. This is a ledger save: `Idempotency-Key` is required.
@@ -1265,7 +1278,7 @@ Operation: `savePayment` · since 1.0 · permission: `PaymentCreate` or `Payment
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
@@ -1276,7 +1289,7 @@ Request body (`application/json`): [PaymentSave](#paymentsave)
 | `200` | The result. (application/json: [PaymentSaved](#paymentsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1319,7 +1332,7 @@ Operation: `getPaymentEdit` · since 1.0 · permission: `AccountModule` or `Char
 | `200` | The payment's window. (application/json: [PaymentEditWindow](#paymenteditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1336,7 +1349,7 @@ Operation: `refundPayment` · since 1.0 · permission: `PaymentCreate` · can an
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
@@ -1347,7 +1360,7 @@ Request body (`application/json`): object
 | `200` | The new negative payment. (application/json: [Payment](#payment)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1371,7 +1384,7 @@ Operation: `getPaymentWhole` · since 1.0 · permission: `AccountModule`
 | `200` | The result. (application/json: [PaymentWhole](#paymentwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1379,7 +1392,7 @@ Operation: `getPaymentWhole` · since 1.0 · permission: `AccountModule`
 
 **Delete charges of a payment plan.**
 
-The program's Delete on a plan's charges, in its window and in the account. All are of one plan (422 `pay_plan_refused` otherwise), open or closed. A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with no more than the plan's payment, so the plan lasts longer. Its period stays deleted, also on the day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge's date for that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
+The program's Delete on a plan's charges, in its window and in the account. All are of one plan (422 `pay_plan_refused` otherwise), open or closed. A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the reason; the others are deleted all the same. A payment: with the feature `PayPlanReckoning` on `/payplans` it is the plan's money that counts and not the charge that a payment names: a charge that is paid in full stays, and one that is paid in part is asked about (question `charge_partly_paid`, once for all that are sent, with the sum that lies on them: it goes on to the next installment). Of a day with several charges each goes by its own `Paid`; unanswered, it stays too, with `Covered`. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with no more than the plan's payment, so the plan lasts longer. Its period stays deleted, also on the day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge's date for that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
 
 **Written, in this order:** each charge's deletion, followed by its own security log entry with its date and amounts, under its own patient; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of them; the same request sent again deletes the rest, and nothing that got a payment meanwhile.
 
@@ -1387,7 +1400,7 @@ Operation: `deletePayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · c
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1397,7 +1410,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlanChargesDeleted](#payplanchargesdeleted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1420,7 +1433,7 @@ Operation: `listProjectedPayPlanCharges` · since 1.0 · permission: `AccountMod
 | `200` | The result. (application/json: [PayPlanChargeList](#payplanchargelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1428,7 +1441,7 @@ Operation: `listProjectedPayPlanCharges` · since 1.0 · permission: `AccountMod
 
 **Set all of a dynamic plan's charges of one date to 0.**
 
-The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods to come, each with no more than the plan's payment, and the plan lasts longer. The client asks before it calls. 409 when one of them has a payment (`charge_has_payments`) or is the down payment's (`down_payment`); nothing is written then. A closed plan's charges are set to 0 like an open one's.
+The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods to come, each with no more than the plan's payment, and the plan lasts longer. The client asks before it calls. 409 when one of them has a payment (`charge_has_payments`; with the feature `PayPlanReckoning` when money of the plan pays any of it) or is the down payment's (`down_payment`); nothing is written then. A closed plan's charges are set to 0 like an open one's.
 
 **Written, in this order:** the charges; a security log entry for each; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of the charges as they were; the same request sent again sets the rest.
 
@@ -1436,7 +1449,7 @@ Operation: `zeroPayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · can
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
@@ -1447,7 +1460,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlanWhole](#payplanwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1478,7 +1491,7 @@ Operation: `closePaidPayPlans` · since 1.0 · permission: `Setup` · billing wr
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1487,7 +1500,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlansClosed](#payplansclosed)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1518,7 +1531,7 @@ Operation: `listPayPlanFigures` · since 1.0 · permission: `AccountModule`
 | `200` | The plans. (application/json: [PayPlanFigureList](#payplanfigurelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1546,7 +1559,7 @@ Operation: `getNewPayPlanEdit` · since 1.0 · permission: `AccountModule`
 | `200` | The new plan's window. (application/json: [PayPlanEditWindow](#payplaneditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1556,8 +1569,8 @@ Operation: `getNewPayPlanEdit` · since 1.0 · permission: `AccountModule`
 
 The Fix of the program's Overcharged Payment Plans report. For each item named, an adjustment or a procedure on a dynamic plan, one negative charge "Offsetting overcharge.", dated today, without interest, for what the plan charged beyond the item's share: with the item's provider and clinic.
 
-The client names the items the report showed; the API works the amount out again and never takes one from the client. The share of an item with an `AmountOverride` is that amount, and nothing is taken off it. The share of any other item is its amount (a procedure's fee with its adjustments, less what insurance paid and wrote off or is estimated to),
-less what was paid on it outside of payment plans. Every sum is by the item alone and an item counts once: to a procedure belongs every split that names it, whatever adjustment the split names besides, and to an adjustment every split that names it. Counted against the share are the principal of all charges of this plan for the item, earlier offsets included. Charges of the same item on another plan are not counted. An item is overcharged only when the plan as a whole charged more than its production.
+The client names the items the report showed; the API works the amount out again and never takes one from the client. The share of an item with an `AmountOverride` is that amount, and nothing is taken off it. The share of any other item is what the plan itself charges for it: its amount (a procedure's fee with the adjustments of the same patient, provider and clinic, less what insurance paid and wrote off or is estimated to),
+less what was paid on it outside of payment plans. So a plan that charged by its own rule is never overcharged. An item counts once: to a procedure belongs every split that names it, whatever adjustment the split names besides, and to an adjustment every split that names it, dated up to the day it was put on the plan. Counted against the share are the principal of all charges of this plan for the item, earlier offsets included. Charges of the same item on another plan are not counted. An item is overcharged only when the plan as a whole charged more than its production.
 What is not overcharged any more is in `NotOffset`, and nothing is written for it, so an item is never offset twice. So are the items of a plan with an unfinished save (`Unfinished`), and of one that another save or the nightly run is writing at the moment (`Busy`): the call does not wait for it. A closed plan is offset too, as in the program.
 
 
@@ -1568,7 +1581,7 @@ Operation: `offsetOverchargedPayPlans` · since 1.0 · permission: `PayPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1578,7 +1591,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlansOffset](#payplansoffset)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1612,7 +1625,7 @@ nothing is charged on it, as `listLedgerSaves` says, so a plan is never charged 
 **`Close`** closes the plan in the same save, by the program's Close Plan. Closing is always of today, so the global lock does not hold it. The client asks before it sends it.
 
 - Production that was never charged comes off the plan and back to the account; the rest of the other production becomes charges due today without interest, and charges after today become due today.
-- The plan's prepayments are moved onto those charges by an income transfer, whose splits name them; what is left over becomes ordinary unearned money by a second one, also when no charge is left to pay.
+- The plan's prepayments are moved onto those charges by an income transfer, whose splits name them, with the feature `PayPlanReckoning` on `/payplans` onto older open ones first; what is left over becomes ordinary unearned money by a second one, also when no charge is left to pay.
 
 Written first is the recurring charge of every saved card that paid the plan, cleared and logged, so that a stop never leaves a card that is charged the whole rest; the plan's own row, closed, comes after its charges. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
 
@@ -1622,7 +1635,7 @@ Operation: `saveDynamicPayPlan` · since 1.0 · permission: `PayPlanEdit` · can
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
@@ -1633,7 +1646,7 @@ Request body (`application/json`): [PayPlanDynamicSave](#payplandynamicsave)
 | `200` | The result. (application/json: [PayPlanSaved](#payplansaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1649,14 +1662,15 @@ it is saved. The amortization schedule is the client's work: it sends every char
 
 **Checked, in this order,** all before the first write:
 - `PayPlanEdit`; the global lock on the plan's date, the stored one too, unless the practice leaves payment plans out of it. A save with `Close` is not held by the lock.
+- The same lock on each treatment credit that this save adds, changes or leaves out, on its stored day and on its new one, with `Close` too. One that is sent as it is stored is no change, and neither is the plan's provider nor the day that a credit gets because its procedure was completed. An installment's day is not held by the lock.
 - The date is not after today, unless the practice allows it (`FutureTransDatesAllowed`). A provider is given, who with the clinic is written on every charge.
 - An insurance plan has its `PlanNum` and `InsSubNum`; a stored plan does not change from one kind to the other. A dynamic plan is 409 `dynamic_plan`: `saveDynamicPayPlan` saves it. The guarantor doesn't change while a payment is on the plan, or while it keeps charges (409 `guarantor_held`).
 - A new insurance plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account
   with `updateTransworldAccountStatus`.
 - A credit (`ChargeType` `Credit`) names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no dynamic plan (409 `on_other_plan`), closed ones too, whether that plan has charged it or not. Another plan that isn't dynamic may hold the same procedure; how much of it both take is not checked, and the client shows what is left.
   No credit is sent for an insurance plan: it has one, of `CompletedAmt`.
-- A charge that has a payment is not left out (409 `charge_has_payments`, naming them), except in a save with `Close` or `IsNewSchedule`; see below.
-- `Adjustments`, only the new ones: not on a closed plan; the practice's type for payment plans is set (`PayPlanAdjType`), its use allowed, and `AdjustmentCreate` reaches today.
+- A charge that has a payment is not left out (409 `charge_has_payments`, naming them), except in a save with `Close` or `IsNewSchedule`; see below. With the feature `PayPlanReckoning` on `/payplans`: one that the plan's money pays, in full or in part (`getPayPlanEdit`).
+- `Adjustments`, only the new ones: not on a closed plan; the practice's type for payment plans is set (`PayPlanAdjType`), its use allowed (403 `type_denied`), and `AdjustmentCreate` reaches today.
 - Questions: `amounts_differ`, the charges' total is not that of the treatment credits, or for an insurance plan not `CompletedAmt`; not asked where the practice's plans count no credits.
 
 **Written, in this order:** a new plan; its charges, those added, changed, and last those deleted; the adjustments, each with its log entry; for a stored plan the plan's row; the security log, one entry for each thing that changed (created,
@@ -1681,7 +1695,7 @@ Operation: `saveStaticPayPlan` · since 1.0 · permission: `PayPlanEdit` · can 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
@@ -1692,7 +1706,7 @@ Request body (`application/json`): [PayPlanStaticSave](#payplanstaticsave)
 | `200` | The result. (application/json: [PayPlanSaved](#payplansaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1710,6 +1724,14 @@ What the program's windows for payment plans show, for an older patient plan, an
 **It issues nothing.** `ChargesDue` says that a dynamic plan has charges due that are not issued yet, or a prepayment to move onto them: then a client whose window opens sends `issueDynamicPayPlanCharges`. On most days the nightly run has done so.
 
 **The figures** are those of `getAccountModule`, by one rule. The running balance of a schedule is the client's subtraction, as staff may hide the rows of the past. It changes nothing and is no opening of the patient's record.
+
+**How a plan is worked out** (owner, 2027-01-01; feature `PayPlanReckoning` on `/payplans`; `Standing`). One rule for everything that says what is paid, due or left of a plan: this window, `getAccountModule`, `listPayPlanFigures`, `getAccountCharges`, a preview of `savePayment`, statements, recurring card charges, late charges, `PayPlanDue` and the Payment Plans report. Nothing of it is stored.
+- *An installment* is all that is charged on one day; a down payment comes before the others of its day. What was charged below 0 lowers it: an offset (`IsOffset`) the charges of its own procedure or adjustment, the oldest first, an adjustment of an older plan the charge of its day.
+- *What the patient owes.* All money that is entered on the plan, whatever its date, prepayments and payments below 0 too, pays the installments from the oldest on, in each the interest before the principal. What one doesn't need goes on to the next. The charge that a payment names (`PayPlanChargeNum`), its unearned type and whose payment it is make no difference. What is left when everything due is paid is paid ahead. What insurance paid on a patient's plan counts too. Money on an insurance plan is what insurance paid on it, and nothing else.
+- *Whose money it is.* A payment belongs to the procedure or adjustment it names, then to the other charges of its provider and clinic; one that names none to those of its provider and clinic. Where charges lack money that others have over, the installment counts as paid all the same, no late charge is made for it, and `ToMove` says how much staff should move (`createIncomeTransfer` with `PayPlan`). No income changes by itself.
+- *Due* is what was charged until and with the day, less all money. *Overdue* is from before it.
+
+A program that doesn't know the feature goes on as it did; the figures it reads are these.
 
 Operation: `getPayPlanEdit` · since 1.0 · permission: `AccountModule`
 
@@ -1731,7 +1753,7 @@ Operation: `getPayPlanEdit` · since 1.0 · permission: `AccountModule`
 | `200` | The plan's window. (application/json: [PayPlanEditWindow](#payplaneditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1739,14 +1761,14 @@ Operation: `getPayPlanEdit` · since 1.0 · permission: `AccountModule`
 
 **Issue a dynamic payment plan's charges due up to today.**
 
-What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges` workflow job does for every open dynamic plan each day: every charge due up to today that is not issued yet, and the plan's prepayments moved onto them by an income transfer, as `listWorkflowJobTypes`, "The billing charges", says. One rule for both (decision 2026-12-12). A plan that is not dynamic or is closed: 409 `not_open_dynamic`. The plan held by another writer for more than 30 seconds (for example while the nightly run is charging it): 409 `plan_busy`; try again later. A plan with an unfinished save (`IsUnfinished`): 409 `plan_unfinished`, naming the save. Nothing due: nothing written. Periods missed are charged each on its own date, never more than the plan's total, and a plan whose first payment is the nth weekday of its month is charged on every period (decision 2026-12-13). It waits for no billing run; a run of the job issuing the same plan meanwhile issues nothing twice (the plan's charges are read and written in one transaction). Emits `payplancharge.created` for each charge and `payment.created` for a transfer. Feature `PayPlanCharges` on `/workflow/jobs`.
+What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges` workflow job does for every open dynamic plan each day: every charge due up to today that is not issued yet, and the plan's prepayments moved onto them by an income transfer, as `listWorkflowJobTypes`, "The billing charges", says. With the feature `PayPlanReckoning` on `/payplans` they go on the oldest installments that are open, and also when nothing new is charged. One rule for both (decision 2026-12-12). A plan that is not dynamic or is closed: 409 `not_open_dynamic`. The plan held by another writer for more than 30 seconds (for example while the nightly run is charging it): 409 `plan_busy`; try again later. A plan with an unfinished save (`IsUnfinished`): 409 `plan_unfinished`, naming the save. Nothing due: nothing written. Periods missed are charged each on its own date, never more than the plan's total, and a plan whose first payment is the nth weekday of its month is charged on every period (decision 2026-12-13). It waits for no billing run; a run of the job issuing the same plan meanwhile issues nothing twice (the plan's charges are read and written in one transaction). Emits `payplancharge.created` for each charge and `payment.created` for a transfer. Feature `PayPlanCharges` on `/workflow/jobs`.
 
 Operation: `issueDynamicPayPlanCharges` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
@@ -1754,7 +1776,7 @@ Operation: `issueDynamicPayPlanCharges` · since 1.0 · permission: `AccountModu
 | `200` | The plan, after its charges were issued. (application/json: [PayPlan](#payplan)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1773,7 +1795,7 @@ Operation: `issueNextPayPlanCharge` · since 1.0 · permission: `PayPlanEdit` ·
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
@@ -1784,7 +1806,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlanWhole](#payplanwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1795,7 +1817,7 @@ Request body (`application/json`): object
 
 **Take production off a dynamic payment plan, with its charges.**
 
-The program's Remove in the plan's production, on a plan that is not locked (409 `plan_locked`: it is unlocked first, with `saveDynamicPayPlan`); a closed plan's is removed like an open one's. A link of another plan is 422 `pay_plan_refused`: the client reads the plan again. For each link: its charges on this plan and the link go, with one security log entry that has their number and total. An item with a payment, on itself or on one of its charges on this plan, stays, and is in `NotRemoved`; the others are removed all the same. The charges of other items, and of the same item on another plan, are never touched.
+The program's Remove in the plan's production, on a plan that is not locked (409 `plan_locked`: it is unlocked first, with `saveDynamicPayPlan`); a closed plan's is removed like an open one's. A link of another plan is 422 `pay_plan_refused`: the client reads the plan again. For each link: its charges on this plan and the link go, with one security log entry that has their number and total. An item with a payment, on itself or on one of its charges on this plan, stays, and is in `NotRemoved`; the others are removed all the same. With the feature `PayPlanReckoning` on `/payplans` a payment on a charge is money of the plan that belongs to it (`getPayPlanEdit`), and not a payment that only names it. The charges of other items, and of the same item on another plan, are never touched.
 
 **Written, for each item in the order sent:** the log entry, the charges, the link; then the plan's completed amount and the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves an item without some of its charges, or the items that come after it on the plan; the same request sent again goes on there.
 
@@ -1804,7 +1826,7 @@ Operation: `removePayPlanProduction` · since 1.0 · permission: `PayPlanEdit` �
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
@@ -1815,7 +1837,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPlanProductionRemoved](#payplanproductionremoved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1828,7 +1850,7 @@ Request body (`application/json`): object
 
 What the plan's sheet does when it is saved with a signature. The API stores the signature as the program verifies it, over the terms as they are stored: a window with changes saves them first. Only the signature is written, never the rest of the plan. One of `Strokes`, `Digital`, `Device` and `Clear`.
 
-**The signature is stored only over what was signed.** Every kind but `Clear` sends the `KeyText` that `getPayPlanSignature` gave when the sheet was opened: 409 `key_changed` when it is another by now, be it for the terms or for the name of the patient or the guarantor, which the plan's `ETag` does not cover. Any other change of the plan since is 412, by `If-Match`. Then nothing is stored; the sheet is made again and signed again. A plan that is closed can be signed.
+**The signature is stored only over what was signed.** Every kind but `Clear` sends the `KeyText` that `getPayPlanSignature` gave when the sheet was opened: 409 `key_changed` when it is another by now, be it for the terms or for the name of the patient or the guarantor, which the plan's `ETag` does not cover. Any other change of the plan since is 412, by `If-Match`. Then nothing is stored; the sheet is made again and signed again. A plan that is closed can be signed. The global lock on the plan's date holds, as for `saveStaticPayPlan`.
 
 The client files the signed sheet itself, as a document in the image category for payment plans. One row is written, in one statement, so this is no ledger save: a stop leaves the old signature or the new one.
 
@@ -1837,7 +1859,7 @@ Operation: `signPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
@@ -1848,7 +1870,7 @@ Request body (`application/json`): [PayPlanSignature](#payplansignature)
 | `200` | The result. (application/json: [PayPlanSignatureState](#payplansignaturestate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -1872,7 +1894,7 @@ Operation: `getPayPlanSignature` · since 1.0 · permission: `AccountModule`
 | `200` | The result. (application/json: [PayPlanSignatureState](#payplansignaturestate)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1893,7 +1915,7 @@ Operation: `getPayPlanWhole` · since 1.0 · permission: `AccountModule`
 | `200` | The result. (application/json: [PayPlanWhole](#payplanwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1939,7 +1961,7 @@ Operation: `getBillingList` · since 1.0 · permission: `Billing`
 | `200` | The billing list. (application/json: [BillingList](#billinglist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1953,7 +1975,7 @@ Operation: `deleteStatements` · since 1.0 · permission: `AccountModule` or `Bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1963,7 +1985,7 @@ Request body (`application/json`): object
 | `200` | What was deleted. (application/json: [StatementDeleteResult](#statementdeleteresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1979,7 +2001,7 @@ Operation: `detachStatementDocument` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -1990,7 +2012,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2006,7 +2028,7 @@ Operation: `createStatementInvoice` · since 1.0 · permission: `AccountModule` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -2016,7 +2038,7 @@ Request body (`application/json`): object
 | `200` | The invoice. (application/json: [Statement](#statement)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2048,7 +2070,7 @@ Operation: `listInvoiceChoices` · since 1.0 · permission: `AccountModule`
 | `200` | The entries. (application/json: [InvoiceChoiceList](#invoicechoicelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -2062,7 +2084,7 @@ Operation: `createLimitedStatement` · since 1.0 · permission: `AccountModule` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -2072,7 +2094,7 @@ Request body (`application/json`): object
 | `200` | The limited statement. (application/json: [Statement](#statement)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2092,7 +2114,7 @@ Operation: `updateStatements` · since 1.0 · permission: `AccountModule` or `Bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -2102,7 +2124,7 @@ Request body (`application/json`): object
 | `200` | What was changed. (application/json: [StatementsUpdated](#statementsupdated)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2119,7 +2141,7 @@ Operation: `deleteStatementDocument` · since 1.0 · permission: `AccountModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `StatementNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
@@ -2127,7 +2149,7 @@ Operation: `deleteStatementDocument` · since 1.0 · permission: `AccountModule`
 | `200` | The statement, without its document. (application/json: [Statement](#statement)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2144,7 +2166,7 @@ Operation: `createStatementDocument` · since 1.0 · permission: `AccountModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `StatementNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -2154,7 +2176,7 @@ Request body (`application/json`): object
 | `200` | The statement, with its document. (application/json: [Statement](#statement)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -2185,7 +2207,7 @@ Operation: `getStatementEdit` · since 1.0 · permission: `AccountModule` or `Bi
 | `200` | The statement's window. (application/json: [StatementEditWindow](#statementeditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -2210,7 +2232,7 @@ Operation: `previewStatementEmail` · since 1.0 · permission: `AccountModule` o
 | `200` | The e-mail. (application/json: [StatementEmailPreview](#statementemailpreview)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -2430,36 +2452,6 @@ A run of the practice's `Aging` workflow job, as the Open PMS program's windows 
 | `Guarantors` | array of integer (int64) | **required** · The families whose aging was stored, by guarantor. |
 | `Failed` | array of integer (int64) | **required** · Families, by guarantor, whose aging could not be stored. |
 
-### AccountModuleLedger
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AccountModuleLedgerEntry](#accountmoduleledgerentry) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AccountModuleLedgerEntry
-
-| Field | Type | Notes |
-|---|---|---|
-| `Type` | [AccountModuleEntryType](enums.md#accountmoduleentrytype) | **required** |
-| `PrimaryKey` | integer (int64) | **required** · The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum, StatementNum). A `PayPlanCredit` is the credit of a payment plan (PayPlanChargeNum), the work put on a dynamic one (PayPlanLinkNum) or, where the whole plan is taken off the account at once, the plan (PayPlanNum). |
-| `PatNum` | integer (int64) | **required** |
-| `Date` | string (date) | **required** |
-| `Description` | string | **required** · What the client shows, such as the procedure's description or the payment type and note. |
-| `ProcCode` | string, or null |  |
-| `ToothNum` | string, or null |  |
-| `Surf` | string, or null |  |
-| `IsLingualClassV` | boolean | As the procedure's: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database does not keep it. |
-| `ProvNum` | integer (int64), or null |  |
-| `ClinicNum` | integer (int64), or null |  |
-| `Charge` | number, money | **required** |
-| `Credit` | number, money | **required** |
-| `Balance` | number, money | **required** · The running balance after this entry. |
-| `ClaimNum` | integer (int64), or null |  |
-| `PayNum` | integer (int64), or null |  |
-| `PayPlanNum` | integer (int64), or null | The payment plan it belongs to: of a charge or credit, and of a split or insurance payment on a plan. |
-
 ### AccountModuleServiceDateView
 
 | Field | Type | Notes |
@@ -2483,12 +2475,15 @@ A payment plan with what was paid on it. An `Installment` plan is only an agreem
 | `IsClosed` | boolean | **required** |
 | `Principal` | number, money | Of a dynamic plan what its procedures and adjustments come to. |
 | `TotalCost` | number, money | With interest; of a dynamic plan with that of the charges still to be made. |
-| `Paid` | number, money |  |
-| `PrincipalPaid` | number, money | What was paid beyond the interest due until today, never below 0. |
+| `Paid` | number, money | With the feature `PayPlanReckoning` on `/payplans` prepayments count; until then they are left out here and not in `listPayPlanFigures`. |
+| `PrincipalPaid` | number, money | What was paid beyond the interest due until today, never below 0; with the feature `PayPlanReckoning` the principal of the installments that are paid, interest first in each. |
 | `Balance` | number, money | The principal that is left. |
 | `Due` | number, money | Due until today and not paid; 0 for an insurance plan. |
 | `AccumulatedDue` | number, money | Charged until today, paid or not. |
 | `IsOvercharged` | boolean | More was charged than the plan's procedures and adjustments come to (`offsetOverchargedPayPlans`). |
+| `PaidAhead` | number, money | As in `PayPlanStanding`, like the next two. Feature `PayPlanReckoning` on `/payplans`; an older server leaves them out. |
+| `OverdueSince` | string (date), or null |  |
+| `ToMove` | number, money |  |
 
 ### AccountPerson
 
@@ -2574,6 +2569,26 @@ The adjustments a call made.
 |---|---|---|
 | `Items` | array of [Adjustment](#adjustment) | **required** · Those made, in the order sent. |
 | `Skipped` | array of object | **required** · The procedures that got none; always empty for `createAdjustments`. |
+
+### BillingHome
+
+What waits in Billing, in numbers. A part that was not asked for is not there; one whose page the user may not open is `null`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Aging` | object, or null | What all accounts owe together, as of the last aging. |
+| `ClaimsToSend` | object, or null | Claims that wait to be sent. |
+| `ClaimsHeld` | object, or null | Claims that don't go until somebody does something. |
+| `PayerSites` | object, or null | Questions of payers' sites that a person has to answer. `null` too on a server without a clearinghouse of its own. |
+| `OrthoClaims` | object, or null | Ortho claims that are due. |
+| `Eras` | object, or null | ERAs that are not done. |
+| `InsPayments` | object, or null | Insurance payments that are not finished. |
+| `Statements` | object, or null | Statements that wait. |
+| `ChargeRuns` | object, or null | Runs of charges that stopped on the way. |
+| `Collections` | object, or null | Accounts that could go to the collection agency. |
+| `CardTransactions` | object, or null | Card transactions that somebody has to look at. |
+| `Deposits` | object, or null | Payments that are on no deposit yet. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### BillingList
 
@@ -3067,7 +3082,7 @@ The URL of the next page, or null on the last page.
 
 ### PatField
 
-The value of one custom patient field for one patient. `FieldName` names a `patfielddefs` entry. The value is text, kept as it was typed: a picklist item's name, a date or an amount as the practice writes them, `1` for a ticked checkbox. A patient has at most one value per field: creating a second is `409` `duplicate`. A field left empty has no row: delete it.
+The value of one custom patient field for one patient. `FieldName` names a `patfielddefs` entry. The value is text, kept as it was typed: a picklist item's name, a date or an amount as the practice writes them, `1` for a ticked checkbox. A patient has at most one value per field: creating a second is `409` `duplicate`. A field left empty has no row: delete it. Every change needs one of `AccountModule`, `ChartModule`, `FamilyModule` and `AppointmentsModule` of a user, whose grids open the field; `Context` names who writes one without them. A write with a `Context` that counts makes no entry in the security log: the API keeps the user, the client, the operation and the field in its own log, never the value.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -3478,6 +3493,7 @@ What the window of one payment plan shows.
 | `Links` | array of [PayPlanLink](#payplanlink) | **required** |
 | `IsUnfinished` | boolean | **required** · As in `getPayPlanWhole`. |
 | `Figures` | [AccountPayPlan](#accountpayplan) or null | **required** · As in `PayPlans` of `getAccountModule`; `null` for a new one. |
+| `Standing` | [PayPlanStanding](#payplanstanding) or null | What is paid and left of each installment, as of today; `null` for a new one. Feature `PayPlanReckoning` on `/payplans`: an older server leaves it out. |
 | `Splits` | array of [PaySplit](#paysplit) | **required** · The patients' payments on it, by date, then number. One without a `PayPlanChargeNum` stays after the charges were cleared or worked out again. |
 | `Payments` | array of object | **required** · The payments of `Splits`, by number. |
 | `InsurancePayments` | array of object | **required** · What insurance paid on an insurance plan: one for each claim, day, check and provider, by date. |
@@ -3515,6 +3531,7 @@ What the window of one payment plan shows.
 | `TotalCost` | number, money | **required** · All that was charged, with interest; of a dynamic plan with the charges still to be made. |
 | `Balance` | number, money | **required** · The principal and the interest charged until today, less the payment splits on it. |
 | `Due` | number, money | **required** · What was charged until today, less the payment splits on it. |
+| `PaidAhead` | number, money | As in `PayPlanStanding`. Feature `PayPlanReckoning` on `/payplans`; an older server leaves it out. |
 
 ### PayPlanLink
 
@@ -3551,7 +3568,7 @@ A procedure or an adjustment on a dynamic plan.
 | `Amount` | number, money | **required** · What of it could be on the plan. |
 | `AmountOverride` | number, money, or null | **required** · Only this much of it is; `null` for all of it. |
 | `Charged` | number, money | **required** · Principal and interest of the charges issued for it. |
-| `Paid` | number, money | **required** · Paid on those charges. |
+| `Paid` | number, money | **required** · Paid on those charges; with the feature `PayPlanReckoning` the money that belongs to them (`getPayPlanEdit`), at most `Charged`. |
 
 ### PayPlanProductionRemoved
 
@@ -3599,6 +3616,39 @@ All of: [PayPlanWhole](#payplanwhole), the fields below.
 | `IsSigned` | boolean | **required** |
 | `Valid` | boolean, or null | **required** |
 | `KeyText` | string | **required** · The 16 characters in base 64. |
+
+### PayPlanStanding
+
+How a payment plan stands on a day, by the one rule that `getPayPlanEdit` describes. `Left` of the installments that are due, less `PaidAhead`, is `Due`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayPlanNum` | integer (int64) | **required** |
+| `DateAsOf` | string (date) | **required** · Charges count until and with this day: today; in a statement the last day that it bills. Money counts whatever its date, in a statement until its last day. |
+| `Due` | number, money | **required** · Charged until and with the day, less all money on the plan. Below 0 by what is paid ahead. Of an insurance plan what the insurance still has to pay. |
+| `PaidAhead` | number, money | **required** · Money on the plan above all that is due, prepayments too. |
+| `Prepaid` | number, money | **required** · What of the money is still entered as a prepayment of the plan. Where something is due the next run puts it there (`issueDynamicPayPlanCharges`). |
+| `Remaining` | number, money | **required** · What is left of the whole plan: all that it has charged and is still to charge, with the interest to come, less all money. A statement's "Amount Remaining". |
+| `OverdueSince` | string (date), or null | **required** · The day of the oldest installment before today that isn't paid in full; `null` when none is. |
+| `AboveCharged` | number, money | **required** · In a preview of `savePayment`: how much this payment itself adds on a dynamic plan above all that it has charged, at most what it puts there more than it did as it is stored. Not 0, the save asks `plan_overpaid`. 0 elsewhere. |
+| `ToMove` | number, money | **required** · Money of the plan that was entered for another procedure, provider or clinic than the charges that lack it. 0: nothing to do. |
+| `Installments` | array of [PayPlanInstallment](#payplaninstallment) | **required** · By day, those to come too: the stored ones, and what a dynamic plan is still to charge. |
+
+### PayPlanInstallment
+
+All that a plan charges on one day.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Date` | string (date), or null | **required** · `null`: planned work that is charged once it is completed. |
+| `IsDownPayment` | boolean | **required** |
+| `IsToCome` | boolean | **required** · After the day, or not charged yet, whatever its date. What is `Paid` of it is paid ahead, and it isn't due. |
+| `Owed` | number, money | **required** · Principal and interest, with what was charged below 0 taken off. |
+| `OwedInterest` | number, money | **required** |
+| `Paid` | number, money | **required** |
+| `InterestPaid` | number, money | **required** |
+| `Left` | number, money | **required** |
+| `Charges` | array of object | **required** · The stored charges of the day, by number; empty for one that is not stored yet. |
 
 ### PayPlanStaticSave
 
@@ -3868,6 +3918,7 @@ All of: [PaymentDraft](#paymentdraft), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PreviewOnly` | boolean | Only what the payment plans would show with these splits; nothing is written. Only where the server lists the feature `PayPlanReckoning` on `/payplans`. |
 | `PayAmt` | number, money | **required** |
 | `CheckNum` | string, at most 25 characters |  |
 | `BankBranch` | string, at most 25 characters |  |
@@ -3900,6 +3951,7 @@ A payment as it would be saved, with its splits.
 | `CreditCardNum` | integer (int64), or null | The saved card of the recurring charge. |
 | `IsFromCollections` | boolean | It was received through the collection agency. |
 | `PlanOverpayment` | one of `Principal`, `Prepayment` | What becomes of an amount above what a dynamic payment plan's charges owe; asked with `plan_overpaid`. |
+| `PlanOverpayments` | array of object | The same for each plan, where a payment puts too much on more than one. Only where the server lists the feature `PayPlanReckoning` on `/payplans`. |
 | `PayNote` | string | What staff typed into the payment's note. In `openCareCreditPage` it is sent here, since no client brings the result: CareCredit's own note comes behind it. In `startCardTransaction` it may be sent too, for a new payment; the processor's answer comes behind it when the server writes the payment by itself, and the `PayNote` of `recordCardTransactionResult`, which the client still sends, wins over both and replaces them. For a stored payment (`PayNum`) it is not used: that keeps its note. Card numbers are masked by the rule of `recordCardTransactionResult`, "What is kept". It is kept with the transaction only until the payment is written or the transaction has another end, and never logged. |
 
 ### PaymentSaved
@@ -3909,6 +3961,7 @@ All of: [PaymentWhole](#paymentwhole), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `TransferPayNums` | array of integer (int64) | The transfers made of a plan's overpayment, and the one of money paid ahead that this save gives back. |
+| `PayPlans` | array of [PayPlanStanding](#payplanstanding) | With `PreviewOnly`: the plans that the splits are on, as they would stand, by number. Left out otherwise. |
 | `Guarantors` | array of integer (int64) | The families whose aging was worked out. |
 | `AccountingTransactionSkipped` | boolean |  |
 | `LedgerSaveNum` | integer (int64) | **required** |
@@ -4119,6 +4172,7 @@ What the window for a statement shows.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PayPlans` | array of [PayPlanStanding](#payplanstanding) | The patients' payment plans that the statement shows, as its paper has them, for a client that draws it itself: by date, without insurance plans; a closed one while something of it is open. `DateAsOf` is the statement's last day, for a plan with a fixed schedule with the days that the practice bills in advance (`PayPlansBillInAdvanceDays`); the amount due of the plan section is the sum of `Due`, and the heading has `Remaining` and `PaidAhead`. The lines under it, each charge and each payment with a running balance, stay as they are, on the paper that the server draws too. A receipt has them as a statement has, each as of its last day (`DateRangeTo`); with `SinglePatient` only the plans where that patient is the patient or the guarantor of the plan. Empty for a limited statement and an invoice. Feature `PayPlanReckoning` on `/payplans`; an older server leaves it out. |
 | `Statement` | [Statement](#statement) and object | **required** · The statement, as `getStatement` has it. |
 | `Patient` | object, or null | **required** · The statement's patient, with what the text of an e-mail names; null when they are gone. |
 | `Guarantor` | [StatementEditHead](#statementedithead) or null | **required** · The guarantor of the patient's family; null when they are gone. |

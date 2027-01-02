@@ -8,7 +8,7 @@ Filling and signing one form. `POST /forms` starts a fill from a form definition
 
 **Saves:** [`saveForm`](#put-formsformnum)
 
-**Other operations:** [`listFormsDue`](#get-formsdue) · [`listForms`](#get-forms) · [`startForm`](#post-forms) · [`getForm`](#get-formsformnum) · [`discardForm`](#delete-formsformnum) · [`signForm`](#post-formsformnumsign) · [`getFormDocument`](#get-formsformnumdocument) · [`remakeFormDocument`](#post-formsformnumdocumentremake) · [`getFormDocumentFile`](#get-formsformnumdocumentfile)
+**Other operations:** [`listFormsDue`](#get-formsdue) · [`listForms`](#get-forms) · [`startForm`](#post-forms) · [`getForm`](#get-formsformnum) · [`signForm`](#post-formsformnumsign)
 
 ## Operations
 
@@ -39,7 +39,7 @@ Operation: `listFormsDue` · since 1.0 · permission: `FamilyModule` or `EFormEd
 | `200` | The forms, due first, then in the rules' order. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -60,7 +60,7 @@ Operation: `listForms` · since 1.0 · permission: `FamilyModule` or `EFormEdit`
 |---|---|
 | `200` | A page of forms (without their fields). (application/json: [FormsFormList](#formsformlist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /forms`
@@ -73,7 +73,7 @@ Operation: `startForm` · since 1.0 · permission: `EFormEdit` · patient token:
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -82,7 +82,7 @@ Request body (`application/json`): object
 | `201` | The form to fill. (application/json: [FormsForm](#formsform)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -101,7 +101,7 @@ Operation: `getForm` · since 1.0 · permission: `FamilyModule` or `EFormEdit` �
 |---|---|
 | `200` | The form. (application/json: [FormsForm](#formsform)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -125,30 +125,7 @@ Request body (`application/json`): object
 | `200` | The saved form. (application/json: [FormsForm](#formsform)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /forms/{FormNum}`
-
-**Discard an open form.**
-
-A signed form cannot be discarded (422). Emits `forms.form.discarded`.
-
-Operation: `discardForm` · since 1.0 · permission: `EFormEdit` · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `FormNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Discarded. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -161,12 +138,23 @@ Operation: `discardForm` · since 1.0 · permission: `EFormEdit` · patient toke
 Checks, in order: the form is still one the patient may fill; the guardian rule for a minor
 (403 `guardian_required`; `SignerRelationship` required, from the request or the form's field used as the
 signer's relationship); every required field answered (400
-`validation_failed`, the field named); each answer at most 4,000 characters; staff-only fields
+`validation_failed`, the field named; not a field that a condition hides, nor "No allergies" or "No problems" where
+another field of its kind is answered; when that one is refused, `detail` is a sentence for the patient). The answers sent with a
+signing refused for a missing one are kept as the form's draft, as `saveForm` keeps them, never the signatures. Each answer at most 4,000 characters; staff-only fields
 dropped without staff present; planned teeth and surfaces override what was sent for a consent (its
 text fields whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`,
 filled from the planned procedures that make the consent due, empty when none do: a teeth field as
 `3, 14` on a form that also has a surfaces field, else as `3 MOD, 14 O`; a surfaces field as
 `3: MOD, 14: O`).
+
+**A parent or guardian at a self check-in** (`Guardian` of the session) is the signer, whatever `SignerName` and `SignerRelationship` say: their name, how they are related, and whether they are on the account stand
+with the signature and in the PDF, as in `Ann Example (Mother, on the account)`. The form's own fields for the signer get their name and relationship.
+
+**A signature goes with the version that was shown.** `If-Match` is the `ETag` of the form as it stands on the screen (`startForm`, `getForm`, `saveForm`); send it always. When the
+title, a label, a choice, a condition or a planned treatment's teeth are others by now, or another language, nothing is signed: 412, and the answers sent are kept as `saveForm` keeps them,
+as far as they fit the form as it is now. The client then gets the form again, shows it with a word about why, and asks for the signature anew. Answers, a draft, or a change in the
+chart make no other version here. Without `If-Match` a patient's session is compared with what it was shown last. The
+audit log has what was signed as a number over these words. From the version that serves `getEFormKind`.
 
 **Signatures** are pen strokes in the pad's own coordinates (at least 2 points, at most 20,000,
 coordinates up to 100,000). The server scales them into the form's signature box and stores them as
@@ -174,10 +162,17 @@ Open PMS stores eForm signatures (bound to the answers they were given with, so 
 invalidates the signature); a stored signature larger than the field allows is refused (400
 `signature_too_large`).
 
+**Who signs for the practice.** A practice's own box (`IsStaffOnly`: a dentist's, a witness's) names who signed there. On a shared device that staff handed over, they enter their own PIN at the box
+(`StaffPin` of the signature; the PIN of `openFrontdeskStaffSession`), where the field says `TakesStaffPin`. It is checked last, and wrong ones count and lock as there: 422 `staff_pin_wrong`, nothing is signed, the answers are kept
+and the patient's session goes on; 423 `locked`; 429 `practice_pin_cap`. Without a PIN the box is signed without a name, until the practice turns on `FormsSettings.StaffSignatureNeedsPin`: then 422
+`staff_pin_required`. A staff member at their own session needs none: they are the one who signs. The name stands beside the signature in the signed copy and in the PDF, and in `StaffSigners`; the audit log has the user's
+number. From the version that serves `getEFormKind`.
+
 Then, together: the `eforms` record (status filled, shown and edited times now, the language's title)
 and one field record per definition field. A field for allergies, problems or medications that the patient was
-not shown (hidden by a condition), or that the request leaves out, keeps what the chart has, and the PDF says
-so beside it, so that importing the form ends nothing the patient did not see. The value of a `MedicationList` is a JSON
+not shown (hidden by a condition), or that the request leaves out, keeps what the chart has, and so does one whose
+allergy or problem was entered or changed after the form was started. The PDF says so beside it, so that importing the form ends nothing the patient did not see.
+Any other question that a condition hides is without an answer in the record, also when one was sent, and is left out of the PDF (from the version that serves `listSpeechRecordings`). The value of a `MedicationList` is a JSON
 array as text, `[{"MedName": "Zinc", "StrengthFreq": ""}]`, with both members in each entry, or a plain text,
 which is one medication; empty, or `[]`, when the patient wrote nothing. If any of them cannot be written, what was written is
 removed and the fill stays open with its draft, so no partial copy counts as a signed form. After it, the PDF of the signed form is
@@ -195,7 +190,8 @@ Operation: `signForm` · since 1.0 · permission: `EFormEdit` · patient token: 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `FormNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `If-Match` | header | string | The `ETag` of the form as it was shown to whoever signs. |
 
 Request body (`application/json`): [FormsSignRequest](#formssignrequest)
 
@@ -204,117 +200,16 @@ Request body (`application/json`): [FormsSignRequest](#formssignrequest)
 | `200` | Signed. (application/json: [FormsSigned](#formssigned)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `429` | Rate limited. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
-### `GET /forms/{FormNum}/document`
-
-**Get the archived PDF's document record.**
-
-The document's metadata (file name and path in the file store, category, date). Staff clients read the file from the file store; a patient token reads it through `.../document/file`.
-
-Operation: `getFormDocument` · since 1.0 · permission: `ImagingModule` · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `FormNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The document. (application/json: [Document](#document)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `POST /forms/{FormNum}/document/Remake`
-
-**Make a signed form's PDF again, when it could not be archived.**
-
-For a signed form whose PDF is missing (`DocNum` null, the alert `form_pdf_failed.<FormNum>`): the PDF is made from the stored copy as at signing and archived as signing would have; the form's `DocNum` is set and the alert resolves itself. A form with its PDF already is `409` `document_exists`; while the PDF is being made (by workflow or another request) `409` `remake_in_progress`, so no form gets two documents. Workflow also tries each missing one again on its own (the forms settings' `PdfRetryEvery` and `PdfRetryTries`: every 15 minutes, 12 times, by default), so a person rarely needs this.
-
-Operation: `remakeFormDocument` · since 1.0 · permission: `EFormEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `FormNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The form, with its document. (application/json: [FormsForm](#formsform)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `503` | A dependency is down (the database, the file store, an outside party). |
-| `default` | An error. |
-
-### `GET /forms/{FormNum}/document/file`
-
-**Download the signed form's PDF.**
-
-For callers that cannot reach the practice's file store (patient tokens): the server streams the file. Refused for a self check-in session on a shared device (403). Audited.
-
-Operation: `getFormDocumentFile` · since 1.0 · permission: `ImagingModule` · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `FormNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The PDF. (application/pdf: string) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
-| `default` | An error. |
-
 ## Schemas
-
-### Document
-
-Represents a single document in the imaging module.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DocNum` | integer (int64) | read-only · Primary key |
-| `Description` | string, at most 255 characters | Description of the document |
-| `DateCreated` | string (date-time), or null | Date/time created |
-| `DocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The document will be located in the patient folder of this patient |
-| `FileName` | string, at most 255 characters | The name of the file. Does not include any directory info |
-| `ImgType` | [ImageType](enums.md#imagetype) | Document, Radiograph, Photo, File, Attachment |
-| `IsFlipped` | boolean | True if flipped horizontally. A vertical flip would be stored as a horizontal flip plus a 180 rotation |
-| `DegreesRotated` | number | Any positive or negative, including decimals |
-| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
-| `Note` | string | MediumText, so max length=16M for API upload base64 |
-| `SigIsTopaz` | boolean | True if the signature is in Topaz format rather than OD format |
-| `Signature` | string, at most 65,535 bytes | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
-| `CropX` | integer (int32) | Crop rectangle X. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
-| `CropY` | integer (int32) | Crop rectangle Y. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
-| `CropW` | integer (int32) | Crop rectangle Width in original image pixel scale. May be zero if no cropping. May be greater than original image width |
-| `CropH` | integer (int32) | Crop rectangle Height in original image pixel scale. May be zero if no cropping. May be greater than original image height |
-| `WindowingMin` | integer (int32) | The lower value of the "windowing" (contrast/brightness) for radiographs. Default is 0. Max is 255 |
-| `WindowingMax` | integer (int32) | The upper value of the "windowing" (contrast/brightness) for radiographs. Default is 0(no windowing). Max is 255. For 12 bit images with a max of 4096, the same max of 255 is used here, but it's just scaled proportionally (x16) |
-| `MountItemNum` | integer (int64), or null | refers to `mountitem.MountItemNum` · FK to mountitem.MountItemNum. If set, then this image will only show on a mount, not in the main tree. If set to 0, then no mount item is associated with this document |
-| `DateTStamp` | string (date-time), or null | read-only · Date/time last altered |
-| `ExternalGUID` | string, at most 255 characters | The primary key associated to a document hosted on an external source |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Used for radiographs |
-| `IsCropOld` | boolean | read-only · Set to true as part of conversion to 21.4. Set back to false once the crop is converted to the new scheme. It would take too long to do this conversion in the normal script because it involves loading each image to obtain width and height. So this is a lazy conversion |
-| `OcrResponseData` | string, at most 65,535 bytes | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
-| `ImageCaptureType` | [EnumOcrCaptureType](enums.md#enumocrcapturetype) | 0=Miscellaneous, 1=PrimaryInsFront, 2=PrimaryInsBack, 3=SecondaryInsFront, 4=SecondaryInsBack. Only used when patient scans their insurance card from eClipboard |
-| `PrintHeading` | boolean | Set true by default for radiographs and tooth charts. When set to true, it will print additional heading text including patient name, DOB, and today's date |
-| `ChartLetterStatus` | integer (int32) | read-only · Added in Open Dental 24.4 for chart letters. 0 for every ordinary document; any other value marks the document as a chart letter, which is listed in the Chart module instead of the Imaging tree. The meaning of the non-zero values is not published; the chart letter feature package defines them |
-| `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Added in Open Dental 24.4. Chart letters only: the user who last changed the letter. 0 for ordinary documents |
-
-Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 
 ### FormsForm
 
@@ -337,6 +232,7 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 | `DateTimeStarted` | string (date-time) |  |
 | `DateTimeSigned` | string (date-time), or null |  |
 | `ExpiresAt` | string (date-time), or null | When an open form is discarded. |
+| `StaffSigners` | array of [FormsStaffSigner](#formsstaffsigner) | Of a signed form, when it is asked for by itself: who signed in the practice's boxes. From the version that serves `getEFormKind`. |
 
 ### FormsField
 
@@ -347,15 +243,16 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 | `Label` | string, or null | The field's label in the form's language. |
 | `Html` | string, or null | For a static `Label`, its text as the program shows it, as simple HTML: one `<p>` per paragraph (its alignment as `style="text-align:center"` or `right`), `<br>` for a line break, `<strong>`, `<em>`, and `<span style="color:#RRGGBB">` for a plain colour; no other markup, all text escaped. |
 | `ItemOrder` | integer | **required** |
-| `IsRequired` | boolean | **required** |
+| `IsRequired` | boolean | **required** · Whether the client asks for an answer before it sends the form. False for a check box "No allergies" or "No problems" beside other fields of its kind, which answer it too, and for an `InsPick`, where nothing chosen is `None`. `signForm` decides. |
 | `Options` | array of [FormsOption](#formsoption) | For radio buttons and pick lists. |
-| `Value` | string, or null | The prefilled or saved value: text, a date (`YYYY-MM-DD`), `X` or empty for a check box, an option's `Stored` value. |
+| `Value` | string, or null | The prefilled or saved value: text, a date (`YYYY-MM-DD`), `X` or empty for a check box, an option's `Stored` value, and for radio buttons no other (an earlier version may give the chart's word). |
 | `ValueSource` | one of `Chart`, `LastSigned`, `PlannedTreatment`, `Draft`, `Today`, `None`, or null |  |
 | `IsSigningDate` | boolean | A date field that records the signing date. |
 | `IsStaffOnly` | boolean | A staff signature (dentist, witness); accepted only with staff present. |
-| `IsReadOnly` | boolean | Filled by the server: a consent's planned teeth or surfaces (a text field whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`); a value sent for it is ignored. |
-| `ConditionalParent` | string, or null | The label of the field this one depends on. Never `{PatientIsMinor}`: the server resolves that condition and serves such a field, for a minor only, with null here. |
-| `ConditionalValue` | string, or null | Shown only when the parent has this value. |
+| `TakesStaffPin` | boolean | For a patient's session: a signature in this box may come with `StaffPin`, and the client asks for it. Left out by a server that takes none. From the version that serves `getEFormKind`. |
+| `IsReadOnly` | boolean | Filled by the server: a consent's planned teeth or surfaces (a text field whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`); or, for a patient, a text or check box that the practice has locked in the form's setup (an earlier version takes changes of it). A value sent for it is ignored. |
+| `ConditionalParent` | string, or null | The `Label` of the field this one depends on, in the form's language (an earlier version has the English one for a date, an insurance choice and several answers). One whose parent is not in the form any more has the name that Open PMS keeps. Never `{PatientIsMinor}`: the server resolves that condition and serves such a field, for a minor only, with null here. |
+| `ConditionalValue` | string, or null | Shown only when the parent has this value: the answer as it is sent (`X`, an option's `Stored`), or one of several divided by `\|`. An answer that is no option any more stays as Open PMS keeps it. Of a parent that is a date it is an age, `<18` or `>64`, met too while no date is given. |
 | `Width` | integer, or null |  |
 | `IsHorizStacking` | boolean |  |
 | `MaxLength` | integer |  |
@@ -397,6 +294,15 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 | `DateTimeSigned` | string (date-time) |  |
 | `TaskNum` | integer (int64), or null | The task filed by the rule's `OnSigned`. |
 | `StillDue` | integer | How many forms are still due for the patient. |
+| `StaffSigners` | array of [FormsStaffSigner](#formsstaffsigner) | Who signed in the practice's boxes; empty when nobody did, or when it isn't known. From the version that serves `getEFormKind`. |
+
+### FormsStaffSigner
+
+| Field | Type | Notes |
+|---|---|---|
+| `FieldDefNum` | integer (int64) | **required** · The box. |
+| `Name` | string, or null | The employee's first and last name, else the user name; null for a user there is no more. |
+| `UserNum` | integer (int64) | Left out for a patient's session. |
 
 ### FormsValue
 

@@ -4,26 +4,6 @@
 
 What is each table's own. All else is alike for every table: [simple operations](../simple-operations.md). · [Accounting Setup](accounting-setup.md) · [All tables](tables.md)
 
-## `/accountingautopays`
-
-Better saved with [`saveAccountingSetup`](accounting-setup.md#post-accountingautopayssavesetup).
-
-### `GET /accountingautopays`
-
-Operation: `listAccountingAutoPays` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayType` | query | integer (int64) | Only items whose PayType is this value. |
-
-Answer: [AccountingAutoPayList](#accountingautopaylist)
-
-### `GET /accountingautopays/{AccountingAutoPayNum}`
-
-Operation: `getAccountingAutoPay` · since 1.0 · permission: any signed-in user
-
-Answer: [AccountingAutoPay](#accountingautopay)
-
 ## `/accounts`
 
 ### `GET /accounts`
@@ -121,24 +101,6 @@ The Account fields to change; fields left out keep their value.
 | `Inactive` | boolean | Set to true to not normally view this account in the list |
 | `AccountColor` | integer (int32) |  |
 | `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
-
-### AccountingAutoPay
-
-For one payment type (`PayType`, a definition in PaymentTypes), the accounts (`PickList`, account numbers separated by commas) offered when a payment of that type is entered, so the matching journal entry is made at the same time. The lists are saved together with the rest of the accounting setup (`saveAccountingSetup`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `AccountingAutoPayNum` | integer (int64) | read-only · Primary key |
-| `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `PickList` | string, at most 255 characters | The `AccountNum`s offered for this payment type, separated by commas. |
-
-### AccountingAutoPayList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AccountingAutoPay](#accountingautopay) | **required** |
-| `Next` | [NextLink](accounting-setup.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ServerDateTime
 

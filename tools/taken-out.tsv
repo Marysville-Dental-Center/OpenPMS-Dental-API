@@ -1,19 +1,32 @@
-# Operations that were described here and taken out before any release served them (docs/decisions.md, 2026-12-29). Until the first version of the
-# program that used the whole API was released (2027-01-01), such an operation could be taken out; now none, ever. Each has its line,
-# with the reason: `never served`, with what does the work instead, or `planned` (docs/guide.md, "Planned, not described here"). tools/check.py asks that
-# none of these names comes back or is named by a text of the specification.
+# Operations that were described here and are taken out again (docs/decisions.md, 2026-12-29 and 2027-01-01). Each has its line, with the reason:
+# `never served`, with what does the work instead, or `planned` (docs/guide.md, "Planned, not described here"): before the first version of the program
+# that used the whole API was released (2027-01-01); none is added to these. `unused`: no released version of the program calls it, and nobody else is known
+# to; with what does the work instead, where something does. More of these need a decision of their own. tools/check.py asks that none of the names comes
+# back or is named by a text of the specification, and a server answers `410` `operation_removed` for an `unused` one.
 # operationId	method	path	reason	instead
 acceptPatientMeTreatmentPlan	POST	/patient/me/treatmentplan/Accept	never served	signPatientMeTreatmentPlan
 addClearinghouseAttachmentImage	POST	/clearinghouse/attachments/{AttachmentNum}/images	planned	
+allocateDocument	POST	/documents/Allocate	unused	uploadDocumentFile, getDocumentFile
+bookSchedulingRequest	POST	/scheduling/requests/{RequestNum}/Book	unused	saveAppointmentEdit, withdrawSchedulingRequest
 cancelPaymentsIntent	POST	/payments/intents/{IntentNum}/Cancel	planned	
 changePatientMeEmail	POST	/patient/me/ChangeEmail	planned	
+checkAuthMePermission	GET	/auth/me/Check	unused	getAuthMe
+clearToothMovements	POST	/toothinitials/ClearMovements	unused	setToothMarks
+closeBookedSchedulingRequests	POST	/scheduling/requests/CloseBooked	unused	saveAppointmentEdit, withdrawSchedulingRequest
 closePayPlan	POST	/payplans/{PayPlanNum}/Close	never served	saveStaticPayPlan, saveDynamicPayPlan (Close)
+completeDocumentImport	POST	/documentimports/{ImportNum}/Complete	unused	uploadDocumentFile, createDocument
 completeProcedure	POST	/procedurelogs/{ProcNum}/Complete	never served	changeProcedureStatuses
 confirmPaymentsIntent	POST	/payments/intents/{IntentNum}/Confirm	planned	
+countCommContactSources	GET	/comm/contacts/Sources	unused	listCommContacts
 createAccountingAutoPay	POST	/accountingautopays	never served	saveAccountingSetup
 createAlertCategory	POST	/alertcategories	never served	saveAlertCategory
+createAlertCategoryLink	POST	/alertcategorylinks	unused	saveAlertCategory
+createAlertRead	POST	/alertreads	unused	markAlertItemsRead
 createAlertSub	POST	/alertsubs	never served	replaceAlertSubs
+createAnalyticsDashboard	POST	/analytics/dashboards	unused	
+createApptField	POST	/apptfields	unused	setAppointmentField
 createApptView	POST	/apptviews	never served	saveApptView
+createAsapComm	POST	/asapcomms	unused	
 createAuditExport	POST	/audit/exports	planned	
 createCDSPermission	POST	/cdspermissions	never served	saveCdsPermissions
 createClaimFormItem	POST	/claimformitems	never served	saveClaimForm
@@ -22,8 +35,10 @@ createClearinghouseAttachment	POST	/clearinghouse/attachments	planned
 createClinic	POST	/clinics	never served	saveClinic
 createClinicPref	POST	/clinicprefs	never served	setClinicPrefs
 createClockEvent	POST	/clockevents	never served	punchClockEvent
+createDashboardCell	POST	/dashboardcells	unused	setDashboardGroup
 createDashboardLayout	POST	/dashboardlayouts	never served	setDashboardGroup
 createDefLink	POST	/deflinks	never served	setDefLinks
+createDispSupply	POST	/dispsupplies	unused	
 createDisplayField	POST	/displayfields	never served	saveChartView, setDisplayFields
 createDocumentAdjust	POST	/documentadjusts	never served	saveImageAdjustments
 createEForm	POST	/eforms	never served	saveEForm
@@ -45,14 +60,17 @@ createEvaluation	POST	/evaluations	never served	saveEvaluation
 createEvaluationCriterion	POST	/evaluationcriterions	never served	saveEvaluation
 createEvaluationCriterionDef	POST	/evaluationcriteriondefs	never served	saveEvaluationDef
 createEvaluationDef	POST	/evaluationdefs	never served	saveEvaluationDef
+createFieldDefLink	POST	/fielddeflinks	unused	replaceFieldDefLinks
 createGradingScale	POST	/gradingscales	never served	saveGradingScale
 createGradingScaleItem	POST	/gradingscaleitems	never served	saveGradingScale
+createGroupPermission	POST	/grouppermissions	unused	setItemPermissions
 createHL7Msg	POST	/hl7msgs	never served	the HL7 service writes its messages itself
 createHL7ProcAttach	POST	/hl7procattaches	never served	the HL7 service writes them itself
 createInsPlanPreference	POST	/insplanpreferences	never served	setInsPlanPreferences
 createJournalEntry	POST	/journalentries	never served	saveTransaction
 createLabCaseProduct	POST	/labcaseproducts	never served	saveLabCase
 createLabTurnaround	POST	/labturnarounds	never served	saveLaboratory
+createLanguage	POST	/languages	unused	createLanguages
 createLanguagePat	POST	/languagepats	never served	setLanguagePat
 createMount	POST	/mounts	never served	createMountFromDef
 createMountItem	POST	/mountitems	never served	saveMount
@@ -60,6 +78,7 @@ createOrthoCase	POST	/orthocases	never served	saveOrthoCase
 createOrthoChart	POST	/orthocharts	never served	saveOrthoChart
 createOrthoChartRow	POST	/orthochartrows	never served	saveOrthoChart
 createOrthoChartTab	POST	/orthocharttabs	never served	replaceOrthoChartTabs
+createOrthoChartTabLink	POST	/orthocharttablinks	unused	replaceOrthoChartTabs
 createOrthoPlanLink	POST	/orthoplanlinks	never served	saveOrthoCase
 createOrthoProcLink	POST	/orthoproclinks	never served	saveOrthoCase
 createPatientMeIntakeReferral	POST	/patient/intake/referrals	planned	
@@ -67,28 +86,37 @@ createPayPlanLink	POST	/payplanlinks	never served	saveDynamicPayPlan
 createPaymentsIntent	POST	/payments/intents	planned	
 createPaymentsMethod	POST	/payments/methods	planned	
 createPaymentsSchedule	POST	/payments/schedules	planned	
+createPerioMeasure	POST	/periomeasures	unused	savePerioExam
 createPrinter	POST	/printers	never served	setPrinter
+createProcGroupItem	POST	/procgroupitems	unused	updateProcedureGroupNote
 createProcedureInsuranceHistory	POST	/procedurelogs/InsuranceHistory	never served	saveProcedureInsuranceHistory
 createProvider	POST	/providers	never served	saveProvider
 createProviderClinic	POST	/providerclinics	never served	saveProvider
 createProviderClinicLink	POST	/providercliniclinks	never served	saveProvider
 createProviderIdent	POST	/provideridents	never served	saveProvider
+createQuickPasteCat	POST	/quickpastecats	unused	setQuickPasteNotes
+createQuickPasteNote	POST	/quickpastenotes	unused	setQuickPasteNotes
+createRecallTrigger	POST	/recalltriggers	unused	setRecallTypeTriggers
 createReconcile	POST	/reconciles	never served	saveReconcile
 createRequiredField	POST	/requiredfields	never served	addRequiredFields, removeRequiredFields
+createRequiredFieldCondition	POST	/requiredfieldconditions	unused	setRequiredFieldConditions
+createScheduleOp	POST	/scheduleops	unused	saveScheduleDay
 createScreenGroup	POST	/screengroups	never served	saveScreenGroup
 createScreenPat	POST	/screenpats	never served	saveScreenGroup
 createSheet	POST	/sheets	never served	createSheets, saveSheet
 createSheetDef	POST	/sheetdefs	never served	saveSheetDef
 createSheetField	POST	/sheetfields	never served	saveSheet
 createSheetFieldDef	POST	/sheetfielddefs	never served	saveSheetDef
+createSheetFromDef	POST	/sheets/FromDef	unused	fillSheet, saveSheet
 createSubscription	POST	/subscriptions	planned	
-createSubstitutionLink	POST	/substitutionlinks	never served	replaceInsPlanSubstitutionLinks, saveInsPlanEdit
+createSubstitutionLink	POST	/substitutionlinks	never served	saveInsPlanEdit
 createSupply	POST	/supplies	never served	saveSupply
 createSupplyCount	POST	/supplycounts	never served	saveSupplyCountLine
 createSupplyCountLine	POST	/supplycountlines	never served	saveSupplyCountLine
 createSupplyOrderItem	POST	/supplyorderitems	never served	addSupplyOrderItems
 createSupplyProcCode	POST	/supplyproccodes	never served	replaceSupplyProcCodes
 createSupplySetting	POST	/supplysettings	never served	saveSupply
+createToolButItem	POST	/toolbutitems	unused	saveProgramLink
 createTransaction	POST	/transactions	never served	saveTransaction
 createTransactionInvoice	POST	/transactioninvoices	never served	saveTransaction
 createTreatPlanAttach	POST	/treatplanattaches	never served	saveTreatPlanEdit
@@ -100,9 +128,15 @@ createUserodApptView	POST	/userodapptviews	never served	setUserApptView
 createVaccineObs	POST	/vaccineobses	never served	saveVaccinePat
 createVaccinePat	POST	/vaccinepats	never served	saveVaccinePat
 createVitalsign	POST	/vitalsigns	never served	saveVitalsign
+createWikiPage	POST	/wikipages	unused	
+declineSchedulingRequest	POST	/scheduling/requests/{RequestNum}/Decline	unused	saveAppointmentEdit, withdrawSchedulingRequest
 deleteAccountingAutoPay	DELETE	/accountingautopays/{AccountingAutoPayNum}	never served	saveAccountingSetup
+deleteAlertCategoryLink	DELETE	/alertcategorylinks/{AlertCategoryLinkNum}	unused	saveAlertCategory
 deleteAlertItem	DELETE	/alertitems/{AlertItemNum}	never served	deleteAlertItems
+deleteAlertRead	DELETE	/alertreads/{AlertReadNum}	unused	markAlertItemsRead
 deleteAlertSub	DELETE	/alertsubs/{AlertSubNum}	never served	replaceAlertSubs
+deleteAnalyticsDashboard	DELETE	/analytics/dashboards/{DashboardNum}	unused	
+deleteApptField	DELETE	/apptfields/{ApptFieldNum}	unused	setAppointmentField
 deleteClaim	DELETE	/claims/{ClaimNum}	never served	deleteClaimWithProcedures
 deleteClaimFormItem	DELETE	/claimformitems/{ClaimFormItemNum}	never served	saveClaimForm
 deleteClaimTracking	DELETE	/claimtrackings/{ClaimTrackingNum}	never served	assignClaimTrackings
@@ -110,8 +144,10 @@ deleteClearinghouseAttachment	DELETE	/clearinghouse/attachments/{AttachmentNum}	
 deleteClearinghouseAttachmentImage	DELETE	/clearinghouse/attachments/{AttachmentNum}/images/{ImageNum}	planned	
 deleteClinic	DELETE	/clinics/{ClinicNum}	never served	saveClinic
 deleteClinicPref	DELETE	/clinicprefs/{ClinicPrefNum}	never served	setClinicPrefs
+deleteDashboardCell	DELETE	/dashboardcells/{DashboardCellNum}	unused	setDashboardGroup
 deleteDashboardLayout	DELETE	/dashboardlayouts/{DashboardLayoutNum}	never served	setDashboardGroup
 deleteDefLink	DELETE	/deflinks/{DefLinkNum}	never served	setDefLinks
+deleteDispSupply	DELETE	/dispsupplies/{DispSupplyNum}	unused	
 deleteDisplayField	DELETE	/displayfields/{DisplayFieldNum}	never served	saveChartView, setDisplayFields
 deleteDocumentAdjust	DELETE	/documentadjusts/{DocumentAdjustNum}	never served	saveImageAdjustments
 deleteEFormField	DELETE	/eformfields/{EFormFieldNum}	never served	saveEForm
@@ -127,7 +163,9 @@ deleteEhrLabSpecimenCondition	DELETE	/ehrlabspecimenconditions/{EhrLabSpecimenCo
 deleteEhrLabSpecimenRejectReason	DELETE	/ehrlabspecimenrejectreasons/{EhrLabSpecimenRejectReasonNum}	never served	saveEhrLab
 deleteEvaluationCriterion	DELETE	/evaluationcriterions/{EvaluationCriterionNum}	never served	saveEvaluation
 deleteEvaluationCriterionDef	DELETE	/evaluationcriteriondefs/{EvaluationCriterionDefNum}	never served	saveEvaluationDef
+deleteFieldDefLink	DELETE	/fielddeflinks/{FieldDefLinkNum}	unused	replaceFieldDefLinks
 deleteGradingScaleItem	DELETE	/gradingscaleitems/{GradingScaleItemNum}	never served	saveGradingScale
+deleteGroupPermission	DELETE	/grouppermissions/{GroupPermKey}	unused	setItemPermissions
 deleteHL7ProcAttach	DELETE	/hl7procattaches/{HL7ProcAttachNum}	never served	the HL7 service writes them itself
 deleteInsPlanPreference	DELETE	/insplanpreferences/{InsPlanPrefNum}	never served	setInsPlanPreferences
 deleteJournalEntry	DELETE	/journalentries/{JournalEntryNum}	never served	saveTransaction
@@ -138,25 +176,35 @@ deleteMountItem	DELETE	/mountitems/{MountItemNum}	never served	saveMount
 deleteOrthoChart	DELETE	/orthocharts/{OrthoChartNum}	never served	saveOrthoChart
 deleteOrthoChartRow	DELETE	/orthochartrows/{OrthoChartRowNum}	never served	saveOrthoChart
 deleteOrthoChartTab	DELETE	/orthocharttabs/{OrthoChartTabNum}	never served	replaceOrthoChartTabs
+deleteOrthoChartTabLink	DELETE	/orthocharttablinks/{OrthoChartTabLinkNum}	unused	replaceOrthoChartTabs
 deleteOrthoPlanLink	DELETE	/orthoplanlinks/{OrthoPlanLinkNum}	never served	saveOrthoCase
 deleteOrthoProcLink	DELETE	/orthoproclinks/{OrthoProcLinkNum}	never served	saveOrthoCase
 deletePayPlanCharge	DELETE	/payplancharges/{PayPlanChargeNum}	never served	saveStaticPayPlan
 deletePayPlanLink	DELETE	/payplanlinks/{PayPlanLinkNum}	never served	saveDynamicPayPlan
 deletePaymentsMethod	DELETE	/payments/methods/{PaymentMethodNum}	planned	
 deletePaymentsSchedule	DELETE	/payments/schedules/{ScheduleNum}	planned	
+deletePerioMeasure	DELETE	/periomeasures/{PerioMeasureNum}	unused	savePerioExam
 deletePharmClinic	DELETE	/pharmclinics/{PharmClinicNum}	never served	savePharmacy
 deletePrinter	DELETE	/printers/{PrinterNum}	never served	setPrinter
+deleteProcGroupItem	DELETE	/procgroupitems/{ProcGroupItemNum}	unused	updateProcedureGroupNote
 deleteProviderClinic	DELETE	/providerclinics/{ProviderClinicNum}	never served	saveProvider
 deleteProviderClinicLink	DELETE	/providercliniclinks/{ProviderClinicLinkNum}	never served	saveProvider
 deleteProviderIdent	DELETE	/provideridents/{ProviderIdentNum}	never served	saveProvider
+deleteQuickPasteCat	DELETE	/quickpastecats/{QuickPasteCatNum}	unused	setQuickPasteNotes
+deleteQuickPasteNote	DELETE	/quickpastenotes/{QuickPasteNoteNum}	unused	setQuickPasteNotes
+deleteRecallTrigger	DELETE	/recalltriggers/{RecallTriggerNum}	unused	setRecallTypeTriggers
 deleteRequiredField	DELETE	/requiredfields/{RequiredFieldNum}	never served	addRequiredFields, removeRequiredFields
+deleteRequiredFieldCondition	DELETE	/requiredfieldconditions/{RequiredFieldConditionNum}	unused	setRequiredFieldConditions
+deleteScheduleOp	DELETE	/scheduleops/{ScheduleOpNum}	unused	saveScheduleDay
 deleteScreenPat	DELETE	/screenpats/{ScreenPatNum}	never served	saveScreenGroup
 deleteSheetField	DELETE	/sheetfields/{SheetFieldNum}	never served	saveSheet
 deleteSheetFieldDef	DELETE	/sheetfielddefs/{SheetFieldDefNum}	never served	saveSheetDef
+deleteStatement	DELETE	/statements/{StatementNum}	unused	deleteStatements
 deleteSubscription	DELETE	/subscriptions/{SubscriptionNum}	planned	
-deleteSubstitutionLink	DELETE	/substitutionlinks/{SubstitutionLinkNum}	never served	replaceInsPlanSubstitutionLinks, saveInsPlanEdit
+deleteSubstitutionLink	DELETE	/substitutionlinks/{SubstitutionLinkNum}	never served	saveInsPlanEdit
 deleteSupplyProcCode	DELETE	/supplyproccodes/{SupplyProcCodeNum}	never served	replaceSupplyProcCodes
 deleteSupplySetting	DELETE	/supplysettings/{SupplySettingNum}	never served	saveSupply
+deleteToolButItem	DELETE	/toolbutitems/{ToolButItemNum}	unused	saveProgramLink
 deleteTransactionInvoice	DELETE	/transactioninvoices/{TransactionInvoiceNum}	never served	saveTransaction
 deleteTreatPlanAttach	DELETE	/treatplanattaches/{TreatPlanAttachNum}	never served	saveTreatPlanEdit
 deleteUserClinic	DELETE	/userclinics/{UserClinicNum}	never served	saveUserod
@@ -164,37 +212,246 @@ deleteUserGroupAttach	DELETE	/usergroupattaches/{UserGroupAttachNum}	never serve
 deleteUserOdPref	DELETE	/userodprefs/{UserOdPrefNum}	never served	setUserOdPrefs
 deleteUserodApptView	DELETE	/userodapptviews/{UserodApptViewNum}	never served	setUserApptView
 deleteVaccineObs	DELETE	/vaccineobses/{VaccineObsNum}	never served	saveVaccinePat
+deleteWikiHistory	POST	/wikipages/DeleteHistory	unused	
+deleteWikiPage	DELETE	/wikipages/{WikiPageNum}	unused	
+discardDocumentImport	POST	/documentimports/{ImportNum}/Discard	unused	uploadDocumentFile, createDocument
+discardForm	DELETE	/forms/{FormNum}	unused	signForm
+getAccountAging	GET	/accountmodules/{PatNum}/Aging	unused	getAccountModule
+getAccountLedger	GET	/accountmodules/{PatNum}/Ledger	unused	getAccountModule
 getAccountPatientBalances	GET	/accountmodules/{PatNum}/PatientBalances	never served	getAccountModule
 getAccountServiceDateView	GET	/accountmodules/{PatNum}/ServiceDateView	never served	getAccountModule
+getAccountingAutoPay	GET	/accountingautopays/{AccountingAutoPayNum}	unused	getReferenceData
 getAgingReport	GET	/reports/Aging	never served	runReport (AgingAR)
+getAlertCategoryLink	GET	/alertcategorylinks/{AlertCategoryLinkNum}	unused	getReferenceData
+getAlertItem	GET	/alertitems/{AlertItemNum}	unused	getMyAlertItems
+getAlertRead	GET	/alertreads/{AlertReadNum}	unused	getMyAlertItems
+getAlertSub	GET	/alertsubs/{AlertSubNum}	unused	listAlertSubs
+getAnalyticsDashboard	GET	/analytics/dashboards/{DashboardNum}	unused	
+getAnalyticsMetric	GET	/analytics/metrics/{MetricNum}	unused	listAnalyticsMetrics
+getAnalyticsMetricValues	GET	/analytics/metrics/{MetricNum}/Values	unused	getAnalyticsMetricsValues
+getApptField	GET	/apptfields/{ApptFieldNum}	unused	
+getAsapComm	GET	/asapcomms/{AsapCommNum}	unused	
 getAuditEvent	GET	/audit/events/{AuditEventNum}	planned	
 getAuditExport	GET	/audit/exports/{AuditExportNum}	planned	
 getAuditExportFile	GET	/audit/exports/{AuditExportNum}/file	planned	
+getAuthSession	GET	/auth/sessions/{SessionNum}	unused	listAuthSessions, revokeAuthSession
+getAutoCode	GET	/autocodes/{AutoCodeNum}	unused	getReferenceData, getAutoCodeWhole
+getAutoCodeCond	GET	/autocodeconds/{AutoCodeCondNum}	unused	getReferenceData
+getAutoCodeItem	GET	/autocodeitems/{AutoCodeItemNum}	unused	getReferenceData, getAutoCodeWhole
+getAutomation	GET	/automations/{AutomationNum}	unused	getReferenceData, getAutomationWhole
+getAutomationCondition	GET	/automationconditions/{AutomationConditionNum}	unused	getReferenceData, getAutomationWhole
+getCanadianNetwork	GET	/canadiannetworks/{CanadianNetworkNum}	unused	getReferenceData
 getChartPatientInfo	GET	/chartmodules/{PatNum}/PatientInfo	never served	getChartModule
 getChartPlannedAppts	GET	/chartmodules/{PatNum}/PlannedAppts	never served	getChartModule
 getChartProgressNotes	GET	/chartmodules/{PatNum}/ProgNotes	never served	getChartModule
+getChartView	GET	/chartviews/{ChartViewNum}	unused	getReferenceData, getChartViewWhole
 getClearinghouseAttachment	GET	/clearinghouse/attachments/{AttachmentNum}	planned	
 getClearinghouseAttachmentImage	GET	/clearinghouse/attachments/{AttachmentNum}/images/{ImageNum}	planned	
+getClearinghouseBatch	GET	/clearinghouse/batches/{BatchNum}	unused	
+getClearinghouseBatchX12	GET	/clearinghouse/batches/{BatchNum}/x12	unused	
 getClearinghouseClaimStatus	GET	/clearinghouse/claimstatus/{InquiryNum}	planned	
 getClearinghouseClaimStatusX12	GET	/clearinghouse/claimstatus/{InquiryNum}/x12	planned	
+getClearinghouseEligibilitySummary	GET	/clearinghouse/eligibility/{InquiryNum}/summary	unused	
+getClearinghouseReport	GET	/clearinghouse/reports/{ReportNum}	unused	
+getClearinghouseTransaction	GET	/clearinghouse/transactions/{TransactionNum}	unused	
+getClearinghouseTransactionPayload	GET	/clearinghouse/transactions/{TransactionNum}/payloads/{PayloadIndex}	unused	
+getClinicPref	GET	/clinicprefs/{ClinicPrefNum}	unused	getReferenceData
+getCommEmail	GET	/comm/emails/{EmailNum}	unused	sendEmailMessage, searchEmailMessages
+getCommLine	GET	/comm/lines/{LineNum}	unused	listCommLines
+getCommVoicemail	GET	/comm/voicemails/{VoicemailNum}	unused	listCommVoicemails
+getDashboardCell	GET	/dashboardcells/{DashboardCellNum}	unused	getDashboardGroup
+getDashboardLayout	GET	/dashboardlayouts/{DashboardLayoutNum}	unused	getDashboardGroup
+getDispSupply	GET	/dispsupplies/{DispSupplyNum}	unused	listDispSuppliesShown
+getDisplayField	GET	/displayfields/{DisplayFieldNum}	unused	getReferenceData, getChartViewWhole
+getDisplayReport	GET	/displayreports/{DisplayReportNum}	unused	getReferenceData, getAllDisplayReports
+getDocumentAdjust	GET	/documentadjusts/{DocumentAdjustNum}	unused	getDocumentView
+getDocumentImport	GET	/documentimports/{ImportNum}	unused	
+getDocumentLocation	GET	/documents/{DocNum}/Location	unused	uploadDocumentFile, getDocumentFile
+getEFormDef	GET	/eformdefs/{EFormDefNum}	unused	listEFormDefs
+getEFormField	GET	/eformfields/{EFormFieldNum}	unused	getEFormWhole
+getEFormFieldDef	GET	/eformfielddefs/{EFormFieldDefNum}	unused	getReferenceData, getEFormDefWhole
+getEFormImportRule	GET	/eformimportrules/{EFormImportRuleNum}	unused	getReferenceData
+getEhrLabClinicalInfo	GET	/ehrlabclinicalinfos/{EhrLabClinicalInfoNum}	unused	getEhrLabWhole
+getEhrLabNote	GET	/ehrlabnotes/{EhrLabNoteNum}	unused	getEhrLabWhole
+getEhrLabResultsCopyTo	GET	/ehrlabresultscopytos/{EhrLabResultsCopyToNum}	unused	getEhrLabWhole
+getEhrLabSpecimen	GET	/ehrlabspecimens/{EhrLabSpecimenNum}	unused	getEhrLabWhole
+getEhrLabSpecimenCondition	GET	/ehrlabspecimenconditions/{EhrLabSpecimenConditionNum}	unused	getEhrLabWhole
+getEhrLabSpecimenRejectReason	GET	/ehrlabspecimenrejectreasons/{EhrLabSpecimenRejectReasonNum}	unused	getEhrLabWhole
+getEhrMeasure	GET	/ehrmeasures/{EhrMeasureNum}	unused	
 getFamilyModuleInsurance	GET	/familymodules/{PatNum}/Insurance	never served	getFamilyModule
+getFieldDefLink	GET	/fielddeflinks/{FieldDefLinkNum}	unused	getReferenceData, getAllFieldDefLinks
+getFormDocument	GET	/forms/{FormNum}/document	unused	getDocumentFile
+getFormDocumentFile	GET	/forms/{FormNum}/document/file	unused	getDocumentFile
+getFrontdeskSession	GET	/frontdesk/sessions/{SessionNum}	unused	listFrontdeskSessions
 getFrontdeskTimeclockStatus	GET	/frontdesk/timeclock/status	never served	punchClockEvent
+getGroupPermission	GET	/grouppermissions/{GroupPermKey}	unused	listGroupPermissions
+getHL7Def	GET	/hl7defs/{HL7DefNum}	unused	getReferenceData, getHL7DefWhole
+getHL7DefField	GET	/hl7deffields/{HL7DefFieldNum}	unused	getReferenceData, getHL7DefWhole
+getHL7DefMessage	GET	/hl7defmessages/{HL7DefMessageNum}	unused	getReferenceData, getHL7DefWhole
+getHL7DefSegment	GET	/hl7defsegments/{HL7DefSegmentNum}	unused	getReferenceData, getHL7DefWhole
+getICD9	GET	/icd9s/{ICD9Num}	unused	listICD9s
+getInsBlueBook	GET	/insbluebooks/{InsBlueBookNum}	unused	
+getInsEditLog	GET	/inseditlogs/{InsEditLogNum}	unused	
+getInsEditPatLog	GET	/inseditpatlogs/{InsEditPatLogNum}	unused	
+getInsPlanSubstitutionLinks	GET	/insplans/{PlanNum}/SubstitutionLinks	unused	getInsPlanEdit, saveInsPlanEdit
+getJournalEntry	GET	/journalentries/{JournalEntryNum}	unused	getAccountRegister, getReconcileEdit
+getLanguage	GET	/languages/{LanguageNum}	unused	listLanguages
+getLanguagePat	GET	/languagepats/{LanguagePatNum}	unused	getReferenceData
+getLetterMerge	GET	/lettermerges/{LetterMergeNum}	unused	getReferenceData, getLetterMergeWhole
+getLetterMergeField	GET	/lettermergefields/{FieldNum}	unused	getReferenceData, getLetterMergeWhole
+getMaintWorkDaySettings	GET	/maintitems/WorkDaySettings	unused	getSettingValues, updateSettingValues
+getMedLab	GET	/medlabs/{MedLabNum}	unused	getMedLabReport
+getMedLabFacAttach	GET	/medlabfacattaches/{MedLabFacAttachNum}	unused	
+getMedLabFacility	GET	/medlabfacilities/{MedLabFacilityNum}	unused	getMedLabReport
+getMedLabResult	GET	/medlabresults/{MedLabResultNum}	unused	getMedLabResultHistory, getMedLabReport
+getMedLabSpecimen	GET	/medlabspecimens/{MedLabSpecimenNum}	unused	
+getMount	GET	/mounts/{MountNum}	unused	getMountWhole
+getMountDef	GET	/mountdefs/{MountDefNum}	unused	getReferenceData, getMountDefWhole
+getMountItem	GET	/mountitems/{MountItemNum}	unused	getMountView
+getMountItemGuide	GET	/mountitemguides/{MountItemGuideNum}	unused	getMountView
+getOrthoChartTab	GET	/orthocharttabs/{OrthoChartTabNum}	unused	getReferenceData
+getOrthoChartTabLink	GET	/orthocharttablinks/{OrthoChartTabLinkNum}	unused	getReferenceData
+getOrthoPlanLink	GET	/orthoplanlinks/{OrthoPlanLinkNum}	unused	
+getOrthoSchedule	GET	/orthoschedules/{OrthoScheduleNum}	unused	getOrthoCaseEdit
+getPatFieldDef	GET	/patfielddefs/{PatFieldDefNum}	unused	getReferenceData, getPatFieldDefWhole
+getPatFieldPickItem	GET	/patfieldpickitems/{PatFieldPickItemNum}	unused	getReferenceData, getPatFieldDefWhole
+getPatientIntake	GET	/patient/intake/{IntakeNum}	unused	
+getPatientLink	GET	/patientlinks/{PatientLinkNum}	unused	listPatientLinks
+getPatientMe	GET	/patient/me	unused	
+getPatientMeStatementFile	GET	/patient/me/account/statements/{StatementNum}/file	unused	
+getPatientMeToothChart	GET	/patient/me/toothchart	unused	
 getPatientMeTreatmentPlan	GET	/patient/me/treatmentplan	never served	listPatientMeTreatmentPlans
+getPatientRace	GET	/patientraces/{PatientRaceNum}	unused	listPatientRaces
 getPaymentsIntent	GET	/payments/intents/{IntentNum}	planned	
 getPaymentsMethod	GET	/payments/methods/{PaymentMethodNum}	planned	
 getPaymentsSchedule	GET	/payments/schedules/{ScheduleNum}	planned	
 getPaymentsTransaction	GET	/payments/transactions/{TransactionNum}	planned	
 getPaymentsTransactionReceipt	GET	/payments/transactions/{TransactionNum}/receipt	planned	
 getPerioExamWhole	GET	/perioexams/{PerioExamNum}/Whole	never served	savePerioExam
+getPerioMeasure	GET	/periomeasures/{PerioMeasureNum}	unused	getPerioChart
+getPlannedAppt	GET	/plannedappts/{PlannedApptNum}	unused	getPatientAppointments
+getPrinter	GET	/printers/{PrinterNum}	unused	getReferenceData
+getProcButton	GET	/procbuttons/{ProcButtonNum}	unused	getReferenceData, getProcButtonWhole
+getProcButtonItem	GET	/procbuttonitems/{ProcButtonItemNum}	unused	getReferenceData
+getProcGroupItem	GET	/procgroupitems/{ProcGroupItemNum}	unused	getProcedureGroupNote
+getProcMultiVisit	GET	/procmultivisits/{ProcMultiVisitNum}	unused	getReferenceData
 getProcedureInsuranceHistory	GET	/procedurelogs/InsuranceHistory	never served	getProcedureInsuranceHistoryEdit
+getProgram	GET	/programs/{ProgramNum}	unused	getReferenceData, getProgramWhole
+getProgramProperty	GET	/programproperties/{ProgramPropertyNum}	unused	getReferenceData
+getProviderClinicLink	GET	/providercliniclinks/{ProviderClinicLinkNum}	unused	getReferenceData
+getProviderErx	GET	/providererxs/{ProviderErxNum}	unused	getReferenceData
+getProviderIdent	GET	/provideridents/{ProviderIdentNum}	unused	getReferenceData
+getQuickPasteCat	GET	/quickpastecats/{QuickPasteCatNum}	unused	getReferenceData, getAllQuickPasteNotes
+getQuickPasteNote	GET	/quickpastenotes/{QuickPasteNoteNum}	unused	getReferenceData, getAllQuickPasteNotes
+getRecallTrigger	GET	/recalltriggers/{RecallTriggerNum}	unused	getReferenceData
+getReconcile	GET	/reconciles/{ReconcileNum}	unused	listReconcilesShown, getReconcileWhole
+getRequiredField	GET	/requiredfields/{RequiredFieldNum}	unused	getReferenceData
+getRequiredFieldCondition	GET	/requiredfieldconditions/{RequiredFieldConditionNum}	unused	getReferenceData
+getScheduleOp	GET	/scheduleops/{ScheduleOpNum}	unused	
+getSchedulingBooking	GET	/scheduling/bookings/{AptNum}	unused	listAppointments, getAppointment, requestSchedulingBookingChange
+getSchedulingLink	GET	/scheduling/links/{LinkNum}	unused	
+getSchedulingWaitlistEntry	GET	/scheduling/waitlist/{WaitlistNum}	unused	
+getSecurityLog	GET	/securitylogs/{SecurityLogNum}	unused	getAuditTrail, getRecordAuditTrail
+getSheetDef	GET	/sheetdefs/{SheetDefNum}	unused	listSheetDefs
+getSheetField	GET	/sheetfields/{SheetFieldNum}	unused	getSheetWhole
+getSheetFieldDef	GET	/sheetfielddefs/{SheetFieldDefNum}	unused	getReferenceData, getSheetDefWhole
+getSop	GET	/sops/{SopNum}	unused	listSops
+getSpeechSettings	GET	/speech/settings	unused	getSettingValues, updateSettingValues
+getStatementProd	GET	/statementprods/{StatementProdNum}	unused	
+getStmtLink	GET	/stmtlinks/{StmtLinkNum}	unused	
 getSubscription	GET	/subscriptions/{SubscriptionNum}	planned	
+getSupplyCount	GET	/supplycounts/{SupplyCountNum}	unused	getSupplyCountOpen
+getSupplyLedger	GET	/supplyledgers/{SupplyLedgerNum}	unused	getSupplyStock
+getSupplyProcPending	GET	/supplyprocpendings/{SupplyProcPendingNum}	unused	listSupplyProcPendingsShown
+getTaskHist	GET	/taskhists/{TaskHistNum}	unused	getTaskEdit
+getToolButItem	GET	/toolbutitems/{ToolButItemNum}	unused	getReferenceData
+getTransaction	GET	/transactions/{TransactionNum}	unused	getTransactionWhole
+getUserClinic	GET	/userclinics/{UserClinicNum}	unused	getReferenceData
+getUserGroupAttach	GET	/usergroupattaches/{UserGroupAttachNum}	unused	getReferenceData
+getUserOdPref	GET	/userodprefs/{UserOdPrefNum}	unused	listUserOdPrefs
+getUserodApptView	GET	/userodapptviews/{UserodApptViewNum}	unused	listUserodApptViews
+getWikiListHeaderWidth	GET	/wikilistheaderwidths/{WikiListHeaderWidthNum}	unused	
+getWikiListHist	GET	/wikilisthists/{WikiListHistNum}	unused	
+getWikiPage	GET	/wikipages/{WikiPageNum}	unused	
+getWikiPageHist	GET	/wikipagehists/{WikiPageNum}	unused	
+getWorkflowSettings	GET	/workflow/settings	unused	getSettingValues, updateSettingValues
+importDocument	POST	/documents/Import	unused	uploadDocumentFile, createDocument
+listAccountingAutoPays	GET	/accountingautopays	unused	getReferenceData
+listAlertCategoryLinks	GET	/alertcategorylinks	unused	getReferenceData
+listAlertItems	GET	/alertitems	unused	getMyAlertItems
+listAlertReads	GET	/alertreads	unused	getMyAlertItems
+listAnalyticsDashboards	GET	/analytics/dashboards	unused	
+listAnalyticsFreshness	GET	/analytics/freshness	unused	
+listApptFields	GET	/apptfields	unused	
+listApptViewItems	GET	/apptviewitems	unused	getReferenceData, getApptViewWhole
 listAsapAppointments	GET	/appointments/ASAP	never served	listAppointmentWorklist
+listAsapComms	GET	/asapcomms	unused	
 listAuditEvents	GET	/audit/events	planned	
 listAuditExports	GET	/audit/exports	planned	
+listAuthMethods	GET	/auth/methods	unused	getSignInScreen
+listAutoCodeConds	GET	/autocodeconds	unused	getReferenceData
+listAutoCodeItems	GET	/autocodeitems	unused	getReferenceData, getAutoCodeWhole
+listAutoCodes	GET	/autocodes	unused	getReferenceData, getAutoCodeWhole
+listAutomationConditions	GET	/automationconditions	unused	getReferenceData, getAutomationWhole
+listAutomations	GET	/automations	unused	getReferenceData, getAutomationWhole
+listChartViews	GET	/chartviews	unused	getReferenceData, getChartViewWhole
 listClearinghouseAttachments	GET	/clearinghouse/attachments	planned	
 listClearinghouseClaimStatus	GET	/clearinghouse/claimstatus	planned	
+listClearinghouseEligibility	GET	/clearinghouse/eligibility	unused	
+listClearinghouseTransactions	GET	/clearinghouse/transactions	unused	
+listClinicPrefs	GET	/clinicprefs	unused	getReferenceData
+listCommEmails	GET	/comm/emails	unused	sendEmailMessage, searchEmailMessages
+listCommOptOuts	GET	/comm/optouts	unused	getCommOptOutStatus
+listCommSoftphones	GET	/comm/softphones	unused	listCommLines
+listCommWebMessages	GET	/comm/webmessages	unused	listCommInbox
+listDashboardCells	GET	/dashboardcells	unused	getDashboardGroup
+listDashboardLayouts	GET	/dashboardlayouts	unused	getDashboardGroup
+listDispSupplies	GET	/dispsupplies	unused	listDispSuppliesShown
+listDisplayFields	GET	/displayfields	unused	getReferenceData, getChartViewWhole
+listDisplayReports	GET	/displayreports	unused	getReferenceData, getAllDisplayReports
+listDocumentAdjusts	GET	/documentadjusts	unused	getDocumentView
+listDocumentImports	GET	/documentimports	unused	
 listDueTaskReminders	GET	/tasks/Reminders	never served	getMyTasks
+listEFormFieldDefs	GET	/eformfielddefs	unused	getReferenceData, getEFormDefWhole
+listEFormFields	GET	/eformfields	unused	getEFormWhole
+listEFormImportRules	GET	/eformimportrules	unused	getReferenceData
+listEhrLabClinicalInfos	GET	/ehrlabclinicalinfos	unused	getEhrLabWhole
+listEhrLabNotes	GET	/ehrlabnotes	unused	getEhrLabWhole
+listEhrLabResultsCopyTos	GET	/ehrlabresultscopytos	unused	getEhrLabWhole
+listEhrLabSpecimenConditions	GET	/ehrlabspecimenconditions	unused	getEhrLabWhole
+listEhrLabSpecimenRejectReasons	GET	/ehrlabspecimenrejectreasons	unused	getEhrLabWhole
+listEhrLabSpecimens	GET	/ehrlabspecimens	unused	getEhrLabWhole
+listEhrMeasures	GET	/ehrmeasures	unused	
+listFieldDefLinks	GET	/fielddeflinks	unused	getReferenceData, getAllFieldDefLinks
 listFrontdeskTimeclockEmployees	GET	/frontdesk/timeclock/employees	never served	punchClockEvent
+listHL7DefFields	GET	/hl7deffields	unused	getReferenceData, getHL7DefWhole
+listHL7DefMessages	GET	/hl7defmessages	unused	getReferenceData, getHL7DefWhole
+listHL7DefSegments	GET	/hl7defsegments	unused	getReferenceData, getHL7DefWhole
+listInsBlueBooks	GET	/insbluebooks	unused	
+listInsEditLogs	GET	/inseditlogs	unused	
+listInsEditPatLogs	GET	/inseditpatlogs	unused	
+listJournalEntries	GET	/journalentries	unused	getAccountRegister, getReconcileEdit
+listLanguagePats	GET	/languagepats	unused	getReferenceData
+listLetterMergeFields	GET	/lettermergefields	unused	getReferenceData, getLetterMergeWhole
+listLetterMerges	GET	/lettermerges	unused	getReferenceData, getLetterMergeWhole
+listMedLabFacAttaches	GET	/medlabfacattaches	unused	
+listMedLabFacilities	GET	/medlabfacilities	unused	getMedLabReport
+listMedLabResults	GET	/medlabresults	unused	getMedLabResultHistory, getMedLabReport
+listMedLabSpecimens	GET	/medlabspecimens	unused	
+listMedLabs	GET	/medlabs	unused	getMedLabReport
+listMountItemGuides	GET	/mountitemguides	unused	getMountView
+listMountItems	GET	/mountitems	unused	getMountView
+listMounts	GET	/mounts	unused	getImagesModule, getMountView
+listOrthoChartTabLinks	GET	/orthocharttablinks	unused	getReferenceData
+listOrthoChartTabs	GET	/orthocharttabs	unused	
+listOrthoPlanLinks	GET	/orthoplanlinks	unused	
+listOrthoSchedules	GET	/orthoschedules	unused	getOrthoCaseEdit
+listPatFieldDefs	GET	/patfielddefs	unused	getReferenceData, getPatFieldDefWhole
+listPatFieldPickItems	GET	/patfieldpickitems	unused	getReferenceData, getPatFieldDefWhole
+listPatientMeFamily	GET	/patient/me/family	unused	
+listPatientMeRecalls	GET	/patient/me/recalls	unused	
+listPatientMeStatements	GET	/patient/me/account/statements	unused	
+listPatientMeVisits	GET	/patient/me/visits	unused	
 listPaymentsIntents	GET	/payments/intents	planned	
 listPaymentsMethods	GET	/payments/methods	planned	
 listPaymentsProcessors	GET	/payments/processors	planned	
@@ -202,36 +459,102 @@ listPaymentsSchedules	GET	/payments/schedules	planned
 listPaymentsTerminals	GET	/payments/terminals	planned	
 listPaymentsToPost	GET	/payments/topost	planned	
 listPaymentsTransactions	GET	/payments/transactions	planned	
+listPerioMeasures	GET	/periomeasures	unused	getPerioChart
+listPlannedAppts	GET	/plannedappts	unused	getPatientAppointments
+listProcButtonItems	GET	/procbuttonitems	unused	getReferenceData
+listProcButtons	GET	/procbuttons	unused	getReferenceData, getProcButtonWhole
+listProcGroupItems	GET	/procgroupitems	unused	getProcedureGroupNote
+listProcMultiVisits	GET	/procmultivisits	unused	getReferenceData
 listProceduresNotBilled	GET	/procedurelogs/NotBilled	never served	runReport (ProcsNotBilled)
+listProgramProperties	GET	/programproperties	unused	getReferenceData
+listPrograms	GET	/programs	unused	getReferenceData, getProgramWhole
+listProviderClinicLinks	GET	/providercliniclinks	unused	getReferenceData
+listProviderErxs	GET	/providererxs	unused	getReferenceData
+listProviderIdents	GET	/provideridents	unused	getReferenceData
+listQuickPasteCats	GET	/quickpastecats	unused	getReferenceData, getAllQuickPasteNotes
+listQuickPasteNotes	GET	/quickpastenotes	unused	getReferenceData, getAllQuickPasteNotes
+listRecallTriggers	GET	/recalltriggers	unused	getReferenceData
+listReconciles	GET	/reconciles	unused	listReconcilesShown, getReconcileWhole
+listRequiredFieldConditions	GET	/requiredfieldconditions	unused	getReferenceData
+listRequiredFields	GET	/requiredfields	unused	getReferenceData
+listScheduleOps	GET	/scheduleops	unused	
+listSchedulingBookings	GET	/scheduling/bookings	unused	listAppointments, getAppointment, requestSchedulingBookingChange
+listSchedulingHours	GET	/scheduling/hours	unused	listAppointmentTypes, listScheduleBlocks
+listSchedulingLinks	GET	/scheduling/links	unused	
+listSchedulingVisitTypes	GET	/scheduling/visittypes	unused	listAppointmentTypes, listScheduleBlocks
+listSecurityLogs	GET	/securitylogs	unused	getAuditTrail, getRecordAuditTrail
+listSheetFieldDefs	GET	/sheetfielddefs	unused	getReferenceData, getSheetDefWhole
+listSheetFields	GET	/sheetfields	unused	getSheetWhole
+listStatementProds	GET	/statementprods	unused	
+listStmtLinks	GET	/stmtlinks	unused	
 listSubscriptions	GET	/subscriptions	planned	
+listSupplyCounts	GET	/supplycounts	unused	getSupplyCountOpen
+listSupplyLedgers	GET	/supplyledgers	unused	getSupplyStock
+listSupplyProcPendings	GET	/supplyprocpendings	unused	listSupplyProcPendingsShown
+listTaskAncestors	GET	/taskancestors	unused	
+listTaskHists	GET	/taskhists	unused	getTaskEdit
+listTaskUnreads	GET	/taskunreads	unused	getMyTasks
+listToolButItems	GET	/toolbutitems	unused	getReferenceData
+listTransactions	GET	/transactions	unused	getTransactionEdit, getTransactionWhole
 listUnreadTasks	GET	/tasks/Unread	never served	getMyTasks
+listUserClinics	GET	/userclinics	unused	getReferenceData
+listUserGroupAttachs	GET	/usergroupattaches	unused	getReferenceData
+listWikiListHeaderWidths	GET	/wikilistheaderwidths	unused	
+listWikiListHists	GET	/wikilisthists	unused	
+listWikiPageHists	GET	/wikipagehists	unused	
+listWikiPages	GET	/wikipages	unused	
 markPaymentsTransactionPosted	POST	/payments/transactions/{TransactionNum}/MarkPosted	planned	
 openFrontdeskEmployeeSession	POST	/frontdesk/sessions/Employee	never served	punchClockEvent
 postPaymentsTransaction	POST	/payments/transactions/{TransactionNum}/Post	planned	
 punchFrontdeskTimeclock	POST	/frontdesk/timeclock/Punch	never served	punchClockEvent
 reallocatePayment	POST	/payments/{PayNum}/Reallocate	never served	savePayment
+rebuildWikiPageText	POST	/wikipages/RebuildText	unused	
+refreshAnalyticsMetric	POST	/analytics/metrics/{MetricNum}/Refresh	unused	
 refundPaymentsTransaction	POST	/payments/transactions/{TransactionNum}/Refund	planned	
+releaseDocumentImport	POST	/documentimports/{ImportNum}/Release	unused	uploadDocumentFile, createDocument
+remakeFormDocument	POST	/forms/{FormNum}/document/Remake	unused	getDocumentFile
+renameDocument	POST	/documents/{DocNum}/Rename	unused	uploadDocumentFile, getDocumentFile
+renameWikiPage	POST	/wikipages/{WikiPageNum}/Rename	unused	
 replaceTransactionEntries	POST	/transactions/{TransactionNum}/Entries	never served	saveTransaction
+replaceWikiPageLink	POST	/wikipages/{WikiPageNum}/ReplaceLink	unused	
 requestClearinghouseClaimStatus	POST	/clearinghouse/claimstatus	planned	
 requestPatientMeIdentityChange	POST	/patient/me/IdentityChange	planned	
+resendCommWebMessage	POST	/comm/webmessages/{WebMessageNum}/Resend	unused	listCommInbox
+restoreWikiPage	POST	/wikipages/{WikiPageNum}/Restore	unused	
+restoreWikiPageHist	POST	/wikipagehists/{WikiPageNum}/Restore	unused	
+revertWikiListHist	POST	/wikilisthists/{WikiListHistNum}/Revert	unused	
+revokeOtherAuthSessions	POST	/auth/sessions/RevokeOthers	unused	listAuthSessions, revokeAuthSession
+revokeSchedulingLink	POST	/scheduling/links/{LinkNum}/Revoke	unused	
+saveWikiMasterPage	POST	/wikipages/SaveMaster	unused	
 searchPatientsSimple	GET	/patients/Simple	never served	searchPatients
+sendCommEmail	POST	/comm/emails	unused	sendEmailMessage, searchEmailMessages
+sendCommFax	POST	/comm/faxes	unused	
 setReconcileEntries	POST	/reconciles/{ReconcileNum}/Entries	never served	saveReconcile
 submitClearinghouseAttachment	POST	/clearinghouse/attachments/{AttachmentNum}/Submit	planned	
+submitPatientMeVisitFeedback	POST	/patient/me/visits/{AptNum}/Feedback	unused	
 updateAccountingAutoPay	PUT	/accountingautopays/{AccountingAutoPayNum}	never served	saveAccountingSetup
 updateAlertCategory	PUT	/alertcategories/{AlertCategoryNum}	never served	saveAlertCategory
 updateAlertItem	PUT	/alertitems/{AlertItemNum}	never served	markAlertItemsRead
 updateAlertSub	PUT	/alertsubs/{AlertSubNum}	never served	replaceAlertSubs
+updateAnalyticsDashboard	PUT	/analytics/dashboards/{DashboardNum}	unused	
+updateApptField	PUT	/apptfields/{ApptFieldNum}	unused	setAppointmentField
 updateApptView	PUT	/apptviews/{ApptViewNum}	never served	saveApptView
+updateAsapComm	PUT	/asapcomms/{AsapCommNum}	unused	
 updateCDSPermission	PUT	/cdspermissions/{CDSPermissionNum}	never served	saveCdsPermissions
 updateClaim	PUT	/claims/{ClaimNum}	never served	saveClaimEdit
 updateClaimFormItem	PUT	/claimformitems/{ClaimFormItemNum}	never served	saveClaimForm
 updateClearinghouseAttachment	PUT	/clearinghouse/attachments/{AttachmentNum}	planned	
 updateClinic	PUT	/clinics/{ClinicNum}	never served	saveClinic
 updateClinicPref	PUT	/clinicprefs/{ClinicPrefNum}	never served	setClinicPrefs
+updateCommLine	PUT	/comm/lines/{LineNum}	unused	listCommLines
+updateCommSettings	PUT	/comm/settings	unused	getSettingValues, updateSettingValues
+updateDashboardCell	PUT	/dashboardcells/{DashboardCellNum}	unused	setDashboardGroup
 updateDashboardLayout	PUT	/dashboardlayouts/{DashboardLayoutNum}	never served	setDashboardGroup
 updateDeposit	PUT	/deposits/{DepositNum}	never served	saveDeposit
 updateDiscountPlanSub	PUT	/discountplansubs/{DiscountSubNum}	never served	saveDiscountPlanSub
+updateDispSupply	PUT	/dispsupplies/{DispSupplyNum}	unused	
 updateDisplayField	PUT	/displayfields/{DisplayFieldNum}	never served	saveChartView, setDisplayFields
+updateDisplayReport	PUT	/displayreports/{DisplayReportNum}	unused	setDisplayReports
 updateDocumentAdjust	PUT	/documentadjusts/{DocumentAdjustNum}	never served	saveImageAdjustments
 updateEForm	PUT	/eforms/{EFormNum}	never served	saveEForm
 updateEFormDef	PUT	/eformdefs/{EFormDefNum}	never served	saveEFormDef
@@ -253,6 +576,7 @@ updateEvaluationCriterionDef	PUT	/evaluationcriteriondefs/{EvaluationCriterionDe
 updateEvaluationDef	PUT	/evaluationdefs/{EvaluationDefNum}	never served	saveEvaluationDef
 updateGradingScale	PUT	/gradingscales/{GradingScaleNum}	never served	saveGradingScale
 updateGradingScaleItem	PUT	/gradingscaleitems/{GradingScaleItemNum}	never served	saveGradingScale
+updateGroupPermission	PUT	/grouppermissions/{GroupPermKey}	unused	setItemPermissions
 updateHL7Msg	PUT	/hl7msgs/{HL7MsgNum}	never served	setHL7MsgNote
 updateInsPlanPreference	PUT	/insplanpreferences/{InsPlanPrefNum}	never served	setInsPlanPreferences
 updateJournalEntry	PUT	/journalentries/{JournalEntryNum}	never served	saveTransaction
@@ -261,12 +585,14 @@ updateLabCaseProduct	PUT	/labcaseproducts/{LabCaseProductNum}	never served	saveL
 updateLabTurnaround	PUT	/labturnarounds/{LabTurnaroundNum}	never served	saveLaboratory
 updateLaboratory	PUT	/laboratories/{LaboratoryNum}	never served	saveLaboratory
 updateLanguagePat	PUT	/languagepats/{LanguagePatNum}	never served	setLanguagePat
+updateMaintWorkDaySettings	POST	/maintitems/WorkDaySettings	unused	getSettingValues, updateSettingValues
 updateMountItem	PUT	/mountitems/{MountItemNum}	never served	saveMount
 updateOIDInternal	PUT	/oidinternals/{OIDInternalNum}	never served	saveOidInternals
 updateOrthoCase	PUT	/orthocases/{OrthoCaseNum}	never served	saveOrthoCase
 updateOrthoChart	PUT	/orthocharts/{OrthoChartNum}	never served	saveOrthoChart
 updateOrthoChartRow	PUT	/orthochartrows/{OrthoChartRowNum}	never served	saveOrthoChart
 updateOrthoChartTab	PUT	/orthocharttabs/{OrthoChartTabNum}	never served	replaceOrthoChartTabs
+updateOrthoChartTabLink	PUT	/orthocharttablinks/{OrthoChartTabLinkNum}	unused	replaceOrthoChartTabs
 updateOrthoPlanLink	PUT	/orthoplanlinks/{OrthoPlanLinkNum}	never served	saveOrthoCase
 updateOrthoSchedule	PUT	/orthoschedules/{OrthoScheduleNum}	never served	saveOrthoCase
 updatePatientMe	PUT	/patient/me	planned	
@@ -275,26 +601,33 @@ updatePayPlanLink	PUT	/payplanlinks/{PayPlanLinkNum}	never served	saveDynamicPay
 updatePaySplit	PUT	/paysplits/{SplitNum}	never served	savePayment
 updatePaymentsMethod	PUT	/payments/methods/{PaymentMethodNum}	planned	
 updatePaymentsSchedule	PUT	/payments/schedules/{ScheduleNum}	planned	
+updatePerioMeasure	PUT	/periomeasures/{PerioMeasureNum}	unused	savePerioExam
 updatePharmacy	PUT	/pharmacies/{PharmacyNum}	never served	savePharmacy
 updatePlannedAppt	PUT	/plannedappts/{PlannedApptNum}	never served	reorderPlannedAppointments
 updatePreference	PUT	/preferences/{PrefNum}	never served	savePreferences
 updatePrinter	PUT	/printers/{PrinterNum}	never served	setPrinter
 updateProvider	PUT	/providers/{ProvNum}	never served	saveProvider
 updateProviderClinic	PUT	/providerclinics/{ProviderClinicNum}	never served	saveProvider
+updateProviderErx	PUT	/providererxs/{ProviderErxNum}	unused	setProviderErxEnabled
 updateProviderIdent	PUT	/provideridents/{ProviderIdentNum}	never served	saveProvider
+updateQuickPasteCat	PUT	/quickpastecats/{QuickPasteCatNum}	unused	setQuickPasteNotes
+updateQuickPasteNote	PUT	/quickpastenotes/{QuickPasteNoteNum}	unused	setQuickPasteNotes
 updateReconcile	PUT	/reconciles/{ReconcileNum}	never served	saveReconcile
 updateRepeatCharge	PUT	/repeatcharges/{RepeatChargeNum}	never served	saveRepeatCharge
+updateRequiredFieldCondition	PUT	/requiredfieldconditions/{RequiredFieldConditionNum}	unused	setRequiredFieldConditions
 updateScreenGroup	PUT	/screengroups/{ScreenGroupNum}	never served	saveScreenGroup
 updateScreenPat	PUT	/screenpats/{ScreenPatNum}	never served	saveScreenGroup
 updateSheet	PUT	/sheets/{SheetNum}	never served	saveSheet
 updateSheetDef	PUT	/sheetdefs/{SheetDefNum}	never served	saveSheetDef
 updateSheetField	PUT	/sheetfields/{SheetFieldNum}	never served	saveSheet
 updateSheetFieldDef	PUT	/sheetfielddefs/{SheetFieldDefNum}	never served	saveSheetDef
+updateSpeechSettings	PUT	/speech/settings	unused	getSettingValues, updateSettingValues
 updateSubscription	PUT	/subscriptions/{SubscriptionNum}	planned	
-updateSubstitutionLink	PUT	/substitutionlinks/{SubstitutionLinkNum}	never served	replaceInsPlanSubstitutionLinks, saveInsPlanEdit
+updateSubstitutionLink	PUT	/substitutionlinks/{SubstitutionLinkNum}	never served	saveInsPlanEdit
 updateSupplyCountLine	PUT	/supplycountlines/{SupplyCountLineNum}	never served	saveSupplyCountLine
 updateSupplyProcCode	PUT	/supplyproccodes/{SupplyProcCodeNum}	never served	replaceSupplyProcCodes
 updateSupplySetting	PUT	/supplysettings/{SupplySettingNum}	never served	saveSupply
+updateToolButItem	PUT	/toolbutitems/{ToolButItemNum}	unused	saveProgramLink
 updateTransaction	PUT	/transactions/{TransactionNum}	never served	saveTransaction
 updateTreatPlanAttach	PUT	/treatplanattaches/{TreatPlanAttachNum}	never served	saveTreatPlanEdit
 updateUcum	PUT	/ucums/{UcumNum}	never served	only read: the list comes from its publisher
@@ -304,6 +637,10 @@ updateUserodApptView	PUT	/userodapptviews/{UserodApptViewNum}	never served	setUs
 updateVaccineObs	PUT	/vaccineobses/{VaccineObsNum}	never served	saveVaccinePat
 updateVaccinePat	PUT	/vaccinepats/{VaccinePatNum}	never served	saveVaccinePat
 updateVitalsign	PUT	/vitalsigns/{VitalsignNum}	never served	saveVitalsign
+updateWikiListHeaderWidth	PUT	/wikilistheaderwidths/{WikiListHeaderWidthNum}	unused	
+updateWikiPage	PUT	/wikipages/{WikiPageNum}	unused	
+updateWorkflowSettings	PUT	/workflow/settings	unused	getSettingValues, updateSettingValues
 uploadPatientIntakeImage	POST	/patient/intake/{IntakeNum}/images	planned	
+validateClearinghouseBatch	POST	/clearinghouse/batches/Validate	unused	
 verifyAuditEvents	GET	/audit/events/Verify	planned	
 voidPaymentsTransaction	POST	/payments/transactions/{TransactionNum}/Void	planned	

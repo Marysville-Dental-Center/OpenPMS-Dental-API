@@ -22,24 +22,51 @@ offers, each with its settings, so that a client draws the form from the answer 
 
 **Secrets.** A password or token is never sent to the server and never answered by it. The person who runs the server puts it into
 the server's key store, under the name `connector-<Name>-<Key>`. `MissingSecrets` says which of those that a connector needs are not
-there. A secret put there is used from the server's next start on.
+there. A secret put there is used from the server's next start on. `DateTimeSecretsRead` says when the server read its key store: it
+doesn't know of anything put there or replaced since, and says so of none.
 
 **Version.** What a save compares of the `ETag` covers `Items` as they are entered, without `MissingSecrets` and `State`. So a save
 is not refused because a connector worked meanwhile.
 
 `Reports` has the answers that no software may finish: a payment that is there already (`Held`), and a report that could not be
-imported (`Failed`). `decideClearinghouseConnectorReport` settles them.
+imported (`Failed`). `decideClearinghouseConnectorReport` settles them. `Payments` says what is paid in one, and `ShownBy` which
+operation shows the report itself, without anything of it being entered.
+
+**For whoever posts payments** (`ReportsOnly=true`): the reports alone, without the connectors and their settings. `Items` and `Kinds`
+are empty then, there is no `ETag`, and `InsPayCreate` is enough. Without it the caller needs `Setup` (`403` `not_granted`).
+
+**What goes where.** Of the clearinghouses with the Comm Bridge "OpenPMS API":
+
+1. The claims of one that a connector is entered for (`ClearinghouseNum`) go through this connector, if it is on.
+2. Otherwise through the server's own clearinghouse, if it has one.
+3. Otherwise through a connector that is on and has no `ClearinghouseNum`, if the practice has only one such clearinghouse.
+4. Otherwise nowhere: they wait, and an alert says why.
+
+A clearinghouse with another Comm Bridge can be entered for a connector, but its claims don't go through it as long as it has that
+Comm Bridge. While the setting Legacy Open Dental claims is on, the program sends all claims itself and none goes through a connector;
+what the connectors bring is imported all the same. Eligibility isn't asked through a connector.
+
+**From the version that lists the feature `ConnectorsWindow`** on `/clearinghouse/connectors`: `ReportsOnly`, `DecidedDays`,
+`DateTimeSecretsRead`, `IsUsed` and `HasStoppedAsking` of a connector, `Label` of a kind, `IsServerKey` and `ChoiceLabels` of a setting, `Payments`,
+`FailReason`, `ShownBy` and `CanReopen` of a report, `Reopen` of `decideClearinghouseConnectorReport`, `ConnectorReportNum` of `getEraEdit` and
+`getEtransEdit`, and the `Action` of the connectors' alerts. An earlier server leaves the members out and refuses the parameters (`400`).
 
 For how long a connector may be away before an alert tells it, and how long a claim is tried, are settings of the part `Workflow`
 (`Workflow.Connectors.AlertMinutes`, `Workflow.Connectors.TellHours`, `Workflow.Connectors.LeaveHours`; `SystemSettingsPart`).
 
-Operation: `listClearinghouseConnectors` · since 1.0 · permission: `Setup`
+Operation: `listClearinghouseConnectors` · since 1.0 · permission: `Setup` or `InsPayCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ReportsOnly` | query | boolean | true: only `Reports`, for which `InsPayCreate` is enough. `Items` and `Kinds` are empty, and there is no `ETag`. |
+| `DecidedDays` | query | integer | `Reports` also has those that a person decided within so many days, for `Reopen` and for looking them up, and those imported within them of which an ERA was deleted (`DeletedEras`). 0: only those that wait. |
 
 | Response | Meaning |
 |---|---|
 | `200` | The connectors. (application/json: [ClearinghouseConnectorList](#clearinghouseconnectorlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `PUT /clearinghouse/connectors`
@@ -54,6 +81,7 @@ always required, also for the first connector: the empty list has an `ETag` too.
   connector. Turn it off instead.
 - **To turn one on** (`Enabled`), it needs `AgreementDate` and every value that its kind requires. One that is off may be half
   entered. A secret that is not in the key store refuses nothing: `MissingSecrets` of the answer tells it.
+- **`AgreementDate` is no later than today**, by the practice's clock, also for one that is off: an agreement that isn't in force yet is none.
 - **One for each clearinghouse:** of the connectors that are on, no two have the same `ClearinghouseNum`, and only one has none.
 - A `ClearinghouseNum` that is entered anew is one that is there. What is sent as it is stored is refused for nothing of its own.
 - What doesn't fit is `422` `validation_failed`, with the member in `errors`, for example `Items[0].AgreementDate` or
@@ -68,7 +96,7 @@ Operation: `saveClearinghouseConnectors` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ClearinghouseConnectorsSave](#clearinghouseconnectorssave)
 
@@ -77,7 +105,7 @@ Request body (`application/json`): [ClearinghouseConnectorsSave](#clearinghousec
 | `200` | The connectors as saved, as `listClearinghouseConnectors` answers them. (application/json: [ClearinghouseConnectorList](#clearinghouseconnectorlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -93,7 +121,7 @@ Operation: `tryClearinghouseConnector` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -102,7 +130,7 @@ Request body (`application/json`): object
 | `200` | Whether it can work now. (application/json: [ClearinghouseConnectorTrial](#clearinghouseconnectortrial)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -114,21 +142,31 @@ Request body (`application/json`): object
 |---|---|---|---|
 | `Same` | `Held` | It is the payment that is there already: closed, nothing is posted | `Setup` |
 | `Import` | `Held` | It is another payment: imported and posted by the next run, which starts at once | `InsPayCreate` |
+| `Import` | `Imported`, with `DeletedEras` above 0 | Its ERAs that were deleted are imported again and posted by the next run, which starts at once; one that is there stays as it is | `InsPayCreate` |
 | `ByHand` | `Failed` | Somebody saw to it: closed, nothing is imported. `Reason` is required | `Setup` |
+| `Reopen` | `Decided` | The decision is taken back: the report waits again as before, and its alert is there again | The one that the decision needed |
 
-**A decision is final:** nothing takes it back, and a client says so before it sends one.
+**A decision is final** on a server that doesn't list the feature `ConnectorsWindow` on `/clearinghouse/connectors`: nothing takes it back there,
+and a client says so before it sends one.
+
+**`Reopen`** (with that feature) is for a mistaken `Same` or `ByHand`, at any time, for nothing was posted by them. An `Import` can be taken back only
+until the import of the report has begun, which is mostly at once. After that it is `409` `report_not_waiting`: what is posted is
+corrected as in any other ERA. A report that waits already has the same answer, and nothing changes. `CanReopen` says beforehand whether it can be. A `Failed`
+report that is opened again is tried again with the next run, so it may be imported then.
+
+**An ERA that was deleted** comes back only so, never by itself; on a server that lists the feature `ImportAgain` on `/clearinghouse/connectors`. Such an `Import` isn't taken back with `Reopen`: the ERA is deleted again.
 
 Each decision has an entry in the audit trail with who made it, `ByHand` with the reason. The same decision sent once more has the
 same answer and changes nothing. A report that doesn't wait for this decision, or not any more, is `409` `report_not_waiting`.
 While reports are being imported it is `409` `record_busy`: nothing was decided, send it again after the seconds in `Retry-After`. The
-report's alert closes. Emits `clearinghouse.connector.updated`.
+report's alert closes, but with `Reopen`. Emits `clearinghouse.connector.updated`.
 
 Operation: `decideClearinghouseConnectorReport` · since 1.0 · permission: `Setup` or `InsPayCreate` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ReportNum` | path | integer (int64) | **required** · The report's number (`Reports` of `listClearinghouseConnectors`; the `Code` of its alert ends with it). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ClearinghouseConnectorDecide](#clearinghouseconnectordecide)
 
@@ -137,7 +175,7 @@ Request body (`application/json`): [ClearinghouseConnectorDecide](#clearinghouse
 | `200` | The report as it is now. (application/json: [ClearinghouseConnectorReport](#clearinghouseconnectorreport)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -156,9 +194,10 @@ Request body (`application/json`): [ClearinghouseConnectorDecide](#clearinghouse
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [ClearinghouseConnector](#clearinghouseconnector) | **required** |
-| `Kinds` | array of [ClearinghouseConnectorKind](#clearinghouseconnectorkind) | **required** |
-| `Reports` | array of [ClearinghouseConnectorReport](#clearinghouseconnectorreport) | **required** · Those `Held` or `Failed`, oldest first. |
+| `Items` | array of [ClearinghouseConnector](#clearinghouseconnector) | **required** · Empty with `ReportsOnly`. |
+| `Kinds` | array of [ClearinghouseConnectorKind](#clearinghouseconnectorkind) | **required** · Empty with `ReportsOnly`. |
+| `Reports` | array of [ClearinghouseConnectorReport](#clearinghouseconnectorreport) | **required** · Those `Held` or `Failed`, oldest first. With `DecidedDays`, after them those decided within these days, the newest decision first, and then those imported within them of which an ERA was deleted. |
+| `DateTimeSecretsRead` | string (date-time) | When the server read its key store: at its last start. `MissingSecrets` is as of then. Left out with `ReportsOnly`. |
 
 ### ClearinghouseConnector
 
@@ -173,6 +212,8 @@ The first six members are what a save takes (`ClearinghouseConnectorEntry`); the
 | `AgreementDate` | string (date), or null | **required** |
 | `Values` | object | **required** |
 | `MissingSecrets` | array of string | **required** · The names in the server's key store of the secrets that it needs and that are not there. |
+| `IsUsed` | boolean | Whether it has sent claims or brought reports, so that it can't be left out of a save (`connector_in_use`). |
+| `HasStoppedAsking` | boolean | Whether the server has stopped asking the clearinghouse by itself, so that the account isn't locked: it refused what is entered (`State.LastError` says how). A trial that finds that it works starts it again (`tryClearinghouseConnector`), and so do changed settings, a person who sends a claim through it, and a start of the server. |
 | `State` | [ClearinghouseConnectorState](#clearinghouseconnectorstate) or null | **required** · How it is; `null` as long as it has never worked. One that is off keeps its last state. |
 
 ### ClearinghouseConnectorKind
@@ -180,6 +221,7 @@ The first six members are what a save takes (`ClearinghouseConnectorEntry`); the
 | Field | Type | Notes |
 |---|---|---|
 | `Name` | string | **required** |
+| `Label` | string | What a person reads for it. Shown as it is. |
 | `Settings` | array of [ClearinghouseConnectorSetting](#clearinghouseconnectorsetting) | **required** · In the order of the form. |
 
 ### ClearinghouseConnectorReport
@@ -188,15 +230,33 @@ A report that a person has to decide about, or has. The reason of a decision is 
 
 | Field | Type | Notes |
 |---|---|---|
-| `ReportNum` | integer (int64) | **required** |
+| `ReportNum` | integer (int64) | **required** · Its number among the connectors' reports. The operations of `/clearinghouse/reports` have other numbers and don't know it. |
 | `ConnectorName` | string | **required** |
 | `Type` | [ClearinghouseReportType](enums.md#clearinghousereporttype) or null | **required** · What it is; `null` for a kind that the server doesn't know. |
 | `State` | one of `Held`, `Failed`, `Decided`, `Imported` | **required** · `Held`: a payment with its payer, trace number and amount is there already. `Failed`: it could not be imported; it is tried again with every run. `Decided`: a person decided, and an `Import` is still to come. `Imported`: it is in the practice's records. |
 | `DateTimeMade` | string (date-time) | **required** · When the clearinghouse made it. |
 | `SameAsEtransNum` | integer (int64), or null | **required** · Of one that was `Held`: the ERA that is there already (`etrans.EtransNum`). |
+| `FailReason` | [ClearinghouseConnectorFailReason](enums.md#clearinghouseconnectorfailreason) or null | Why it is `Failed`; `null` for any other. |
+| `Payments` | array of [ClearinghouseConnectorPayment](#clearinghouseconnectorpayment) | The payments in it, in the file's order: what a person compares with the ERA that is there. Empty for a report that isn't an ERA, and for one that can't be read as one. |
+| `ShownBy` | one of `Era`, `Message` | Which operation shows it, with `EtransNum` 0 and its `ReportNum` as `ConnectorReportNum`. `Era`: `getEraEdit`. `Message`: `getEtransEdit`, for every other report, and for an ERA that can't be read as one. Nothing is entered by that. |
+| `CanReopen` | boolean | Whether `Reopen` takes its decision back. |
+| `DeletedEras` | integer | How many of its ERAs were deleted since it was imported. Above 0, the decision `Import` brings them back. From the version that lists the feature `ImportAgain` on `/clearinghouse/connectors`. |
 | `Decision` | [ClearinghouseConnectorDecision](enums.md#clearinghouseconnectordecision) or null | **required** |
 | `DecidedByUserNum` | integer (int64), or null | **required** |
 | `DateTimeDecided` | string (date-time), or null | **required** |
+
+### ClearinghouseConnectorPayment
+
+One payment of an ERA that a connector brought. A member that the message doesn't say, or that can't be read, is `null`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayerName` | string, or null | **required** |
+| `Amount` | number, money, or null | **required** · Without a sign; `IsCredit` has it. |
+| `IsCredit` | boolean | **required** · true: paid to the practice. false: taken from it. |
+| `DateEffective` | string (date), or null | **required** · The day of the payment. |
+| `TraceNumber` | string, or null | **required** · The number of the check or transfer. |
+| `ClaimCount` | integer | **required** · How many claims it is for. |
 
 ### ClearinghouseConnectorSetting
 
@@ -210,6 +270,8 @@ A report that a person has to decide about, or has. The reason of a decision is 
 | `Least` | integer (int64) | Of a `Number`. |
 | `Most` | integer (int64) | Of a `Number`. |
 | `Choices` | array of string | Of a `Choice`. |
+| `ChoiceLabels` | array of string | Of a `Choice`: what a person reads for each of `Choices`, in the same order. |
+| `IsServerKey` | boolean | Whether it takes the key of the clearinghouse's server, so that a client can put the `ServerKey` of a trial there once a person has compared it. |
 
 ### ClearinghouseConnectorState
 

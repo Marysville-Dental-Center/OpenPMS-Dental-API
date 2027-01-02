@@ -2,7 +2,7 @@
 
 # HL7 Interface
 
-The HL7 interface with another medical or practice system: its definitions (messages, segments and fields, in or out), the messages sent and received, and which procedures were sent. The HL7 service exchanges the messages; the client and the API queue them.
+The HL7 interface with another medical or practice system: its definitions (messages, segments and fields, in or out), the messages sent and received, and which procedures were sent. The server exchanges the messages itself, for each kind of definition once its feature is listed on `/hl7msgs`: a medical lab's result messages with `Hl7MedLab`, those of a medical or practice system with `Hl7Interface`.
 
 [Reference index](README.md) · Health records and labs
 
@@ -10,7 +10,7 @@ The HL7 interface with another medical or practice system: its definitions (mess
 
 **Saves:** [`saveHL7Def`](#post-hl7defssave)
 
-**Other operations:** [`setHL7MsgNote`](#put-hl7msgshl7msgnumnote)
+**Other operations:** [`sendHl7Charges`](#post-hl7msgscharges) · [`setHL7MsgNote`](#put-hl7msgshl7msgnumnote) · [`retryHL7Msg`](#post-hl7msgshl7msgnumretry)
 
 ## Simple operations
 
@@ -18,10 +18,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/hl7deffields` | [list](simple-hl7-interface.md#get-hl7deffields) · [get](simple-hl7-interface.md#get-hl7deffieldshl7deffieldnum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
-| `/hl7defmessages` | [list](simple-hl7-interface.md#get-hl7defmessages) · [get](simple-hl7-interface.md#get-hl7defmessageshl7defmessagenum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
-| `/hl7defs` | [list](simple-hl7-interface.md#get-hl7defs) · [get](simple-hl7-interface.md#get-hl7defshl7defnum) · [delete](simple-hl7-interface.md#delete-hl7defshl7defnum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
-| `/hl7defsegments` | [list](simple-hl7-interface.md#get-hl7defsegments) · [get](simple-hl7-interface.md#get-hl7defsegmentshl7defsegmentnum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
+| `/hl7defs` | [list](simple-hl7-interface.md#get-hl7defs) · [delete](simple-hl7-interface.md#delete-hl7defshl7defnum) | [`saveHL7Def`](hl7-interface.md#post-hl7defssave) |
 | `/hl7msgs` | [list](simple-hl7-interface.md#get-hl7msgs) · [get](simple-hl7-interface.md#get-hl7msgshl7msgnum) |  |
 | `/hl7procattaches` | [list](simple-hl7-interface.md#get-hl7procattaches) · [get](simple-hl7-interface.md#get-hl7procattacheshl7procattachnum) |  |
 
@@ -31,13 +28,19 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 **Save a HL7 definition with its rows.**
 
-Enabling a definition while another is enabled is refused with `409` `other_enabled`; the other is not disabled, and `detail` has its number. It is also refused with `409` `hl7_not_exchanged` when the program saves through the API and the API does not exchange messages of that kind yet: they would be neither fetched nor sent. One that is enabled can still be changed and disabled. An enabled one must say where its messages go. What the way of transmission does not use is emptied. A built-in one (`IsInternal`) is stored by enabling it (once: a second time is `409` `already_stored`, and `detail` has the number of the stored one, which is saved instead) and deleted by disabling it (the answer then has the key 0); its `Messages` are checked, not stored. The messages and segments of a copy of the laboratory definition are fixed; their fields are not. Another host or port in `SftpInSocket` needs `SftpPassword` entered again in the same save while one is stored, else 409 `secret_needed_again`. `HL7DefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getHL7DefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+Enabling a definition while another is enabled is refused with `409` `other_enabled`; the other is not disabled, and `detail` has its number. It is also refused with `409` `hl7_not_exchanged` when the program saves through the API and the API does not exchange messages of that kind yet: they would be neither fetched nor sent. One that is enabled can still be changed and disabled. An enabled one must say where its messages go. What the way of transmission does not use is emptied. A built-in one (`IsInternal`) is stored by enabling it (once: a second time is `409` `already_stored`, and `detail` has the number of the stored one, which is saved instead) and deleted by disabling it (the answer then has the key 0); its `Messages` are checked, not stored. The messages and segments of a copy of the laboratory definition are fixed; their fields are not. Another host or port in `SftpInSocket` needs `SftpPassword` entered again in the same save while one is stored; a save without it is 409 `secret_needed_again`.
+
+`HL7Server` and `HL7ServiceName` named the computer and the Windows service that exchanged the messages before the server did; they have no use and may be empty.
+
+A folder (`IncomingFolder`, `OutgoingFolder` with `ModeTx` `File`) has to be on a share that the server reaches: with the feature `Hl7Interface` on `/hl7msgs` an enabled definition with a folder on a computer's own disk, or on another share, is refused (`not_shared`). Whether the folder is there and can be written to is said by `Exchange`.
+
+After an enabled definition whose messages the server exchanges is saved, the server tries the connection once, for a few seconds, and the answer's `Exchange` says what it found. A connection that fails does not refuse the save: the other side may be off at the moment. `HL7DefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getHL7DefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
 
 Operation: `saveHL7Def` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `HL7DefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [HL7DefSave](#hl7defsave)
@@ -47,7 +50,7 @@ Request body (`application/json`): [HL7DefSave](#hl7defsave)
 | `200` | The record as stored. (application/json: [HL7DefWhole](#hl7defwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -70,8 +73,44 @@ Operation: `getHL7DefWhole` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The record with its rows. (application/json: [HL7DefWhole](#hl7defwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /hl7msgs/Charges`
+
+**Send a visit's charges or notes to the medical system.**
+
+Makes one charge message (DFT P03) that waits for the other system, from what is saved: the procedures, or a PDF of notes or of a treatment plan. `Source` says where staff send it from, and with that what goes:
+
+- `AppointmentFinish`, **Finish and Send** of Edit Appointment: the appointment's procedures, and the notes as a PDF. The procedures are marked as sent (`/hl7procattaches`), and the appointment counts as sent (`IsHL7MessageSent` of `getAppointmentEdit`).
+- `AppointmentNotes`, **Notes PDF** of the same window: the PDF alone. The appointment doesn't count as sent by it.
+- `TreatmentPlan`, the save of a treatment plan: its PDF alone, for the visit that the other system opened the program with.
+- `Chart`, the button of the Chart: the procedures of `ProcNums`, which are marked as sent, without a PDF.
+
+**Before Finish and Send sets the appointment complete**, the program checks what only it can check in time: notes that are not finished, notes without a signature (both by the settings of eClinicalWorks), duplicate procedures. This operation comes after that save. So it refuses duplicates, and doesn't ask for the first two again: completing a procedure can add a note that nobody has signed yet.
+
+409 `no_message_defined`: no definition is enabled that sends charges. 409 `already_sent`: a charge of this appointment waits or went, or procedures are in a message that waits or went: with `Chart` one of them is enough, with `AppointmentFinish` it is refused only when no other is left. `references` names these procedures, the first 50 of them, and `HL7MsgNum` a message of theirs once it has a number. What is changed afterwards is not sent, and staff make the same change in the other system. A message that failed doesn't count: it can be sent again (`retryHL7Msg`), or its procedures in a new one. 409 `duplicate_procedures`: the same code, tooth, surfaces and fee twice. 409 `question` `procedures_without_appointment`, when the definition asks for an appointment on each procedure. A refused or failed request has changed nothing. With the same `Idempotency-Key` no second message is made.
+
+**Who may:** for `AppointmentFinish` whoever may edit the appointment (`AppointmentEdit`, `AppointmentCompleteEdit` or `AppointmentCreate`); for `AppointmentNotes` whoever can open the window, as for `getAppointmentEdit`; `TPModule` for `TreatmentPlan`; `ChartModule` for `Chart`.
+
+Operation: `sendHl7Charges` · since 1.0 · permission: `AppointmentEdit` or `AppointmentCompleteEdit` or `AppointmentCreate` or `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `PUT /hl7msgs/{HL7MsgNum}/Note`
@@ -92,11 +131,41 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [HL7Msg](#hl7msg)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /hl7msgs/{HL7MsgNum}/Retry`
+
+**Read or send an HL7 message again.**
+
+One that came in (`InFailed`) is read again at once, as if it had just come; the answer says what became of it, and it can have failed again. One to the other system (`OutFailed`) waits again (`OutPending`) and goes out with the next ones. Needs the feature `Hl7Interface` on `/hl7msgs`. The alert about the message closes once it is taken or sent.
+
+**One that was sent already** (`OutSent`) goes once more only with `SendAgain` true, after staff were asked, from the message's own window. It stays as it is, and the answer's `HL7Msg` is a new message (`OutPending`): the same content with a control number of its own, by which the other system tells the two apart; its `Note` names the other one by its number. The Audit Trail has a line first. While that new one waits, another request gives the same one. A client sends an `Idempotency-Key`, so that a lost answer doesn't send it twice. The key's 24 hours count from its first use and no later use renews them: afterwards the same key would send another copy. So a client never repeats this by itself later than that, but looks at the messages first, whether the new one is there.
+
+`409` `not_failed`: the message is in another state, or it was sent and `SendAgain` wasn't. `409` `text_gone`: its text was blanked after four months.
+
+Operation: `retryHL7Msg` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `HL7MsgNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The message, and what of it was left out. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ## Schemas
@@ -135,6 +204,7 @@ A HL7 definition as it is to be. A field left out keeps its value; on a new row 
 | `SftpInSocket` | string, at most 255 characters | The socket used to connect to the Sftp server for retrieving inbound HL7 messages. Currently only used by MedLabv2_3 interfaces. This will be the address:port of the Sftp server to connect to for retrieving lab results. Example: server.address.com:20020 |
 | `HasLongDCodes` | boolean | Send procedure codes longer than 5 characters whole in outgoing DFT messages; when false they are cut to 5. |
 | `IsProcApptEnforced` | boolean | If true a message box will warn users if they try to send procedures from the chart module that are not attached to an appointment |
+| `AllowedAddresses` | array of string, at most 45 characters | IPv4 or IPv6 addresses, each of one computer: names, ranges, `0.0.0.0`, `::` and addresses of groups are refused (`invalid`). With another `ModeTx` than `TcpIp` any address is refused (`not_allowed`), and a definition that is saved with such a one keeps none of before. Left out, the stored ones stay. Needs the feature `Hl7Interface` on `/hl7msgs`. |
 | `SftpPassword` | string, at most 100 characters | The password at the SFTP server, never answered; left out, the stored one stays. |
 | `Messages` | array of [HL7DefMessageSave](#hl7defmessagesave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
@@ -188,7 +258,9 @@ All of: [HL7Def](#hl7def), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `SftpPasswordIsSet` | boolean | Whether a password for the SFTP server is stored. |
+| `SftpPasswordIsSet` | boolean | Whether a password for the SFTP server is stored. The server may keep it sealed elsewhere than in the definition's row. |
+| `Exchange` | object | How the exchange of an enabled definition goes that the server does itself (the features on `/hl7msgs`); left out for every other one. It changes by itself, so no `If-Match` compares it. |
+| `AllowedAddresses` | array of string | With `ModeTx` `TcpIp`: the IP addresses from which messages may come in on `IncomingPort`. Empty: from nobody. Left out by a server without the feature `Hl7Interface` on `/hl7msgs`. |
 | `Messages` | array of [HL7DefMessageWhole](#hl7defmessagewhole) | By `ItemOrder`. |
 
 ### HL7Def
@@ -293,13 +365,13 @@ One segment of an HL7 message definition, in order, and whether it can repeat or
 
 ### HL7Msg
 
-One HL7 message sent or received (`MsgText`), with its state (`HL7Status`: waiting to go out, sent, received, or failed), the patient and appointment it is about, and a note. Messages to send are made when the records they carry change; the HL7 service sends them and sets their state.
+One HL7 message sent or received (`MsgText`), with its state (`HL7Status`: waiting to go out, sent, received, or failed), the patient and appointment it is about, and a note. Messages to send are made when the records they carry change, and their state says what became of them.  The features of this resource say whose messages the server exchanges itself; whoever runs the server turns that on, and it lists none before. `Hl7MedLab`: it fetches a medical lab's result messages from the SFTP server of the enabled definition `MedLabv2_3`, each minute, and takes each in as `importMedLabMessage` does. They have no row here. A file is deleted at the laboratory once its messages are kept by the server.  `Hl7Interface`: it does the same for the enabled definition of a medical or practice system, by a shared folder, a TCP port or SFTP. A message that came in has its row here before it is read. Everything in it is looked up and decided before the first record is changed. One that is refused stays as `InFailed` with the reason in `Note`, staff get an alert, and `retryHL7Msg` reads it again, which goes on where it ended and enters nothing twice. What the practice has no entry for (an allergy, a medication) is left out and named there. Messages to the other system are written by the saves that cause them, and go out in the order of their numbers, at least once: one whose confirmation was lost goes again under the same control number.  `Hl7EcwOlder`: the same for eClinicalWorks where its program link is enabled and no definition is: its older formats, by the two folders of that link.  A program whose own service exchanged the messages does not update a practice with an enabled definition before its feature is listed (`getCapabilities`, which also answers before anyone is signed in).  **Messages to the other system are written by the saves themselves**, when a definition is enabled that sends their kind; their rows wait here (`OutPending`). `savePatientEdit` tells of the patient (A04 new, A08 otherwise, also when nothing was changed), and `addFamily` of each member, a minute later, so that the insurance saved right after is in it. Of an appointment tell `saveAppointmentEdit` (S12 new, S14 changed), `createRecallAppointment`, `schedulePlannedAppointment`, `createAppointment` and `createSchedulingBooking` (S12), `moveAppointment` (S13, or S12 from the unscheduled list by the pinboard), `completeAppointment` (S14), `breakAppointment`, `unscheduleAppointment` and `cancelSchedulingBooking` (S15), and a delete in the schedule or in Edit Appointment (S17, there only when the other system knows the appointment). A patient note is never told of. A client writes none of these rows, and no save waits for the other system or fails because of it. Patients made by a website or a form have no message of their own: their appointments' messages carry them. What the other system sent itself is not told back. A program before version 1.0 wrote these rows itself; beside one the server writes none. Charges are sent by `sendHl7Charges`.  In a value that is sent, the marks of a message (`\|`, `^`, `&`, `~`, the escape character) are escaped as HL7 asks.
 
 | Field | Type | Notes |
 |---|---|---|
 | `HL7MsgNum` | integer (int64) | read-only · Primary key |
 | `HL7Status` | [HL7MessageStatus](enums.md#hl7messagestatus) | The message's state, relative to this program: OutPending (waiting to be sent), OutSent, OutFailed, InProcessed or InFailed. |
-| `MsgText` | string | The actual HL7 message in its entirity |
+| `MsgText` | string | The message as text. A Social Security number in it is masked for a caller without `PatientSSNView`, a birth date for one without `PatientDOBView`. |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Many of the messages contain "Visit ID" which is equivalent to our AptNum |
 | `DateTStamp` | string (date-time), or null | read-only · Used to determine which messages are old so that they can be cleaned up |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |

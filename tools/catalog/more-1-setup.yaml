@@ -65,8 +65,8 @@ domains:
         label_one: alert category link
         event: alertcategorylink
         description: One alert type that belongs to an alert category. A category's types are changed by adding and deleting links.
-        ops: [list, get, create, delete]
-        filters: [AlertCategoryNum, AlertType]
+        ops: []
+        also_emits: [created, deleted]
         create_required: [AlertCategoryNum, AlertType]
         permissions: {read: [], create: [SecurityAdmin], delete: [SecurityAdmin]}
 
@@ -79,20 +79,8 @@ domains:
           One alert shown in the client's main window, for one clinic (`ClinicNum` -1: every clinic; `null`: the headquarters) or one user
           (`UserNum`), with what the user can do with it (`Actions`) and the window it opens (`FormToOpen`,
           `FKey`). Two alerts that are the same in every field but the key are shown as one, and read and deleted together.
-        ops: [list, get, create]
+        ops: [create]
         also_emits: [deleted]
-        filters:
-          - Type
-          - UserNum
-          - FKey
-          - name: Types
-            description: Only alerts of these types.
-            schema: {type: array, items: {$ref: '#/components/schemas/AlertType'}}
-          - name: ForUserNum
-            description: >-
-              Only the alerts this user is subscribed to (by type or category, for the user's clinics) and that
-              are addressed to everyone or to this user.
-            schema: {type: integer, format: int64, minimum: 1}
         create_required: [Type, Description]
         read_only: [SecDateTEntry]
         field_descriptions:
@@ -100,7 +88,7 @@ domains:
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           create: >-
-            Raises an alert. Any signed-in user may, as the client does when it notices something staff must see. One that is there already is raised again, and shown with it as one.
+            Raises an alert. Any signed-in user may raise what the client raises by itself when it notices something staff must see (`SignatureCleared`, `Pearl`, `Generic`); any other type needs `SecurityAdmin` of a user. One that is there already is raised again, and shown with it as one.
             Emits `alertitem.created`, on which clients show it to subscribed users.
         actions:
           - name: Mine
@@ -110,7 +98,8 @@ domains:
             summary: List the alerts the caller sees.
             description: >-
               The alerts of the types the caller subscribes to at this clinic (or at every clinic, `ClinicNum` -1 of a subscription), those for every clinic
-              of a type in any of their subscriptions, and those addressed to them; none that is addressed to somebody else. A radiology alert is only for the provider it names.
+              of a type in any of their subscriptions, and those addressed to them; none that is addressed to somebody else. A radiology alert is only for the provider it names,
+              and one that opens a medical lab only for users with `ChartModule`.
               `IsRead` is the caller's own mark.
             permission: []
             query:
@@ -169,12 +158,10 @@ domains:
         label_one: alert read mark
         event: alertread
         description: That one user has read one alert. An alert stays unread for a user until a mark exists.
-        ops: [list, get, create, delete]
-        filters: [AlertItemNum, UserNum, AlertItemNums]
+        ops: []
+        also_emits: [created, deleted]
         create_required: [AlertItemNum, UserNum]
         permissions: {read: [], create: [], delete: []}
-        descriptions:
-          create: Marks the alert read for the user. A caller marks alerts only for itself unless it has `SecurityAdmin`.
 
       - path: alertsubs
         saved_by: {create: [replaceAlertSubs], update: [replaceAlertSubs], delete: [replaceAlertSubs]}
@@ -186,7 +173,7 @@ domains:
           A user's subscription to an alert category, for one clinic (`ClinicNum` -1: every clinic; `null`: the headquarters, or a practice without clinics).
           Without one a user sees only the alerts addressed to them. `Type` is kept for older rows; new subscriptions use
           `AlertCategoryNum`.
-        ops: [list, get]
+        ops: [list]
         also_emits: [created, deleted]
         filters: [UserNum, AlertCategoryNum]
         create_required: [UserNum, AlertCategoryNum]
@@ -242,8 +229,7 @@ domains:
           print or fill a sheet, change an appointment's status or type, or change the patient's status.
           `ProcCodes` lists the procedure codes that trigger it, for procedure triggers. All of an automation's
           conditions must hold. The client runs automations; the API stores them.
-        ops: [list, get, delete]
-        filters: [Autotrigger, AutoAction]
+        ops: [delete]
         create_required: [Description, Autotrigger, AutoAction]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
@@ -267,6 +253,8 @@ domains:
             summary: Get the automations whose conditions are met at a step.
             description: |
               A client asks at the step itself (a patient is opened, a procedure completed, a claim made), once what was done is saved: the conditions are compared with what is stored now. The answer has the automations of `Trigger` whose conditions are all met for the patient, by `AutomationNum`, which is the order to run them in. What each does is in `getReferenceData` (`Automations`), and the client does it, each with the operation for it. An automation that isn't met is left out, and nothing is said of a condition.
+
+              Any signed-in user may ask, whatever their permissions: an automation is there for everybody at the step, so a warning must not be missing because the user may not open the problems, allergies, lab results or coverages that its condition is compared with. The answer therefore names the automation alone. A user who is limited to clinics gets the same answer.
 
               - With `ProcedureComplete` and `ProcSchedule`, only the automations that have one of `ProcCodes` in their own `ProcCodes` (spaces around a code don't count); without `ProcCodes` none.
               - The conditions `IsProcRequired`, `IsControlled` and `IsPatientInstructionPresent` are about the prescriptions `RxNums`, and `ClaimContainsProcCode` about the claim `ClaimNum`. Where these are not sent, or are another patient's, such a condition is not met. A controlled medication that has no `RxNum` is told with `HasControlledWithoutRx`, which counts for `IsControlled` only.
@@ -325,8 +313,7 @@ domains:
         description: >-
           One condition of an automation, comparing a patient or appointment field with a value. Conditions are ANDed. Written with
           its automation (`saveAutomation`).
-        ops: [list, get]
-        filters: [AutomationNum]
+        ops: []
         create_required: [AutomationNum, CompareField]
         permissions: {read: []}
 
@@ -339,8 +326,7 @@ domains:
           the number of surfaces, anterior or posterior, primary or permanent tooth and the other conditions of
           its items. `LessIntrusive` lets the client change a procedure's code without asking. Hidden auto codes
           are not offered.
-        ops: [list, get, delete]
-        filters: [IsHidden]
+        ops: [delete]
         create_required: [Description]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
@@ -382,8 +368,7 @@ domains:
         label: auto code items
         label_one: auto code item
         description: One procedure code of an auto code, chosen when all of its conditions hold. Written with its auto code (`saveAutoCode`).
-        ops: [list, get]
-        filters: [AutoCodeNum, CodeNum]
+        ops: []
         create_required: [AutoCodeNum, CodeNum]
         exclude: [OldCode]
         permissions: {read: []}
@@ -393,8 +378,7 @@ domains:
         label: auto code conditions
         label_one: auto code condition
         description: One condition of an auto code item (a number of surfaces, anterior or posterior, primary or permanent, and the like). Written with its auto code (`saveAutoCode`).
-        ops: [list, get]
-        filters: [AutoCodeItemNum]
+        ops: []
         create_required: [AutoCodeItemNum, Cond]
         permissions: {read: []}
 
@@ -412,7 +396,7 @@ domains:
           A saved view of the chart module's procedure list: which procedure statuses and other items show,
           which dates, whether notes show, and whether only the selected teeth show. The client shows the views
           in `ItemOrder`.
-        ops: [list, get, delete]
+        ops: [delete]
         create_required: [Description]
         exclude: [OrionStatusFlags]
         permissions: {read: [], create: [ChartViewsEdit], update: [ChartViewsEdit], delete: [ChartViewsEdit]}
@@ -454,8 +438,7 @@ domains:
           One of the program's standard reports as the reports menu shows it: its category, order, display name,
           and whether it is hidden or also on the submenu. The set of reports is fixed by the program
           (`InternalName`); only how they are shown changes.
-        ops: [list, get, update]
-        filters: [Category, IsHidden, InternalName]
+        ops: []
         read_only: [InternalName]
         permissions: {read: [], update: [Setup]}
         actions:
@@ -527,8 +510,8 @@ domains:
         description: >-
           A place (`FieldLocation`) where one patient field or appointment field definition (`FieldDefNum`, of
           `FieldDefType`) is hidden, while it still shows elsewhere.
-        ops: [list, get, create, delete]
-        filters: [FieldDefNum, FieldDefType, FieldLocation]
+        ops: []
+        also_emits: [created, deleted]
         create_required: [FieldDefNum, FieldDefType, FieldLocation]
         whole_list:
           order: by key
@@ -578,9 +561,8 @@ domains:
           How one field (`FieldName`; empty: every field) is imported from a filled form into the patient's
           record in one situation (`Situation`, such as a new patient, or a changed or an empty value): import
           it, review it, or ignore it. A rule for a field wins over the rule for every field. No import reads these rules any more, so they are not written.
-        ops: [list, get]
+        ops: []
         also_emits: [created, updated, deleted]
-        filters: [FieldName, Situation]
         create_required: [Situation, Action]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
@@ -593,9 +575,8 @@ domains:
           One tab of the client's dashboard: its grid size, its order and the dashboard it belongs to
           (`DashboardGroupName`), for one user or user group. The cells on it are `dashboardcells`. The API's own
           measures and dashboards are in the analytics part.
-        ops: [list, get]
+        ops: []
         also_emits: [created, deleted]
-        filters: [UserNum, UserGroupNum, DashboardGroupName]
         create_required: [DashboardTabName, DashboardGroupName]
         permissions: {read: [GraphicalReports], create: [GraphicalReportSetup], update: [GraphicalReportSetup], delete: [GraphicalReportSetup]}
         actions:
@@ -681,8 +662,8 @@ domains:
         description: >-
           One chart or grid on a dashboard tab, at a row and column, with its settings and how often it
           refreshes. `LastQueryTime` and `LastQueryData` keep the last result so the tab opens quickly.
-        ops: [list, get, create, update, delete]
-        filters: [DashboardLayoutNum, CellType]
+        ops: []
+        also_emits: [created, updated, deleted]
         create_required: [DashboardLayoutNum, CellType]
         read_only: [LastQueryTime, LastQueryData]
         permissions: {read: [GraphicalReports], create: [GraphicalReportSetup], update: [GraphicalReportSetup], delete: [GraphicalReportSetup]}

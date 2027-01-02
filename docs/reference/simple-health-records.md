@@ -419,7 +419,7 @@ One panel of medical lab results (not a dental lab case), as received in an HL7 
 |---|---|---|
 | `LabPanelNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `RawMessage` | string, at most 65,535 bytes | The HL7 message the panel came in, when it was imported. |
+| `RawMessage` | string, at most 65,535 bytes | The HL7 message the panel came in, when it was imported. A Social Security number in it is masked for a caller without `PatientSSNView`, a birth date for one without `PatientDOBView`. A save that sends it back as it was read doesn't change it. |
 | `LabNameAddress` | string, at most 255 characters | Both name and address in a single field. OBR-20 |
 | `DateTStamp` | string (date-time), or null | read-only · To be used for synch with web server |
 | `SpecimenCondition` | string, at most 255 characters | OBR-13. Usually blank. Example: hemolyzed |
@@ -435,7 +435,7 @@ Fields for a new LabPanel.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `RawMessage` | string, at most 65,535 bytes | The HL7 message the panel came in, when it was imported. |
+| `RawMessage` | string, at most 65,535 bytes | The HL7 message the panel came in, when it was imported. A Social Security number in it is masked for a caller without `PatientSSNView`, a birth date for one without `PatientDOBView`. A save that sends it back as it was read doesn't change it. |
 | `LabNameAddress` | string, at most 255 characters | Both name and address in a single field. OBR-20 |
 | `SpecimenCondition` | string, at most 255 characters | OBR-13. Usually blank. Example: hemolyzed |
 | `SpecimenSource` | string, at most 255 characters | The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither. |
@@ -457,7 +457,7 @@ The LabPanel fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `RawMessage` | string, at most 65,535 bytes | The HL7 message the panel came in, when it was imported. |
+| `RawMessage` | string, at most 65,535 bytes | The HL7 message the panel came in, when it was imported. A Social Security number in it is masked for a caller without `PatientSSNView`, a birth date for one without `PatientDOBView`. A save that sends it back as it was read doesn't change it. |
 | `LabNameAddress` | string, at most 255 characters | Both name and address in a single field. OBR-20 |
 | `SpecimenCondition` | string, at most 255 characters | OBR-13. Usually blank. Example: hemolyzed |
 | `SpecimenSource` | string, at most 255 characters | The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither. |

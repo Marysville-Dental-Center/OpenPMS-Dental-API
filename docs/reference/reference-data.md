@@ -134,7 +134,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `PatFieldPickItems` | [PatFieldPickItem](#patfieldpickitem) |  |  | `patfielddef.*` |
 | `PayPeriods` | [PayPeriod](#payperiod) | `DateStart` |  | `payperiod.*` |
 | `Pharmacies` | [Pharmacy](#pharmacy) | `StoreName` |  | `pharmacy.*` |
-| `Prefs` | [Pref](#pref) |  | Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, without `OpenDentalServiceHeartbeat`, which is renewed every few minutes, and without those of `PrefsOfJobs`. The `ValueString` of `DistributorKey` is only `1` or `0`, never the stored text: `0` where that is blank, `0` or `false`, else `1`; its `Comments` is blank. Without the rows `AgingBeginDateTime`, `ArchiveKey`, `ArchivePassHash`, `BillingElectPassword`, `BroadcasterErrorAlertEmailSecret`, `CanadaODAMemberPass`, `CentralManagerPassHash`, `CentralManagerPassSalt`, `CentralManagerSyncCode`, `ClaimReportReceiveLastDateTime`, `CustomersHQMySqlPassHash`, `DateLastAging`, `DynamicPayPlanLastDateTime`, `DynamicPayPlanStartDateTime`, `EHREmailPassword`, `EmailPassword`, `FamilyBalancerDateLastRun`, `GlobalUpdateWriteOffLastClinicCompleted`, `HQVideoToken`, `HelpKey`, `InsPlanMergeInProgress`, `MassEmailSecret`, `NewCropPassword`, `OpenDentalServiceHeartbeat`, `PracticeBankNumber`, `ReadOnlyServerMySqlPassHash`, `RecurringChargesAutomatedLastDateTime`, `RecurringChargesBeginDateTime`, `RegistrationKey`, `RepeatingChargesBeginDateTime`, `RepeatingChargesLastDateTime`, `ReportingServerMySqlPassHash`, `ServicesHqMySqpPasswordObf`, `SignalLastClearedDate`, `TerminalClosePassword`, `TrojanExpressCollectPassword`, `UpdateStreamLinePassword`, `UpdateWebProxyPassword`, `VoiceMailSMB2Password`. | `preference.*` |
+| `Prefs` | [Pref](#pref) |  | Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber` and `NetworkScannersAndPrinters`, whose values depend on who asks, without `OpenDentalServiceHeartbeat`, which is renewed every few minutes, and without those of `PrefsOfJobs`. The `ValueString` of `DistributorKey` is only `1` or `0`, never the stored text: `0` where that is blank, `0` or `false`, else `1`; its `Comments` is blank. Without the rows `AgingBeginDateTime`, `ArchiveKey`, `ArchivePassHash`, `BillingElectPassword`, `BroadcasterErrorAlertEmailSecret`, `CanadaODAMemberPass`, `CentralManagerPassHash`, `CentralManagerPassSalt`, `CentralManagerSyncCode`, `ClaimReportReceiveLastDateTime`, `CustomersHQMySqlPassHash`, `DateLastAging`, `DynamicPayPlanLastDateTime`, `DynamicPayPlanStartDateTime`, `EHREmailPassword`, `EmailPassword`, `FamilyBalancerDateLastRun`, `GlobalUpdateWriteOffLastClinicCompleted`, `HQVideoToken`, `HelpKey`, `InsPlanMergeInProgress`, `MassEmailSecret`, `NetworkScannersAndPrinters`, `NewCropPassword`, `OpenDentalServiceHeartbeat`, `PracticeBankNumber`, `ReadOnlyServerMySqlPassHash`, `RecurringChargesAutomatedLastDateTime`, `RecurringChargesBeginDateTime`, `RegistrationKey`, `RepeatingChargesBeginDateTime`, `RepeatingChargesLastDateTime`, `ReportingServerMySqlPassHash`, `ServicesHqMySqpPasswordObf`, `SignalLastClearedDate`, `TerminalClosePassword`, `TrojanExpressCollectPassword`, `UpdateStreamLinePassword`, `UpdateWebProxyPassword`, `VoiceMailSMB2Password`. | `preference.*` |
 | `PrefsOfJobs` | [Pref](#pref) |  | The preferences that only the practice's jobs write: when each ran last, that it is running, how far it is. A list of its own, as they change every night and the others seldom. Only the rows `AgingBeginDateTime`, `ClaimReportReceiveLastDateTime`, `DateLastAging`, `DynamicPayPlanLastDateTime`, `DynamicPayPlanStartDateTime`, `FamilyBalancerDateLastRun`, `GlobalUpdateWriteOffLastClinicCompleted`, `InsPlanMergeInProgress`, `RecurringChargesAutomatedLastDateTime`, `RecurringChargesBeginDateTime`, `RepeatingChargesBeginDateTime`, `RepeatingChargesLastDateTime`, `SignalLastClearedDate`. | `preference.*` |
 | `Printers` | [Printer](#printer) |  |  | `printer.*` |
 | `ProcApptColors` | [ProcApptColor](#procapptcolor) | `CodeRange` |  | `procapptcolor.*` |
@@ -143,7 +143,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `ProcCodeNotes` | [ProcCodeNote](#proccodenote) |  |  | `proccodenote.*` |
 | `ProcMultiVisits` | [ProcMultiVisit](#procmultivisit) |  | Only those of groups in process (`IsInProcess`). Without `PatNum`, `SecDateTEntry`, `SecDateTEdit`. | `referencedata.procmultivisits.changed` |
 | `ProcedureCodes` | [ProcedureCode](#procedurecode) | `ProcCat`, `ProcCode` |  | `procedurecode.*` |
-| `ProgramProperties` | [ProgramProperty](#programproperty) |  | As `listProgramProperties` answers them to the caller, but without its permission: the `PropertyValue` of a credential is left out, and that of one marked `IsHighSecurity` for a caller without `Setup`. A row without a value always has `IsMasked` or `IsHighSecurity` true; `getPatientForProgramLink` answers it with a link that the program has a bridge for. Depends on who asks. | `referencedata.programproperties.changed` |
+| `ProgramProperties` | [ProgramProperty](#programproperty) |  | For every caller: the `PropertyValue` of a credential is left out, and that of one marked `IsHighSecurity` for a caller without `Setup`. A row without a value always has `IsMasked` or `IsHighSecurity` true; `getPatientForProgramLink` answers it with a link that the program has a bridge for. Depends on who asks. | `referencedata.programproperties.changed` |
 | `Programs` | [Program](#program) | `ProgDesc` |  | `program.*` |
 | `ProviderClinicLinks` | [ProviderClinicLink](#providercliniclink) |  |  | `providercliniclink.*` |
 | `ProviderErxs` | [ProviderErx](#providererx) | `NationalProviderID` |  | `referencedata.providererxs.changed` |
@@ -184,7 +184,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `200` | The lists asked for, in the order of the table. (application/json: [ReferenceLists](#referencelists)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /records/Names`
@@ -213,7 +213,7 @@ Request body (`application/json`): [ReferenceRecordNameRequest](#referencerecord
 | `200` | The records, named for the caller. (application/json: [ReferenceRecordNames](#referencerecordnames)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -228,7 +228,7 @@ One account in the practice's chart of accounts (asset, liability, equity, incom
 | `AccountNum` | integer (int64) | read-only · Primary key |
 | `Description` | string, at most 255 characters |  |
 | `AcctType` | [AccountType](enums.md#accounttype) | Asset, Liability, Equity,Revenue, Expense |
-| `BankNumber` | string, at most 255 characters | For an asset account, the bank account number on deposit slips. |
+| `BankNumber` | string, at most 255 characters | For an asset account, the bank account number on deposit slips. Only for a signed-in user with `AccountingEdit`; otherwise left out, and always for a client without a signed-in user. |
 | `Inactive` | boolean | Set to true to not normally view this account in the list |
 | `AccountColor` | integer (int32) |  |
 | `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
@@ -547,17 +547,17 @@ A connection the client sends electronic claims and eligibility requests through
 | `Payors` | string, at most 65,535 bytes | The payer IDs sent through this clearinghouse, separated by commas. |
 | `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) | The format of the file that gets sent electronically |
 | `ISA05` | string, at most 255 characters | Sender ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
-| `SenderTIN` | string, at most 255 characters | Used in ISA06, GS02, 1000A NM1, and 1000A PER. If blank, the practice is the sender: the TIN of the practice's billing provider (X12-SENDER, docs/port-notes/X12-SENDER.md). Can be overridden by clinic-level clearinghouses |
+| `SenderTIN` | string, at most 255 characters | Used in ISA06, GS02, 1000A NM1, and 1000A PER. If blank, the practice is the sender: the TIN of the practice's billing provider (X12-SENDER, docs/port-notes/X12-SENDER.md). Can be overridden by clinic-level clearinghouses. Only for a signed-in user with `Setup`; otherwise left out, and always for a client without a signed-in user. |
 | `ISA07` | string, at most 255 characters | Receiver ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
-| `ISA08` | string, at most 255 characters | Receiver ID, also used in GS03, as the clearinghouse gives it. |
+| `ISA08` | string, at most 255 characters | Receiver ID, also used in GS03, as the clearinghouse gives it. With the `Eformat` `Canadian` it is the number of the software (field A06 of CDAnet), three letters or digits, as the practice's network gives it: a program makes no file while it is anything else. |
 | `ISA15` | string, at most 255 characters | "P" for Production or "T" for Test |
 | `ResponsePath` | string, at most 255 characters | The path that all incoming response files will be saved to. \ is now optional. Can be overridden by clinic-level clearinghouses |
 | `LastBatchNumber` | integer (int32) | set on create only · Each clearinghouse increments their batch numbers by one each time a claim file is sent. User never sees this number. Maxes out at 999, then loops back to 1. This field must NOT be cached and must be ignored in the code except where it explicitly retrieves it from the db. Defaults to 0 for brand new clearinghouses, which causes the first batch to go out as #1 |
 | `SenderName` | string, at most 255 characters | Used in 1000A NM1 and 1000A PER. But if SenderTIN is blank, then the practice title is used instead (X12-SENDER). Can be overridden by clinic-level clearinghouses |
 | `SenderTelephone` | string, at most 255 characters | Sender's phone in the 1000A PER segment, 10 digits or blank (blank: the practice's phone, when `SenderTIN` is blank). A clinic row may override it. |
 | `GS03` | string, at most 255 characters | Usually the same as ISA08, but at least one clearinghouse uses a different number here |
-| `ISA02` | string, at most 10 characters | Authorization information (ISA02). Almost always blank; a few payers require it. |
-| `ISA04` | string, at most 10 characters | Security information (ISA04). Almost always blank; a few payers require it. |
+| `ISA02` | string, at most 10 characters | Authorization information (ISA02). Almost always blank; a few payers require it. From the program's next release it is left out for everybody, and `HasISA02` says whether there is one. Only for a signed-in user with `Setup`; otherwise left out, and always for a client without a signed-in user. |
+| `ISA04` | string, at most 10 characters | Security information (ISA04). Almost always blank; a few payers require it. From the program's next release it is left out for everybody, and `HasISA04` says whether there is one. Only for a signed-in user with `Setup`; otherwise left out, and always for a client without a signed-in user. |
 | `ISA16` | string, at most 2 characters | X12 component element separator, as a two-digit hexadecimal ASCII code; blank means 3A (':'). A few payers require another. |
 | `SeparatorData` | string, at most 2 characters | X12 data element separator, as a two-digit hexadecimal ASCII code; blank means 2A ('*'). A few payers require another. |
 | `SeparatorSegment` | string, at most 2 characters | X12 segment terminator, as a two-digit hexadecimal ASCII code; blank means 7E ('~'). A few payers require another. |
@@ -566,7 +566,7 @@ A connection the client sends electronic claims and eligibility requests through
 | `IsEraDownloadAllowed` | [EraBehaviors](enums.md#erabehaviors) | EraBehaviors.DownloadAndReceive by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
 | `IsClaimExportAllowed` | boolean | True by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
 | `IsAttachmentSendAllowed` | boolean | Whether claim attachments are sent electronically through this clearinghouse. |
-| `LocationID` | string, at most 255 characters | An identifier the clearinghouse gave the practice, if it uses one. |
+| `LocationID` | string, at most 255 characters | An identifier the clearinghouse gave the practice, if it uses one. For ClaimConnect it is the key that XConnect asks for: from the program's next release it is left out for that connection, in a clinic's row too, and comes with the sign-in alone (`WithSignIn` of `beginLegacyClaimSend` and `beginLegacyRequest`). |
 | `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) | read-only · How the claims reach the clearinghouse. Written by `saveClearinghouse`. |
 | `HasLocationID` | boolean | read-only · Whether the row has a `LocationID`. From the version that serves `getTreatPlanModule`. |
 | `HasISA02` | boolean | read-only · Whether the row has an `ISA02` that isn't blank. From the version that serves `getTreatPlanModule`. |
@@ -598,7 +598,7 @@ A location of the practice. A single-location practice has none, and its records
 | `PayToState` | string, at most 255 characters | Overrides practice PayToState if PayToAddress is not blank |
 | `PayToZip` | string, at most 255 characters | Overrides practice PayToZip if PayToAddress is not blank |
 | `Phone` | string, at most 255 characters | Does not include any punctuation. Exactly 10 digits or blank in USA and Canada |
-| `BankNumber` | string, at most 255 characters | The account number for deposits |
+| `BankNumber` | string, at most 255 characters | The account number for deposits. Only for a signed-in user with `ClinicEdit`; otherwise left out, and always for a client without a signed-in user. |
 | `DefaultPlaceService` | [PlaceOfService](enums.md#placeofservice) | Usually 0 unless a mobile clinic for instance |
 | `InsBillingProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. 0=Default practice provider, -1=Treating provider |
 | `Fax` | string, at most 50 characters | Does not include any punctuation. Exactly 10 digits or empty in USA and Canada |
@@ -938,10 +938,10 @@ A person who works at the practice and keeps a time card. `ClockStatus` shows wh
 | `IsHidden` | boolean | If hidden, the employee will not show on the list |
 | `ClockStatus` | string, at most 255 characters | read-only · This is just text used to quickly display the clockstatus. eg Working,Break,Lunch,Home, etc |
 | `PhoneExt` | integer (int32) | The phone extension for the employee. e.g. 101,102,etc. This field is only visible for user editing if the pref DockPhonePanelShow is true (1) |
-| `PayrollID` | string, at most 255 characters | Used to store the payroll identification number used to generate payroll reports. ADP uses six digit number between 000051 and 999999 |
-| `WirelessPhone` | string, at most 255 characters |  |
+| `PayrollID` | string, at most 255 characters | Used to store the payroll identification number used to generate payroll reports. ADP uses six digit number between 000051 and 999999. Only for a signed-in user with `Setup`, or for the user's own employee; otherwise left out, and always for a client without a signed-in user. |
+| `WirelessPhone` | string, at most 255 characters | Only for a signed-in user with `Setup`, or for the user's own employee; otherwise left out, and always for a client without a signed-in user. |
 | `EmailWork` | string, at most 255 characters |  |
-| `EmailPersonal` | string, at most 255 characters |  |
+| `EmailPersonal` | string, at most 255 characters | Only for a signed-in user with `Setup`, or for the user's own employee; otherwise left out, and always for a client without a signed-in user. |
 | `IsFurloughed` | boolean |  |
 | `IsWorkingHome` | boolean |  |
 | `ReportsTo` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
@@ -1393,7 +1393,7 @@ An individual pharmacy store.
 
 ### Pref
 
-One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`, whose format depends on the preference). Read them by name. Preferences that hold credentials (passwords, keys, tokens, account secrets) are never returned. `savePreferences` writes them: which keys, who may change each and what its value may be is in the table of keys, `docs/reference/preference-keys.md`. A preference cannot be created or deleted otherwise; the set is fixed by the program's version. `PrefNum` is only a row number.
+One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`, whose format depends on the preference). Read them by name. Preferences that hold credentials (passwords, keys, tokens, account secrets) are never returned. `savePreferences` writes them: which keys, who may change each and what its value may be is in the table of keys, `docs/reference/preference-keys.md`. A preference cannot be created or deleted otherwise; the set is fixed by the program's version. One more is the web app's alone, `NetworkScannersAndPrinters` (below), where the server lists the feature of that name on `/preferences`. `PrefNum` is only a row number. The row of `PracticeBankNumber` has its `ValueString` only for a signed-in user with `Setup`, `SetupWizard` or `DepositSlips`; for everybody else it is missing, never blank. **`NetworkScannersAndPrinters`** has its whole value only for a signed-in user with `Setup`. Everybody else gets names, in the same form: of a scanner `Id`, `Name`, `IsEncrypted` (whether its address begins with `https`) and `FirstFor` where there is one, of a printer `Id` and `Name`. No address, no certificate mark, no queue.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1578,13 +1578,13 @@ A dentist, hygienist or other provider, or a non-person billing entity (`IsNotPe
 | `Suffix` | string, at most 100 characters | eg. DMD or DDS |
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
 | `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `SSN` | string, at most 12 characters | or TIN. No punctuation |
+| `SSN` | string, at most 12 characters | or TIN. No punctuation. Only for a signed-in user with `ProviderEdit`; otherwise left out, and always for a client without a signed-in user. |
 | `IsSecondary` | boolean | True if hygienist |
 | `ProvColor` | integer (int32) | Color that shows in appointments |
 | `IsHidden` | boolean | If true, provider will not show on any lists |
 | `UsingTIN` | boolean | True if the SSN field is actually a Tax ID Num |
 | `SigOnFile` | boolean | Signature on file |
-| `MedicaidID` | string, at most 20 characters |  |
+| `MedicaidID` | string, at most 20 characters | Only for a signed-in user with `ProviderEdit`; otherwise left out, and always for a client without a signed-in user. |
 | `OutlineColor` | integer (int32) | Color that shows in appointments as outline when highlighted |
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum Used in dental schools. Each student is a provider. This keeps track of which class they are in |
 | `NationalProvID` | string, at most 255 characters | US NPI, and Canadian CDA provider number |
@@ -1603,10 +1603,10 @@ A dentist, hygienist or other provider, or a non-person billing entity (`IsNotPe
 | `IsHiddenReport` | boolean | Determines whether the provider will show on standard reports |
 | `IsErxEnabled` | [ErxEnabledStatus](enums.md#erxenabledstatus) | Indicates whether or not the provider has individually agreed to accept eRx charges. Defaults to Disabled for new providers |
 | `SchedNote` | string, at most 255 characters | Indicates if the provider should only be scheduled in a certain way (e.g. Root canals only) |
-| `Birthdate` | string (date), or null | The birthdate of the provider |
+| `Birthdate` | string (date), or null | The birthdate of the provider. Only for a signed-in user with `ProviderEdit`; otherwise left out, and always for a client without a signed-in user. |
 | `WebSchedDescript` | string, at most 500 characters | The description of the provider that is displayed to patients in Web Sched |
 | `WebSchedImageLocation` | string, at most 255 characters | The image of the provider that is displayed to patients in Web Sched. File name only (path not included). This should be a file name in the A to Z folder |
-| `HourlyProdGoalAmt` | number, money | The hourly production goal amount of the provider |
+| `HourlyProdGoalAmt` | number, money | The hourly production goal amount of the provider. Only for a signed-in user with `ProviderEdit`; otherwise left out, and always for a client without a signed-in user. |
 | `DateTerm` | string (date), or null | The date that the provider's term ends. This can be used to prevent appointments from being scheduled, appointments from being marked complete, prescriptions from being prescribed, and claims from being sent |
 | `PreferredName` | string, at most 100 characters | The preferred name of the provider, shows what will be displayed to patients in eClipboard |
 | `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. The provider's default claim form; when set it comes before pref.DefaultClaimForm and insplan.ClaimFormNum. 0 when not set. Added by Open Dental 26.2 |
@@ -1779,7 +1779,7 @@ Someone who refers patients to the practice or receives them: another dentist or
 | `LName` | string, at most 100 characters | Last name |
 | `FName` | string, at most 100 characters | First name |
 | `MName` | string, at most 100 characters | Middle name or initial |
-| `SSN` | string, at most 11 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims |
+| `SSN` | string, at most 11 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims. Only for a signed-in user with `ReferralEdit`; otherwise left out, and always for a client without a signed-in user. |
 | `UsingTIN` | boolean | Specificies if SSN is real SSN |
 | `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `ST` | string, at most 2 characters | State |
@@ -2042,7 +2042,7 @@ A group of users with a set of permissions (`grouppermissions`). A group with us
 |---|---|---|
 | `UserGroupNum` | integer (int64) | read-only · Primary key |
 | `Description` | string, at most 255 characters |  |
-| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager keeps this group (`UserGroupNumCEMT` is not 0). Computed when read, and not written. |
+| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager, a tool of former releases, left its number on this group (`UserGroupNumCEMT` is not 0). Computed when read, and not written. It changes nothing (see `saveUserod`). |
 
 Never returned: `UserGroupNumCEMT`.
 
@@ -2091,9 +2091,9 @@ A person (or program) who signs in. A user may be linked to an employee (for tim
 | `FailedAttempts` | integer (int32) | read-only · How many times the user has failed to sign in since they last did. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `DomainUser` | string, at most 255 characters | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
-| `DateTLastLogin` | string (date-time), or null | read-only · Minimum date if last login date and time is unknown. Otherwise contians the last date and time this user successfully logged in |
+| `DateTLastLogin` | string (date-time), or null | read-only · When the user last signed in. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `DisplayName` | string | read-only · The name the program shows for the user: the linked employee's first and last name, else the user name. Computed when read; not a column, and not written. |
-| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager keeps this user (`UserNumCEMT` is not 0). Computed when read, and not written. |
+| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager, a tool of former releases, left its number on this user (`UserNumCEMT` is not 0). Computed when read, and not written. It changes nothing (see `saveUserod`). |
 
 Never returned: `BadgeId`, `EClipboardClinicalPin`, `MobileWebPin`, `MobileWebPinFailedAttempts`, `Password`, `UserGroupNum`, `UserNumCEMT`.
 
@@ -2123,7 +2123,7 @@ One column of a wiki list (`ListName`, `ColName`): its width, whether it is hidd
 
 ### WikiPage
 
-The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). The versions before it are in `wikipagehists`. `IsLocked` says that only users with `WikiAdmin` could change it. `PageContentPlainText` is the content without markup, for searching.
+The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). Saving a page keeps the version it replaces in `wikipagehists`. A locked page (`IsLocked`) can only be changed by users with `WikiAdmin`. `PageContentPlainText` is the content without markup, for searching.
 
 | Field | Type | Notes |
 |---|---|---|

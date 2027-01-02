@@ -116,10 +116,12 @@ domains:
             permission: [DefEdit]
             query:
               - {name: Confirm, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.', schema: {type: array, items: {type: string, enum: [task_attachment_category]}}, style: form, explode: false}
+            tells_changed: true
             request:
               type: object
               required: [DefNumFrom, DefNumInto]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 DefNumFrom: {type: integer, format: int64, minimum: 1}
                 DefNumInto: {type: integer, format: int64, minimum: 1}
             response: none
@@ -176,8 +178,18 @@ domains:
           the preference). Read them by name. Preferences that hold credentials (passwords, keys, tokens, account
           secrets) are never returned. `savePreferences` writes them: which keys, who may change each and what its value may be is
           in the table of keys, `docs/reference/preference-keys.md`. A preference cannot be created or deleted otherwise; the
-          set is fixed by the program's version. `PrefNum` is only a row number.
+          set is fixed by the program's version. One more is the web app's alone, `NetworkScannersAndPrinters` (below), where the server lists the feature of that name on `/preferences`. `PrefNum` is only a row number. The row of `PracticeBankNumber` has its
+          `ValueString` only for a signed-in user with `Setup`, `SetupWizard` or `DepositSlips`; for everybody else it is missing, never blank.
+
+          **`NetworkScannersAndPrinters`** has its whole value only for a signed-in user with `Setup`. Everybody else gets names, in the same form: of a scanner `Id`, `Name`, `IsEncrypted` (whether
+          its address begins with `https`) and `FirstFor` where there is one, of a printer `Id` and `Name`. No address, no certificate mark, no queue.
         ops: [list, get]
+        list_certificate_alone: true
+        descriptions:
+          list: >-
+            A registered web server whose users are at browsers (`ServesBrowsers`) asks for `NetworkScannersAndPrinters` with its certificate alone, without a token, and gets the whole
+            value: it works with the devices, and who asks it for a scan need not know where the scanner is. `PrefName` is the only parameter then, and no other preference is answered so
+            (`401` `token_required`). A request with a token that has ended is refused as everywhere.
         filters:
           - PrefName
           - name: PrefNames
@@ -201,6 +213,14 @@ domains:
               **Permission**: each key has its own; one the caller may not change refuses the whole save (`403` `not_granted`, where
               `errors` names every such key and the permission it needs). Some need a second permission, for every change or for some values only. A few are never saved by a service, whatever it is granted,
               and the day of the backup reminder may be set to today by any member of staff, in a save of its own: the table says which.
+              Any signed-in user saves `EhrEmergencyNow`, `WikiCreatePageFromLink` and `WikiDetectLinks`, and `AutoImportFolder` while it is blank, which the table has with `Setup`:
+              only a client without a user needs it for them. With other keys in the same save, those need their own permissions.
+              From the program's next release seven keys, `Setup`'s in the table, need the permission of the window that has them then, and `Setup` is not enough:
+              `BillingShowTransSinceBalZero` `Billing`; `ShowFeatureSuperfamilies`, `ShowFeaturePatientClone`, `ShowFeeSchedGroups` and `ShowFeatureGoogleMaps`
+              `ShowFeatures`; `AccountingSoftware` and `AccountingInvoiceAttachmentsSaveInDatabase` `AccountingEdit`, whatever its date limit.
+              Until then the first three take `Setup` or that permission.
+              A setting that several windows have takes the permission of any of them, beside `Setup`: `SetupWizard` for the practice's information and the imaging
+              window's defaults (`ImageWindowingMin`, `ImageWindowingMax`), `SecurityAdmin` for Report Setup, `ManageModule` for Time Card Setup.
 
 
               **Refused as a whole**, with the place and the name of each key at fault in `errors`: a name the API does not know, or
@@ -210,7 +230,7 @@ domains:
               have, a record that does not exist, is hidden or is of the wrong kind, and codes that are not procedure codes, by
               name (`400`); a user group with `SecurityAdmin` as the one for a dental school's new students or instructors (`409`
               `school_group_admin`); `SecurityLockDate`, `SecurityLockDays` or `SecurityLockIncludesAdmin` while
-              `CentralManagerSecurityLock` is on, because the Central Manager keeps them then (`409` `central_lock`; the value that is stored may be sent). The table says where a hidden record may be chosen. A value that is stored already is accepted, whatever it is. `errors` has every key at fault, each with its own
+              `CentralManagerSecurityLock` is on (`409` `central_lock`), until the version that serves `getEFormKind` only: then they are the practice's, whatever a tool of former releases had set. The table says where a hidden record may be chosen. A value that is stored already is accepted, whatever it is. `errors` has every key at fault, each with its own
               `code`; the status and the `code` of the answer are those of the first reason in this order: the name, the permission,
               the value, another computer, a rule between keys.
 
@@ -241,7 +261,7 @@ domains:
 
 
               **The electronic statements' address**: when `BillingElectStmtUploadURL` goes to another server, `EbillSignIns` has every row of `listEbills` with
-              `HasCredentials`, each with its sign-in or with both `null`, which removes it; else the save is refused (`409` `secret_needed_again`, `errors` names `EbillSignIns`).
+              `HasCredentials`, each with its sign-in or with both `null`, which removes it; a save without them is refused (`409` `secret_needed_again`, `errors` names `EbillSignIns`).
               The sign-ins are kept before the address is written.
             permission: []
             request:
@@ -390,9 +410,8 @@ domains:
           A preference's value for one clinic, overriding the practice-wide value for that clinic. A clinic without
           a row uses the practice-wide preference. Credentials are never stored or returned here. Written with `setClinicPrefs`, and
           three with the clinic (`saveClinic`).
-        ops: [list, get]
+        ops: []
         also_emits: [created, deleted]
-        filters: [PrefName]
         create_required: [ClinicNum, PrefName, ValueString]
         read_as: {PrefName: {as: text, why: 'The preference''s name as stored: one of `PrefName`, or in a row of an older or newer program version another one.'}}
         permissions:
@@ -421,7 +440,7 @@ domains:
               Defaults window sends `null` for a sheet that is the practice's too.
 
               **Another computer**: when a key has another value than `ValueOld` by now, nothing is written (`409` `changed_elsewhere`, with every such key). A key that has the new value already counts as saved, so a save that stopped
-              part-way is finished by the same request. The clinic is one the caller may use (`400` `not_found`).
+              part-way is finished by the same request. The clinic is one the caller may use (`403` `clinic_restricted`; `400` `not_found` when there is none).
 
               Everything is checked before the first write, and only values that differ are written. Entered in the security log as by `savePreferences`, with the clinic's abbreviation. Emits `clinicpref.created`,
               `clinicpref.updated` and `clinicpref.deleted`. Waits for another save of clinics' preferences, at most ten seconds (`409` `record_busy`).
@@ -474,7 +493,7 @@ domains:
           read: []
           delete: [Setup]
         descriptions:
-          delete: Deletes the workstation with its printer choices; its settings (`computerprefs`) stay. The alert of images that wait on it (`ImagesNotTaken` of `recordComputerHeartbeat`) is resolved.
+          delete: Deletes the workstation with its printer choices; its settings (`computerprefs`) stay. The alerts of what waits on it (`ImagesNotTaken`, `CardAnswersKept` and `ClockPunchesKept` of `recordComputerHeartbeat`) are resolved.
         actions:
           - name: Server
             scope: collection
@@ -542,7 +561,8 @@ domains:
               the setting Legacy Open Dental claims divides the claims area (`getClaimsOwner`), a computer whose `LastHeartBeat` is less
               than 7 minutes old and that sent no version in that time counts as running an older program, and the claims area
               is refused (`409` `older_program_running`). So a program that knows the divided area sends it at its start, before its
-              first claims operation, and with each heartbeat.
+              first claims operation, and with each heartbeat. A user's session that names its computer says it only of that one
+              (`403` `other_computer`).
 
 
               **How often:** each program every three minutes, and no more often than `SecondsBetween` of the answer says, at present 60. One that comes sooner is
@@ -562,6 +582,11 @@ domains:
               The alert follows what is said. While the number and the patients stay the same, a heartbeat changes nothing but the day on which the computer last said it. More images or another patient raise it again
               (`Occurrences`), also after someone acknowledged it; fewer change its text. `Count` 0 resolves it, and so does `deleteComputer` for that computer. A computer that is silent doesn't: the images are still there. A
               person may resolve it (`resolveWorkflowAlert`); then it comes back only when the number or the patients change.
+
+
+              **Card payments and time clock punches that wait on a computer** (`CardAnswersKept`, `ClockPunchesKept`; feature `KeptOnComputer` on `/computers`): what a card company answered, and a punch, that the program could not bring to the server stay on the computer, and only the program there, with somebody signed in, can bring them. Until then the payment isn't in the ledger and the hours lack the punch. The
+              program says with its heartbeats how many there are. It brings them by itself, so nobody is told at once: when a number has not become less for 15 minutes, the server raises one workflow alert for the computer and the kind, also when the computer is off by then: kind `NeedsPerson`, code `kept_on_computer.<number>`, for those with `PaymentCreate` or with `TimecardsEditAll`, with the computer's name, how many
+              there are and since when the oldest waits. `Count` 0 resolves it, and so does `deleteComputer`. One that a person resolved comes back only when there are more than staff were told of. The computer is `CompName`, also on a remote desktop: each session keeps its own; and on one computer each Windows account (`KeptBy`), with an alert of its own.
             permission: []
             certificate_alone: true
             request:
@@ -592,6 +617,28 @@ domains:
                       description: >-
                         The patients for whom they were taken, as many as fit. A number that no patient has is passed over, and the answer doesn't say so; that of a patient who was deleted or merged counts.
                     Oldest: {type: [string, 'null'], format: date-time, description: 'When the oldest of them was taken.'}
+                KeptBy:
+                  type: [string, 'null']
+                  maxLength: 255
+                  description: >-
+                    With `CardAnswersKept` and `ClockPunchesKept`: the Windows account that the program runs under, as staff know it (`EXAMPLE\frontdesk`). What is kept lies in this account's own folder, so the two members speak of it alone, and a `Count` of 0 says nothing of another account's. The alert names the account to sign in
+                    with. Left out: one that nobody knows.
+                CardAnswersKept:
+                  type: [object, 'null']
+                  required: [Count]
+                  description: >-
+                    The answers of card companies to charges, voids and refunds that are kept on the computer and not in the ledger yet. Left out or `null`: nothing is said of them, and an alert stays as it is. No names, amounts or card numbers. Taken by a server that lists the feature `KeptOnComputer` on `/computers`, while one
+                    that does not list it refuses the member, and the heartbeat with it (400).
+                  properties:
+                    Count: {type: integer, minimum: 0, maximum: 1000000, description: '0: none any more, which resolves the alert.'}
+                    Oldest: {type: [string, 'null'], format: date-time, description: When the oldest of them came.}
+                ClockPunchesKept:
+                  type: [object, 'null']
+                  required: [Count]
+                  description: The time clock punches that are kept on the computer, in the same way and with the same feature.
+                  properties:
+                    Count: {type: integer, minimum: 0, maximum: 1000000, description: '0: none any more, which resolves the alert.'}
+                    Oldest: {type: [string, 'null'], format: date-time, description: When the oldest of them was made.}
             response: ComputerHeartbeat
         schemas:
           ComputerHeartbeat:
@@ -627,7 +674,7 @@ domains:
         description: >-
           Settings for one workstation (`ComputerName`): tooth chart graphics, scanning, the task list's position,
           zoom, the last clinic and appointment view used, the patient search mode. Any signed-in user may change
-          them; the tooth chart graphics (`GraphicsSimple`, `GraphicsUseDirectX11`) of a saved row need `GraphicsEdit`.
+          those of the computer their session names, and with `GraphicsEdit` another's; a session that names none isn't checked. The tooth chart graphics (`GraphicsSimple`, `GraphicsUseDirectX11`) of a saved row need `GraphicsEdit`.
         ops: [list, get, create, update]
         keyed_update: true
         read_only: [ComputerName]
@@ -696,6 +743,8 @@ domains:
                 another computer stored another key in the meantime.
 
               A client that cannot reach the API takes no unknown key on its own: it does not go on with the connection until the key can be recorded. With a stored key that it has read it may compare and connect.
+
+              For a server that the API itself connects to (the address in `Transworld`'s settings) a first key, and one that differs from the stored key, need `Setup`; a key that is stored already is `Known` to everybody.
 
               `SshHostKey` is the row as it is stored now. Entered in the security log under `SshHostKeys`: a key that is stored, and a refused key once, however often a client tries again.
             permission: []
@@ -840,12 +889,18 @@ domains:
             summary: Set the definitions linked to one record.
             description: >-
               The record's links of the type become exactly these; none removes them. A clinic's specialties need `ClinicEdit`, a
-              patient's definition (at most one) `PatientEdit`, and an operatory's or recall type's `Setup`. Answers the links.
+              patient's definition (at most one) `PatientEdit`, and an operatory's or recall type's `Setup`. A user who is restricted to
+              clinics changes the specialties of those, and gives the clinic that was added last its first ones (`403`
+              `clinic_restricted`). Answers the links.
+
+
+              **Another computer**: when the record has other links by now than `DefNumsOld`, and not already those sent, nothing is written (409 `changed_elsewhere`, with what is there). From the version that serves `getEFormKind`.
             permission: [ClinicEdit, PatientEdit, Setup]
             request:
               type: object
               required: [LinkType, FKey, DefNums]
               properties:
+                DefNumsOld: {type: array, maxItems: 1000, items: {type: integer, format: int64}, description: '`DefNums` as last read, in any order.'}
                 LinkType: {$ref: '#/components/schemas/DefLinkType'}
                 FKey: {type: integer, format: int64, minimum: 1}
                 DefNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
@@ -863,9 +918,8 @@ domains:
         description: >-
           A column or field the practice chose to show in one of the client's grids and lists (`Category`), in
           `ItemOrder`, with an optional label and width. A category with no rows shows its default columns.
-        ops: [list, get]
+        ops: []
         also_emits: [created, deleted]
-        filters: [Category, ChartViewNum]
         create_required: [InternalName, Category]
         permissions:
           read: []

@@ -6,7 +6,7 @@ Short sessions on a shared device, each with its own idle timeout and ceiling (d
 
 [Reference index](README.md) · Forms and the front desk
 
-**Other operations:** [`listFrontdeskPins`](#get-frontdeskpins) · [`assignFrontdeskPin`](#post-frontdeskpins) · [`getFrontdeskPinMe`](#get-frontdeskpinsme) · [`assignFrontdeskPinMe`](#post-frontdeskpinsmenew) · [`disableFrontdeskPin`](#post-frontdeskpinspinnumdisable) · [`listFrontdeskSessions`](#get-frontdesksessions) · [`openFrontdeskStaffSession`](#post-frontdesksessionsstaff) · [`getFrontdeskSession`](#get-frontdesksessionssessionnum) · [`keepaliveFrontdeskSession`](#post-frontdesksessionssessionnumkeepalive) · [`endFrontdeskSession`](#post-frontdesksessionssessionnumend)
+**Other operations:** [`listFrontdeskPins`](#get-frontdeskpins) · [`assignFrontdeskPin`](#post-frontdeskpins) · [`getFrontdeskPinMe`](#get-frontdeskpinsme) · [`assignFrontdeskPinMe`](#post-frontdeskpinsmenew) · [`disableFrontdeskPin`](#post-frontdeskpinspinnumdisable) · [`listFrontdeskSessions`](#get-frontdesksessions) · [`openFrontdeskStaffSession`](#post-frontdesksessionsstaff) · [`keepaliveFrontdeskSession`](#post-frontdesksessionssessionnumkeepalive) · [`endFrontdeskSession`](#post-frontdesksessionssessionnumend)
 
 ## Operations
 
@@ -26,7 +26,7 @@ Operation: `listFrontdeskPins` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | A page of PIN records. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /frontdesk/pins`
@@ -39,7 +39,7 @@ Operation: `assignFrontdeskPin` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -48,7 +48,7 @@ Request body (`application/json`): object
 | `201` | Assigned; the PIN is shown once. (application/json: [FrontdeskPinAssigned](#frontdeskpinassigned)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `429` | Rate limited. |
 | `default` | An error. |
@@ -65,7 +65,7 @@ Operation: `getFrontdeskPinMe` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The caller's PIN record. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /frontdesk/pins/Me/New`
@@ -78,13 +78,13 @@ Operation: `assignFrontdeskPinMe` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | Assigned; the PIN is shown once. (application/json: [FrontdeskPinAssigned](#frontdeskpinassigned)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `429` | Rate limited. |
 | `default` | An error. |
 
@@ -97,13 +97,13 @@ Operation: `disableFrontdeskPin` · since 1.0 · permission: `SecurityAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PinNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | Disabled. (application/json: [FrontdeskPin](#frontdeskpin)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -126,7 +126,7 @@ Operation: `listFrontdeskSessions` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | A page of sessions. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /frontdesk/sessions/Staff`
@@ -146,6 +146,24 @@ practice's cap reached every device is refused (429 `practice_pin_cap` with `Ret
 - Right: the device's PIN failures are cleared; a session of kind `DeviceStaff` with the staff
   member's permissions (as `GET /auth/me` shows them), limited to the device's clinic.
 
+**On a person's own phone** (role `PersonalPhone`, feature `PersonalPhones` on `/frontdesk/devices`) it takes either the PIN of
+that person, where anybody else's is a wrong one, or in its place `Proof`; 400 for both or none. Signed is this text in UTF-8, its
+four lines ended by one line feed each but the last, with nothing else: `openpms-unlock-1`, the `DeviceNum`, `SignedAt` and
+`Nonce`, these two exactly as they are sent. A proof opens one session, within two minutes of the server's time either way
+(`ServerDateTime` of `getFrontdeskDeviceMe` has it).
+
+| Refused | When |
+|---|---|
+| 403 `role_missing` | `Proof` from a shared device |
+| 403 `app_version_too_old` | `AppVersion` is older than `Frontdesk.PersonalPhones.OldestAppVersion`, or is missing while that is set |
+| 423 `locked` | After five wrong PINs, for the key as well. A wrong proof counts for no lock |
+| 401 `invalid_proof` | Another key, device or text was signed, or the `Nonce` was used before |
+| 401 `proof_expired` | The phone signed it, at a time that is not the server's |
+| 403 `person_unavailable` | The person is hidden or gone |
+| 403 `windows_sign_in_needed` | Their last sign-in with their Windows account is longer ago than the practice allows, or there is none. With the PIN too |
+
+The session has `Mode` `PersonalPhone`. What it reaches stands at the tag `FrontdeskDevices`.
+
 The answer is never replayed from an `Idempotency-Key`, since it carries a token; a retry with the
 same key opens no second session but answers 409 `session_opened` with the session number.
 
@@ -153,7 +171,7 @@ Operation: `openFrontdeskStaffSession` · since 1.0 · permission: any signed-in
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -162,28 +180,10 @@ Request body (`application/json`): object
 | `201` | The session, with its token (shown once). (application/json: [FrontdeskSessionIssued](#frontdesksessionissued)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `423` | The account or device is locked after repeated failures. |
 | `429` | Rate limited. |
-| `default` | An error. |
-
-### `GET /frontdesk/sessions/{SessionNum}`
-
-**Get a device session (its own token, the device's token, or SecurityAdmin).**
-
-Operation: `getFrontdeskSession` · since 1.0 · permission: any signed-in user · patient token: own data and family only
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `SessionNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The session. (application/json: [FrontdeskSession](#frontdesksession)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /frontdesk/sessions/{SessionNum}/Keepalive`
@@ -209,14 +209,14 @@ Operation: `keepaliveFrontdeskSession` · since 1.0 · permission: any signed-in
 
 **End a device session (the person is done, or the device is handed back).**
 
-With the session's own token, or the device token for any session on that device. Ending a patient session discards the patient's unsigned drafts. Ending an already ended session succeeds.
+With the session's own token, or the device token for any session on that device. Forms that the patient has begun and not signed stay open (`FormsSettings.DraftHours`), for a later session of theirs. Ending an already ended session succeeds.
 
 Operation: `endFrontdeskSession` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SessionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -247,6 +247,14 @@ All of: [FrontdeskPin](#frontdeskpin), the fields below.
 |---|---|---|
 | `Pin` | string | **required** · The new PIN, made by the API. Shown once: give it to the person and do not keep it. |
 
+### FrontdeskSessionIssued
+
+All of: [FrontdeskSession](#frontdesksession), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AccessToken` | string | **required** · Opaque; bound to the device's certificate. Send as `Authorization: Bearer` for this session's requests. Shown once. |
+
 ### FrontdeskSession
 
 | Field | Type | Notes |
@@ -254,7 +262,7 @@ All of: [FrontdeskPin](#frontdeskpin), the fields below.
 | `SessionNum` | integer (int64) | **required** · read-only · The same number as in `/auth/sessions`. |
 | `DeviceNum` | integer (int64) | **required** |
 | `Kind` | [FrontdeskSessionKind](enums.md#frontdesksessionkind) | **required** |
-| `Mode` | one of `SelfCheckIn`, `Chairside`, `None`, or null | For a patient session. |
+| `Mode` | one of `SelfCheckIn`, `Chairside`, `PersonalPhone`, `None`, or null | For a patient session, how it was opened. `PersonalPhone`: a staff session on the person's own phone (feature `PersonalPhones` on `/frontdesk/devices`). |
 | `UserNum` | integer (int64), or null | The staff member (staff sessions; the staff present for chairside). |
 | `StaffName` | string, or null |  |
 | `EmployeeNum` | integer (int64), or null |  |
@@ -268,11 +276,5 @@ All of: [FrontdeskPin](#frontdeskpin), the fields below.
 | `DateTimeStart` | string (date-time) |  |
 | `DateTimeLastActive` | string (date-time), or null |  |
 | `State` | one of `Active`, `Ended` | read-only · Whether the session is still open. |
-
-### FrontdeskSessionIssued
-
-All of: [FrontdeskSession](#frontdesksession), the fields below.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AccessToken` | string | **required** · Opaque; bound to the device's certificate. Send as `Authorization: Bearer` for this session's requests. Shown once. |
+| `TakesGuardian` | boolean | A self check-in of a minor at which a parent or guardian may say who they are (`checkInFrontdesk`, `Guardian`), and nobody has yet. From the version that serves `getEFormKind`. |
+| `Guardian` | object, or null | The parent or guardian who is there with the minor; null for none. From the version that serves `getEFormKind`. |

@@ -16,6 +16,38 @@ x-tags:
       minutes; a correct staff PIN forgives PIN failures, an arrival recorded by check-in forgives check-in
       failures, and an employee's correct PIN forgives that employee's own run of typos. Across the
       practice, wrong PINs are also capped (300 in 15 minutes), with a workflow alert well before that.
+
+      **A person's own phone** (role `PersonalPhone`, feature `PersonalPhones` on `/frontdesk/devices`) is such a device too, for one
+      person alone. It is carried out of the practice, so it differs in this:
+
+      - An administrator issues a code with the person's `UserNum`, and the phone enrolls with the public key of a key pair that its own
+        store keeps (`UnlockKey`). It is no shared device: no patient's session, no other role, no other person, ever. Who changes
+        phones enrolls the new one; a person may have several.
+      - A session opens with a proof signed by that key (`Proof` of `openFrontdeskStaffSession`) or with the person's PIN. The server
+        can't see what the phone asked for before it signed: the app has the key used only after a finger or a face.
+      - It opens only within `Frontdesk.PersonalPhones.SignInDays` (14 by default) of the person's last sign-in with their Windows account,
+        in the program or on a page of the directory's (403 `windows_sign_in_needed`).
+      - The session has those of the person's permissions that the practice has on for phones: `AppointmentsModule`; `ChartModule` and
+        `FamilyModule`; `CommContacts`; `TextMessageView`; `TextMessageSend`, each group by a switch of the settings catalog
+        (`Frontdesk.PersonalPhones.Schedule`, `.MedicalAlerts`, `.FollowUp`, `.ReadTexts`, `.SendTexts`). A switch counts at the next
+        request, and for an event stream that is open. An administrator's phone has no other.
+      - It reaches these operations and no others (403 `personal_phone_scope`): `getFrontdeskDeviceMe`,
+        `listFrontdeskSessions`, `keepaliveFrontdeskSession`, `endFrontdeskSession`, `listFrontdeskDevices`, `revokeFrontdeskDevice`,
+        `getAuthMe`, `getCapabilities`, `streamEvents`, `getReferenceData`, `getAppointmentPeriod`, `getFrontdeskSchedule`,
+        `getCommSettings`, `getCommStatus`, `listCommInbox`, `countCommInbox`, `putCommContactInInbox`, `handleCommInboxContact`,
+        `reopenCommInboxItem`, `markCommContactNotAFit`, `classifyCommContact`, `listCommContacts`, `searchCommContacts`,
+        `createCommContact`, `getCommContact`, `listCommContactTimeline`, `listCommNotes`, `createCommNote`, `listCommTexts`,
+        `getCommText`, `getCommTextMedia`, `checkCommTextRecipient`, `sendCommText`, `listCommCalls`, `listCommLiveCalls`,
+        `listCommVoicemails` and `getCommVoicemailAudio` (both with `CommContacts` there), `createCommPlacedCall`,
+        `updateCommPlacedCall`, `listCommPlacedCalls`. What needs the certificate alone is served as to any client.
+      - Its person ends it themselves (`revokeFrontdeskDevice`), from any client where they are signed in or from the phone.
+      - With the phone's own token and no session, `getFrontdeskDeviceMe` has what the app shows or asks for while it is closed
+        (`PersonalPhone.News`): counts and marks, no name and nothing of a patient. By `updateFrontdeskDevice` the phone says what it wants
+        to be told of. Both are the feature `PhoneAlerts` on `/frontdesk/devices/Me`.
+      - Where the practice has `Frontdesk.PersonalPhones.Alerts` on (off by default), the server tells the app through Firebase Cloud
+        Messaging that there is something to look at. The message is always the same, `{"m": "look"}` as its data: it says nothing of what
+        there is. The app then asks `getFrontdeskDeviceMe`.
+      - For `DeviceUnusedRevokeDays` the last session that was opened counts, not the last request.
   - name: FrontdeskSessions
     description: |
       Short sessions on a shared device, each with its own idle timeout and ceiling (defaults; see
@@ -47,7 +79,7 @@ x-tags:
     description: The day's schedule with what each visit still needs, for staff at the front desk or the chair.
 x-events:
   - {Type: frontdesk.device.enrolled, Resource: /frontdesk/devices, Description: A shared device was enrolled., Permission: [SecurityAdmin]}
-  - {Type: frontdesk.device.revoked, Resource: /frontdesk/devices, Description: A shared device was revoked (by an administrator or for being unused)., Permission: [SecurityAdmin]}
+  - {Type: frontdesk.device.revoked, Resource: /frontdesk/devices, Description: 'A shared device was revoked (by an administrator, for being unused, or a phone by its person).', Permission: [SecurityAdmin]}
   - {Type: frontdesk.device.locked, Resource: /frontdesk/devices, Description: A shared device was locked after repeated failures., Permission: [SecurityAdmin]}
   - {Type: frontdesk.device.unlocked, Resource: /frontdesk/devices, Description: A locked device was unlocked., Permission: [SecurityAdmin]}
   - {Type: frontdesk.kiosk.updated, Resource: /frontdesk/kiosks, Description: 'A kiosk was opened or removed, a patient was put on it or taken off, or the forms queued for its patient changed: one was added, saved or handed in. `PatNum` is null; the kiosk says who is on it.', Permission: []}
@@ -59,6 +91,9 @@ paths:
     get:
       operationId: listFrontdeskDevices
       summary: List shared devices.
+      description: >-
+        With `SecurityAdmin`, every device. From the feature `PersonalPhones` on `/frontdesk/devices` on, a user without it has their own
+        phones, and no refusal: an empty page when there is none.
       tags: [FrontdeskDevices]
       x-since: "1.0"
       x-permission: [SecurityAdmin]
@@ -85,7 +120,9 @@ paths:
       description: >-
         12 characters from an alphabet without look-alikes (no 0, O, 1, I), shown as `XXXX-XXXX-XXXX`, valid
         10 minutes (`EnrollCodeLifetime`), usable once. Only a hash of it is kept. The code may carry the new
-        device's name, clinic and roles.
+        device's name, clinic and roles. For a person's own phone it has `Roles` `[PersonalPhone]` and the person's `UserNum`, always
+        both: 400 with `UserNum` `required`, or `not_found` for a user who is hidden or not there, and `Roles` `invalid` for that role
+        beside another, or `UserNum` without it.
       tags: [FrontdeskDevices]
       x-since: "1.0"
       x-permission: [SecurityAdmin]
@@ -101,6 +138,7 @@ paths:
                 Name: {type: [string, 'null'], maxLength: 100}
                 ClinicNum: {type: [integer, 'null'], format: int64}
                 Roles: {type: array, items: {$ref: '#/components/schemas/FrontdeskRole'}}
+                UserNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Whose own phone it is for. Feature `PersonalPhones` on `/frontdesk/devices`.'}
       responses:
         "201":
           description: The code, shown once.
@@ -129,7 +167,9 @@ paths:
         upper case) and must be 12 characters, unexpired and unused (401 `invalid_enroll_code`). The device
         is registered as a client of kind `Device` with its certificate's fingerprint, and gets a device
         token bound to that certificate, returned once. Rate limited per network address (429). Emits
-        `frontdesk.device.enrolled`.
+        `frontdesk.device.enrolled`. A code for a person's own phone needs `UnlockKey` (400 `required`, or `invalid` when it is no such
+        key), and no other code takes one (400 `not_allowed`): these refusals leave the code as it was, and it can be used again. 401
+        `invalid_enroll_code` too when the person has been hidden since.
       tags: [FrontdeskDevices]
       x-since: "1.0"
       x-permission: []
@@ -147,6 +187,12 @@ paths:
               properties:
                 Code: {type: string, maxLength: 20, writeOnly: true, x-secret: true}
                 Name: {type: [string, 'null'], minLength: 1, maxLength: 100, description: Overrides the name the code carries.}
+                UnlockKey:
+                  type: [string, 'null']
+                  maxLength: 200
+                  description: >-
+                    The public key that the phone made for this enrollment: ECDSA on the curve P-256, its X.509 `SubjectPublicKeyInfo` in DER, in
+                    base64. The private key stays in the phone's store. Feature `PersonalPhones` on `/frontdesk/devices`.
       responses:
         "201":
           description: Enrolled.
@@ -171,7 +217,10 @@ paths:
     get:
       operationId: getFrontdeskDeviceMe
       summary: Get the calling device (with its device token or a session token).
-      description: Its name, clinic, roles, lock state and the session settings that apply. A revoked device gets 401 `device_revoked`, the only code that tells a device to enroll again.
+      description: >-
+        Its name, clinic, roles, lock state and the session settings that apply; on a person's own phone also what its app needs before it is
+        opened (`PersonalPhone`), what is new, and what the phone is told of. From the feature `PhoneAlerts` on `/frontdesk/devices/Me` on it
+        gives the `ETag` that `updateFrontdeskDevice` takes. A revoked device gets 401 `device_revoked`, the only code that tells a device to enroll again.
       tags: [FrontdeskDevices]
       x-since: "1.0"
       x-permission: []
@@ -207,6 +256,12 @@ paths:
     put:
       operationId: updateFrontdeskDevice
       summary: Rename a device or change its clinic or roles.
+      description: >-
+        A person's own phone keeps its person and its role, and no other device gets that role: 422 `personal_phone_fixed` when `Roles` says
+        otherwise. From the feature `PhoneAlerts` on `/frontdesk/devices/Me` on, such a phone may call this with its own token, without a
+        session, for itself alone (404 for every other number): `PushAddress` and `Alerts`, and nothing else (403 `device_own_fields`); the
+        answer is that of `getFrontdeskDeviceMe`. A shared device's token gets 403 `role_missing`. An administrator can't set these two (400
+        `not_allowed`).
       tags: [FrontdeskDevices]
       x-since: "1.0"
       x-permission: [SecurityAdmin]
@@ -223,6 +278,19 @@ paths:
                 Name: {type: string, minLength: 1, maxLength: 100}
                 ClinicNum: {type: [integer, 'null'], format: int64}
                 Roles: {type: array, items: {$ref: '#/components/schemas/FrontdeskRole'}}
+                PushAddress:
+                  type: [string, 'null']
+                  minLength: 1
+                  maxLength: 512
+                  writeOnly: true
+                  x-secret: true
+                  description: >-
+                    Where the app is told of news: its Firebase installation ID. Null takes it away. Given to another device's app before, it is taken
+                    from there. Feature `PhoneAlerts` on `/frontdesk/devices/Me`.
+                Alerts:
+                  description: 'What is left out stays as it is. What is wanted anew begins now: what is there already is no news. Feature `PhoneAlerts` on `/frontdesk/devices/Me`.'
+                  allOf:
+                    - {$ref: '#/components/schemas/FrontdeskPhoneAlerts'}
       responses:
         "200":
           description: The updated device.
@@ -243,6 +311,10 @@ paths:
     post:
       operationId: revokeFrontdeskDevice
       summary: Revoke a device; its tokens and sessions stop working at once.
+      description: >-
+        With `SecurityAdmin`, any device. From the feature `PersonalPhones` on `/frontdesk/devices` on, a user without it ends their own phone,
+        from any client or in a session on the phone itself, and gets 404 for every other device. The phone's public key is deleted with
+        it. Revoked already: 200, and nothing changes.
       tags: [FrontdeskDevices]
       x-since: "1.0"
       x-permission: [SecurityAdmin]
@@ -533,6 +605,24 @@ paths:
         - Right: the device's PIN failures are cleared; a session of kind `DeviceStaff` with the staff
           member's permissions (as `GET /auth/me` shows them), limited to the device's clinic.
 
+        **On a person's own phone** (role `PersonalPhone`, feature `PersonalPhones` on `/frontdesk/devices`) it takes either the PIN of
+        that person, where anybody else's is a wrong one, or in its place `Proof`; 400 for both or none. Signed is this text in UTF-8, its
+        four lines ended by one line feed each but the last, with nothing else: `openpms-unlock-1`, the `DeviceNum`, `SignedAt` and
+        `Nonce`, these two exactly as they are sent. A proof opens one session, within two minutes of the server's time either way
+        (`ServerDateTime` of `getFrontdeskDeviceMe` has it).
+
+        | Refused | When |
+        |---|---|
+        | 403 `role_missing` | `Proof` from a shared device |
+        | 403 `app_version_too_old` | `AppVersion` is older than `Frontdesk.PersonalPhones.OldestAppVersion`, or is missing while that is set |
+        | 423 `locked` | After five wrong PINs, for the key as well. A wrong proof counts for no lock |
+        | 401 `invalid_proof` | Another key, device or text was signed, or the `Nonce` was used before |
+        | 401 `proof_expired` | The phone signed it, at a time that is not the server's |
+        | 403 `person_unavailable` | The person is hidden or gone |
+        | 403 `windows_sign_in_needed` | Their last sign-in with their Windows account is longer ago than the practice allows, or there is none. With the PIN too |
+
+        The session has `Mode` `PersonalPhone`. What it reaches stands at the tag `FrontdeskDevices`.
+
         The answer is never replayed from an `Idempotency-Key`, since it carries a token; a retry with the
         same key opens no second session but answers 409 `session_opened` with the session number.
       tags: [FrontdeskSessions]
@@ -546,9 +636,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [Pin]
               properties:
-                Pin: {type: string, pattern: '^[0-9]{4,8}$', writeOnly: true, x-secret: true}
+                Pin: {type: [string, 'null'], pattern: '^[0-9]{4,8}$', writeOnly: true, x-secret: true, description: 'Required, but on a person''s own phone that sends a `Proof`.'}
+                Proof:
+                  description: 'What the key of a person''s own phone signed, in place of the PIN. Feature `PersonalPhones` on `/frontdesk/devices`.'
+                  oneOf:
+                    - {$ref: '#/components/schemas/FrontdeskProof'}
+                    - {type: 'null'}
+                AppVersion: {type: [string, 'null'], maxLength: 27, pattern: '^[0-9]{1,6}(\.[0-9]{1,6}){0,3}$', description: 'The version of the app, kept for the list of devices. Feature `PersonalPhones` on `/frontdesk/devices`.'}
       responses:
         "201":
           description: The session, with its token (shown once).
@@ -563,26 +658,6 @@ paths:
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "423": {$ref: 'common.yaml#/components/responses/Locked'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /frontdesk/sessions/{SessionNum}:
-    parameters:
-      - {$ref: '#/components/parameters/FrontdeskSessionNum'}
-    get:
-      operationId: getFrontdeskSession
-      summary: Get a device session (its own token, the device's token, or SecurityAdmin).
-      tags: [FrontdeskSessions]
-      x-since: "1.0"
-      x-permission: []
-      x-patient-scope: true
-      responses:
-        "200":
-          description: The session.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/FrontdeskSession'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /frontdesk/sessions/{SessionNum}/Keepalive:
     parameters:
@@ -611,8 +686,8 @@ paths:
       operationId: endFrontdeskSession
       summary: End a device session (the person is done, or the device is handed back).
       description: >-
-        With the session's own token, or the device token for any session on that device. Ending a patient
-        session discards the patient's unsigned drafts. Ending an already ended session succeeds.
+        With the session's own token, or the device token for any session on that device. Forms that the
+        patient has begun and not signed stay open (`FormsSettings.DraftHours`), for a later session of theirs. Ending an already ended session succeeds.
       tags: [FrontdeskSessions]
       x-since: "1.0"
       x-permission: []
@@ -844,6 +919,16 @@ paths:
 
         The answer is a **self check-in** patient session (5 minutes idle, 60 in all) and the patient's
         first (or preferred) name and appointment time; never their last name or PatNum.
+
+        **A minor's parent or guardian** (`Guardian`). Where the practice allows it (`FormsSettings.MinorsSignAtCheckIn`), whoever is there with a minor says who they are, and then fills and signs the minor's forms
+        without staff. The child checks in first; where the answer says `TakesGuardian`, the client asks for the parent and sends the same request again with `Guardian`, and ends the first session once the second is open. That second
+        request marks no other appointment arrived: it is of the one that has arrived already (that of the session which the device has open for this patient, else the earliest).
+        - *On the account:* their own `LName` and `Birthdate`, compared with the patient's guarantor and guardians (adults alone; trimmed, any case; the exact date). Exactly one must match: otherwise the answer is the same 404 `no_match`, and it
+          counts as a miss. The name and the relationship are then the practice's.
+        - *Not on the account:* their `Name` and `Relationship`, as they type them.
+
+        For a patient who is not a minor, or where the practice doesn't allow it, `Guardian` is left aside and the session is as without it. Staff are not present by it: the practice's own signature boxes and the forms that need staff stay closed.
+        The audit log has the guardian's number, or that they are not on the account. From the version that serves `getEFormKind`.
       tags: [FrontdeskCheckins]
       x-since: "1.0"
       x-permission: []
@@ -859,6 +944,14 @@ paths:
               properties:
                 LName: {type: string, minLength: 1, maxLength: 100}
                 Birthdate: {type: string, format: date}
+                Guardian:
+                  type: object
+                  description: 'A minor''s parent or guardian: `LName` and `Birthdate` when they are on the patient''s account, else `Name` and `Relationship`. Only to a server whose answers have `TakesGuardian`. From the version that serves `getEFormKind`.'
+                  properties:
+                    LName: {type: string, minLength: 1, maxLength: 100}
+                    Birthdate: {type: string, format: date}
+                    Name: {type: string, minLength: 2, maxLength: 120}
+                    Relationship: {type: string, minLength: 1, maxLength: 40, description: 'In English, as staff read it: `Mother`, `Father`, `Legal guardian`.'}
       responses:
         "201":
           description: Checked in; the patient session (token shown once).
@@ -925,6 +1018,7 @@ paths:
         - `Details`: the registration checklist (address, phones, emergency contact, birth date, coverage);
         - `Photo`: no headshot;
         - `HealthHistory`: `Current`, `Stale` (older than 365 days), `Never`;
+        - `HealthWaiting`: how many allergies, problems and medications from the patient's forms wait for staff to look at them;
         - `FormsDue`: how many forms are due (due rules, consents, discount-plan agreements);
         - `TreatmentPlan`: `Unsigned` when the patient has open treatment options: a plan the practice saved that
           awaits the patient's signature and is not declined (a live plan no one saved is not one), else `Signed` when a plan was signed in the last 24 hours, else `None`;
@@ -933,6 +1027,16 @@ paths:
         session the day must be within 31 days of today, and a device with a clinic reads only that clinic's
         schedule (its clinic when `ClinicNum` is absent; another clinic is 403 `other_clinic`). Mark a timed refresh with `Openpms-Background`: it
         is not activity and is audited at most every 5 minutes.
+
+        **With `PatNum`** (feature `PatientVisits` on `/frontdesk/schedule`) it has one patient's visits in place of a day: those that have a
+        time and are scheduled, completed or broken, from a year before `Date` on, without an end, by time, the newest 200. They come with
+        `ProcDescript` and without `Needs`, of every clinic and every provider, so that whoever calls the patient back sees what was done
+        and what is next; for a user who is limited to clinics, and on a device with a clinic, only those of these clinics or of none. It
+        names nobody but the patient and has no note and no amount. It shows a patient's record without a module, so it has its line in the security log for
+        every client: one for the session and the patient in 30 minutes, and none where the session opened this patient in that time. It can't be
+        together with `OperatoryNum`, `ProvNum` or `ClinicNum` (400). 404 for a number that is no patient; 403 `patient_archived` as in
+        `getPatientAppointments`. A person's own phone gets it with `AppointmentsModule`, that is, while
+        `Frontdesk.PersonalPhones.Schedule` is on.
       tags: [FrontdeskSchedule]
       x-since: "1.0"
       x-permission: [AppointmentsModule]
@@ -947,6 +1051,10 @@ paths:
           schema: {type: integer, format: int64, minimum: 1}
         - name: ProvNum
           in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: PatNum
+          in: query
+          description: 'This patient''s visits in place of a day. Feature `PatientVisits` on `/frontdesk/schedule`.'
           schema: {type: integer, format: int64, minimum: 1}
         - {$ref: '#/components/parameters/FrontdeskBackground'}
       responses:
@@ -990,7 +1098,15 @@ components:
   schemas:
     FrontdeskRole:
       type: string
-      enum: [StaffSessions, CheckIn, TimeClock]
+      description: '`PersonalPhone`: one person''s own phone, never beside another role. Feature `PersonalPhones` on `/frontdesk/devices`.'
+      enum: [StaffSessions, CheckIn, TimeClock, PersonalPhone]
+    FrontdeskProof:
+      type: object
+      required: [SignedAt, Nonce, Signature]
+      properties:
+        SignedAt: {type: string, format: date-time, maxLength: 40, description: 'When the phone signed it, in UTC.'}
+        Nonce: {type: string, maxLength: 88, description: '16 to 64 random bytes in base64, new for each proof.'}
+        Signature: {type: string, maxLength: 108, writeOnly: true, x-secret: true, description: 'ECDSA with SHA-256 over the text, in DER, in base64.'}
     FrontdeskDevice:
       type: object
       required: [DeviceNum, Name, State, Roles]
@@ -1007,7 +1123,19 @@ components:
         DateTimeEnrolled: {type: string, format: date-time}
         DateTimeLastSeen: {type: [string, 'null'], format: date-time}
         DateTimeRevoked: {type: [string, 'null'], format: date-time}
-        RevokedReason: {type: [string, 'null'], enum: [Administrator, Unused, null]}
+        RevokedReason: {type: [string, 'null'], enum: [Administrator, Unused, Person, null], description: '`Person`: its person ended their own phone.'}
+        UserNum: {type: [integer, 'null'], format: int64, readOnly: true, description: 'Whose own phone it is; null for a shared device. Feature `PersonalPhones` on `/frontdesk/devices`.'}
+        HasUnlockKey: {type: boolean, readOnly: true, description: 'A person''s own phone that opens with its key. False once it is revoked. Feature `PersonalPhones` on `/frontdesk/devices`.'}
+        AppVersion: {type: [string, 'null'], readOnly: true, description: 'What the app said at the last opening, also one that was refused. Feature `PersonalPhones` on `/frontdesk/devices`.'}
+        HasPushAddress: {type: boolean, readOnly: true, description: 'The app on a person''s own phone has given an address at which it can be told of news. The address itself is in no answer. Feature `PhoneAlerts` on `/frontdesk/devices/Me`.'}
+        ServerDateTime:
+          description: 'On `getFrontdeskDeviceMe` only: the server''s time, by which a proof is signed. Feature `PersonalPhones` on `/frontdesk/devices`.'
+          allOf:
+            - {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        PersonalPhone:
+          description: 'On `getFrontdeskDeviceMe` of a person''s own phone only. Feature `PersonalPhones` on `/frontdesk/devices`.'
+          allOf:
+            - {$ref: '#/components/schemas/FrontdeskPersonalPhone'}
         Settings:
           description: On `GET /frontdesk/devices/Me` only, the settings that apply to the device's sessions.
           allOf:
@@ -1051,6 +1179,64 @@ components:
         Items: {type: array, items: {$ref: '#/components/schemas/FrontdeskKiosk'}}
         HasClosePassword: {type: boolean, description: Whether the practice has a password that closes a kiosk (`checkFrontdeskKioskPassword`).}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    FrontdeskPersonalPhone:
+      type: object
+      description: What the app needs to know before its phone is opened. No name, and nothing of a patient.
+      required: [UserNum, SignInValidUntil, LockHidden, LockIdle, OldestAppVersion]
+      properties:
+        UserNum: {type: integer, format: int64}
+        SignInValidUntil: {type: [string, 'null'], format: date-time, description: 'Until when the phone opens without a new sign-in with the Windows account. In the past or null: it doesn''t.'}
+        LockHidden: {type: string, format: duration-hms, description: How long the app may be out of sight before it locks itself.}
+        LockIdle: {type: string, format: duration-hms, description: How long it may be untouched before it locks itself.}
+        OldestAppVersion: {type: [string, 'null'], description: 'An older app, or one that names no version, opens nothing.'}
+        News:
+          description: 'Null while no session could open on the phone (its person is hidden, or `SignInValidUntil` is over). Feature `PhoneAlerts` on `/frontdesk/devices/Me`.'
+          oneOf:
+            - {$ref: '#/components/schemas/FrontdeskPhoneNews'}
+            - {type: 'null'}
+        Alerts:
+          description: 'What the phone is told of. Feature `PhoneAlerts` on `/frontdesk/devices/Me`.'
+          allOf:
+            - {$ref: '#/components/schemas/FrontdeskPhoneAlerts'}
+    FrontdeskPhoneNews:
+      type: object
+      description: >-
+        What there is for the phone's person: counts, keys to compare, and marks. The inbox's are null without `CommContacts` or its switch for
+        phones; `ScheduleDays` is null without `AppointmentsModule` or its switch, and for a person who is no provider.
+      required: [InboxContacts, InboxItems, InboxNewestItemNum, InboxLongWaiting, InboxLongWaitingItemNum, ScheduleDays]
+      properties:
+        InboxContacts: {type: [integer, 'null'], format: int64, description: 'As `Contacts` of `countCommInbox`.'}
+        InboxItems: {type: [integer, 'null'], format: int64, description: 'As `Items` there.'}
+        InboxNewestItemNum: {type: [integer, 'null'], format: int64, description: 'As `NewestItemNum` there: something new came when it grows.'}
+        InboxLongWaiting: {type: [integer, 'null'], format: int64, description: 'The contacts that have waited for the practice''s `InboxAmberMinutes` or longer.'}
+        InboxLongWaitingItemNum: {type: [integer, 'null'], format: int64, description: 'The newest item that has waited so long, null for none. When it grows, another contact has waited too long.'}
+        ScheduleDays:
+          type: [array, 'null']
+          description: The practice's today and tomorrow.
+          items:
+            type: object
+            required: [Date, Mark]
+            properties:
+              Date: {type: string, format: date}
+              Mark:
+                type: string
+                maxLength: 64
+                description: >-
+                  Another one for the same date: an appointment of the person's own came, went or moved, or got another length or operatory. A note,
+                  a confirmation and a visit that is completed don't change it. It has no other meaning.
+    FrontdeskPhoneAlerts:
+      type: object
+      properties:
+        Inbox:
+          type: string
+          enum: ['Off', AtOnce, LongWait]
+          description: '`AtOnce`: something new came into the follow-up inbox. `LongWait`: a contact has waited there for `InboxAmberMinutes`.'
+        Schedule: {type: boolean, description: 'The person''s own schedule of today or tomorrow changed.'}
+        QuietFrom: {type: [string, 'null'], pattern: '^\d{2}:\d{2}:\d{2}$', description: 'The phone is told of nothing from here to `QuietTo`, on the practice''s clock, also over midnight. What still waits then is told at its end, once. Both or neither.'}
+        QuietTo: {type: [string, 'null'], pattern: '^\d{2}:\d{2}:\d{2}$'}
+        HasPushAddress: {type: boolean, readOnly: true, description: 'False too when the push service has refused the address: the app gives its address again.'}
+        IsServerSending: {type: boolean, readOnly: true, description: 'The practice has `Frontdesk.PersonalPhones.Alerts` on and the server has the key for it. False: the app has to ask by itself.'}
+        LastSentAt: {type: [string, 'null'], format: date-time, readOnly: true}
     FrontdeskDeviceList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -1117,7 +1303,7 @@ components:
         SessionNum: {type: integer, format: int64, readOnly: true, description: The same number as in `/auth/sessions`.}
         DeviceNum: {type: integer, format: int64}
         Kind: {$ref: '#/components/schemas/FrontdeskSessionKind'}
-        Mode: {type: [string, 'null'], enum: [SelfCheckIn, Chairside, null], description: For a patient session.}
+        Mode: {type: [string, 'null'], enum: [SelfCheckIn, Chairside, PersonalPhone, null], description: 'For a patient session, how it was opened. `PersonalPhone`: a staff session on the person''s own phone (feature `PersonalPhones` on `/frontdesk/devices`).'}
         UserNum: {type: [integer, 'null'], format: int64, description: The staff member (staff sessions; the staff present for chairside).}
         StaffName: {type: [string, 'null']}
         EmployeeNum: {type: [integer, 'null'], format: int64}
@@ -1131,6 +1317,14 @@ components:
         DateTimeStart: {type: string, format: date-time}
         DateTimeLastActive: {type: [string, 'null'], format: date-time}
         State: {type: string, enum: [Active, Ended], readOnly: true, description: Whether the session is still open.}
+        TakesGuardian: {type: boolean, description: 'A self check-in of a minor at which a parent or guardian may say who they are (`checkInFrontdesk`, `Guardian`), and nobody has yet. From the version that serves `getEFormKind`.'}
+        Guardian:
+          type: [object, 'null']
+          description: 'The parent or guardian who is there with the minor; null for none. From the version that serves `getEFormKind`.'
+          properties:
+            Name: {type: string}
+            Relationship: {type: [string, 'null'], description: Null for a guarantor of whom the practice has no relationship.}
+            IsOnAccount: {type: boolean}
     FrontdeskSessionIssued:
       allOf:
         - {$ref: '#/components/schemas/FrontdeskSession'}
@@ -1152,6 +1346,7 @@ components:
         ProvAbbr: {type: [string, 'null']}
         OperatoryNum: {type: [integer, 'null'], format: int64}
         AppointmentTypeName: {type: [string, 'null']}
+        ProcDescript: {type: string, description: 'With `PatNum`: the procedures, as the schedule shows them.'}
         AptStatus: {type: string}
         ConfirmedName: {type: [string, 'null']}
         Arrived: {type: boolean}
@@ -1162,6 +1357,7 @@ components:
             Details: {type: [boolean, 'null']}
             Photo: {type: [boolean, 'null']}
             HealthHistory: {type: string, enum: [Current, Stale, Never, Unknown]}
+            HealthWaiting: {type: [integer, 'null'], minimum: 0, description: 'How many allergies, problems and medications from the patient''s forms wait to be looked at (feature `HealthWaiting` on `/eforms`); `null` when it could not be worked out. No names.'}
             FormsDue: {type: [integer, 'null']}
             TreatmentPlan: {type: string, enum: [None, Unsigned, Signed, Unknown]}
             Insurance: {type: string, enum: [Verified, Pending, None, Unknown]}

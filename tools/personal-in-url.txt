@@ -5,7 +5,6 @@ getEmailTrust.Addresses
 listAppointments.NoteContains
 listCommContacts.Phone
 listCommContacts.Q
-listCommOptOuts.Address
 listContacts.LName
 listDocuments.FileName
 listDocuments.FileNamePrefix

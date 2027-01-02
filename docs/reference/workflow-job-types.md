@@ -25,6 +25,7 @@ and lists only what it can run):
 |---|---|
 | `AppointmentReminder` | Reminds patients of upcoming appointments at set times before them (for example 72, 24 and 2 hours), by text or email, with a confirmation link and what the patient still has to do before the visit; files a staff task when a visit is still unconfirmed shortly before it |
 | `BookingConfirmation` | Confirms a visit a patient booked through a patient-facing application (a new patient's first booking, a booking from a one-time link, and, when the practice chooses, one from the patient's own sign-in), by email and, as each patient allows, text: when, what and where, and for a new patient whose chart is not yet activated a one-time link to fill in their details before the visit; once per visit time, minutes after the booking |
+| `SharedImagesNotice` | Tells a patient that there is something new in the patient portal, after an image or a before and after was shared with them and staff left `Notify` on (`saveImageShares`; feature `ImageShares` on `/imageshares`): by email or, for a patient who prefers texts, by text, as the patient allows (the kind `General`), to the patient or to those who may act for them. `HoldMinutes` after the last sharing (30), one message for everything new; none when it was opened or ended meanwhile. It never says what it is, names no procedure and no tooth, and has the address of the portal's sign-in page and no link that signs in |
 | `SchedulingReleaseNotice` | Tells a patient about a scheduling release (`/scheduling/releases`) by email and, as the patient allows, text: when a self-schedule release opens (with a one-time `Release` link), when new options follow an exhausted one, when a staff-schedule release invites preferred times, and once when a release waits for the patient's signature on a treatment plan the practice saved (never while it waits for the provider to save one; each as the rule set's `Releases` allows); reminders while it stays open (a number of days after the first message, and a number of days before `DateLatest`); never names the procedure or the tooth in a message. When a self-schedule release expires unbooked it files one staff task to call the patient, and it re-checks open releases for exhaustion as a backstop |
 | `RecallReminder` | Reminds patients whose recall is due or overdue and who have nothing scheduled, with a booking link |
 | `FollowUpSequence` | An ordered sequence of steps for one audience (`WorkflowSequenceSettings`): unscheduled treatment, recalls, missed and late-cancelled visits, balances, remaining benefits before they reset, unconfirmed visits, unpaid claims, new-patient leads |
@@ -56,6 +57,7 @@ and lists only what it can run):
 | `EmailInbox` | Downloads the inbox of every practice address that is downloaded (POP3, Google, Microsoft), at the program's Inbox Receive Interval, and sends each address's oldest Direct acknowledgement not yet sent, as `receiveEmailMessages` does for one address. **Its schedule is the practice's** (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes. One job per practice, made by the implementation; "The email inbox" below (decision 2026-12-12) |
 | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |
 | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
+| `PredeterminationSubmission` | Makes and sends the predeterminations providers decided, for each patient whose decisions are older than the practice's quiet time. One job per practice, made and turned on by the implementation where the server sends the practice's claims; a person may pause it. Elsewhere its type is not listed. "Predeterminations made and sent" below (decision 2027-01-01) |
 | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail); retries a failed electronic part by itself by the failure's class, while the API owns the claims area (the site's trouble when the site is up again; a fault in how the site is worked once after the fix ships), looks for a part that may be with the payer in the site's recent claims before anything is sent again, and holds a claim with a procedure whose attachments its provider has not completed (decision 2026-12-16; `ClearinghouseFailureClass`, `getProcedureAttachments`) |
 | `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes for `workflow/predeterminations` |
 | `EraPosting` | The ERAs (835s) the API's own clearinghouse collects: imported into the practice's ERA records as the Open PMS program imports a report, and, for payers the practice set to post fully automatically, posted as claim payments as the program's fully automatic ERA posting posts them; what cannot be posted waits in the program's ERA list for staff, as before. Runs when a remittance is collected, and every 15 minutes for any left. The client no longer picks up 835s of this clearinghouse (`listClearinghouseReports`) once the feature is listed, so nothing is imported or posted twice; the other clearinghouses' reports and their posting stay the client's. One job per practice, made by the implementation; "Automatic ERA posting" below (decision 2026-12-12). Until the feature `EraPosting` is listed it is `WaitingForBillingEngine` |
@@ -676,7 +678,7 @@ claim procedure's figures, not a billing write.
   database whose setting already chose `Service` is snapshotted from then on (owner, 2026-12-12: "Run at once").
   A person may pause it, but not delete it (`409` `job_required`).
 - *What the run shows:* `Considered` counts the procedures completed that day. Each snapshot written is an item
-  (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`); a
+  (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`, which is the kind of record and its key, no address); a
   procedure without one is counted, not itemized. A snapshot that cannot be written is a `Failed` `InternalError`
   item, and the run goes on (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the
   counts: procedures completed that day, snapshots written, already taken, no primary claim procedure, left out by
@@ -754,10 +756,10 @@ practice's exchange picks up. Nothing is sent to an outside party; the folder is
 - *Queueing:* while an HIE setting is on, the implementation adds a `hiequeue` row for the patient (`PatNum`) in
   the same transaction as each of its own writes after which the program queues one: an appointment made,
   changed, moved, scheduled from a planned one, completed, broken, sent to the Unscheduled list or deleted
-  (`createAppointment`, `createPlannedAppointment`, `updateAppointment`, `moveAppointment`,
+  (`createAppointment`, `createPlannedAppointment`, `saveAppointmentEdit`, `moveAppointment`,
   `schedulePlannedAppointment`, `completeAppointment`, `breakAppointment`, `unscheduleAppointment`,
-  `deleteAppointment`, and the bookings that make, move or cancel one: `createSchedulingBooking`,
-  `moveSchedulingBooking`, `cancelSchedulingBooking`, `bookSchedulingRequest`, `bookSchedulingRelease`,
+  `deleteAppointments`, and the bookings that make or cancel one: `createSchedulingBooking`,
+  `cancelSchedulingBooking`, `bookSchedulingRelease`,
   `bookSchedulingLink`); a chart made or a patient's information saved (`createPatient`, `updatePatient`,
   `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,
   `createCommContactPatient`), one row for each patient. Confirming, arriving, seating, dismissing, notes,
@@ -900,6 +902,10 @@ open", detail: the most it has had open since it started (`Max_used_connections`
 many computers, or a server set too low, is the usual cause; changed in place as the count moves; resolved when a
 check finds it at or below the share. It reads the server's status and variables only, which need no privilege beyond
 a connection.
+In the same run: how often the server opened a table anew since the check before. In two checks one after the other for a
+quarter or more of the tables asked for, and at least 10 times a second: a `NeedsPerson`, `Warning` alert, code
+`db_table_cache`, title "The database server keeps too few tables open", its detail with the three settings as they are
+(`table_open_cache`, `table_definition_cache`, `open_files_limit`); resolved below a tenth. The settings are never changed from here.
 
 *Database backups* (`DatabaseBackups`; every 30 minutes by default; does nothing while `State` of `getBackupStatus` is `NotSetUp`).
 When no good backup of the practice's records is known, or `State` is not `Good` and the last one is older than `ExpectedEveryHours` and
@@ -991,7 +997,7 @@ are not among the billing writes the client keeps (decision 2026-11-28); the led
   `Statements`. So a practice's nightly billing posts its charges, ages the accounts and then bills them, as Open
   Dental's manual asks of the times ("after the Pay Plan, Repeating and Recurring charge run times").
 - *Aging* (the run of `Aging`, and the first step of every statement run): every family's aging as of today
-  (practice date), computed as `getAccountAging` computes one family's (the program's `Ledgers.ComputeAging`: the
+  (practice date), computed as `updateAccountAging` computes one family's (the program's `Ledgers.ComputeAging`: the
   30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest
   charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch
   read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,
@@ -1054,7 +1060,9 @@ are not among the billing writes the client keeps (decision 2026-11-28); the led
     blank: the hosted statement page is not offered), as HTML when `BillingEmailType` or the dunning message's
     type says so, with the clinic's autograph when `BillingEmailIncludeAutograph`. The e-mail area records it in
     the patient's e-mail as it records every message. Marked sent (`IsSent`, `DateSent` today) once the mail
-    service took it; a message the service refused is skipped `ProviderRejected` with the service's reason. An
+    service took it; a message the service refused is skipped `ProviderRejected` with the service's reason. One
+    whose text, autograph or master template names a picture by another place than the e-mail images' folder is
+    skipped (`NotEligible`, with the reason in `ReasonDetail`) and still waits to be sent. An
     e-mail whose end is not known (the server stopped while the mail service had it, or the mail service did not
     confirm it) may have gone (additive, 2026-12-27): no run sends the statement by itself, a scheduled run does not
     delete it, and a `NeedsPerson` alert `statement_may_have_gone.<StatementNum>` names it until it is sent, marked
@@ -1232,7 +1240,10 @@ also `issueDynamicPayPlanCharges` for one plan):
   `DynamicPayPlanPrepaymentUnearnedType` names) applied to the new charges, interest before principal, as
   `PayPlanEdit.ApplyPrepaymentToDynamicPaymentPlan`: one income transfer for the plan's guarantor (`payment`:
   today, `PayType` 0, `PayAmt` 0, `PaymentSource` `None`, `ProcessStatus` `OfficeProcessed`) whose splits move the
-  amount out of hidden unearned onto the charges (a transfer that does not sum to 0 is not saved: item `Failed`
+  amount out of hidden unearned onto the charges, with the feature `PayPlanReckoning` on `/payplans` the oldest open ones
+  first, also when nothing new is charged. A plan that had prepaid money beside open charges when the practice's server got
+  the feature is left alone in its first run, which raises the alert `payplan_prepaid.<PayPlanNum>` naming plan and amounts; the
+  next day's run moves it (a transfer that does not sum to 0 is not saved: item `Failed`
   `InternalError`), with the security log `PaymentCreate` in the program's words ending ", from the payment plan
   prepayment processing service.".
 - *Items:* one per plan given charges (`Step` `Charges`, `Done`, `/payplans/<PayPlanNum>`, `PatNum` the guarantor,
@@ -1346,6 +1357,15 @@ Recurring Charges list's Send is `runRecurringCharges`):
   `FamilyBalancerChangedSinceNumDays` days; FIFO with `FamilyBalancerUseFIFO`, else rigorous; the family's income
   transfers deleted first with `FamilyBalancerDeleteAllTransfers`; the income transfer date and the as-of date
   today. Its end sets `FamilyBalancerDateLastRun` to today.
+- *An income transfer that is deleted* (`DeleteTransfers`, `FamilyBalancerDeleteAllTransfers`), with the feature `TransfersChecked` on
+  `/workflow/billingcharges/FamilyBalancer`: a payment of a patient of the family that is a transfer by the rule of the maintenance
+  check `PaymentIncomeTransferIssues`: amount 0, splits that add up to 0 with at least one that isn't 0, on no deposit, no card or online
+  payment, no recurring charge, and in no accounting transaction. It has no payment type; the `RecreateSplits` tool also deletes one that has.
+  One with a split of a hidden unearned type or of a patient of another family stays, and with the feature `PayPlanReckoning` on `/payplans`
+  one that took money off a payment plan (a split below 0 on a plan), within it or to elsewhere, as no transfer would make it again;
+  but `RecreateSplits`, which splits every payment anew, deletes that one too. Any other payment is money that came or went, or a
+  record of its own, and is never deleted. Each one deleted has its entry in the security log (`PaymentEdit`), and `Output` names the
+  payments that looked like a transfer and stayed.
 - *Per family* (`ThreadWorkerIncomeTransfer`): the transfers deleted when asked (`PaymentEdit.DeleteTransfersForFamily`);
   claims paid by total transferred to their procedures (`PaymentEdit.TransferClaimsPayAsTotal`, "Automatic
   transfer of claims pay as total from family balancer."); then the transfer's splits (FIFO:
@@ -1380,6 +1400,8 @@ Recurring Charges list's Send is `runRecurringCharges`):
 *Late charges* (`LateCharges`; the program's Late Charges window):
 - *Which statements:* sent on those days, not in person, no invoice or receipt, of the chosen billing types, with a balance of at least `ExcludeLessThan` (a super family's together), whose document is still there. For each the items on it that still owe something and have no late charge yet; an item on two statements counts on the
   oldest one that counted it. On a super family's statement the items of all its families count. A statement counts only what its families owe now: one of a patient who is in another family since is left to that family's own statement. A statement of the account of a guarantor who has another guarantor is charged nothing: that account is in `LeftOut`.
+- *A payment plan's installment* still owes what the plan's money leaves open from the oldest on (`getPayPlanEdit`; feature `PayPlanReckoning` on `/payplans`), and whose money it is makes no difference. A plan is charged once for one statement: while a late charge stands for one of its installments on a statement, its others
+  there count for none, as money that moves on can leave another one open.
 - *Amount:* `Percent` of what those items still owe, between `MinCharge` and `MaxCharge`, rounded to the cent; `MinCharge` when `Percent` is 0. None when nothing is owed.
 - *Per statement, under the family's lock:* the adjustment on the guarantor with the note "Late charge for statement sent on <date>."; its number on the statements' items; the collection agency's record; the security log (`AdjustmentCreate`). Before the adjustment the run notes for itself which statement it is on: the program finds a late charge only by the statements' items, so one that a stop left without them is found by that note, by the run that continues and by the undo.
 - *A run's end* sets `LateChargeLastRunDate`, only when it got to its end. *Undo* notes each late charge for itself, then writes the security log (`AdjustmentEdit`), deletes the adjustment and frees the items; at the end the aging. An undo of the same date sent after a stop first frees what the stopped one left.
@@ -1429,8 +1451,8 @@ insurance check writes its adjustments.
   audit entries, a claim snapshot when `ClaimSnapshotEnabled` with the insurance payment trigger); the next
   insurance's claims not received set to `W` (waiting to send; nothing is sent); and, once every claim of the ERA
   is received and the amounts equal the ERA's, the finalize: an automatic deposit with `ShowAutoDeposit`, one
-  `claimpayment` (`CheckDate` today, `CheckNum` `TRN02`, `CheckAmt`, `CarrierName` the payer, `ClinicNum` the
-  first patient's, `PayType` from the ERA's payment method as `X835.GetInsurancePaymentTypeDefNum`,
+  `claimpayment` (`CheckDate` today, `CheckNum` `TRN02`, `CheckAmt`, `CarrierName` the payer, `ClinicNum` that of the
+  patient with the lowest `PatNum` among the patients of the ERA's claims, `PayType` from the ERA's payment method as `X835.GetInsurancePaymentTypeDefNum`,
   `SecUserNumEntry` 0, `DepositNum`), the security log `InsPayCreate`, the claim procedures' `ClaimPaymentNum`
   and `DateCP`, and their date finalized. Then `etrans835` (`AutoProcessed`, `Status`, the amounts and names) and
   the `etrans` note ("Automatically received on <date>" or "Automatic processing attempted on <date>", with the
@@ -1497,6 +1519,33 @@ with three bug fixes the practice accepted (below).
   release that ships with it no longer retrieves this clearinghouse's reports (`listClearinghouseReports` leaves
   it nothing to import), so no report computer is needed for it; the other clearinghouses are unchanged.
 
+**Predeterminations made and sent** (`PredeterminationSubmission`, decision 2027-01-01). Every 5 minutes, for each patient that
+`listDueWorkflowPredeterminations` has with the program's quiet time (`PredetQuietMinutes`, `forksetting`; 15 minutes unless it is
+set), it does what the Open PMS program does when its quiet time is over: one preauthorization on the patient's primary plan for the procedures decided `Yes` that
+wait, are treatment planned and no lab procedure, and are in none yet, and it sends it, and each unsent one that holds such a procedure, as `sendClaims` sends a claim. An unsent one goes only when every
+procedure on it is decided `Yes`, nobody has it open in Edit Claim, and none of its procedures is on another one of the plan that is newer or was sent since the `Yes`. Where the last isn't so, or the plan is
+no longer the patient's first, the server takes back the one that it made itself and makes another; one that a person made or worked on stays in Send Claims, and staff are told. Left alone are a procedure reported as
+`MayHaveBeenSent` while that stands, an unsent preauthorization that holds one, and one that waits without a decision: only a person sends these. What a check stops is recorded and told
+as `reportWorkflowPredeterminationNotSent` does it, so a client reports nothing; the procedures stay decided. The $0 question of `createClaimsFromProcedures` isn't asked, for the provider's decision answers it.
+Beside a program that does the same nothing is made or sent twice. A patient whose predetermination a check stopped is tried
+again after `TryAgainHours`, at once after a new decision; what only the connection stopped goes again as `ClaimSubmission` tries a claim again, and staff are told once that has lasted. What may have
+gone is sent by nobody but a person. The job acts as the service's own user until a person chooses another; without one the `NeedsPerson` alert says that the predeterminations wait for it. A run does nothing while a program holds the catch-up
+(`takeWorkflowPredeterminationCatchUp`), which it takes itself for its time. Settings `WorkflowPredeterminationSubmissionSettings`;
+not deletable (`409` `job_required`). **Wherever the server sends the practice's claims the feature `SentByServer` is listed** on
+`/workflow/predeterminations`, also while the job is paused or its runs fail: a client that knows it makes and sends nothing by itself
+and catches nothing up. While the job is paused nobody sends; `ServerSending` of `listWorkflowPredeterminations` says so beside the
+states, and a client shows it there. While something waits for a job that is paused (`Enabled` false), a `NeedsPerson` alert tells staff, from five minutes after the quiet time until the
+job is on or nothing waits. The feature isn't listed where the program sends the claims, and there the job isn't offered. A client that
+does not know it may go on: nothing is made or sent twice. One that is half way while that changes gets these answers, and each means
+that there is no second one:
+- `createClaimsFromProcedures` with `IsTickedByProvider`: `200` with the preauthorization that is there; `409` `record_busy` while it is
+  being made; `409` `claims_owned_by_program` where the program makes the claims.
+- `sendClaims`: `409` `already_sent`, also while it is being sent; `409` `sent_meanwhile`; with `Context` `SendClaims` also `claim_received`
+  and `claim_not_waiting`; `409` `question` with code `may_be_with_payer`, which only a person answers.
+- `reportWorkflowPredeterminationNotSent`: `409` `predetermination_sent`.
+
+A client takes these without a message, reports none of them as not sent, and reads the states again.
+
 **Claims made and sent** (`ClaimCreation`, `ClaimSubmission`, decision 2026-12-16). With the claims area the
 API's (feature `ClaimsArea` on `/claims`; `getClaimsOwner`), claims are made and sent by software, primary and
 secondary, and a person sees only a claim software cannot finish. Both jobs: one per practice (category
@@ -1526,8 +1575,8 @@ and a `NeedsPerson` alert asks for a user.
   date missed while the API was down gets its own run when it is back, once, each for its own date.
 - *`ClaimSubmission`:* sends every claim `W` (waiting to send) as `sendClaims` does, each by its payer's channel
   (electronic, fax, mail); not preauthorizations. The predeterminations providers decide
-  (`workflow/predeterminations`) are made and sent by the program itself, as its predetermination design (PREDET-2)
-  describes: the preauthorization through `createClaimsFromProcedures`, sent at once through `sendClaims`, a
+  (`workflow/predeterminations`) are made and sent by `PredeterminationSubmission` while that job is on, else by the program itself, as
+  its predetermination design (PREDET-2) describes: the preauthorization through `createClaimsFromProcedures`, sent at once through `sendClaims`, a
   failure reported through `reportWorkflowPredeterminationNotSent`, and one missed caught up at the next sign-in
   through `listDueWorkflowPredeterminations`; a send by this job would race the program's own (decision
   2026-12-17). It runs when a claim becomes `W` (a claim made, a primary received
@@ -1574,7 +1623,7 @@ Operation: `listWorkflowJobTypes` · since 1.0 · permission: `WorkflowSetup`
 |---|---|
 | `200` | The job types. (application/json: [WorkflowJobTypeList](#workflowjobtypelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ## Schemas
@@ -1610,7 +1659,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Channels` | array of [WorkflowChannel](enums.md#workflowchannel) | The channels its steps may use. |
 | `Steps` | array of object | The fixed steps of this job type, each of which has its own templates (for example `Reminder` and `Confirmation`). Empty for a sequence, whose steps are in its settings. |
 | `Variables` | array of [WorkflowVariable](#workflowvariable) | The variables its templates may use. |
-| `SettingsSchema` | object | **required** · A JSON Schema (2020-12) for the job's `Settings`, with `title` and `description` on each property for the setup screen. Sequences use `WorkflowSequenceStep` for their steps. |
+| `SettingsSchema` | object | **required** · A JSON Schema (2020-12) for the job's `Settings`, with `title` and `description` on each property for the setup screen. It is whole: every setting has its `type`, every object its `properties`, every list its `items`, and what a setting refers to is in the same schema, under `$defs`. The steps of a sequence are `WorkflowSequenceStep` there, with `WorkflowTaskSpec` and `WorkflowChannel` (the channels that the server takes). A job type without settings has empty `properties`, and the schema's own `description` says so. A server of an earlier version may leave out the properties of a step, and words of other settings. |
 | `DefaultSettings` | object | Settings a new job of this type starts with. |
 | `AllowsMultiple` | boolean | Whether more than one job of this type may be configured. |
 

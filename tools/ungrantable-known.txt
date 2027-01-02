@@ -1,9 +1,6 @@
 # Operations whose x-permission names only permissions no window of the program can grant. Each is corrected when its
 # area moves, from what the program's windows check. This list only gets shorter.
 # WikiAdmin, WikiListSetup: the program has no wiki any more, so its Security window no longer grants them. The operations stay in v1, for those who were granted the right.
-revertWikiListHist
-saveWikiMasterPage
-updateWikiListHeaderWidth
 # ClaimEdit
 createClaim
 createClaimCondCodeLog
@@ -15,5 +12,4 @@ updateClaimValCodeLog
 # PatientFieldEdit
 # PayPlanChargeEdit
 # ProcEdit
-createProcGroupItem
 deleteProcMultiVisit

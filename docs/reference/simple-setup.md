@@ -4,27 +4,6 @@
 
 What is each table's own. All else is alike for every table: [simple operations](../simple-operations.md). · [Setup](setup.md) · [All tables](tables.md)
 
-## `/clinicprefs`
-
-Better saved with [`setClinicPrefs`](setup.md#post-clinicprefsset).
-
-### `GET /clinicprefs`
-
-Operation: `listClinicPrefs` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `PrefName` | query | [PrefName](enums.md#prefname) | Only items whose PrefName is this value. |
-
-Answer: [ClinicPrefList](#clinicpreflist)
-
-### `GET /clinicprefs/{ClinicPrefNum}`
-
-Operation: `getClinicPref` · since 1.0 · permission: any signed-in user
-
-Answer: [ClinicPref](#clinicpref)
-
 ## `/computerprefs`
 
 ### `GET /computerprefs`
@@ -87,7 +66,7 @@ Answer: [Computer](setup.md#computer)
 
 ### `DELETE /computers/{ComputerNum}`
 
-Deletes the workstation with its printer choices; its settings (`computerprefs`) stay. The alert of images that wait on it (`ImagesNotTaken` of `recordComputerHeartbeat`) is resolved.
+Deletes the workstation with its printer choices; its settings (`computerprefs`) stay. The alerts of what waits on it (`ImagesNotTaken`, `CardAnswersKept` and `ClockPunchesKept` of `recordComputerHeartbeat`) are resolved.
 
 Operation: `deleteComputer` · since 1.0 · permission: `Setup`
 
@@ -169,32 +148,13 @@ Operation: `getDefLink` · since 1.0 · permission: any signed-in user
 
 Answer: [DefLink](#deflink)
 
-## `/displayfields`
-
-Better saved with [`saveChartView`](setup-lists.md#post-chartviewssave), [`setDisplayFields`](setup.md#put-displayfieldscategoriescategory).
-
-### `GET /displayfields`
-
-Operation: `listDisplayFields` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Category` | query | [DisplayFieldCategory](enums.md#displayfieldcategory) | Only items whose Category is this value. |
-| `ChartViewNum` | query | integer (int64) | Only items whose ChartViewNum is this value. |
-
-Answer: [DisplayFieldList](#displayfieldlist)
-
-### `GET /displayfields/{DisplayFieldNum}`
-
-Operation: `getDisplayField` · since 1.0 · permission: any signed-in user
-
-Answer: [DisplayField](setup.md#displayfield)
-
 ## `/preferences`
 
 Better saved with [`savePreferences`](setup.md#post-preferencessave) (update).
 
 ### `GET /preferences`
+
+A registered web server whose users are at browsers (`ServesBrowsers`) asks for `NetworkScannersAndPrinters` with its certificate alone, without a token, and gets the whole value: it works with the devices, and who asks it for a scan need not know where the scanner is. `PrefName` is the only parameter then, and no other preference is answered so (`401` `token_required`). A request with a token that has ended is refused as everywhere.
 
 Operation: `listPreferences` · since 1.0 · permission: any signed-in user
 
@@ -357,25 +317,6 @@ Operation: `deleteZipCode` · since 1.0 · permission: any signed-in user
 
 ## Schemas
 
-### ClinicPref
-
-A preference's value for one clinic, overriding the practice-wide value for that clinic. A clinic without a row uses the practice-wide preference. Credentials are never stored or returned here. Written with `setClinicPrefs`, and three with the clinic (`saveClinic`).
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClinicPrefNum` | integer (int64) | read-only · Primary key |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `PrefName` | string | The preference's name as stored: one of `PrefName`, or in a row of an older or newer program version another one. |
-| `ValueString` | string, at most 65,535 bytes | The stored value |
-
-### ClinicPrefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [ClinicPref](#clinicpref) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### ComputerList
 
 | Field | Type | Notes |
@@ -507,21 +448,13 @@ The Def fields to change; fields left out keep their value.
 | `IsHidden` | boolean | If hidden, the item will not show on any list, but can still be referenced |
 | `Supp` | string, at most 255 characters | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
 
-### DisplayFieldList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DisplayField](setup.md#displayfield) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### NextLink
 
 The URL of the next page, or null on the last page.
 
 ### Pref
 
-One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`, whose format depends on the preference). Read them by name. Preferences that hold credentials (passwords, keys, tokens, account secrets) are never returned. `savePreferences` writes them: which keys, who may change each and what its value may be is in the table of keys, `docs/reference/preference-keys.md`. A preference cannot be created or deleted otherwise; the set is fixed by the program's version. `PrefNum` is only a row number.
+One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`, whose format depends on the preference). Read them by name. Preferences that hold credentials (passwords, keys, tokens, account secrets) are never returned. `savePreferences` writes them: which keys, who may change each and what its value may be is in the table of keys, `docs/reference/preference-keys.md`. A preference cannot be created or deleted otherwise; the set is fixed by the program's version. One more is the web app's alone, `NetworkScannersAndPrinters` (below), where the server lists the feature of that name on `/preferences`. `PrefNum` is only a row number. The row of `PracticeBankNumber` has its `ValueString` only for a signed-in user with `Setup`, `SetupWizard` or `DepositSlips`; for everybody else it is missing, never blank. **`NetworkScannersAndPrinters`** has its whole value only for a signed-in user with `Setup`. Everybody else gets names, in the same form: of a scanner `Id`, `Name`, `IsEncrypted` (whether its address begins with `https`) and `FirstFor` where there is one, of a printer `Id` and `Name`. No address, no certificate mark, no queue.
 
 | Field | Type | Notes |
 |---|---|---|

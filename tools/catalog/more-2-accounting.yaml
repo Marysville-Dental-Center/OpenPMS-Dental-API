@@ -30,15 +30,8 @@ domains:
         description: >-
           One accounting transaction. Its journal entries (`journalentries` with this `TransactionNum`) always
           balance to zero. A transaction made for a deposit or a payment carries its `DepositNum` or `PayNum`. It is made, changed and deleted with the deposit or payment, while that is allowed; when it is not any more, because the transaction is more than 48 hours old or reconciled, staff detach or delete it here.
-        ops: [list, get, delete]
+        ops: [delete]
         also_emits: [created]
-        filters:
-          - DepositNum
-          - PayNum
-          - TransactionInvoiceNum
-          - NeedsReview
-          - {name: DateFrom, description: 'Only transactions entered on or after this date.', schema: {type: string, format: date}}
-          - {name: DateTo, description: 'Only transactions entered on or before this date.', schema: {type: string, format: date}}
         read_only: [DateTimeEntry, UserNum, SecUserNumEdit, SecDateTEdit]
         field_descriptions:
           NeedsReview: >-
@@ -55,7 +48,7 @@ domains:
             locked.").
 
 
-            **Written, in this order:** one security log entry (`AccountingEdit`: "Deleted", the date, the accounts and the sum), the entries, the document, the transaction. This is saved like a ledger save (docs/style.md), known by the transaction and the `ETag`, that of `getTransaction` or
+            **Written, in this order:** one security log entry (`AccountingEdit`: "Deleted", the date, the accounts and the sum), the entries, the document, the transaction. This is saved like a ledger save (docs/style.md), known by the transaction and the `ETag`, that of
             `getTransactionWhole`. A stop leaves a transaction without some of its entries or its document; the same request with the same `If-Match` finishes it and answers 204, also when the transaction itself is gone already.
         actions:
           - name: Whole
@@ -226,17 +219,8 @@ domains:
         description: >-
           One debit or credit of one accounting transaction to one account. Debits and credits are never
           negative, and a transaction's entries sum to zero. So an entry is never saved alone: `saveTransaction` saves them all, and `saveReconcile` clears them.
-        ops: [list, get]
+        ops: []
         also_emits: [created, deleted]
-        filters:
-          - TransactionNum
-          - AccountNum
-          - ReconcileNum
-          - CheckNumber
-          - NeedsReview
-          - {name: DateFrom, description: 'Only entries whose DateDisplayed is on or after this date.', schema: {type: string, format: date}}
-          - {name: DateTo, description: 'Only entries whose DateDisplayed is on or before this date.', schema: {type: string, format: date}}
-          - {name: Uncleared, description: 'true: only entries not attached to any reconciliation (with AccountNum, the ones a new reconciliation can take).', schema: {type: boolean}}
         create_required: [TransactionNum, AccountNum, DateDisplayed]
         read_only: [TransactionNum, SecUserNumEntry, SecDateTEntry, SecUserNumEdit, SecDateTEdit]
         field_descriptions:
@@ -246,10 +230,6 @@ domains:
           Notes: Long free-text notes, separate from `Memo`.
           NeedsReview: Flags the entry for review; its only effect is to highlight it.
         permissions: {read: [Accounting], create: [AccountingCreate], update: [AccountingEdit], delete: [AccountingEdit]}
-        descriptions:
-          list: >-
-            With `AccountNum`, an account's register; with `TransactionNum`, the entries of one transaction. The
-            client's register computes running balances from these.
         actions:
           - name: NextCheckNumber
             scope: collection
@@ -300,23 +280,22 @@ domains:
           One reconciliation of one account against a bank statement: the starting and ending balance and the
           journal entries cleared by it (those with this `ReconcileNum`). A locked reconciliation keeps its entries
           from changing.
-        ops: [list, get, delete]
+        ops: [delete]
         also_emits: [created]
-        filters: [AccountNum, IsLocked]
         create_required: [AccountNum, DateReconcile]
         read_only: [AccountNum]
         screens: {delete: [listReconcilesShown, getAccountRegister, listAccountChoices]}
         permissions: {read: [Accounting], create: [AccountingEdit], update: [AccountingEdit], delete: [AccountingEdit]}
         descriptions:
           delete: >-
-            Refused with 409 `reconcile_locked` while it is locked ("Reconcile is locked. Unlock first to delete."). Its journal entries are detached first, then it is deleted. A stop leaves it without entries; the same request with the same `If-Match`, the `ETag` of `getReconcile` or `getReconcileWhole`, finishes it.
+            Refused with 409 `reconcile_locked` while it is locked ("Reconcile is locked. Unlock first to delete."). Its journal entries are detached first, then it is deleted. A stop leaves it without entries; the same request with the same `If-Match`, the `ETag` of `getReconcileWhole`, finishes it.
         actions:
           - name: Whole
             scope: item
             method: GET
             operationId: getReconcileWhole
             summary: Get one bank reconciliation with the entries it clears.
-            description: The reconciliation and the numbers of its entries. Its `ETag` covers both and is what `saveReconcile` takes. The entries that are still free are those of `listJournalEntries` with `Uncleared`.
+            description: The reconciliation and the numbers of its entries. Its `ETag` covers both and is what `saveReconcile` takes. The entries that are still free are in `getReconcileEdit`.
             permission: [Accounting]
             etag: true
             response: ReconcileWhole
@@ -807,8 +786,7 @@ domains:
           statement lists, with the document; a row whose item left the statement is kept, since a late charge may
           name it), and when a client's late charges are made or removed (`setStatementProdsLateCharge`,
           `clearStatementProdsLateCharge`).
-        ops: [list, get]
-        filters: [StatementNum, ProdType, LateChargeAdjNum]
+        ops: []
         permissions: {read: [AccountModule]}
         actions:
           - name: LateCharge
@@ -864,6 +842,5 @@ domains:
           One procedure, adjustment, payment or other item a statement was made from, so the statement can be
           shown again as it was. Written by the API with the statement (`createLimitedStatement`) and removed with it,
           as the statements area's one writer (decision 2026-12-12).
-        ops: [list, get]
-        filters: [StatementNum, StmtLinkType, FKey]
+        ops: []
         permissions: {read: [AccountModule]}

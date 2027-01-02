@@ -136,56 +136,6 @@ Operation: `deleteSupplyCountLine` · since 1.0 · permission: any signed-in use
 | `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 
-## `/supplycounts`
-
-Better saved with [`saveSupplyCountLine`](inventory.md#post-supplycountlinessave) (create).
-
-### `GET /supplycounts`
-
-Operation: `listSupplyCounts` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `CountStatus` | query | [SupplyCountStatus](enums.md#supplycountstatus) | Only items whose CountStatus is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. No index: use it beside another filter. |
-| `CountStatuses` | query | array of [SupplyCountStatus](enums.md#supplycountstatus) | Only items whose CountStatus is one of these (at most 1000). |
-
-Answer: [SupplyCountList](#supplycountlist)
-
-### `GET /supplycounts/{SupplyCountNum}`
-
-Operation: `getSupplyCount` · since 1.0 · permission: any signed-in user
-
-Answer: [SupplyCount](inventory.md#supplycount)
-
-## `/supplyledgers`
-
-### `GET /supplyledgers`
-
-Operation: `listSupplyLedgers` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | query | integer (int64) | Only items of this patient. No index: use it beside another filter. |
-| `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
-| `SupplyLotNum` | query | integer (int64) | Only items whose SupplyLotNum is this value. |
-| `LedgerType` | query | [SupplyLedgerType](enums.md#supplyledgertype) | Only items whose LedgerType is this value. No index: use it beside another filter. |
-| `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
-| `SupplyOrderItemNum` | query | integer (int64) | Only items whose SupplyOrderItemNum is this value. |
-| `SupplyCountLineNum` | query | integer (int64) | Only items whose SupplyCountLineNum is this value. |
-| `DateFrom` | query | string (date) | Only movements on or after this date. |
-| `DateTo` | query | string (date) | Only movements on or before this date. |
-| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
-| `SupplyOrderItemNums` | query | array of integer (int64) | Only items whose SupplyOrderItemNum is one of these (at most 1000). |
-
-Answer: [SupplyLedgerList](inventory.md#supplyledgerlist)
-
-### `GET /supplyledgers/{SupplyLedgerNum}`
-
-Operation: `getSupplyLedger` · since 1.0 · permission: any signed-in user
-
-Answer: [SupplyLedger](inventory.md#supplyledger)
-
 ## `/supplylots`
 
 ### `GET /supplylots`
@@ -397,27 +347,6 @@ Operation: `getSupplyProcCode` · since 1.0 · permission: any signed-in user
 
 Answer: [SupplyProcCode](inventory.md#supplyproccode)
 
-## `/supplyprocpendings`
-
-### `GET /supplyprocpendings`
-
-Operation: `listSupplyProcPendings` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. No index: use it beside another filter. |
-| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
-
-Answer: [SupplyProcPendingList](#supplyprocpendinglist)
-
-### `GET /supplyprocpendings/{SupplyProcPendingNum}`
-
-Operation: `getSupplyProcPending` · since 1.0 · permission: any signed-in user
-
-Answer: [SupplyProcPending](inventory.md#supplyprocpending)
-
 ## `/supplysettings`
 
 Better saved with [`saveSupply`](inventory.md#post-suppliessave).
@@ -498,14 +427,6 @@ The Supplier fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [SupplyCountLine](inventory.md#supplycountline) | **required** |
-| `Next` | [NextLink](inventory.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](inventory.md#serverdatetime) | **required** |
-
-### SupplyCountList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyCount](inventory.md#supplycount) | **required** |
 | `Next` | [NextLink](inventory.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](inventory.md#serverdatetime) | **required** |
 
@@ -638,14 +559,6 @@ The SupplyOrder fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [SupplyProcCode](inventory.md#supplyproccode) | **required** |
-| `Next` | [NextLink](inventory.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](inventory.md#serverdatetime) | **required** |
-
-### SupplyProcPendingList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [SupplyProcPending](inventory.md#supplyprocpending) | **required** |
 | `Next` | [NextLink](inventory.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](inventory.md#serverdatetime) | **required** |
 

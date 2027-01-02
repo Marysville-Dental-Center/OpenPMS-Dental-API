@@ -28,9 +28,9 @@ Answer: [ScreenGroup](public-health.md#screengroup)
 
 ### `DELETE /screengroups/{ScreenGroupNum}`
 
-Deletes the group with its patients, its screenings and their exam sheets. Its rows go with it. `If-Match` is the `ETag` of `getScreenGroupWhole` or of the screening group alone.
+Deletes the group with its patients, its screenings and their exam sheets. Needs `SheetDelete`; a group of today (`SGDate`) without a screening is deleted without it, as a window that adds a group stores it when it opens. Feature `AsksPermission` on `/screengroups/{ScreenGroupNum}`. Its rows go with it. `If-Match` is the `ETag` of `getScreenGroupWhole` or of the screening group alone.
 
-Operation: `deleteScreenGroup` · since 1.0 · permission: any signed-in user
+Operation: `deleteScreenGroup` · since 1.0 · permission: `SheetDelete`
 
 ## `/screenpats`
 

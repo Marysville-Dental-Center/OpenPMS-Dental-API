@@ -2,7 +2,7 @@
 
 # FrontdeskDevices
 
-Shared devices (a touch screen in the waiting room or at the chair). A device is enrolled once with a one-time code that an administrator issues: it presents the code over mutual TLS with its own certificate, and gets a **device token** bound to that certificate. The device token alone reaches only what a device needs before anyone has identified themselves: opening a session (staff PIN, patient check-in). Everything else needs a session, whose own token (also bound to the certificate) is sent instead.  A device unused for `DeviceUnusedRevokeDays` (30 by default) is revoked automatically; revoking ends its sessions at once. Repeated failures on a device lock it (`423` with `Retry-After`): 5 failed PINs, or 5 failed check-ins, counted separately, within 60 minutes of the first lock the device for 15 minutes; a correct staff PIN forgives PIN failures, an arrival recorded by check-in forgives check-in failures, and an employee's correct PIN forgives that employee's own run of typos. Across the practice, wrong PINs are also capped (300 in 15 minutes), with a workflow alert well before that.
+Shared devices (a touch screen in the waiting room or at the chair). A device is enrolled once with a one-time code that an administrator issues: it presents the code over mutual TLS with its own certificate, and gets a **device token** bound to that certificate. The device token alone reaches only what a device needs before anyone has identified themselves: opening a session (staff PIN, patient check-in). Everything else needs a session, whose own token (also bound to the certificate) is sent instead.  A device unused for `DeviceUnusedRevokeDays` (30 by default) is revoked automatically; revoking ends its sessions at once. Repeated failures on a device lock it (`423` with `Retry-After`): 5 failed PINs, or 5 failed check-ins, counted separately, within 60 minutes of the first lock the device for 15 minutes; a correct staff PIN forgives PIN failures, an arrival recorded by check-in forgives check-in failures, and an employee's correct PIN forgives that employee's own run of typos. Across the practice, wrong PINs are also capped (300 in 15 minutes), with a workflow alert well before that.  **A person's own phone** (role `PersonalPhone`, feature `PersonalPhones` on `/frontdesk/devices`) is such a device too, for one person alone. It is carried out of the practice, so it differs in this:  - An administrator issues a code with the person's `UserNum`, and the phone enrolls with the public key of a key pair that its own   store keeps (`UnlockKey`). It is no shared device: no patient's session, no other role, no other person, ever. Who changes   phones enrolls the new one; a person may have several. - A session opens with a proof signed by that key (`Proof` of `openFrontdeskStaffSession`) or with the person's PIN. The server   can't see what the phone asked for before it signed: the app has the key used only after a finger or a face. - It opens only within `Frontdesk.PersonalPhones.SignInDays` (14 by default) of the person's last sign-in with their Windows account,   in the program or on a page of the directory's (403 `windows_sign_in_needed`). - The session has those of the person's permissions that the practice has on for phones: `AppointmentsModule`; `ChartModule` and   `FamilyModule`; `CommContacts`; `TextMessageView`; `TextMessageSend`, each group by a switch of the settings catalog   (`Frontdesk.PersonalPhones.Schedule`, `.MedicalAlerts`, `.FollowUp`, `.ReadTexts`, `.SendTexts`). A switch counts at the next   request, and for an event stream that is open. An administrator's phone has no other. - It reaches these operations and no others (403 `personal_phone_scope`): `getFrontdeskDeviceMe`,   `listFrontdeskSessions`, `keepaliveFrontdeskSession`, `endFrontdeskSession`, `listFrontdeskDevices`, `revokeFrontdeskDevice`,   `getAuthMe`, `getCapabilities`, `streamEvents`, `getReferenceData`, `getAppointmentPeriod`, `getFrontdeskSchedule`,   `getCommSettings`, `getCommStatus`, `listCommInbox`, `countCommInbox`, `putCommContactInInbox`, `handleCommInboxContact`,   `reopenCommInboxItem`, `markCommContactNotAFit`, `classifyCommContact`, `listCommContacts`, `searchCommContacts`,   `createCommContact`, `getCommContact`, `listCommContactTimeline`, `listCommNotes`, `createCommNote`, `listCommTexts`,   `getCommText`, `getCommTextMedia`, `checkCommTextRecipient`, `sendCommText`, `listCommCalls`, `listCommLiveCalls`,   `listCommVoicemails` and `getCommVoicemailAudio` (both with `CommContacts` there), `createCommPlacedCall`,   `updateCommPlacedCall`, `listCommPlacedCalls`. What needs the certificate alone is served as to any client. - Its person ends it themselves (`revokeFrontdeskDevice`), from any client where they are signed in or from the phone. - With the phone's own token and no session, `getFrontdeskDeviceMe` has what the app shows or asks for while it is closed   (`PersonalPhone.News`): counts and marks, no name and nothing of a patient. By `updateFrontdeskDevice` the phone says what it wants   to be told of. Both are the feature `PhoneAlerts` on `/frontdesk/devices/Me`. - Where the practice has `Frontdesk.PersonalPhones.Alerts` on (off by default), the server tells the app through Firebase Cloud   Messaging that there is something to look at. The message is always the same, `{"m": "look"}` as its data: it says nothing of what   there is. The app then asks `getFrontdeskDeviceMe`. - For `DeviceUnusedRevokeDays` the last session that was opened counts, not the last request.
 
 [Reference index](README.md) · Forms and the front desk
 
@@ -13,6 +13,8 @@ Shared devices (a touch screen in the waiting room or at the chair). A device is
 ### `GET /frontdesk/devices`
 
 **List shared devices.**
+
+With `SecurityAdmin`, every device. From the feature `PersonalPhones` on `/frontdesk/devices` on, a user without it has their own phones, and no refusal: an empty page when there is none.
 
 Operation: `listFrontdeskDevices` · since 1.0 · permission: `SecurityAdmin`
 
@@ -27,20 +29,20 @@ Operation: `listFrontdeskDevices` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | A page of devices. (application/json: [FrontdeskDeviceList](#frontdeskdevicelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /frontdesk/devices/EnrollCodes`
 
 **Issue a one-time code to enroll a device.**
 
-12 characters from an alphabet without look-alikes (no 0, O, 1, I), shown as `XXXX-XXXX-XXXX`, valid 10 minutes (`EnrollCodeLifetime`), usable once. Only a hash of it is kept. The code may carry the new device's name, clinic and roles.
+12 characters from an alphabet without look-alikes (no 0, O, 1, I), shown as `XXXX-XXXX-XXXX`, valid 10 minutes (`EnrollCodeLifetime`), usable once. Only a hash of it is kept. The code may carry the new device's name, clinic and roles. For a person's own phone it has `Roles` `[PersonalPhone]` and the person's `UserNum`, always both: 400 with `UserNum` `required`, or `not_found` for a user who is hidden or not there, and `Roles` `invalid` for that role beside another, or `UserNum` without it.
 
 Operation: `createFrontdeskEnrollCode` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -48,20 +50,20 @@ Request body (`application/json`): object
 |---|---|
 | `201` | The code, shown once. (application/json: object) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /frontdesk/devices/Enroll`
 
 **Enroll this device with a one-time code.**
 
-Needs only the device's client certificate, not registered yet (no token): the one operation a certificate no client is registered by may call. A certificate registered already, as a device or any other client, is refused (409 `already_enrolled`). The code is normalized (letters and digits, upper case) and must be 12 characters, unexpired and unused (401 `invalid_enroll_code`). The device is registered as a client of kind `Device` with its certificate's fingerprint, and gets a device token bound to that certificate, returned once. Rate limited per network address (429). Emits `frontdesk.device.enrolled`.
+Needs only the device's client certificate, not registered yet (no token): the one operation a certificate no client is registered by may call. A certificate registered already, as a device or any other client, is refused (409 `already_enrolled`). The code is normalized (letters and digits, upper case) and must be 12 characters, unexpired and unused (401 `invalid_enroll_code`). The device is registered as a client of kind `Device` with its certificate's fingerprint, and gets a device token bound to that certificate, returned once. Rate limited per network address (429). Emits `frontdesk.device.enrolled`. A code for a person's own phone needs `UnlockKey` (400 `required`, or `invalid` when it is no such key), and no other code takes one (400 `not_allowed`): these refusals leave the code as it was, and it can be used again. 401 `invalid_enroll_code` too when the person has been hidden since.
 
 Operation: `enrollFrontdeskDevice` · since 1.0 · client certificate only, no token
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -78,7 +80,7 @@ Request body (`application/json`): object
 
 **Get the calling device (with its device token or a session token).**
 
-Its name, clinic, roles, lock state and the session settings that apply. A revoked device gets 401 `device_revoked`, the only code that tells a device to enroll again.
+Its name, clinic, roles, lock state and the session settings that apply; on a person's own phone also what its app needs before it is opened (`PersonalPhone`), what is new, and what the phone is told of. From the feature `PhoneAlerts` on `/frontdesk/devices/Me` on it gives the `ETag` that `updateFrontdeskDevice` takes. A revoked device gets 401 `device_revoked`, the only code that tells a device to enroll again.
 
 Operation: `getFrontdeskDeviceMe` · since 1.0 · permission: any signed-in user
 
@@ -102,13 +104,15 @@ Operation: `getFrontdeskDevice` · since 1.0 · permission: `SecurityAdmin`
 |---|---|
 | `200` | The device. (application/json: [FrontdeskDevice](#frontdeskdevice)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `PUT /frontdesk/devices/{DeviceNum}`
 
 **Rename a device or change its clinic or roles.**
+
+A person's own phone keeps its person and its role, and no other device gets that role: 422 `personal_phone_fixed` when `Roles` says otherwise. From the feature `PhoneAlerts` on `/frontdesk/devices/Me` on, such a phone may call this with its own token, without a session, for itself alone (404 for every other number): `PushAddress` and `Alerts`, and nothing else (403 `device_own_fields`); the answer is that of `getFrontdeskDeviceMe`. A shared device's token gets 403 `role_missing`. An administrator can't set these two (400 `not_allowed`).
 
 Operation: `updateFrontdeskDevice` · since 1.0 · permission: `SecurityAdmin`
 
@@ -124,7 +128,7 @@ Request body (`application/json`): object
 | `200` | The updated device. (application/json: [FrontdeskDevice](#frontdeskdevice)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
@@ -133,18 +137,20 @@ Request body (`application/json`): object
 
 **Revoke a device; its tokens and sessions stop working at once.**
 
+With `SecurityAdmin`, any device. From the feature `PersonalPhones` on `/frontdesk/devices` on, a user without it ends their own phone, from any client or in a session on the phone itself, and gets 404 for every other device. The phone's public key is deleted with it. Revoked already: 200, and nothing changes.
+
 Operation: `revokeFrontdeskDevice` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DeviceNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | Revoked. (application/json: [FrontdeskDevice](#frontdeskdevice)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -157,13 +163,13 @@ Operation: `unlockFrontdeskDevice` · since 1.0 · permission: `SecurityAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DeviceNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
 | `200` | Unlocked. (application/json: [FrontdeskDevice](#frontdeskdevice)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -201,7 +207,7 @@ Request body (`application/json`): [FrontdeskSettings](#frontdesksettings)
 | `200` | The updated settings. (application/json: [FrontdeskSettings](#frontdesksettings)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -224,7 +230,13 @@ Request body (`application/json`): [FrontdeskSettings](#frontdesksettings)
 | `DateTimeEnrolled` | string (date-time) |  |
 | `DateTimeLastSeen` | string (date-time), or null |  |
 | `DateTimeRevoked` | string (date-time), or null |  |
-| `RevokedReason` | one of `Administrator`, `Unused`, `None`, or null |  |
+| `RevokedReason` | one of `Administrator`, `Unused`, `Person`, `None`, or null | `Person`: its person ended their own phone. |
+| `UserNum` | integer (int64), or null | read-only · Whose own phone it is; null for a shared device. Feature `PersonalPhones` on `/frontdesk/devices`. |
+| `HasUnlockKey` | boolean | read-only · A person's own phone that opens with its key. False once it is revoked. Feature `PersonalPhones` on `/frontdesk/devices`. |
+| `AppVersion` | string, or null | read-only · What the app said at the last opening, also one that was refused. Feature `PersonalPhones` on `/frontdesk/devices`. |
+| `HasPushAddress` | boolean | read-only · The app on a person's own phone has given an address at which it can be told of news. The address itself is in no answer. Feature `PhoneAlerts` on `/frontdesk/devices/Me`. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | On `getFrontdeskDeviceMe` only: the server's time, by which a proof is signed. Feature `PersonalPhones` on `/frontdesk/devices`. |
+| `PersonalPhone` | [FrontdeskPersonalPhone](#frontdeskpersonalphone) | On `getFrontdeskDeviceMe` of a person's own phone only. Feature `PersonalPhones` on `/frontdesk/devices`. |
 | `Settings` | [FrontdeskSettings](#frontdesksettings) | On `GET /frontdesk/devices/Me` only, the settings that apply to the device's sessions. |
 
 ### FrontdeskDeviceList
@@ -234,6 +246,45 @@ Request body (`application/json`): [FrontdeskSettings](#frontdesksettings)
 | `Items` | array of [FrontdeskDevice](#frontdeskdevice) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### FrontdeskPersonalPhone
+
+What the app needs to know before its phone is opened. No name, and nothing of a patient.
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserNum` | integer (int64) | **required** |
+| `SignInValidUntil` | string (date-time), or null | **required** · Until when the phone opens without a new sign-in with the Windows account. In the past or null: it doesn't. |
+| `LockHidden` | string (duration-hms) | **required** · How long the app may be out of sight before it locks itself. |
+| `LockIdle` | string (duration-hms) | **required** · How long it may be untouched before it locks itself. |
+| `OldestAppVersion` | string, or null | **required** · An older app, or one that names no version, opens nothing. |
+| `News` | [FrontdeskPhoneNews](#frontdeskphonenews) or null | Null while no session could open on the phone (its person is hidden, or `SignInValidUntil` is over). Feature `PhoneAlerts` on `/frontdesk/devices/Me`. |
+| `Alerts` | [FrontdeskPhoneAlerts](#frontdeskphonealerts) | What the phone is told of. Feature `PhoneAlerts` on `/frontdesk/devices/Me`. |
+
+### FrontdeskPhoneAlerts
+
+| Field | Type | Notes |
+|---|---|---|
+| `Inbox` | one of `Off`, `AtOnce`, `LongWait` | `AtOnce`: something new came into the follow-up inbox. `LongWait`: a contact has waited there for `InboxAmberMinutes`. |
+| `Schedule` | boolean | The person's own schedule of today or tomorrow changed. |
+| `QuietFrom` | string, or null | The phone is told of nothing from here to `QuietTo`, on the practice's clock, also over midnight. What still waits then is told at its end, once. Both or neither. |
+| `QuietTo` | string, or null |  |
+| `HasPushAddress` | boolean | read-only · False too when the push service has refused the address: the app gives its address again. |
+| `IsServerSending` | boolean | read-only · The practice has `Frontdesk.PersonalPhones.Alerts` on and the server has the key for it. False: the app has to ask by itself. |
+| `LastSentAt` | string (date-time), or null | read-only |
+
+### FrontdeskPhoneNews
+
+What there is for the phone's person: counts, keys to compare, and marks. The inbox's are null without `CommContacts` or its switch for phones; `ScheduleDays` is null without `AppointmentsModule` or its switch, and for a person who is no provider.
+
+| Field | Type | Notes |
+|---|---|---|
+| `InboxContacts` | integer (int64), or null | **required** · As `Contacts` of `countCommInbox`. |
+| `InboxItems` | integer (int64), or null | **required** · As `Items` there. |
+| `InboxNewestItemNum` | integer (int64), or null | **required** · As `NewestItemNum` there: something new came when it grows. |
+| `InboxLongWaiting` | integer (int64), or null | **required** · The contacts that have waited for the practice's `InboxAmberMinutes` or longer. |
+| `InboxLongWaitingItemNum` | integer (int64), or null | **required** · The newest item that has waited so long, null for none. When it grows, another contact has waited too long. |
+| `ScheduleDays` | array of object, or null | **required** · The practice's today and tomorrow. |
 
 ### FrontdeskSettings
 

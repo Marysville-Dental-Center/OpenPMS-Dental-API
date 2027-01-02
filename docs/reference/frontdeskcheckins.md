@@ -32,11 +32,21 @@ given back and the answer the same.
 The answer is a **self check-in** patient session (5 minutes idle, 60 in all) and the patient's
 first (or preferred) name and appointment time; never their last name or PatNum.
 
+**A minor's parent or guardian** (`Guardian`). Where the practice allows it (`FormsSettings.MinorsSignAtCheckIn`), whoever is there with a minor says who they are, and then fills and signs the minor's forms
+without staff. The child checks in first; where the answer says `TakesGuardian`, the client asks for the parent and sends the same request again with `Guardian`, and ends the first session once the second is open. That second
+request marks no other appointment arrived: it is of the one that has arrived already (that of the session which the device has open for this patient, else the earliest).
+- *On the account:* their own `LName` and `Birthdate`, compared with the patient's guarantor and guardians (adults alone; trimmed, any case; the exact date). Exactly one must match: otherwise the answer is the same 404 `no_match`, and it
+  counts as a miss. The name and the relationship are then the practice's.
+- *Not on the account:* their `Name` and `Relationship`, as they type them.
+
+For a patient who is not a minor, or where the practice doesn't allow it, `Guardian` is left aside and the session is as without it. Staff are not present by it: the practice's own signature boxes and the forms that need staff stay closed.
+The audit log has the guardian's number, or that they are not on the account. From the version that serves `getEFormKind`.
+
 Operation: `checkInFrontdesk` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -45,7 +55,7 @@ Request body (`application/json`): object
 | `201` | Checked in; the patient session (token shown once). (application/json: [FrontdeskSessionIssued](#frontdesksessionissued)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `423` | The account or device is locked after repeated failures. |
 | `default` | An error. |
@@ -60,7 +70,7 @@ Operation: `handoffFrontdesk` · since 1.0 · permission: `AppointmentsModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -69,7 +79,7 @@ Request body (`application/json`): object
 | `201` | The patient session (token shown once). (application/json: [FrontdeskSessionIssued](#frontdesksessionissued)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -90,7 +100,7 @@ All of: [FrontdeskSession](#frontdesksession), the fields below.
 | `SessionNum` | integer (int64) | **required** · read-only · The same number as in `/auth/sessions`. |
 | `DeviceNum` | integer (int64) | **required** |
 | `Kind` | [FrontdeskSessionKind](enums.md#frontdesksessionkind) | **required** |
-| `Mode` | one of `SelfCheckIn`, `Chairside`, `None`, or null | For a patient session. |
+| `Mode` | one of `SelfCheckIn`, `Chairside`, `PersonalPhone`, `None`, or null | For a patient session, how it was opened. `PersonalPhone`: a staff session on the person's own phone (feature `PersonalPhones` on `/frontdesk/devices`). |
 | `UserNum` | integer (int64), or null | The staff member (staff sessions; the staff present for chairside). |
 | `StaffName` | string, or null |  |
 | `EmployeeNum` | integer (int64), or null |  |
@@ -104,3 +114,5 @@ All of: [FrontdeskSession](#frontdesksession), the fields below.
 | `DateTimeStart` | string (date-time) |  |
 | `DateTimeLastActive` | string (date-time), or null |  |
 | `State` | one of `Active`, `Ended` | read-only · Whether the session is still open. |
+| `TakesGuardian` | boolean | A self check-in of a minor at which a parent or guardian may say who they are (`checkInFrontdesk`, `Guardian`), and nobody has yet. From the version that serves `getEFormKind`. |
+| `Guardian` | object, or null | The parent or guardian who is there with the minor; null for none. From the version that serves `getEFormKind`. |

@@ -76,11 +76,19 @@ domains:
         screens: {create: [getAppointmentPeriod, getPatientAppointments], delete: [getAppointmentPeriod, getChartModule, getPatientAppointments]}
         permissions:
           read: [AppointmentsModule]
+          list: [AppointmentsModule, ChartModule]
           get: [AppointmentsModule, ChartModule]
           create: [AppointmentCreate]
           update: [AppointmentEdit]
           delete: [AppointmentDelete]
         descriptions:
+          list: >-
+            **Clinics:** a user who is limited to clinics gets the appointments of theirs, those without a clinic, and those in an operatory that
+            `getAppointmentPeriod` shows them. With `PatNum`, `PatNums` or `AptNums` they are of every clinic.
+
+
+            **Permission.** `AppointmentsModule`. With `AptNums` or `PatNum` `ChartModule` is enough: whoever charts needs the day of a procedure's appointment, and those of the patient.
+            The appointments of archived patients are then left out for a caller without `ArchivedPatientSelect`.
           create: >-
             Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the
             operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling (409
@@ -89,13 +97,14 @@ domains:
             is not sent is the program's own for a new appointment: the patient's providers and clinic, or those the operatory and the schedule give at
             that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived or deceased); with `422` `two_days`.
             Records a `Created` history row; emits `appointment.created`.
+            **Clinics:** for the operatory as in `moveAppointment`.
           update: >-
             Changes only the fields sent. `AptStatus` cannot be set to `Complete` or `Broken` here (use `Complete`
             and `Break`); setting `UnschedList` clears `Op`. Moving the appointment, or giving it to another patient,
             is checked as on create (409 `slot_taken`, `blockout`, `patient_restricted`). A completed appointment
             also needs `AppointmentCompleteEdit`. A new `Confirmed` also needs `ApptConfirmStatusEdit`, and stamps
             the arrival, seating or dismissal time the status is tied to, as `Confirm` does. Records a `Changed`
-            history row; emits `appointment.updated`.
+            history row; emits `appointment.updated`. **Clinics:** for a new `Op` as in `moveAppointment`.
           delete: >-
             Deletes the appointment, detaching its procedures (which stay treatment-planned) and deleting its custom
             fields; records a `Deleted` history row. A completed appointment also needs
@@ -181,18 +190,19 @@ domains:
                   What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is
                   refused without them. `PatientPictures` adds `PictureDocNum` to the patients, for a practice whose appointment bubble shows a picture, and is refused without `Appointments` too.
                   `MedicalAlerts` adds the names of the allergies and problems, for a copy of the schedule that is read when nothing else can be looked up; refused without `Appointments`.
+                  `ReadyComparisons` tells which of the patients have a before and after that is ready and not shared yet (feature `ImageShares` on `/imageshares`); refused without `Appointments`.
                 style: form
                 explode: false
                 schema:
                   type: array
-                  items: {type: string, enum: [Appointments, Schedules, Employees, Providers, LabCases, ProductionGoal, VerifyInsurance, WaitingRoom, PatientPictures, MedicalAlerts]}
+                  items: {type: string, enum: [Appointments, Schedules, Employees, Providers, LabCases, ProductionGoal, VerifyInsurance, WaitingRoom, PatientPictures, MedicalAlerts, ReadyComparisons]}
             changed_by:
               Events:
                 - {Types: [appointment.*, schedule.*, scheduleop.*], By: Day}
                 - Types: [appointment.*, patient.*, procedure.*, claimproc.*, adjustment.*, apptfield.*, patfield.*, patplan.*, inssub.*, discountplansub.*, guardian.*, recall.*, refattache.*, disease.*, allergy.*, insverify.*, patrestriction.*, claim.created, claim.updated, claim.received, claim.deleted]
                   By: PatNum
                 - {Types: [labcase.*, laboratory.*, insplan.*, carrier.*, discountplan.*, procedurecode.*, recalltrigger.*, provider.*, operatory.*, apptview.*, apptfielddef.*, patfielddef.*, clinic.*, employee.*, providercliniclink.*, userod.*, userclinic.*, referencedata.forksettings.changed], By: All}
-                - {Types: [document.*], By: PatNum, When: [Parts]}
+                - {Types: [document.*, imageshare.*, imagecomparison.*, medicationpat.*, eform.*], By: PatNum, When: [Parts]}
                 - {Types: [definition.*, allergydef.*, diseasedef.*], By: All, When: [Parts]}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
@@ -486,18 +496,19 @@ domains:
               - name: Parts
                 description: >-
                   What the answer has of the parts that a window may hide. Left out, all but `Requirements`, which only a dental school has, and `Prepaid`, which only the
-                  question about a broken appointment needs.
+                  question about a broken appointment needs, and `FormsDue`.
                 style: form
                 explode: false
                 schema:
                   type: array
-                  items: {type: string, enum: [Comms, LabCases, Requirements, Balances, EstPatientPortion, Prepaid]}
+                  items: {type: string, enum: [Comms, LabCases, Requirements, Balances, EstPatientPortion, Prepaid, FormsDue]}
             changed_by:
               Events:
                 - Types: [appointment.*, apptfield.*, procedure.*, procnote.*, claimproc.*, claim.created, claim.updated, claim.received, claim.deleted, adjustment.*, patplan.*, inssub.*, discountplansub.*, patient.*, recall.*, commlog.*, emailmessage.*, labcase.*, reqstudent.*, hl7msg.*]
                   By: PatNum
                 - {Types: [insplan.*, carrier.*, discountplan.*, procedurecode.*, recalltrigger.*, laboratory.*, apptfielddef.*, fielddeflink.*], By: All}
-                - {Types: [paysplit.*], By: PatNum, When: [Parts]}
+                - {Types: [paysplit.*, forms.form.*, eform.*], By: PatNum, When: [Parts]}
+                - {Types: [forms.rule.*, eformdef.*], By: All, When: [Parts]}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
               Preferences: [LanguageAndRegion, PatientDOBMasked, PrePayAllowedForTpProcs, RecallTypesShowingInList, UnscheduledListNoRecalls]
@@ -580,6 +591,7 @@ domains:
               (`saveAppointmentEdit`), and `cancelNewAppointment` takes it back. The amounts per visit are planned on it as when an appointment is completed. The
               checks, the questions and the answers are `moveAppointment`'s (`409` `patient_missing` too), but for the confirmation status, which is
               copied unless `Confirmed` is sent.
+              **Clinics:** for the operatory as in `moveAppointment`.
             permission: [AppointmentCreate]
             event: appointment.created
             request:
@@ -621,6 +633,8 @@ domains:
               on (`Placement`, `PlacementReason`); its procedures stay as its window saved them, and a provider left out is the place's.
               `AppointmentCreate` is enough with `FitPlace`, and for an appointment of the unscheduled list from the pinboard,
               with or without a date. Any other move needs `AppointmentMove`, a broken appointment's from the pinboard too.
+              **Clinics:** a user who is limited to clinics puts an appointment into the operatories that `getAppointmentPeriod` shows them, and gets
+              `403` `clinic_restricted` for another one, with its number in `OperatoryNums`. One that stays in its operatory is not refused for it.
             permission: [AppointmentMove, AppointmentCreate]
             billing_write: when it is broken first and a procedure is charted for it
             if_match: true
@@ -722,7 +736,7 @@ domains:
               the appointment's date; providers past their term (`provider_term`). Procedures already complete under
               another provider are left alone, with the reason in `Warnings`, or, when they may change, asked about:
               `409` `question` `completed_provider`, answered by `ChangeCompletedProviders`. If a completion broke off, the
-              same request finishes it: `If-Match` is not looked at while a complete appointment has unfinished procedures.
+              same request finishes it: `If-Match` and `ProcedureETags` are not looked at while a complete appointment has unfinished procedures.
             billing_write: true
             permission: [AppointmentEdit]
             if_match: true
@@ -735,6 +749,12 @@ domains:
                   description: >-
                     Whether procedures already complete take the appointment's provider. Left out, the operation asks when
                     it matters.
+                ProcedureETags:
+                  type: object
+                  additionalProperties: {type: string}
+                  description: >-
+                    The procedures as the caller saw them, by `ProcNum`: the `ContentETag` of each in `getAppointmentEdit`. As in `saveAppointmentEdit`; left out,
+                    nothing is compared.
             response: AppointmentCompleted
           - name: Note
             scope: item
@@ -756,9 +776,12 @@ domains:
             description: >-
               `Confirmed` is a definition in the `ApptConfirmed` category. Statuses the practice has tied to arrival,
               seating or dismissal (by preference) also stamp `DateTimeArrived`, `DateTimeSeated` or
-              `DateTimeDismissed`. The status it has already, set again, writes nothing when that time is filled in. Emits
+              `DateTimeDismissed`. The status it has already, set again, writes nothing when that time is filled in.
+              Needs `ApptConfirmStatusEdit`. For the status that the practice sets after a message with the confirmation, the right to
+              send that message is enough: `TextMessageSend` for `ConfirmStatusTextMessaged` with `Source` `ScheduleMessage` or
+              `ConfirmationListMessage`, `EmailSend` for `ConfirmStatusEmailed` with `ConfirmationListMessage`. Emits
               `appointment.updated`.
-            permission: [ApptConfirmStatusEdit, AppointmentEdit]
+            permission: [ApptConfirmStatusEdit, TextMessageSend, EmailSend]
             request:
               type: object
               required: [Confirmed]
@@ -775,7 +798,12 @@ domains:
             description: >-
               As `confirmAppointment` for each, of any patients, as the confirmation list does for the rows chosen or the messages sent.
               An appointment deleted meanwhile is passed over and named in `AptNumsGone`.
-            permission: [ApptConfirmStatusEdit]
+              The permissions are those of `confirmAppointment`.
+
+
+              **`Seen`** keeps a list from going over what somebody else has said since: an appointment whose status is neither the one that was seen nor the new one is left alone and named in
+              `AptNumsChanged`, and the others are set. Only where the server lists the feature `ConfirmedSeen` on `/appointments/ConfirmMany`; an earlier one refuses it.
+            permission: [ApptConfirmStatusEdit, TextMessageSend, EmailSend]
             event: appointment.updated
             request:
               type: object
@@ -784,10 +812,21 @@ domains:
                 AptNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
                 Confirmed: {type: integer, format: int64, minimum: 1, description: The confirmation status (definition in ApptConfirmed).}
                 Source: {$ref: '#/components/schemas/ConfirmationSource'}
+                Seen:
+                  type: array
+                  maxItems: 1000
+                  description: The status that each of `AptNums` had for whoever chose them, each once.
+                  items:
+                    type: object
+                    required: [AptNum]
+                    properties:
+                      AptNum: {type: integer, format: int64, minimum: 1}
+                      Confirmed: {type: [integer, 'null'], format: int64}
             response:
               type: object
               required: [Items, AptNumsGone]
               properties:
+                AptNumsChanged: {type: array, items: {type: integer, format: int64}, description: 'Left alone, as they had another status than in `Seen`. From the version that knows `Seen`.'}
                 Items: {type: array, items: {$ref: '#/components/schemas/Appointment'}}
                 AptNumsGone: {type: array, items: {type: integer, format: int64}}
           - name: Arrive
@@ -799,6 +838,8 @@ domains:
               practice's arrived status (preference) unless the current status is one the practice excludes from
               check-in. Only for a scheduled or ASAP appointment today (422 `not_today`). Self check-in with its
               identity checks is the front desk module's (`/frontdesk/checkins`), which calls this.
+              Needs `ApptConfirmStatusEdit` when the status changes, `AppointmentEdit` for the time alone; either when the appointment has
+              the arrived status already.
             permission: [AppointmentEdit, ApptConfirmStatusEdit]
             request:
               type: object
@@ -812,6 +853,7 @@ domains:
             description: >-
               Stamps `DateTimeSeated` (now, or `DateTime`) and sets the practice's seated status, if it has one. Only for an appointment on
               the schedule (`409` `appointment_status`), at a time on its day (`422` `not_today`).
+              The permissions follow what changes, as in `arriveAppointment`.
             permission: [AppointmentEdit, ApptConfirmStatusEdit]
             request:
               type: object
@@ -825,6 +867,7 @@ domains:
             description: >-
               Stamps `DateTimeDismissed` (now, or `DateTime`) and sets the practice's dismissed status, if it has one. Only for an appointment on
               the schedule (`409` `appointment_status`), at a time on its day (`422` `not_today`).
+              The permissions follow what changes, as in `arriveAppointment`.
             permission: [AppointmentEdit, ApptConfirmStatusEdit]
             request:
               type: object
@@ -855,6 +898,7 @@ domains:
               `not_prospective` (a new one's operatory), `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`).
               A patient who was deleted meanwhile and gets a new appointment becomes `Archived`, with a warning in the answer and a line in the
               security log under `PatientEdit`.
+              **Clinics:** for the operatory as in `moveAppointment`.
             permission: [AppointmentCreate, AppointmentEdit, AppointmentCompleteEdit]
             billing_write: when it is set complete or a broken procedure is charted
             if_match: optional
@@ -904,6 +948,14 @@ domains:
                   description: >-
                     `false`: the window opened an appointment that was there, so its save is entered as a change. Left out, one the same user made
                     today that has no entry yet is still new.
+                ProcedureETags:
+                  type: object
+                  additionalProperties: {type: string}
+                  description: >-
+                    The procedures as the window showed them, by `ProcNum`: the `ContentETag` of each in `getAppointmentEdit` or `getNewAppointmentEdit`. Each one named must
+                    be there with that version, and each one that is on the appointment now must be named; else nothing is saved: `412` `procedures_changed`, with their
+                    `ProcNums`. Those of the patient that are on another appointment or on none may be left out. Compared after `If-Match`, before anything is
+                    written. A save with `IsDraft` may give its procedures another provider or fee, so a client reads them again after it. Left out, nothing is compared.
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
             response: AppointmentPlaced
           - name: CancelNew
@@ -945,6 +997,7 @@ domains:
               On the unscheduled list, or, with `AptDateTime` and `Op`, scheduled there and checked as `moveAppointment` checks. Refused with `409`:
               `no_recall_due`, `recall_scheduled` (with its date), `patient_restricted`, `patient_status` (archived or deceased).
               With `FitPlace`, as at a double clicked place, only `specialty` stops it; once there it is fitted as in `moveAppointment`.
+              **Clinics:** for the operatory as in `moveAppointment`.
             permission: [AppointmentCreate]
             event: appointment.created
             request:
@@ -1592,6 +1645,15 @@ domains:
                 type: array
                 items: {$ref: '#/components/schemas/AppointmentPeriodMedicalAlerts'}
                 description: 'With the part `MedicalAlerts`: each patient of `Appointments` and `WaitingRoom` once, by number, also one without an entry. A patient who isn''t here is one of whom nothing is known.'
+              ReadyComparisons:
+                type: array
+                description: 'With the part `ReadyComparisons`: how many before and afters of a patient of `Appointments` have the state `Ready` and are not shared, by patient; those without one are not in it. One that is `ToLookAt` is not counted. They are looked at in Imaging.'
+                items:
+                  type: object
+                  required: [PatNum, Count]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    Count: {type: integer, minimum: 1}
               ProductionGoal:
                 type: number
                 x-money: true
@@ -1701,6 +1763,9 @@ domains:
                   properties:
                     DiseaseName: {type: string, description: 'The name in its definition, also in one that is hidden; empty when `IsUnknown`.'}
                     IsUnknown: {type: boolean, description: 'As for an allergy.'}
+                    PatNote: {type: string, description: 'Only of a problem whose definition is "Other": its note, which says what it is. Left out when there is none, and by an earlier version.'}
+                    IsPatientsWords: {type: boolean, description: 'With `PatNote`: whether the patient wrote it on a form. Another one is staff''s own: a client shows it on the screen, and leaves it out of what it prints.'}
+              HealthWaiting: {oneOf: [{$ref: 'common.yaml#/components/schemas/HealthWaiting'}, {type: 'null'}], description: 'What patients said on forms about these lists and their medications and waits for a person, as counts without `Forms`; `null` when nothing does. Above all where a list says that nothing was entered. Served with `HealthWaiting` on `/eforms`.'}
           MedicalListState:
             type: string
             enum: [Listed, None, NoneActive, NotEntered]
@@ -1822,7 +1887,7 @@ domains:
                     IsSubscriptionGone: {type: boolean, description: '`false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`.'}
               IsHL7MessageSent:
                 type: boolean
-                description: 'Only for a stored appointment. Whether an HL7 message of it was sent or waits to be sent (`hl7msgs` with its `AptNum` and the status `OutSent` or `OutPending`). A client that sends such messages itself tells the other system of a deletion only then.'
+                description: 'Only for a stored appointment. Whether its charges were sent to the medical system or wait to be (`sendHl7Charges` with `AppointmentFinish`, or from the Chart). Messages about the appointment itself don''t count, nor one that failed.'
               Patient: {$ref: '#/components/schemas/AppointmentEditPatient'}
               Balances:
                 type: object
@@ -1841,6 +1906,20 @@ domains:
                 description: >-
                   With `Prepaid`, only for a stored appointment: what was prepaid for the procedures on it that are not complete, which `breakAppointment` can put to the procedure of a broken
                   appointment. Parts of a payment plan's charge don't count. 0 while the preference `PrePayAllowedForTpProcs` is off.
+              FormsDue:
+                type: [array, 'null']
+                description: >-
+                  With `FormsDue`, only for a stored appointment: the forms that the patient must fill or sign for this visit, those that `listFormsDue` answers with its `AptNum`, in its order. Null for a caller
+                  without `FamilyModule` and `EFormEdit`, of which that operation needs one.
+                items:
+                  type: object
+                  required: [EFormDefNum, Description, Reason, RequiredBeforeVisit, OpenFormNum]
+                  properties:
+                    EFormDefNum: {type: integer, format: int64}
+                    Description: {type: string}
+                    Reason: {type: string, description: 'Why it is due, as `listFormsDue` says it.'}
+                    RequiredBeforeVisit: {type: boolean}
+                    OpenFormNum: {type: [integer, 'null'], format: int64, description: 'A form that is begun, to go on with.'}
               Procedures: {type: array, items: {$ref: '#/components/schemas/AppointmentEditProcedure'}, description: 'By number. The program shows them by status, priority and tooth, a Canadian lab procedure below its own.'}
               OtherAppointments:
                 type: array
@@ -1913,6 +1992,12 @@ domains:
               - type: object
                 required: [ETag, Note, NoteUserNum, IsNoteSigned]
                 properties:
+                  ContentETag:
+                    type: string
+                    description: >-
+                      The version of what the work is and costs, for `ProcedureETags` of `saveAppointmentEdit` and `completeAppointment`: `CodeNum`, `ToothNum`, `Surf`,
+                      `ToothRange`, `ProcStatus`, `ProcFee`, `BaseUnits`, `UnitQty`, `Discount` and `ProvNum`. Anything else that changes in the procedure, such as the
+                      appointment that it is on or its priority, leaves it as it is.
                   ETag: {type: string, description: 'The `ETag` that `getProcedure` answers with, so a client can send it in `ETags` of `deleteProcedures` without reading the procedure again.'}
                   Note: {type: string, description: 'Its newest note, of several in one second the last by number; empty without one.'}
                   NoteUserNum: {type: [integer, 'null'], format: int64, description: Who wrote it.}
@@ -2096,15 +2181,14 @@ domains:
           The value of one custom appointment field on one appointment. `FieldName` names an `apptfielddefs`
           entry; for a picklist field the value must be one of its items. An appointment has at most one value per
           field.
-        ops: [list, get, create, update, delete]
-        filters: [AptNum, FieldName, AptNums]
+        ops: []
+        also_emits: [created, updated, deleted]
         create_required: [AptNum, FieldName, FieldValue]
-        screens: {create: [getAppointmentEdit], update: [getAppointmentEdit], delete: [getAppointmentEdit]}
         permissions:
           read: [AppointmentsModule]
-          create: [AppointmentEdit]
-          update: [AppointmentEdit]
-          delete: [AppointmentEdit]
+          create: [AppointmentEdit, AppointmentCompleteEdit]
+          update: [AppointmentEdit, AppointmentCompleteEdit]
+          delete: [AppointmentEdit, AppointmentCompleteEdit]
 
       - path: apptfielddefs
         table: ApptFieldDef
@@ -2138,6 +2222,9 @@ domains:
           the user who made the change (`HistUserNum`), when (`HistDateTStamp`) and through what (`ApptSource`). The
           API writes one for every appointment write; they cannot be written or deleted through the API.
         ops: [list, get]
+        descriptions:
+          list: >-
+            **Clinics:** as in `listAppointments`; with `PatNum`, `AptNum` or `AptNums` they are of every clinic.
         filters:
           - AptNum
           - HistApptAction
@@ -2168,18 +2255,8 @@ domains:
           for the opening to the schedule; the message itself is sent by the
           communication part, after the patient's consent and opt-outs are checked, and the send times and
           statuses are filled in as it goes. A record can be updated with the patient's answer or a note.
-        ops: [list, get, create, update]
-        filters:
-          - FKey
-          - FKeyType
-          - ScheduleNum
-          - ResponseStatus
-          - name: DateStart
-            description: Only records entered on or after this date.
-            schema: {type: string, format: date}
-          - name: DateEnd
-            description: Only records entered on or before this date.
-            schema: {type: string, format: date}
+        ops: []
+        also_emits: [created, updated]
         create_required: [FKey, FKeyType, PatNum, DateTimeOrig, DateTimeExpire]
         read_only: [DateTimeSmsSent, DateTimeEmailSent, SmsSendStatus, EmailSendStatus, EmailMessageNum, UserNum]
         exclude: [ShortGUID, GuidMessageToMobile]

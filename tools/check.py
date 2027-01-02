@@ -258,7 +258,7 @@ def check_taken_out(doc, op_ids, E):
             if line.startswith("#") or not line.strip(): continue
             name, method, path, why, instead = line.rstrip("\n").split("\t")
             if name in gone: E(f"tools/taken-out.tsv: {name} stands twice")
-            if why not in ("never served", "planned") or (why == "never served") != bool(instead): E(f"tools/taken-out.tsv: {name} needs `never served` with what does it instead, or `planned`")
+            if why not in ("never served", "planned", "unused") or why != "unused" and (why == "never served") != bool(instead): E(f"tools/taken-out.tsv: {name} needs `never served` with what does it instead, `planned`, or `unused`")
             gone[name] = f"{method} {path}"
             for other in re.findall(r"\b[a-z]+[A-Z]\w*", instead):
                 if other not in op_ids: E(f"tools/taken-out.tsv: {name} names {other}, which is no operation")

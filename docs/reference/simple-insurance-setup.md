@@ -12,12 +12,6 @@ Operation: `listCanadianNetworks` · since 1.0 · permission: any signed-in user
 
 Answer: [CanadianNetworkList](#canadiannetworklist)
 
-### `GET /canadiannetworks/{CanadianNetworkNum}`
-
-Operation: `getCanadianNetwork` · since 1.0 · permission: any signed-in user
-
-Answer: [CanadianNetwork](#canadiannetwork)
-
 ## `/claimformitems`
 
 Better saved with [`saveClaimForm`](insurance.md#post-claimformssave).
@@ -62,7 +56,9 @@ Answer: [Clearinghouse](#clearinghouse)
 
 ### `DELETE /clearinghouses/{ClearinghouseNum}`
 
-The clinics' rows go with the practice's. Nothing asks whether it is in use, as in the program: where the practice's settings name it for dental or medical claims or for eligibility, they name none afterwards. `409` `claim_being_sent` while the program sends claims through it, or it is not known whether they went (feature `ClaimsLegacySending` on `/claims`).
+The clinics' rows go with the practice's. Nothing asks whether it is in use, as in the program: where the practice's settings name it for dental or medical claims or for eligibility, they name none afterwards. For users who are not restricted to clinics (`403` `clinic_restricted`). `409` `claim_being_sent` while the program sends claims through it, or it is not known whether they went (feature `ClaimsLegacySending` on `/claims`).
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `deleteClearinghouse` · since 1.0 · permission: `Setup`
 
@@ -124,7 +120,9 @@ Answer: [FeeSchedGroup](insurance-setup.md#feeschedgroup)
 
 ### `DELETE /feeschedgroups/{FeeSchedGroupNum}`
 
-The clinics keep the fees they have.
+The clinics keep the fees they have. For users who are not restricted to clinics (`403` `clinic_restricted`).
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `deleteFeeSchedGroup` · since 1.0 · permission: `FeeSchedEdit`
 
@@ -266,6 +264,14 @@ Operation: `deleteInsFilingCodeSubtype` · since 1.0 · permission: `Setup`
 
 ## Schemas
 
+### CanadianNetworkList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CanadianNetwork](#canadiannetwork) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### CanadianNetwork
 
 A network Canadian carriers are reached through, with its transaction prefix. The list comes with the program and is read only.
@@ -277,14 +283,6 @@ A network Canadian carriers are reached through, with its transaction prefix. Th
 | `Descript` | string, at most 255 characters |  |
 | `CanadianTransactionPrefix` | string, at most 255 characters | A01. Up to 12 char |
 | `CanadianIsRprHandler` | boolean | Set to true if this network is in charge of handling all Request for Payment Reconciliation (RPR) transactions for all carriers within this network, as opposed to the individual carriers wihtin the network processing the RPR transactions themselves |
-
-### CanadianNetworkList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [CanadianNetwork](#canadiannetwork) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ClaimFormItem
 
@@ -322,17 +320,17 @@ A connection the client sends electronic claims and eligibility requests through
 | `Payors` | string, at most 65,535 bytes | The payer IDs sent through this clearinghouse, separated by commas. |
 | `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) | The format of the file that gets sent electronically |
 | `ISA05` | string, at most 255 characters | Sender ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
-| `SenderTIN` | string, at most 255 characters | Used in ISA06, GS02, 1000A NM1, and 1000A PER. If blank, the practice is the sender: the TIN of the practice's billing provider (X12-SENDER, docs/port-notes/X12-SENDER.md). Can be overridden by clinic-level clearinghouses |
+| `SenderTIN` | string, at most 255 characters | Used in ISA06, GS02, 1000A NM1, and 1000A PER. If blank, the practice is the sender: the TIN of the practice's billing provider (X12-SENDER, docs/port-notes/X12-SENDER.md). Can be overridden by clinic-level clearinghouses. Only for a signed-in user with `Setup`; otherwise left out, and always for a client without a signed-in user. |
 | `ISA07` | string, at most 255 characters | Receiver ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
-| `ISA08` | string, at most 255 characters | Receiver ID, also used in GS03, as the clearinghouse gives it. |
+| `ISA08` | string, at most 255 characters | Receiver ID, also used in GS03, as the clearinghouse gives it. With the `Eformat` `Canadian` it is the number of the software (field A06 of CDAnet), three letters or digits, as the practice's network gives it: a program makes no file while it is anything else. |
 | `ISA15` | string, at most 255 characters | "P" for Production or "T" for Test |
 | `ResponsePath` | string, at most 255 characters | The path that all incoming response files will be saved to. \ is now optional. Can be overridden by clinic-level clearinghouses |
 | `LastBatchNumber` | integer (int32) | set on create only · Each clearinghouse increments their batch numbers by one each time a claim file is sent. User never sees this number. Maxes out at 999, then loops back to 1. This field must NOT be cached and must be ignored in the code except where it explicitly retrieves it from the db. Defaults to 0 for brand new clearinghouses, which causes the first batch to go out as #1 |
 | `SenderName` | string, at most 255 characters | Used in 1000A NM1 and 1000A PER. But if SenderTIN is blank, then the practice title is used instead (X12-SENDER). Can be overridden by clinic-level clearinghouses |
 | `SenderTelephone` | string, at most 255 characters | Sender's phone in the 1000A PER segment, 10 digits or blank (blank: the practice's phone, when `SenderTIN` is blank). A clinic row may override it. |
 | `GS03` | string, at most 255 characters | Usually the same as ISA08, but at least one clearinghouse uses a different number here |
-| `ISA02` | string, at most 10 characters | Authorization information (ISA02). Almost always blank; a few payers require it. |
-| `ISA04` | string, at most 10 characters | Security information (ISA04). Almost always blank; a few payers require it. |
+| `ISA02` | string, at most 10 characters | Authorization information (ISA02). Almost always blank; a few payers require it. From the program's next release it is left out for everybody, and `HasISA02` says whether there is one. Only for a signed-in user with `Setup`; otherwise left out, and always for a client without a signed-in user. |
+| `ISA04` | string, at most 10 characters | Security information (ISA04). Almost always blank; a few payers require it. From the program's next release it is left out for everybody, and `HasISA04` says whether there is one. Only for a signed-in user with `Setup`; otherwise left out, and always for a client without a signed-in user. |
 | `ISA16` | string, at most 2 characters | X12 component element separator, as a two-digit hexadecimal ASCII code; blank means 3A (':'). A few payers require another. |
 | `SeparatorData` | string, at most 2 characters | X12 data element separator, as a two-digit hexadecimal ASCII code; blank means 2A ('*'). A few payers require another. |
 | `SeparatorSegment` | string, at most 2 characters | X12 segment terminator, as a two-digit hexadecimal ASCII code; blank means 7E ('~'). A few payers require another. |
@@ -341,7 +339,7 @@ A connection the client sends electronic claims and eligibility requests through
 | `IsEraDownloadAllowed` | [EraBehaviors](enums.md#erabehaviors) | EraBehaviors.DownloadAndReceive by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
 | `IsClaimExportAllowed` | boolean | True by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
 | `IsAttachmentSendAllowed` | boolean | Whether claim attachments are sent electronically through this clearinghouse. |
-| `LocationID` | string, at most 255 characters | An identifier the clearinghouse gave the practice, if it uses one. |
+| `LocationID` | string, at most 255 characters | An identifier the clearinghouse gave the practice, if it uses one. For ClaimConnect it is the key that XConnect asks for: from the program's next release it is left out for that connection, in a clinic's row too, and comes with the sign-in alone (`WithSignIn` of `beginLegacyClaimSend` and `beginLegacyRequest`). |
 | `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) | read-only · How the claims reach the clearinghouse. Written by `saveClearinghouse`. |
 | `HasLocationID` | boolean | read-only · Whether the row has a `LocationID`. From the version that serves `getTreatPlanModule`. |
 | `HasISA02` | boolean | read-only · Whether the row has an `ISA02` that isn't blank. From the version that serves `getTreatPlanModule`. |

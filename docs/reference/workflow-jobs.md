@@ -31,7 +31,7 @@ Operation: `listWorkflowJobs` · since 1.0 · permission: `WorkflowSetup`
 | `200` | A page of jobs. (application/json: [WorkflowJobList](#workflowjoblist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /workflow/jobs`
@@ -39,7 +39,10 @@ Operation: `listWorkflowJobs` · since 1.0 · permission: `WorkflowSetup`
 **Configure a new job.**
 
 `Settings` are validated against the job type's settings schema; a mismatch is `400` with a field error
-per problem (`Settings.Steps[1].TemplateNum`). The trigger must be one the job type supports.
+per problem (`Settings.Steps[1].TemplateNum`). A task whose task list is 0, as in the `DefaultSettings` of a type whose task list
+has to be chosen, or doesn't exist is taken, and `SettingsProblems` of the answer names the step
+(`Settings.Steps[2].Task.TaskListNum`): show it, so that the list is chosen. Only the types `MergeDuplicateCharts` and
+`PredeterminationFollowUp` refuse 0. The trigger must be one the job type supports.
 
 `StartAt` (default: now) is the moment the job starts to act: a job never acts on events, appointments
 or claims dated before it, so turning a job on never sends a backlog. A job of a type this server does not
@@ -63,7 +66,7 @@ Operation: `createWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowJobCreate](#workflowjobcreate)
 
@@ -72,7 +75,7 @@ Request body (`application/json`): [WorkflowJobCreate](#workflowjobcreate)
 | `201` | Created. (application/json: [WorkflowJob](#workflowjob)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -91,7 +94,7 @@ Operation: `getWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 |---|---|
 | `200` | The job. (application/json: [WorkflowJob](#workflowjob)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -99,7 +102,7 @@ Operation: `getWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 **Change a job's settings, trigger or start-at time, or pause and resume it.**
 
-Send only the fields to change. `Enabled: false` pauses the job: no new run starts, and a run in progress finishes the item it is on and stops. Resuming does not send what was missed while paused unless `StartAt` is moved back on purpose. `Settings` are replaced as a whole and validated as on create. A job acting as a user (`ActsAsUserNum`) files its tasks under that user, so changing its `Settings` (the task lists, the tasks' words) needs `SecurityAdmin` as choosing the user does (403 otherwise), unless the same request clears `ActsAsUserNum`. Changing a job does not change runs already made. A job whose schedule is the practice's (`TriggerFrom` `Practice`) takes no `Trigger` but `{"Kind": "Schedule"}`; one with another `Kind` or carrying a `Schedule` is `422` `trigger_from_practice` (feature `PracticeSchedule`, decision 2026-12-11). Emits `workflow.job.updated`.
+Send only the fields to change. `Enabled: false` pauses the job: no new run starts, and a run in progress finishes the item it is on and stops. Resuming does not send what was missed while paused unless `StartAt` is moved back on purpose. `Settings` are replaced as a whole and validated as on create; what is wrong with their task lists is in `SettingsProblems` of the answer. A job acting as a user (`ActsAsUserNum`) files its tasks under that user, so changing its `Settings` (the task lists, the tasks' words) needs `SecurityAdmin` as choosing the user does (403 otherwise), unless the same request clears `ActsAsUserNum`. Changing a job does not change runs already made. A job whose schedule is the practice's (`TriggerFrom` `Practice`) takes no `Trigger` but `{"Kind": "Schedule"}`; one with another `Kind` or carrying a `Schedule` is `422` `trigger_from_practice` (feature `PracticeSchedule`, decision 2026-12-11). Emits `workflow.job.updated`.
 
 Operation: `updateWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
@@ -115,7 +118,7 @@ Request body (`application/json`): [WorkflowJobUpdate](#workflowjobupdate)
 | `200` | The updated job. (application/json: [WorkflowJob](#workflowjob)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -126,7 +129,7 @@ Request body (`application/json`): [WorkflowJobUpdate](#workflowjobupdate)
 
 **Delete a job.**
 
-A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only to this job are deleted with it. The practice's `RecallSync` job cannot be deleted (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12), nor the `FinanceCharges` and `LateCharges` jobs, nor the `SignalPurge`, `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision 2026-12-16), nor the `AttendancePolicy` job (decision 2026-12-20), nor the `ConnectorImport` job (decision 2026-12-31). A job whose type this server does not run may be deleted, so the practice can clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.
+A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only to this job are deleted with it. The practice's `RecallSync` job cannot be deleted (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12), nor the `FinanceCharges` and `LateCharges` jobs, nor the `SignalPurge`, `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision 2026-12-16), nor the `AttendancePolicy` job (decision 2026-12-20), nor the `ConnectorImport` job (decision 2026-12-31), nor the `PredeterminationSubmission` job (decision 2027-01-01). A job whose type this server does not run may be deleted, so the practice can clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.
 
 Operation: `deleteWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
@@ -139,7 +142,7 @@ Operation: `deleteWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 |---|---|
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -165,7 +168,7 @@ Operation: `previewWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 
@@ -176,7 +179,7 @@ Request body (`application/json`): [WorkflowPreviewRequest](#workflowpreviewrequ
 | `200` | What a run would do. (application/json: [WorkflowPreview](#workflowpreview)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -193,14 +196,14 @@ follow it at `Location` or through `workflow.run.started` and `workflow.run.comp
 Only one run of a job is in progress at a time (the engine holds a lease): `409` `run_in_progress`
 if one is. A run whose process stopped is closed as `Failed` (`lease_lost`) once its lease runs out, and raises
 the job's `JobFailed` alert as any failed run does. A paused job is not run (`409` `job_disabled`), nor one whose type waits for the billing
-engine (`409` `job_type_unavailable`).
+engine (`409` `job_type_unavailable`). Finance charges and late charges need the settings of their window: `409` `not_run_here`, and the client opens that window (`runFinanceCharges`, `runLateCharges`).
 
 Operation: `runWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -208,7 +211,7 @@ Request body (`application/json`): object
 |---|---|
 | `202` | The run is queued. (application/json: [WorkflowRun](#workflowrun)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -238,7 +241,7 @@ Operation: `checkHieExportFolder` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowHieExportFolderCheck](#workflowhieexportfoldercheck)
 
@@ -247,7 +250,7 @@ Request body (`application/json`): [WorkflowHieExportFolderCheck](#workflowhieex
 | `200` | Whether the folder can be used. (application/json: [WorkflowHieExportFolder](#workflowhieexportfolder)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ## Schemas
@@ -279,6 +282,7 @@ Request body (`application/json`): [WorkflowHieExportFolderCheck](#workflowhieex
 | `Trigger` | [WorkflowTrigger](#workflowtrigger) | **required** |
 | `TriggerFrom` | one of `Job`, `Practice` | read-only · Where the job's schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`: the practice's setup in the program (for `InsuranceCheck`, `RecallSync` and `Statements`, the program's scheduled processes; for `Aging`, its preference `AgingServiceTimeDue`; for `ClaimSnapshot`, its claim snapshot preferences; for `HieExport`, its HIE Setup; for `EmailInbox`, the preference `EmailInboxCheckInterval`; for `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges` and `FamilyBalancer`, their run time preferences; for `ClaimCreation`, the program's setting `ClaimCreationTime` (`forksetting`)); `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or null when none is set; `Interval` for `EmailInbox`), and a `Trigger` sent for the job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs` (decision 2026-12-11). |
 | `Settings` | object | **required** · The job's settings, valid against its job type's `SettingsSchema`. |
+| `SettingsProblems` | array of object | read-only · What to correct in the settings as they are stored: a task list that was never chosen (0), or that does not exist any more. The job goes on as it is, but staff find none of its tasks for such a list, and an alert says so while the job is on. Empty when there is nothing to correct; absent from a server of an earlier version. |
 | `StartAt` | string (date-time) | **required** · The job never acts on anything dated before this moment (UTC). |
 | `State` | [WorkflowJobState](enums.md#workflowjobstate) | **required** · read-only |
 | `LastRunNum` | integer (int64), or null | read-only |

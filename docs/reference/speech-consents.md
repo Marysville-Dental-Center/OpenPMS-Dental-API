@@ -27,20 +27,20 @@ Operation: `listSpeechConsents` · since 1.0 · permission: `SpeechDictate`
 | `200` | The answers; the first is the one in force. (application/json: [SpeechConsentList](#speechconsentlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /speech/consents`
 
 **Record a patient's answer on recording a conversation.**
 
-Under the signed-in user (a staff session only). `ConsentTextVersion` is the version of the settings' `AmbientConsentText` the patient was shown; an older one is refused (`409` `consent_text_changed`), so the current text is shown again. An unknown patient is `422`.
+Under the signed-in user (a staff session only). `ConsentTextVersion` is the version of the settings' `AmbientConsentText` the patient was shown; an older one is refused (`409` `consent_text_changed`), so the current text is shown again. An unknown patient is `422`. With `Agreed` false the patient's unfinished recorded conversations (`listSpeechRecordings`) are deleted at once, whoever began them.
 
 Operation: `recordSpeechConsent` · since 1.0 · permission: `SpeechDictate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SpeechConsentCreate](#speechconsentcreate)
 
@@ -49,7 +49,7 @@ Request body (`application/json`): [SpeechConsentCreate](#speechconsentcreate)
 | `201` | The answer. (application/json: [SpeechConsent](#speechconsent)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |

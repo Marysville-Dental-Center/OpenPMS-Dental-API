@@ -22,7 +22,6 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/drugmanufacturers` | [list](simple-ehr-setup.md#get-drugmanufacturers) · [get](simple-ehr-setup.md#get-drugmanufacturersdrugmanufacturernum) · [create](simple-ehr-setup.md#post-drugmanufacturers) · [update](simple-ehr-setup.md#put-drugmanufacturersdrugmanufacturernum) · [delete](simple-ehr-setup.md#delete-drugmanufacturersdrugmanufacturernum) |  |
 | `/drugunits` | [list](simple-ehr-setup.md#get-drugunits) · [get](simple-ehr-setup.md#get-drugunitsdrugunitnum) · [create](simple-ehr-setup.md#post-drugunits) · [update](simple-ehr-setup.md#put-drugunitsdrugunitnum) · [delete](simple-ehr-setup.md#delete-drugunitsdrugunitnum) |  |
 | `/eduresources` | [list](simple-ehr-setup.md#get-eduresources) · [get](simple-ehr-setup.md#get-eduresourceseduresourcenum) · [create](simple-ehr-setup.md#post-eduresources) · [update](simple-ehr-setup.md#put-eduresourceseduresourcenum) · [delete](simple-ehr-setup.md#delete-eduresourceseduresourcenum) |  |
-| `/ehrmeasures` | [list](simple-ehr-setup.md#get-ehrmeasures) · [get](simple-ehr-setup.md#get-ehrmeasuresehrmeasurenum) |  |
 | `/ehrprovkeys` | [list](simple-ehr-setup.md#get-ehrprovkeys) · [get](simple-ehr-setup.md#get-ehrprovkeysehrprovkeynum) · [create](simple-ehr-setup.md#post-ehrprovkeys) · [update](simple-ehr-setup.md#put-ehrprovkeysehrprovkeynum) · [delete](simple-ehr-setup.md#delete-ehrprovkeysehrprovkeynum) |  |
 | `/ehrtriggers` | [list](simple-ehr-setup.md#get-ehrtriggers) · [get](simple-ehr-setup.md#get-ehrtriggersehrtriggernum) · [create](simple-ehr-setup.md#post-ehrtriggers) · [update](simple-ehr-setup.md#put-ehrtriggersehrtriggernum) · [delete](simple-ehr-setup.md#delete-ehrtriggersehrtriggernum) |  |
 | `/hieclinics` | [list](simple-ehr-setup.md#get-hieclinics) · [get](simple-ehr-setup.md#get-hieclinicshieclinicnum) · [create](simple-ehr-setup.md#post-hieclinics) · [update](simple-ehr-setup.md#put-hieclinicshieclinicnum) · [delete](simple-ehr-setup.md#delete-hieclinicshieclinicnum) | [`replaceHieClinics`](ehr-setup.md#put-hieclinics) |
@@ -39,7 +38,7 @@ Operation: `saveCdsPermissions` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -48,7 +47,7 @@ Request body (`application/json`): object
 | `200` | The rows of those users. (application/json: [CdsPermissionRows](#cdspermissionrows)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -79,7 +78,7 @@ Request body (`application/json`): object
 | `200` | The rules that hold, for each thing entered. (application/json: [MatchedRules](#matchedrules)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -87,14 +86,14 @@ Request body (`application/json`): object
 
 **Save the health information exchange settings as a whole.**
 
-An enabled one needs its folder (`PathExportCCD`). An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
+An enabled one needs its folder (`PathExportCCD`). A user who is restricted to clinics sends those of other clinics back as they are (`403` `clinic_restricted`, nothing is written). An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
 
 Operation: `replaceHieClinics` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [HieClinicWholeListUpdate](#hieclinicwholelistupdate)
 
@@ -103,7 +102,7 @@ Request body (`application/json`): [HieClinicWholeListUpdate](#hieclinicwholelis
 | `200` | The list as stored. (application/json: [HieClinicWholeList](#hieclinicwholelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -121,7 +120,7 @@ Operation: `getAllHieClinics` · since 1.0 · permission: any signed-in user
 |---|---|
 | `200` | The whole list. (application/json: [HieClinicWholeList](#hieclinicwholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ## Schemas

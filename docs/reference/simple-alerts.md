@@ -26,103 +26,19 @@ Deletes the category with its links and every user's subscription to it. 409 `bu
 
 Operation: `deleteAlertCategory` · since 1.0 · permission: `SecurityAdmin`
 
-## `/alertcategorylinks`
-
-### `GET /alertcategorylinks`
-
-Operation: `listAlertCategoryLinks` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertCategoryNum` | query | integer (int64) | Only items whose AlertCategoryNum is this value. |
-| `AlertType` | query | [AlertType](enums.md#alerttype) | Only items whose AlertType is this value. |
-
-Answer: [AlertCategoryLinkList](#alertcategorylinklist)
-
-### `GET /alertcategorylinks/{AlertCategoryLinkNum}`
-
-Operation: `getAlertCategoryLink` · since 1.0 · permission: any signed-in user
-
-Answer: [AlertCategoryLink](#alertcategorylink)
-
-### `POST /alertcategorylinks`
-
-Operation: `createAlertCategoryLink` · since 1.0 · permission: `SecurityAdmin`
-
-Request body (`application/json`): [AlertCategoryLinkCreate](#alertcategorylinkcreate)
-
-Answer: [AlertCategoryLink](#alertcategorylink)
-
-### `DELETE /alertcategorylinks/{AlertCategoryLinkNum}`
-
-Operation: `deleteAlertCategoryLink` · since 1.0 · permission: `SecurityAdmin`
-
 ## `/alertitems`
-
-### `GET /alertitems`
-
-Operation: `listAlertItems` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `Type` | query | [AlertType](enums.md#alerttype) | Only items whose Type is this value. No index: use it beside another filter. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `Types` | query | array of [AlertType](enums.md#alerttype) | Only alerts of these types. No index: use it beside another filter. |
-| `ForUserNum` | query | integer (int64) | Only the alerts this user is subscribed to (by type or category, for the user's clinics) and that are addressed to everyone or to this user. |
-
-Answer: [AlertItemList](#alertitemlist)
-
-### `GET /alertitems/{AlertItemNum}`
-
-Operation: `getAlertItem` · since 1.0 · permission: any signed-in user
-
-Answer: [AlertItem](alerts.md#alertitem)
 
 ### `POST /alertitems`
 
-Raises an alert. Any signed-in user may, as the client does when it notices something staff must see. One that is there already is raised again, and shown with it as one. Emits `alertitem.created`, on which clients show it to subscribed users.
+Raises an alert. Any signed-in user may raise what the client raises by itself when it notices something staff must see (`SignatureCleared`, `Pearl`, `Generic`); any other type needs `SecurityAdmin` of a user. One that is there already is raised again, and shown with it as one. Emits `alertitem.created`, on which clients show it to subscribed users.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `createAlertItem` · since 1.0 · permission: any signed-in user
 
 Request body (`application/json`): [AlertItemCreate](#alertitemcreate)
 
 Answer: [AlertItem](alerts.md#alertitem)
-
-## `/alertreads`
-
-### `GET /alertreads`
-
-Operation: `listAlertReads` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AlertItemNum` | query | integer (int64) | Only items whose AlertItemNum is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `AlertItemNums` | query | array of integer (int64) | Only items whose AlertItemNum is one of these (at most 1000). |
-
-Answer: [AlertReadList](#alertreadlist)
-
-### `GET /alertreads/{AlertReadNum}`
-
-Operation: `getAlertRead` · since 1.0 · permission: any signed-in user
-
-Answer: [AlertRead](#alertread)
-
-### `POST /alertreads`
-
-Marks the alert read for the user. A caller marks alerts only for itself unless it has `SecurityAdmin`.
-
-Operation: `createAlertRead` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [AlertReadCreate](#alertreadcreate)
-
-Answer: [AlertRead](#alertread)
-
-### `DELETE /alertreads/{AlertReadNum}`
-
-Operation: `deleteAlertRead` · since 1.0 · permission: any signed-in user
 
 ## `/alertsubs`
 
@@ -140,40 +56,7 @@ Operation: `listAlertSubs` · since 1.0 · permission: any signed-in user
 
 Answer: [AlertSubList](alerts.md#alertsublist)
 
-### `GET /alertsubs/{AlertSubNum}`
-
-Operation: `getAlertSub` · since 1.0 · permission: any signed-in user
-
-Answer: [AlertSub](alerts.md#alertsub)
-
 ## Schemas
-
-### AlertCategoryLink
-
-One alert type that belongs to an alert category. A category's types are changed by adding and deleting links.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AlertCategoryLinkNum` | integer (int64) | read-only · Primary key |
-| `AlertCategoryNum` | integer (int64), or null | refers to `AlertCategory.AlertCategoryNum` · FK to AlertCategory.AlertCategoryNum |
-| `AlertType` | [AlertType](enums.md#alerttype) | Identifies what types of alert this row is associated to |
-
-### AlertCategoryLinkCreate
-
-Fields for a new AlertCategoryLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AlertCategoryNum` | integer (int64), or null | **required** · refers to `AlertCategory.AlertCategoryNum` · FK to AlertCategory.AlertCategoryNum |
-| `AlertType` | [AlertType](enums.md#alerttype) | **required** · Identifies what types of alert this row is associated to |
-
-### AlertCategoryLinkList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AlertCategoryLink](#alertcategorylink) | **required** |
-| `Next` | [NextLink](alerts.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](alerts.md#serverdatetime) | **required** |
 
 ### AlertCategoryList
 
@@ -198,38 +81,3 @@ Fields for a new AlertItem.
 | `FKey` | integer (int64), or null | A FK to a table associated with the AlertType. 0 indicates not in use |
 | `ItemValue` | string, at most 4,000 characters | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
 | `UserNum` | integer (int64), or null | refers to `Userod.UserNum` · FK to Userod.UserNum. Will only be shown to that specific user. 0 is all users |
-
-### AlertItemList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AlertItem](alerts.md#alertitem) | **required** |
-| `Next` | [NextLink](alerts.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](alerts.md#serverdatetime) | **required** |
-
-### AlertRead
-
-That one user has read one alert. An alert stays unread for a user until a mark exists.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AlertReadNum` | integer (int64) | read-only · Primary key |
-| `AlertItemNum` | integer (int64), or null | refers to `alertitem.AlertItemNum` · FK to alertitem.AlertItemNum |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-
-### AlertReadCreate
-
-Fields for a new AlertRead.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AlertItemNum` | integer (int64), or null | **required** · refers to `alertitem.AlertItemNum` · FK to alertitem.AlertItemNum |
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
-
-### AlertReadList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AlertRead](#alertread) | **required** |
-| `Next` | [NextLink](alerts.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](alerts.md#serverdatetime) | **required** |

@@ -10,7 +10,7 @@ Users and the user groups that carry their permissions, the clinics a user may u
 
 **Saves:** [`saveUserod`](#post-userodssave)
 
-**Other operations:** [`listGroupPermissions`](#get-grouppermissions) · [`createGroupPermission`](#post-grouppermissions) · [`setItemPermissions`](#post-grouppermissionssetitems) · [`setUserGroupPermissions`](#post-usergroupsusergroupnumpermissions) · [`getGroupPermission`](#get-grouppermissionsgrouppermkey) · [`updateGroupPermission`](#put-grouppermissionsgrouppermkey) · [`deleteGroupPermission`](#delete-grouppermissionsgrouppermkey) · [`calculateClockEventOvertime`](#post-clockeventscalculate) · [`clearClockEventCalculations`](#post-clockeventsclearcalculations) · [`runTimeCardMaintenanceCheck`](#post-clockeventsmaintenancecheck) · [`punchClockEvent`](#post-clockeventspunch) · [`deleteUnusedEmployees`](#post-employeesdeleteunused) · [`createPayPeriods`](#post-payperiodscreatemany) · [`deletePayPeriods`](#post-payperiodsdeletemany) · [`setPayPeriodNote`](#post-payperiodspayperiodnumsetnote) · [`deleteOldSecurityLogs`](#post-securitylogsdeleteold) · [`logSignerChange`](#post-securitylogslogsignerchange) · [`createTimeCardRules`](#post-timecardrulescreatemany) · [`deleteTimeCardRules`](#post-timecardrulesdeletemany) · [`setDentalSchoolUserGroup`](#post-usergroupssetdentalschool) · [`setUserOdPrefs`](#post-userodprefsset) · [`createProviderUsers`](#post-userodscreateforproviders) · [`runSecurityMaintenanceCheck`](#post-userodsmaintenancecheck) · [`setUserodInboxes`](#post-userodssetinboxes) · [`copyUserod`](#post-userodsusernumcopy) · [`setUserodBadgeId`](#post-userodsusernumsetbadgeid) · [`setUserodPasswordHash`](#post-userodsusernumsetpasswordhash) · [`unlockUserod`](#post-userodsusernumunlock)
+**Other operations:** [`listGroupPermissions`](#get-grouppermissions) · [`setItemPermissions`](#post-grouppermissionssetitems) · [`setUserGroupPermissions`](#post-usergroupsusergroupnumpermissions) · [`calculateClockEventOvertime`](#post-clockeventscalculate) · [`clearClockEventCalculations`](#post-clockeventsclearcalculations) · [`runTimeCardMaintenanceCheck`](#post-clockeventsmaintenancecheck) · [`punchClockEvent`](#post-clockeventspunch) · [`deleteUnusedEmployees`](#post-employeesdeleteunused) · [`createPayPeriods`](#post-payperiodscreatemany) · [`deletePayPeriods`](#post-payperiodsdeletemany) · [`setPayPeriodNote`](#post-payperiodspayperiodnumsetnote) · [`deleteOldSecurityLogs`](#post-securitylogsdeleteold) · [`logSignerChange`](#post-securitylogslogsignerchange) · [`createTimeCardRules`](#post-timecardrulescreatemany) · [`deleteTimeCardRules`](#post-timecardrulesdeletemany) · [`setDentalSchoolUserGroup`](#post-usergroupssetdentalschool) · [`setUserOdPrefs`](#post-userodprefsset) · [`createProviderUsers`](#post-userodscreateforproviders) · [`runSecurityMaintenanceCheck`](#post-userodsmaintenancecheck) · [`setUserodInboxes`](#post-userodssetinboxes) · [`copyUserod`](#post-userodsusernumcopy) · [`setUserodBadgeId`](#post-userodsusernumsetbadgeid) · [`setUserodPasswordHash`](#post-userodsusernumsetpasswordhash) · [`unlockUserod`](#post-userodsusernumunlock)
 
 ## Simple operations
 
@@ -21,13 +21,10 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/clockevents` | [list](simple-staff-and-security.md#get-clockevents) · [get](simple-staff-and-security.md#get-clockeventsclockeventnum) · [update](simple-staff-and-security.md#put-clockeventsclockeventnum) · [delete](simple-staff-and-security.md#delete-clockeventsclockeventnum) | [`punchClockEvent`](staff-and-security.md#post-clockeventspunch) (create) |
 | `/employees` | [list](simple-staff-and-security.md#get-employees) · [get](simple-staff-and-security.md#get-employeesemployeenum) · [create](simple-staff-and-security.md#post-employees) · [update](simple-staff-and-security.md#put-employeesemployeenum) · [delete](simple-staff-and-security.md#delete-employeesemployeenum) |  |
 | `/payperiods` | [list](simple-staff-and-security.md#get-payperiods) · [get](simple-staff-and-security.md#get-payperiodspayperiodnum) · [create](simple-staff-and-security.md#post-payperiods) · [update](simple-staff-and-security.md#put-payperiodspayperiodnum) · [delete](simple-staff-and-security.md#delete-payperiodspayperiodnum) | [`createPayPeriods`](staff-and-security.md#post-payperiodscreatemany) (create), [`deletePayPeriods`](staff-and-security.md#post-payperiodsdeletemany) (delete) |
-| `/securitylogs` | [list](simple-staff-and-security.md#get-securitylogs) · [get](simple-staff-and-security.md#get-securitylogssecuritylognum) |  |
 | `/timeadjusts` | [list](simple-staff-and-security.md#get-timeadjusts) · [get](simple-staff-and-security.md#get-timeadjuststimeadjustnum) · [create](simple-staff-and-security.md#post-timeadjusts) · [update](simple-staff-and-security.md#put-timeadjuststimeadjustnum) · [delete](simple-staff-and-security.md#delete-timeadjuststimeadjustnum) |  |
 | `/timecardrules` | [list](simple-staff-and-security.md#get-timecardrules) · [get](simple-staff-and-security.md#get-timecardrulestimecardrulenum) · [create](simple-staff-and-security.md#post-timecardrules) · [update](simple-staff-and-security.md#put-timecardrulestimecardrulenum) · [delete](simple-staff-and-security.md#delete-timecardrulestimecardrulenum) | [`createTimeCardRules`](staff-and-security.md#post-timecardrulescreatemany) (create), [`deleteTimeCardRules`](staff-and-security.md#post-timecardrulesdeletemany) (delete) |
-| `/userclinics` | [list](simple-staff-and-security.md#get-userclinics) · [get](simple-staff-and-security.md#get-userclinicsuserclinicnum) | [`saveUserod`](staff-and-security.md#post-userodssave) |
-| `/usergroupattaches` | [list](simple-staff-and-security.md#get-usergroupattaches) · [get](simple-staff-and-security.md#get-usergroupattachesusergroupattachnum) | [`saveUserod`](staff-and-security.md#post-userodssave) |
 | `/usergroups` | [list](simple-staff-and-security.md#get-usergroups) · [get](simple-staff-and-security.md#get-usergroupsusergroupnum) · [create](simple-staff-and-security.md#post-usergroups) · [update](simple-staff-and-security.md#put-usergroupsusergroupnum) · [delete](simple-staff-and-security.md#delete-usergroupsusergroupnum) |  |
-| `/userodprefs` | [list](simple-staff-and-security.md#get-userodprefs) · [get](simple-staff-and-security.md#get-userodprefsuserodprefnum) | [`setUserOdPrefs`](staff-and-security.md#post-userodprefsset) |
+| `/userodprefs` | [list](simple-staff-and-security.md#get-userodprefs) | [`setUserOdPrefs`](staff-and-security.md#post-userodprefsset) |
 | `/userods` | [list](simple-staff-and-security.md#get-userods) · [get](simple-staff-and-security.md#get-userodsusernum) | [`saveUserod`](staff-and-security.md#post-userodssave) |
 
 ## Operations
@@ -55,37 +52,7 @@ Operation: `listGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
 | `200` | A page of items. `ETag` only with `UserGroupNum` as the only filter: that of the whole group. (application/json: [GroupPermissionList](#grouppermissionlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
-### `POST /grouppermissions`
-
-**Create a group permission.**
-
-The server writes the row to `forkgrouppermission` when `PermType` is 10000 or more (the program's own permissions), otherwise to `grouppermission`, and answers with its `GroupPermKey`. Emits `grouppermission.created`.
-Refused as the program's `GroupPermissions.Insert` refuses: a permission reserved to Open Dental's headquarters (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a permission that takes no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a group that has hidden users is `409` `hidden_users`, and for the practice's `DefaultUserGroup` `409` `default_group_admin`; any grant of a group of the Central Manager is `409` `central_group` (2026-12-25). Before the program's FORK-ROWS step A is recorded, every row is written to `grouppermission`.
-A group has a permission once for each `FKey` (2026-12-25, within `v1`). A grant it has already is changed to the date or days sent and answered with `200`; other rows that say the same are deleted with it. For `Reports`, `DashboardWidget` and `AdjustmentTypeDeny` an `FKey` of 0 means every record, and the group then has that grant alone: a create with 0 deletes the group's grants of that permission for single records, and one for a single record beside a 0 is `409` `duplicate`.
-Some grants come together, as in the program's Security window: with `ProcExistingEdit` those of `ProcCompleteNote`, `ProcCompleteAddAdj` and `ProcCompleteEditMisc`, with the same date or days; with `FeeSchedEdit` that of `AllowFeeEditWhileReceivingClaim`, without a date or days, which neither of the two takes. Only those the group lacks are added, by a `200` as by a `201`; one that is there keeps its date or days. The answer is the grant asked for.
-Each row added, changed or deleted has its own event, and each permission granted, changed or taken away a line in the security log, also when only the date or days change; a request that changes nothing has neither.
-Every change of users, user groups and their permissions waits for another one to end; when that takes too long, `409` `record_busy`.
-
-Operation: `createGroupPermission` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [GroupPermissionCreate](#grouppermissioncreate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The group had the grant already; it is changed. (application/json: [GroupPermission](#grouppermission)) |
-| `201` | Created. (application/json: [GroupPermission](#grouppermission)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /grouppermissions/SetItems`
@@ -107,7 +74,7 @@ Operation: `setItemPermissions` · since 1.0 · permission: `SecurityAdmin` or `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [GroupPermissionItemsSet](#grouppermissionitemsset)
 
@@ -116,7 +83,7 @@ Request body (`application/json`): [GroupPermissionItemsSet](#grouppermissionite
 | `204` | Saved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -154,7 +121,7 @@ Operation: `setUserGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
 |---|---|---|---|
 | `UserGroupNum` | path | integer (int64) | **required** · The user group. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [GroupPermissionChange](#grouppermissionchange)
 
@@ -163,78 +130,7 @@ Request body (`application/json`): [GroupPermissionChange](#grouppermissionchang
 | `200` | The group's grants as they are now. (application/json: [GroupPermissionsOfGroup](#grouppermissionsofgroup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /grouppermissions/{GroupPermKey}`
-
-**Get one group permission.**
-
-Operation: `getGroupPermission` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `GroupPermKey` | path | string, at most 39 characters | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [GroupPermission](#grouppermission)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /grouppermissions/{GroupPermKey}`
-
-**Update a group permission: only the fields sent change.**
-
-A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused, `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. An update is refused as a create is (`permission_reserved`, `hidden_users`, `default_group_admin`, the date rules) and as a delete is: changing a group's `SecurityAdmin` to another permission when no visible user would keep it is `409` `last_admin` (decision 2026-12-14; the program's own update checks only the dates). `409` `duplicate` when the group has the grant it would become already, for that `FKey` or, where 0 means every record, for all; one changed to such a 0 deletes the group's grants for single records, as a create does. `409` `central_group` when the grant's group, or the one it would move to, is the Central Manager's (2026-12-25). A request that changes nothing writes nothing. The grants that come or go with another one follow as for a create and a delete. Emits `grouppermission.updated`.
-
-Operation: `updateGroupPermission` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `GroupPermKey` | path | string, at most 39 characters | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-Request body (`application/json`): [GroupPermissionUpdate](#grouppermissionupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [GroupPermission](#grouppermission)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /grouppermissions/{GroupPermKey}`
-
-**Delete a group permission.**
-
-A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`, counted as by `setUserGroupPermissions`), and nothing of a group of the Central Manager (`409` `central_group`, 2026-12-25). A row of a reserved permission stays (`422` `permission_reserved`). With `ProcCompleteNote`, `ProcCompleteAddAdj` or `ProcCompleteEditMisc` the group's `ProcExistingEdit` goes too; `AllowFeeEditWhileReceivingClaim` cannot go while the group has `FeeSchedEdit` (`409` `needed_by_other`). Emits `grouppermission.deleted` for each.
-
-Operation: `deleteGroupPermission` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `GroupPermKey` | path | string, at most 39 characters | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -247,6 +143,8 @@ Operation: `deleteGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
 The program's Calc Daily (`Daily`) and Calc Weekly (`Weekly`); left out, both, daily first. `Daily` on one's own time card, with time card security on, needs no more than the right to change it; everything else needs `TimecardsEditAll`.
 Whoever has it calculates every card, their own included, also where they may not change it by hand (see the resource).
+
+**A user who is limited to clinics:** 403 `clinic_restricted`, before the first write, when one of `EmployeeNums` is an employee whose time card they may not change (see the resource); without `EmployeeNums` those employees are left out.
 
 **Each employee is on their own.** Everything of an employee is checked and worked out before the first write; one with an error keeps everything as it was, and `Results` has the message, in the program's words, for a person to read. Nothing is
 rounded. Only the `...Auto` columns and the automatic adjustments are ever written.
@@ -274,11 +172,13 @@ with a time of day is an error.
 
 A stop part-way leaves an employee's week without its overtime, or some employees not calculated. Calculating again always gives the right result.
 
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
+
 Operation: `calculateClockEventOvertime` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -287,7 +187,7 @@ Request body (`application/json`): object
 | `200` | The time cards of the employees that were calculated, and what came of each. (application/json: [ClockEventTimecardList](#clockeventtimecardlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -303,13 +203,15 @@ The Clear Manual and Clear Auto of the program's Manage Time Cards window, for t
   (`TimeAdjustEdit`) says which rows had which hours; an employee without any gets none.
 - `Auto`: the four `...Auto` columns become 0 and the automatic adjustments are deleted, each entered in the security log. Calculating again brings them back.
 
+**A user who is limited to clinics:** 403 `clinic_restricted`, before anything is cleared, when one of `EmployeeNums` is an employee whose time card they may not change (see the resource).
+
 For each employee the entry of `Manual` is written before anything is cleared. A stop part-way leaves some employees or rows uncleared: the same request finishes them, and an entry then has only what was still there.
 
 Operation: `clearClockEventCalculations` · since 1.0 · permission: `TimecardsEditAll`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -318,7 +220,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ClockEventsCleared](#clockeventscleared)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -334,7 +236,7 @@ Operation: `runTimeCardMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -343,7 +245,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TimeCardMaintenanceCheckResult](#timecardmaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -384,7 +286,7 @@ Operation: `listTimeCardsManaged` · since 1.0 · permission: `TimecardsEditAll`
 | `200` | The hours of the employees. (application/json: [TimeCardsManaged](#timecardsmanaged)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -393,6 +295,9 @@ Operation: `listTimeCardsManaged` · since 1.0 · permission: `TimecardsEditAll`
 **Clock an employee in or out, or on or back from a break.**
 
 The time clock of the program. Any staff user may punch for the employees whose time card they may use (see the resource). The answer comes at once: the operation computes nothing else.
+
+**A user who is limited to clinics** punches for themself and for the employees whom `listClockStates` lists for them: who belongs to one of those clinics or to none; for another it is 403 `clinic_restricted`. A punch with `IsLate` is recorded when that is so for
+its sender or for the user of `PressedByUserNum`, from whose list it was made; in everything else what is said below of that user stays.
 
 **Time.** The server's clock counts. Where the practice lets the computer's own clock count (preference `LocalTimeOverridesServerTime`), the client sends it in `DateTime`, and must (400 without it). A time that is the same as the employee's last
 stored one, or up to 5 seconds before it, becomes one second after it, so two punches never have the same time.
@@ -427,7 +332,7 @@ Operation: `punchClockEvent` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -436,7 +341,7 @@ Request body (`application/json`): object
 | `200` | What was recorded. (application/json: [ClockEventPunched](#clockeventpunched)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -471,7 +376,7 @@ Operation: `listClockStates` · since 1.0 · permission: any signed-in user
 | `200` | Where the employees stand. (application/json: [ClockStates](#clockstates)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -482,6 +387,8 @@ Operation: `listClockStates` · since 1.0 · permission: any signed-in user
 The employee's clock events and time adjustments in the period (a pay period, by default the current one), with each day's hours and the totals. The same numbers the client shows and prints: hours by hand where there are some, else the automatic ones. The row that holds the pay period's note is not among the adjustments.
 
 **The hours of a week** that began before the period need `WeekBefore`: the client adds it to the first week's hours when the first row shown is still in the week of `DateStart`, and leaves it out when it is in a later one.
+
+A version of the service before the one that serves `getTreatPlanModule` is less strict here.
 
 Operation: `getClockEventTimecard` · since 1.0 · permission: any signed-in user
 
@@ -494,17 +401,17 @@ Operation: `getClockEventTimecard` · since 1.0 · permission: any signed-in use
 
 | May have changed after | Which |
 |---|---|
-| `clockevent.*`, `timeadjust.*`, `payperiod.*`, `employee.*` | any |
+| `clockevent.*`, `timeadjust.*`, `payperiod.*`, `employee.*`, `userod.*`, `userclinic.*`, `clinic.*` | any |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `TimecardSecurityEnabled`, `TimeCardOvertimeFirstDayOfWeek` |
+| without an event of its own | a preference changed: `TimecardSecurityEnabled`, `TimeCardOvertimeFirstDayOfWeek`, `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
 | `200` | The time card. (application/json: [ClockEventTimecard](#clockeventtimecard)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -518,7 +425,7 @@ Operation: `deleteUnusedEmployees` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -527,7 +434,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [EmployeesDeleted](#employeesdeleted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -543,7 +450,7 @@ Operation: `createPayPeriods` · since 1.0 · permission: `Setup` or `TimecardsE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -552,7 +459,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPeriodsSaved](#payperiodssaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -568,7 +475,7 @@ Operation: `deletePayPeriods` · since 1.0 · permission: `Setup` or `TimecardsE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -577,10 +484,11 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /payperiods/{PayPeriodNum}/SetNote`
@@ -594,7 +502,7 @@ Operation: `setPayPeriodNote` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPeriodNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -603,7 +511,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [PayPeriodNote](#payperiodnote)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -621,7 +529,7 @@ The entries of the last 12 months always stay: `DateTo` may be one year and one 
 
 Many entries take several requests. One request deletes for about 20 seconds and answers how many went; **the client asks again, with the same `DateTo`, until `IsDone`**, and stops by not asking again. What was deleted stays deleted, and nothing goes on by itself.
 
-Entered in the security log under `Backup`: who asked and up to which day, once as the deletion begins, and each part of it with the number of entries, before they go. So the client writes no line for it.
+Entered in the security log under `Backup`: who asked and up to which day, once as the deletion begins, and each part of it with the number of entries, before they go, under the same user. So the client writes no line for it.
 
 `503` `not_set_up`: the practice's server was not prepared for it. Everything else works without it.
 
@@ -629,7 +537,7 @@ Operation: `deleteOldSecurityLogs` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -638,7 +546,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [OldSecurityLogsDeleted](#oldsecuritylogsdeleted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -654,7 +562,7 @@ Operation: `logSignerChange` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | **required** · `Bearer <access token>` of the person who signs, as in the shared header of that name. |
 
 Request body (`application/json`): object
@@ -664,7 +572,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -680,7 +588,7 @@ Operation: `createTimeCardRules` · since 1.0 · permission: `Setup` or `Timecar
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -689,7 +597,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [TimeCardRulesSaved](#timecardrulessaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -705,7 +613,7 @@ Operation: `deleteTimeCardRules` · since 1.0 · permission: `Setup` or `Timecar
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -714,7 +622,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -733,18 +641,18 @@ log for each user as by `saveUserod`.
 
 A group with `SecurityAdmin` is refused, with `MoveUsers` or without: `409` `school_group_admin`. Refused, too, before anything is written, when `MoveUsers` would
 - leave the practice without a user who is not hidden and has `SecurityAdmin`: `409` `last_admin`;
-- change the groups of a user of the Central Manager: `409` `central_user`, the users in `references`.
+- change the groups of a user of the Central Manager (`saveUserod`), until the version that serves `getEFormKind` only: `409` `central_user`, the users in `references`.
 
 With `IsDryRun` nothing is written and nothing is refused for these reasons: the answer says how many users would be moved, for the question that the program asks first, and in `Refusals` which of these codes the request
 would be refused with.
 
-Who counts for `last_admin`, here and in `saveUserod`, as in `setUserGroupPermissions`: a user of the Central Manager does; the user that shared devices work as and the service's own do not.
+Who counts for `last_admin`, here and in `saveUserod`, as in `setUserGroupPermissions`: the user that shared devices work as and the service's own do not.
 
 Operation: `setDentalSchoolUserGroup` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -753,7 +661,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [DentalSchoolUserGroupSet](#dentalschoolusergroupset)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -765,6 +673,8 @@ Request body (`application/json`): object
 
 One row for each kind, record and clinic of the user: added when it is missing, written when its value differs, deleted with a `ValueString` of null; other rows that say the same go with it. For some kinds the row itself is the value, so an empty text is stored and is not the same as null. Settings that are not sent stay. For `ClinicLast`, `Dashboard` and `DynamicChartLayout` the `Fkey` is the value, and a user has one row: a change is two items of one request, the former `Fkey` with null and the new one. New rows are written before others are deleted.
 
+`ScreenSettings` is for a client's own screens: how the user last left one, as its columns and filters. `Fkey` is the client's number of the screen, and the value is the client's, stored as sent. Nothing about a patient belongs in it.
+
 A user's own need no permission. Another user's need `SecurityAdmin`, and so do the kinds `LogOffTimerOverride` (the time until a user is logged off) and `Program` (a user's IDs with an eRx service) for anybody, the caller included: `403` `not_granted`, and nothing of the request is written.
 
 Checked before anything is written: the same kind, record and clinic twice is `400`. The value of `ProgramPassword` is in no answer, log or event. Nothing is entered in the security log. The same request sent again finishes one that stopped. A client that saves a setting on its own, such as the width of a column, marks the request with `Openpms-Background`, so that an idle user is still logged off.
@@ -773,7 +683,7 @@ Operation: `setUserOdPrefs` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -782,7 +692,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -792,7 +702,7 @@ Request body (`application/json`): object
 
 **Make a user for each of some providers.**
 
-Create Users of the program's Provider Setup. The user name is the provider's last name and the first letter of the first name; while that is in use, by a hidden user too, one letter more of the first name, then an `x` after it until it is free. Both names count without the white space around them, a blank first name adds nothing, and no name ends with white space. Every user must change the password at the first sign-in. A provider who has a user is `409` `provider_has_user`, with those providers in `references`, and nothing is written. A group of the Central Manager among `UserGroupNums` is `409` `central_group`.
+Create Users of the program's Provider Setup. The user name is the provider's last name and the first letter of the first name; while that is in use, by a hidden user too, one letter more of the first name, then an `x` after it until it is free. Both names count without the white space around them, a blank first name adds nothing, and no name ends with white space. Every user must change the password at the first sign-in. A provider who has a user is `409` `provider_has_user`, with those providers in `references`, and nothing is written. A group of the Central Manager among `UserGroupNums` (`saveUserod`) was `409` `central_group` until the version that serves `getEFormKind`.
 
 The users are made one after another, each with their groups. A stop leaves some of them made: the same request, with the same hashes, answers those it made and makes the rest; one that was made without a hash is `409` `provider_has_user` then. Entered in the security log under `AddNewUser`, a line for each.
 
@@ -800,7 +710,7 @@ Operation: `createProviderUsers` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -809,7 +719,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [ProviderUsersCreated](#provideruserscreated)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -841,7 +751,7 @@ Operation: `runSecurityMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -850,7 +760,7 @@ Request body (`application/json`): object
 | `200` | What the check found or fixed. (application/json: [SecurityMaintenanceCheckResult](#securitymaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -865,11 +775,16 @@ stays, and only what differs is written.
 
 **Who.** `SecurityAdmin` for everything. `AddNewUser` alone: a new user in exactly the practice's `DefaultUserGroup`, else `403` `default_group_only`; and none while that group has `SecurityAdmin`
 (`409` `default_group_admin`). Their new user must change the password at the first sign-in, whatever
-`IsPasswordResetRequired` says.
+`IsPasswordResetRequired` says, and has nothing that is an administrator's to give: `403` `administrator` with the members in `Fields` for a `ProvNum`; for `ErxUserIds` that another user has, whatever `Confirm` says; and, where
+the caller is restricted to clinics, for a clinic among `ClinicNums` or a `ClinicNum` that is not theirs, and for a new user who is not restricted (`ClinicIsRestricted`).
 
-**A user of the Central Manager** (`UserNumCEMT` not 0) is changed in its tool: `409` `central_user` when `UserName`, `IsHidden`, `DomainUser`, `IsPasswordResetRequired`, `LogOffAfterMinutes` or
-`UserGroupNums` would change, or a `PasswordHash` is sent. The rest of the user is changed here. **A group of the Central Manager** (`UserGroupNumCEMT` not 0) is given to a user in its tool: one among `UserGroupNums`
-that the user does not have yet is `409` `central_group`; one they have is sent as it is, or left out to take it away.
+**The caller's own password.** `PasswordHash` with the caller's own `UserNum` takes a session as for `Own` in `setUserodPasswordHash`, else `403` `sign_in_again`. Another user's takes none.
+
+**A new user without a password.** Where people sign in with Windows accounts only, a new user is made without `PasswordHash`. The server then stores a value that no password matches, never an empty one: `HasPassword` is true, and `IsPasswordResetRequired` is stored as false whatever is sent (`saveProvider` refuses it without a hash).
+
+**Users and groups of the Central Manager**, a tool of former releases that left its number on them (`UserNumCEMT`, `UserGroupNumCEMT` not 0), are as any other. A change of the user's own row takes the number away, and so does a new name of the group.
+Servers until the version that serves `getEFormKind` refuse what the tool kept: `409` `central_user` when `UserName`, `IsHidden`, `DomainUser`, `IsPasswordResetRequired`, `LogOffAfterMinutes` or `UserGroupNums` of such a user would change, or a `PasswordHash` is sent;
+`409` `central_group` when such a group is given to a user who does not have it yet.
 
 **Clinics that the window does not show.** A hidden clinic that is missing from `ClinicNums` or `AlertClinicNums` stays with the user; `KeptClinicNums` of the answer names those kept of `ClinicNums`. Every other clinic
 that is missing goes, also when the caller, being restricted to clinics, could not work there. Of `ErxUserIds` an ID stays when it is missing and its clinic is hidden or not one of a restricted caller's; the one
@@ -885,7 +800,7 @@ of every clinic.
 6. A new user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`).
 7. The name of a user who is not hidden is nobody else's, hidden users counted, compared without case (`409` `user_name_in_use`).
 8. A change leaves an administrator: the user, or another one who is not hidden (`409` `last_admin`), counted as by `setUserGroupPermissions`.
-9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`), but for one of the Central Manager's.
+9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`).
 10. `BadgeId` as in `setUserodBadgeId` (`409` `badge_in_use`), also when a hidden user is shown again.
 11. Questions, `409` `confirm_required` with a `Reason`; the same request with that `Reason` in `Confirm` goes on. `erx_ids_in_use`: other users, named in `references`, have one of the user's `ErxUserIds`, which
     is taken from them. `acts_for_client`: the user to be hidden is the one that clients of the API (`AuthClient.UserNum`) or the front desk's shared
@@ -902,7 +817,7 @@ Operation: `saveUserod` · since 1.0 · permission: `SecurityAdmin` or `AddNewUs
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [UserodSaveRequest](#userodsaverequest)
@@ -912,7 +827,7 @@ Request body (`application/json`): [UserodSaveRequest](#userodsaverequest)
 | `200` | The result. (application/json: [UserodSaved](#userodsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -929,7 +844,7 @@ Operation: `setUserodInboxes` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -938,7 +853,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -948,14 +863,14 @@ Request body (`application/json`): object
 
 **Make a new user with the rights of another.**
 
-The new user has the groups, clinics, default clinic and alert subscriptions of the one copied, and nothing else of theirs. A user of the Central Manager is not copied (`409` `central_user`). The name and the password are refused as by `saveUserod`; where the name is in use (`409` `user_name_in_use`) the program tries the next one. A group of the Central Manager is left out. A user in no group, or in none but such ones, is not copied (`409` `no_group`). Entered in the security log under `SecurityAdmin`: "User '<new>' copied from '<old>'".
+The new user has the groups, clinics, default clinic and alert subscriptions of the one copied, and nothing else of theirs. The name and the password are refused as by `saveUserod`; where the name is in use (`409` `user_name_in_use`) the program tries the next one. A user in no group is not copied (`409` `no_group`). Servers until the version that serves `getEFormKind` don't copy a user of the Central Manager (`409` `central_user`), and leave its groups out. Entered in the security log under `SecurityAdmin`: "User '<new>' copied from '<old>'".
 
 Operation: `copyUserod` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `UserNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -964,7 +879,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [UserodSaved](#userodsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -974,14 +889,14 @@ Request body (`application/json`): object
 
 **Set or clear the number of the user's badge.**
 
-The badge number lets the user identify themselves with a badge where the practice allows it. It is written only; it is never returned. Blanks around it and zeros before it do not count, and a number of zeros only is none. The number of another user who is not hidden is `409` `badge_in_use`. Writes the one field. Entered in the security log under `BadgeIdEdit`: "The BadgeId for <UserName> was edited."; the number itself is in no log.
+The badge number lets the user identify themselves with a badge where the practice allows it. It is written only; it is never returned. Blanks around it and zeros before it do not count, and a number of zeros only is none. The number of another user who is not hidden is `409` `badge_in_use`. The badge of a user who has `SecurityAdmin` is changed by a caller with `SecurityAdmin` too, else `403` `administrator`. Writes the one field. Entered in the security log under `BadgeIdEdit`: "The BadgeId for <UserName> was edited."; the number itself is in no log.
 
 Operation: `setUserodBadgeId` · since 1.0 · permission: `BadgeIdEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `UserNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -990,7 +905,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Userod](#userod)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1004,12 +919,12 @@ Stores the salted hash of a new password; the password itself is never sent. The
 
 - `Own`: the caller's own (`403` `not_own_user`), in a session that a sign-in of theirs opened at most ten minutes ago with `AuthMethod` `Password`, `Directory` or `OperatingSystem`, else `403` `sign_in_again`: the client
   opens a new session once it has checked the present password, and goes on with that one. The ten minutes are counted by the server's clock from the opening of the session, whatever was renewed since. The user need not change the password again.
-- `Admin`: anybody's, hidden users too, by a caller with `SecurityAdmin`. `IsPasswordResetRequired` is stored as sent, and stays when it is left out.
+- `Admin`: anybody's, hidden users too, by a caller with `SecurityAdmin`; the caller's own in a session as with `Own`, else `403` `sign_in_again`. `IsPasswordResetRequired` is stored as sent, and stays when it is left out.
 - `Upgrade`: the same password as before, whose stored hash has an older form, renewed when the user signs in. Who and in which session as with `Own`, and only from a client with `AuthenticatesUsers` (`403`
   `client_not_trusted_for_users`). Only the hash is written, and only while the stored one still has an older form: another password that was set meanwhile stays, and a user without a password gets none. The answer
   is `204` either way. The password is not judged anew, neither by `IsStrong`, which may be left out, nor by the user's name.
 
-A user of the Central Manager is `409` `central_user`, one in no group `409` `no_group`.
+A user in no group is `409` `no_group`; one of the Central Manager (`saveUserod`) was `409` `central_user` until the version that serves `getEFormKind`.
 
 With `Own` and `Admin` the user's other sessions with the API end, also the client's older one when it opened a new one for this; the session that asks stays. Entered in the security log under `SecurityAdmin`: "Password changed for user '<UserName>'", or "Stored password of <UserName>
 renewed in the current form at sign-in."
@@ -1019,7 +934,7 @@ Operation: `setUserodPasswordHash` · since 1.0 · permission: any signed-in use
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `UserNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1028,7 +943,7 @@ Request body (`application/json`): object
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1038,14 +953,14 @@ Request body (`application/json`): object
 
 **Clear a user's failed sign-in attempts and lockout.**
 
-Writes the two fields and nothing else of the user. Entered in the security log under `SecurityAdmin`: "User '<UserName>' unlocked". A user of the Central Manager is unlocked in its tool (`409` `central_user`).
+Writes the two fields and nothing else of the user. Entered in the security log under `SecurityAdmin`: "User '<UserName>' unlocked". One of the Central Manager (`saveUserod`) was `409` `central_user` until the version that serves `getEFormKind`.
 
 Operation: `unlockUserod` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `UserNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1054,7 +969,7 @@ Request body (`application/json`): object
 | `200` | The result. (application/json: [Userod](#userod)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -1077,7 +992,7 @@ Operation: `getUserodWhole` · since 1.0 · permission: `SecurityAdmin`
 | `200` | The result. (application/json: [UserodWhole](#userodwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -1096,7 +1011,7 @@ Operation: `getUserodWhole` · since 1.0 · permission: `SecurityAdmin`
 
 ### ClockEvent
 
-One span on an employee's time card: clocked in to clocked out, or out on break to back. Punches are made with `punchClockEvent`; the other operations read time cards, correct them and work out the hours paid. `TimeEntered1` and `TimeEntered2` are when the punches were really made and cannot be edited; `TimeDisplayed1` and `TimeDisplayed2` are the times used everywhere, and are what a correction changes. A span still open has no `TimeDisplayed2`. The `...Auto` columns are worked out by `Calculate`; the matching hours by hand win over them.  **Nothing is rounded.** Times and hours are whole seconds, and what a client shows is the client's.  **Lunch and Home end the span,** so that time is not paid. **A break is a row of its own** (`Break`: out first, then back) inside the span, which stays open, and is paid. Where the practice chose it (preference `TimeCardsMakesAdjustmentsForOverBreaks`), what a day's breaks go over 30 minutes is taken off by `Calculate`.  **Who may see and change a time card.** The practice decides with three settings; "own" is the employee linked to the signed-in user.  \| \| Without time card security (`TimecardSecurityEnabled`) \| With it \| \|---\|---\|---\| \| Clock in or out, or read a time card \| any staff user, for anyone \| one's own; another's with `TimecardsEditAll` \| \| Change one's own \| yes \| yes, but not with `TimecardUsersDontEditOwnCard`, and with `TimecardUsersCantEditPastPayPeriods` only in the current pay period \| \| Change another's \| `TimecardsEditAll` \| `TimecardsEditAll` \|  A refusal is 403 with `code` `timecard_not_own` (another's, without the permission), `timecard_own_closed` (nobody changes their own) or `timecard_past_period`. The dates a correction gives a row of one's own are held to the same period as the row itself. Every change is entered in the security log with the old and the new values, the employee and the row by number, and that a note changed, never what it says. A change that changes nothing leaves no entry.
+One span on an employee's time card: clocked in to clocked out, or out on break to back. Punches are made with `punchClockEvent`; the other operations read time cards, correct them and work out the hours paid. `TimeEntered1` and `TimeEntered2` are when the punches were really made and cannot be edited; `TimeDisplayed1` and `TimeDisplayed2` are the times used everywhere, and are what a correction changes. A span still open has no `TimeDisplayed2`. The `...Auto` columns are worked out by `Calculate`; the matching hours by hand win over them.  **Nothing is rounded.** Times and hours are whole seconds, and what a client shows is the client's.  **Lunch and Home end the span,** so that time is not paid. **A break is a row of its own** (`Break`: out first, then back) inside the span, which stays open, and is paid. Where the practice chose it (preference `TimeCardsMakesAdjustmentsForOverBreaks`), what a day's breaks go over 30 minutes is taken off by `Calculate`.  **Who may see and change a time card.** The practice decides with three settings; "own" is the employee linked to the signed-in user.  \| \| Without time card security (`TimecardSecurityEnabled`) \| With it \| \|---\|---\|---\| \| Clock in or out, or read a time card \| any staff user, for anyone \| one's own; another's with `TimecardsEditAll` \| \| Change one's own \| yes \| yes, but not with `TimecardUsersDontEditOwnCard`, and with `TimecardUsersCantEditPastPayPeriods` only in the current pay period \| \| Change another's \| `TimecardsEditAll` \| `TimecardsEditAll` \|  A refusal is 403 with `code` `timecard_not_own` (another's, without the permission), `timecard_own_closed` (nobody changes their own) or `timecard_past_period`. The dates a correction gives a row of one's own are held to the same period as the row itself. Every change is entered in the security log with the old and the new values, the employee and the row by number, and that a note changed, never what it says. A change that changes nothing leaves no entry.  **A user who is limited to clinics** reads and changes, beside their own, the time cards of employees who belong to one of those clinics or to none (`listTimeCardsManaged` says which clinic an employee belongs to), and of those who have a clock event or an adjustment, of any date, at one of them or without a clinic; a pay period's note without a clinic is no such row. The time card is then the whole one, with the rows of every clinic. Any other is 403 `clinic_restricted`, before anything is written; a request that was begun before is finished and answered. Punching goes by the time clock's own list (see `punchClockEvent`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1207,19 +1122,6 @@ Hours for one day of a time card, or for the whole period (then `Date` is null).
 | `EmployeeNums` | array of integer (int64) | **required** · Those deleted. |
 | `Kept` | array of object | **required** |
 
-### GroupPermission
-
-A permission a user group has (`PermType`), limited to items newer than `NewerDate` or `NewerDays` where the permission allows it, and to one item (`FKey`) for permissions that take one. The server enforces these on every request. A group's `SecurityAdmin` cannot be removed if no visible user would keep it (409 `last_admin`).  A group's permissions are kept in two tables, one per numbering: Open Dental's permissions in `grouppermission`, the program's own (`PermType` 10000 and up) in `forkgrouppermission`, with the same columns. `GroupPermKey` names the row's table and its key there; the tables number their rows independently, so there is no `GroupPermNum` here. When the program's step that moves its grants (FORK-ROWS step A) is applied, each of the program's grants moves to a new row, so its key changes once, from `grouppermission-<n>` to `forkgrouppermission-<m>`, and a key read before that deploy is `404` after it (decision 2026-12-12).
-
-| Field | Type | Notes |
-|---|---|---|
-| `GroupPermKey` | string, at most 39 characters | **required** · read-only · The row's key: `grouppermission-<GroupPermNum>` for Open Dental's permissions, `forkgrouppermission-<ForkGroupPermNum>` for the program's own (`PermType` 10000 and up). |
-| `NewerDate` | string (date), or null | Only granted permission if newer than this date. Can be Minimum (01-01-0001) to always grant permission |
-| `NewerDays` | integer (int32) | Can be 0 to always grant permission. Otherwise, only granted permission if item is newer than the given number of days. 1 would mean only if entered today |
-| `UserGroupNum` | integer (int64), or null | **required** · refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum. The user group for which this permission is granted. If not authorized, then this groupPermission will have been deleted |
-| `PermType` | [EnumPermType](enums.md#enumpermtype) | **required** · Some permissions will treat a zero FKey differently. Some denote it as having access to everything for that PermType. I.e. Reports |
-| `FKey` | integer (int64) | Generic foreign key to any other table. Typically used in combination with PermType to give permission to specific things |
-
 ### GroupPermissionChange
 
 Exactly one member.
@@ -1232,18 +1134,6 @@ Exactly one member.
 | `SetNone` | boolean |  |
 | `DeniedAdjustmentTypes` | array of integer (int64) | Numbers of definitions. |
 | `AreAllAdjustmentTypesDenied` | boolean |  |
-
-### GroupPermissionCreate
-
-Fields for a new GroupPermission; the server picks its table by `PermType`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `NewerDate` | string (date), or null |  |
-| `NewerDays` | integer (int32) |  |
-| `UserGroupNum` | integer (int64), or null | **required** |
-| `PermType` | [EnumPermType](enums.md#enumpermtype) | **required** |
-| `FKey` | integer (int64) |  |
 
 ### GroupPermissionItemsSet
 
@@ -1260,17 +1150,18 @@ Fields for a new GroupPermission; the server picks its table by `PermType`.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### GroupPermissionUpdate
+### GroupPermission
 
-The GroupPermission fields to change; fields left out keep their value.
+A permission a user group has (`PermType`), limited to items newer than `NewerDate` or `NewerDays` where the permission allows it, and to one item (`FKey`) for permissions that take one. The server enforces these on every request. A group's `SecurityAdmin` cannot be removed if no visible user would keep it (409 `last_admin`).  A group's permissions are kept in two tables, one per numbering: Open Dental's permissions in `grouppermission`, the program's own (`PermType` 10000 and up) in `forkgrouppermission`, with the same columns. `GroupPermKey` names the row's table and its key there; the tables number their rows independently, so there is no `GroupPermNum` here. When the program's step that moves its grants (FORK-ROWS step A) is applied, each of the program's grants moves to a new row, so its key changes once, from `grouppermission-<n>` to `forkgrouppermission-<m>`, and a key read before that deploy is `404` after it (decision 2026-12-12).
 
 | Field | Type | Notes |
 |---|---|---|
-| `NewerDate` | string (date), or null |  |
-| `NewerDays` | integer (int32) |  |
-| `UserGroupNum` | integer (int64), or null |  |
-| `PermType` | [EnumPermType](enums.md#enumpermtype) |  |
-| `FKey` | integer (int64) |  |
+| `GroupPermKey` | string, at most 39 characters | **required** · read-only · The row's key: `grouppermission-<GroupPermNum>` for Open Dental's permissions, `forkgrouppermission-<ForkGroupPermNum>` for the program's own (`PermType` 10000 and up). |
+| `NewerDate` | string (date), or null | Only granted permission if newer than this date. Can be Minimum (01-01-0001) to always grant permission |
+| `NewerDays` | integer (int32) | Can be 0 to always grant permission. Otherwise, only granted permission if item is newer than the given number of days. 1 would mean only if entered today |
+| `UserGroupNum` | integer (int64), or null | **required** · refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum. The user group for which this permission is granted. If not authorized, then this groupPermission will have been deleted |
+| `PermType` | [EnumPermType](enums.md#enumpermtype) | **required** · Some permissions will treat a zero FKey differently. Some denote it as having access to everything for that PermType. I.e. Reports |
+| `FKey` | integer (int64) | Generic foreign key to any other table. Typically used in combination with PermType to give permission to specific things |
 
 ### GroupPermissionsOfGroup
 
@@ -1459,9 +1350,9 @@ A person (or program) who signs in. A user may be linked to an employee (for tim
 | `FailedAttempts` | integer (int32) | read-only · How many times the user has failed to sign in since they last did. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `DomainUser` | string, at most 255 characters | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
-| `DateTLastLogin` | string (date-time), or null | read-only · Minimum date if last login date and time is unknown. Otherwise contians the last date and time this user successfully logged in |
+| `DateTLastLogin` | string (date-time), or null | read-only · When the user last signed in. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `DisplayName` | string | read-only · The name the program shows for the user: the linked employee's first and last name, else the user name. Computed when read; not a column, and not written. |
-| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager keeps this user (`UserNumCEMT` is not 0). Computed when read, and not written. |
+| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager, a tool of former releases, left its number on this user (`UserNumCEMT` is not 0). Computed when read, and not written. It changes nothing (see `saveUserod`). |
 
 Never returned: `BadgeId`, `EClipboardClinicalPin`, `MobileWebPin`, `MobileWebPinFailedAttempts`, `Password`, `UserGroupNum`, `UserNumCEMT`.
 

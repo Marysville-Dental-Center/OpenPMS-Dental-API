@@ -18,9 +18,8 @@ domains:
           A button in the Chart module, in a category (a definition), that charts the procedure codes and auto
           codes listed in its items. With `IsMultiVisit`, the procedures it charts are grouped as one
           multiple-visit procedure.
-        ops: [list, get, delete]
+        ops: [delete]
         reorder: ItemOrder
-        filters: [Category]
         create_required: [Description, Category]
         field_descriptions:
           ButtonImage: The button's picture, a base64-encoded image; empty for none.
@@ -79,8 +78,7 @@ domains:
         label_one: procedure button item
         event: procbuttonitem
         description: One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button charts, in `ItemOrder`; exactly one of the two is set. Written with its button (`saveProcButton`).
-        ops: [list, get]
-        filters: [ProcButtonNum, CodeNum, AutoCodeNum]
+        ops: []
         computed:
           Visit:
             type: [integer, 'null']
@@ -175,10 +173,12 @@ domains:
               Moves the alerts of every template named by `RxDefNumsFrom` (or the one of `RxDefNumFrom`) to `RxDefNumInto` and
               deletes them. Each is entered in the security log.
             permission: [RxMerge]
+            tells_changed: true
             request:
               type: object
               required: [RxDefNumInto]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 RxDefNumFrom: {type: integer, format: int64, minimum: 1, description: One template to merge.}
                 RxDefNumsFrom: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The templates to merge, when more than one.'}
                 RxDefNumInto: {type: integer, format: int64, minimum: 1}
@@ -273,12 +273,10 @@ domains:
         description: >-
           Links a group note (`GroupNum`, itself a procedure of the group note code) to one procedure it
           documents. A group note covers procedures of one date, provider and clinic.
-        ops: [list, get, create, delete]
-        filters: [GroupNum, ProcNum]
+        ops: []
+        also_emits: [created, deleted]
         create_required: [GroupNum, ProcNum]
         permissions: {read: [ChartModule], create: [ProcEdit], delete: [ProcEdit, GroupNoteEditSigned]}
-        descriptions:
-          delete: Removing a procedure from a signed group note needs `GroupNoteEditSigned`.
 
       - path: procmultivisits
         table: ProcMultiVisit
@@ -291,8 +289,7 @@ domains:
           One procedure of a group done over several visits (for example a crown prep and seat). Procedures with
           the same `GroupProcMultiVisitNum` form a group; the group is "in process" (`IsInProcess`) while some of
           its procedures are complete and others are not.
-        ops: [list, get, delete]
-        filters: [GroupProcMultiVisitNum, ProcNum, IsInProcess]
+        ops: [delete]
         read_only: [GroupProcMultiVisitNum, ProcNum, PatNum, ProcStatus, IsInProcess, SecDateTEntry, SecDateTEdit]
         field_descriptions:
           ProcStatus: A copy of the procedure's `ProcStatus`. Left out in an old row that holds no status.
@@ -348,9 +345,8 @@ domains:
           Links one planned appointment (`AptNum`, an appointment with status Planned) to its patient, in the
           order the patient's planned appointments are to be scheduled (`ItemOrder`). Created and deleted with the
           planned appointment.
-        ops: [list, get]
+        ops: []
         also_emits: [updated]
-        filters: [AptNum]
         read_only: [PatNum, AptNum]
         permissions: {read: [ChartModule, AppointmentsModule], update: [AppointmentEdit]}
 
@@ -429,8 +425,7 @@ domains:
         label_one: mount slot guide
         event: mountitemguide
         description: The photo guide of one slot of a patient's mount, copied from the layout's guide when the mount was made.
-        ops: [list, get]
-        filters: [MountItemNum, SlotKind, MountItemNums]
+        ops: []
         permissions: {read: [ImagingModule]}
 
   - tag: Public Health
@@ -453,9 +448,12 @@ domains:
           - {name: DateFrom, description: 'Only groups screened on or after this date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only groups screened on or before this date.', schema: {type: string, format: date}}
         create_required: [SGDate]
-        permissions: {read: [], create: [], update: [], delete: []}
+        permissions: {read: [], create: [], update: [], delete: [SheetDelete]}
         descriptions:
-          delete: Deletes the group with its patients, its screenings and their exam sheets.
+          delete: >-
+            Deletes the group with its patients, its screenings and their exam sheets. Needs `SheetDelete`; a group of today (`SGDate`) without
+            a screening is deleted without it, as a window that adds a group stores it when it opens. Feature `AsksPermission` on
+            `/screengroups/{ScreenGroupNum}`.
         tree:
           description: >-
             `Patients` are those expected at the screening; a patient is in a group once. The screening of a patient taken off the list stays.
@@ -551,6 +549,7 @@ domains:
         filters: [ScreenGroupNum, ScreenPatNum, Urgency]
         create_required: [ScreenGroupNum]
         read_only: [ScreenGroupNum]
+        left_out_without: {permission: PatientDOBView, fields: [Birthdate]}
         permissions: {read: [], create: [], update: [], delete: []}
         create_request: ScreenNew
         update_request: ScreenChange
@@ -630,15 +629,19 @@ domains:
           Written by patient merges and clones. A link of type `PaySimple` names the patient's customer number at that card
           processor in `PatNumTo`. The event of a link that was made, changed or ended has the patient in `PatNumFrom` as its `PatNum`: a clone's
           original, whom every screen of the group shows, or the patient that was merged. A merge emits `patient.updated` for both patients too.
-        ops: [list, get]
+        ops: [list]
         filters: [PatNumFrom, PatNumTo, LinkType]
         permissions: {read: [FamilyModule]}
+        descriptions:
+          list: >-
+            With `LinkType=PaySimple` and `PatNumFrom` (one patient), `PaymentCreate` or `AccountModule` is enough: a client that sends a card to that processor first asks for the
+            patient's customer number there, and the same permissions keep one (`setPaySimpleCustomer`). Every other list needs the permission listed here.
         actions:
           - name: SetPaySimpleCustomer
             scope: collection
             operationId: setPaySimpleCustomer
             summary: Keep a patient's customer number at PaySimple.
-            description: The patient has one; another takes its place. Emits `patientlink.updated`.
+            description: The patient has one; another takes its place. Of a user it needs `AccountModule` or `PaymentCreate`. Emits `patientlink.updated`.
             permission: []
             request:
               type: object
@@ -651,7 +654,7 @@ domains:
             scope: collection
             operationId: deletePaySimpleCustomer
             summary: Forget a customer number PaySimple no longer knows.
-            description: Every patient's link to it is deleted; when there is none, nothing is done.
+            description: Every patient's link to it is deleted; when there is none, nothing is done. Of a user it needs `AccountModule` or `PaymentCreate`.
             permission: []
             request:
               type: object
@@ -670,7 +673,7 @@ domains:
         description: >-
           A patient's state on the reactivation list (patients with past completed work who have not been back):
           the contact status (a definition), a note and whether not to contact them. Contact attempts are the
-          commlogs of the reactivation commlog type.
+          commlogs of the reactivation commlog type. Every change needs `AppointmentsModule` of a user, which opens the list.
         ops: [list, get, create, update, delete]
         screens: {create: [listReactivationList], update: [listReactivationList], delete: [listReactivationList]}
         filters: [ReactivationStatus, DoNotContact]
@@ -750,7 +753,7 @@ domains:
             operationId: setReactivationStatus
             screens: [listReactivationList]
             summary: Set the contact status of one or more patients.
-            description: A patient without a reactivation record gets one. Emits `reactivation.created` or `reactivation.updated` for each that changed.
+            description: A patient without a reactivation record gets one. Needs `AppointmentsModule` of a user. Emits `reactivation.created` or `reactivation.updated` for each that changed.
             permission: []
             request:
               type: object

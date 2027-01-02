@@ -136,6 +136,8 @@ domains:
             description: >-
               `Items` are those the appointment has: one with its key is attached to it, with the instructor sent; one without is new, for the appointment's patient. `Removed`
               are deleted. Another one the appointment has and that is not sent stays as it is. The instructor of a completed requirement does not change.
+              Of a user it needs what saving Edit Appointment needs: `AppointmentEdit`, for a completed appointment `AppointmentCompleteEdit`; `AppointmentCreate` for an appointment
+              that the user made today and whose window is still open.
             permission: []
             event: reqstudent.updated
             request:

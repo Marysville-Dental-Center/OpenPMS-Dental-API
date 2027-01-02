@@ -1,0 +1,25 @@
+Report: FinishedReminders
+Description: >-
+  The tasks that are reminders and were finished in a period, with their notes: a log of work that comes back, such as the care of the equipment. A finished reminder stays in its list; of a repeating one the
+  next is a task of its own. Those of an archived list are there too. It shows what the task lists show: whoever may run it sees the tasks of every list, somebody's inbox too, and a user who is limited to clinics those of
+  their clinics and those without one. A task's clinic is that of the patient or the appointment that it is about.
+Permissions: [Reports]
+Fields:
+  - {Name: DateFrom, Default: Today-1M, Description: The first day on which a reminder was finished.}
+  - {Name: DateTo, Default: Today, Description: The last day.}
+  - {Name: Text, Description: 'Part of the description, the short description or one of the notes. `%` and `_` in it are plain characters. The row has all notes of the task, not only those with the text.'}
+Options:
+  - {Name: TaskListNum, Kind: Number, Default: 0, Description: 'Only the reminders in this task list and in all lists below it, archived ones too; 0 is every list, and what is in none. A list that is not in the database has no rows.'}
+Tables:
+  - Key: Reminders
+    Description: A row for each finished reminder. One that was opened again, by a new note for example, is not finished, and one without a time of finishing is in no period.
+    Order: [DateTimeFinished, TaskNum]
+    Columns:
+      - {Key: DateTimeFinished, Kind: DateTime, Description: 'When it was finished, as the task has it. Whoever finishes it can enter another time.'}
+      - {Key: FinishedUserNum, Kind: User, Description: 'Who finished it, by the task''s history; null when the history does not say it: its old entries can be deleted, and a task that was made as a finished one has none.'}
+      - {Key: Descript, Kind: Text, Description: 'The task''s description, with its line breaks.'}
+      - {Key: NoteDateTimes, Kind: DateTime, IsList: true, Description: 'When each note was written, the oldest first; an empty text for one without a time.'}
+      - {Key: NoteUserNums, Kind: User, IsList: true, Description: 'Who wrote each note, in the same order; 0 for nobody.'}
+      - {Key: Notes, Kind: Text, IsList: true, Description: 'The notes in the same order, each with its line breaks. The three lists of a row have the same length.'}
+      - {Key: TaskNum, Kind: Number, Description: The task's `TaskNum`.}
+Cut: None

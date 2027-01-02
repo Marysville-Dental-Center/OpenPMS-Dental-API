@@ -205,46 +205,6 @@ Operation: `deleteRepeatCharge` · since 1.0 · permission: `AccountModule` · c
 | `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 
-## `/statementprods`
-
-### `GET /statementprods`
-
-Operation: `listStatementProds` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `StatementNum` | query | integer (int64) | Only items whose StatementNum is this value. |
-| `ProdType` | query | [ProductionType](enums.md#productiontype) | Only items whose ProdType is this value. |
-| `LateChargeAdjNum` | query | integer (int64) | Only items whose LateChargeAdjNum is this value. |
-
-Answer: [StatementProdList](account-plans-and-charges.md#statementprodlist)
-
-### `GET /statementprods/{StatementProdNum}`
-
-Operation: `getStatementProd` · since 1.0 · permission: `AccountModule`
-
-Answer: [StatementProd](account-plans-and-charges.md#statementprod)
-
-## `/stmtlinks`
-
-### `GET /stmtlinks`
-
-Operation: `listStmtLinks` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `StatementNum` | query | integer (int64) | Only items whose StatementNum is this value. |
-| `StmtLinkType` | query | [StmtLinkTypes](enums.md#stmtlinktypes) | Only items whose StmtLinkType is this value. |
-| `FKey` | query | integer (int64) | Only items whose FKey is this value. No index: use it beside another filter. |
-
-Answer: [StmtLinkList](#stmtlinklist)
-
-### `GET /stmtlinks/{StmtLinkNum}`
-
-Operation: `getStmtLink` · since 1.0 · permission: `AccountModule`
-
-Answer: [StmtLink](#stmtlink)
-
 ## Schemas
 
 ### InstallmentPlan
@@ -426,24 +386,5 @@ Fields for a new RepeatCharge.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [RepeatCharge](account-plans-and-charges.md#repeatcharge) | **required** |
-| `Next` | [NextLink](account-plans-and-charges.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](account-plans-and-charges.md#serverdatetime) | **required** |
-
-### StmtLink
-
-One procedure, adjustment, payment or other item a statement was made from, so the statement can be shown again as it was. Written by the API with the statement (`createLimitedStatement`) and removed with it, as the statements area's one writer (decision 2026-12-12).
-
-| Field | Type | Notes |
-|---|---|---|
-| `StmtLinkNum` | integer (int64) | read-only · Primary key |
-| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · FK to statement.StatementNum |
-| `StmtLinkType` | [StmtLinkTypes](enums.md#stmtlinktypes) | Represents what object FKey corresponds to |
-| `FKey` | integer (int64), or null | FK to type of PK of another object depending on StmtLinkType value. E.g. procedurelog.ProcNum, paysplit.PaySplitNum, adjustment.AdjNum, etc |
-
-### StmtLinkList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [StmtLink](#stmtlink) | **required** |
 | `Next` | [NextLink](account-plans-and-charges.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](account-plans-and-charges.md#serverdatetime) | **required** |

@@ -38,7 +38,7 @@ Operation: `listCommTexts` · since 1.0 · permission: `TextMessageView`
 | `200` | A page of texts. (application/json: [CommTextList](#commtextlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `default` | An error. |
 
 ### `POST /comm/texts`
@@ -78,6 +78,24 @@ of it. The answer is `201` with the provider's verdict: `Sent`, `Failed` with `E
 `Idempotency-Key` is required here: a retry returns the first attempt, never sends twice. Emits
 `comm.text.sent` or `comm.text.failed`; any reply to it later closes the contact's open inbox items.
 
+**`Marks`** sets, once the text is accepted, the confirmation status of the appointments it is about, or the status of
+recalls with their entry in the communication log, so that a client which closes or loses its connection leaves no
+patient who was written to and nobody who knows. Each needs the permission of the operation that does it alone
+(`confirmAppointment`, `setRecallStatus`), and is of the patient in `PatNum` or their family.
+
+- *Before the text goes*, each record is compared with `Seen`. If one has changed or is gone: 409 `seen_has_changed`,
+  with what there is now in `Changed`, and nothing is sent or marked.
+- *Accepted:* each is compared once more and marked; the answer's `Marks` say what became of each. A record that
+  changed in between stays as it is (`Changed`), though the text went.
+- *The text went and a mark could not be written:* `Waiting`. The server tries again every minute, and the same
+  `Idempotency-Key` with the same request at once; neither sends again. Where the record has changed by then, nothing
+  is marked and staff get an alert (`text_visit_changed.<AptNum>`, `text_recall_changed.<RecallNum>`).
+- *Refused or failed:* nothing is marked (`NotSent`). *Unknown:* nothing is marked until the provider's history says
+  that it went (`Waiting`); after two days nobody waits any longer (`NotKnown`).
+
+Send `Marks` only where the server lists the feature `MarksWithText` on `/comm/texts`: an earlier one passes over them
+and sends the text alone.
+
 Operation: `sendCommText` · since 1.0 · permission: `TextMessageSend`
 
 | Parameter | In | Type | Notes |
@@ -92,7 +110,7 @@ Request body (`multipart/form-data`): object
 | `201` | The text, with the provider's verdict. (application/json: [CommText](#commtext)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -119,7 +137,7 @@ Operation: `checkCommTextable` · since 1.0 · permission: `TextMessageView`
 | `200` | The verdict. (application/json: [CommSendCheck](#commsendcheck)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -138,7 +156,7 @@ Request body (`application/json`): [CommTextRecipient](#commtextrecipient)
 | `200` | The verdict. (application/json: [CommSendCheck](#commsendcheck)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -167,7 +185,7 @@ Operation: `notifyCommText` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [CommTextNotification](#commtextnotification)
 
@@ -176,7 +194,7 @@ Request body (`application/json`): [CommTextNotification](#commtextnotification)
 | `200` | The message is stored (now or before). (application/json: [CommTextNotificationReceipt](#commtextnotificationreceipt)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `429` | Rate limited. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
@@ -196,7 +214,7 @@ Operation: `getCommText` · since 1.0 · permission: `TextMessageView`
 |---|---|
 | `200` | The text. (application/json: [CommText](#commtext)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
@@ -217,7 +235,7 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 |---|---|
 | `200` | The picture. (image/*: string) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
@@ -230,9 +248,11 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 |---|---|---|
 | `Allowed` | boolean | **required** |
 | `Code` | string, or null | Why not: `not_textable`, `opted_out`, `no_text_consent`, `quiet_hours`, `daily_limit`, `sending_disabled`, `not_on_test_allowlist`, `consent_unknown`. |
+| `Title` | string, or null | Why not, in a short sentence for people: the `title` of the problem with which a send would be refused. Two causes of one `Code` can have different ones. `null` when allowed. |
 | `NeedsQuietHoursConfirmation` | boolean | Allowed only with `AllowQuietHours`. |
 | `Phone` | string, or null |  |
 | `RemainingToday` | integer, or null | Texts left under the daily limit. |
+| `UnknownToday` | object, or null | The newest text of today to this number of which nobody knows yet whether it went: another one may be the patient's second. Never its words. From the version with the feature `MarksWithText` on `/comm/texts`. |
 
 ### CommText
 
@@ -261,6 +281,7 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 | `DateTime` | string (date-time) | **required** · When it was sent or received. |
 | `DateTimeDelivered` | string (date-time), or null |  |
 | `DateTStamp` | string (date-time) |  |
+| `Marks` | array of [CommTextMarked](#commtextmarked) | Only in the answer of `sendCommText` with `Marks`, in their order. The `ETag` is of the text without them. |
 
 ### CommTextList
 
@@ -269,6 +290,14 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 | `Items` | array of [CommText](#commtext) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### CommTextMarked
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64), or null | **required** |
+| `RecallNum` | integer (int64), or null | **required** |
+| `State` | one of `Waiting`, `Done`, `Changed`, `NotSent`, `NotKnown` | **required** · `Waiting`: not yet, and the server goes on by itself. `Changed`: the text went, and the record was another one by then, so it stays as it is. |
 
 ### CommTextNotification
 
@@ -303,6 +332,21 @@ One of the three.
 | `LineNum` | integer (int64), or null | The texting number to send from; default the clinic's or the practice's. |
 | `Body` | string, at most 2,048 characters | **required** |
 | `AllowQuietHours` | boolean | The sender confirmed sending inside quiet hours. |
+| `Marks` | array of [CommTextMark](#commtextmark) | What is marked once the text is accepted; with `PatNum` only. Only where the server lists the feature `MarksWithText` on `/comm/texts`. |
+
+### CommTextMark
+
+An appointment or a recall that the text is about, one of the two, and what is set for it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64) |  |
+| `Confirmed` | integer (int64) | With `AptNum`, and needed then: the confirmation status to set (a definition in ApptConfirmed). |
+| `Source` | one of `ConfirmationListMessage`, `ScheduleMessage` | With `AptNum`: as in `confirmAppointment`. |
+| `RecallNum` | integer (int64) |  |
+| `RecallStatus` | integer (int64), or null | With `RecallNum`: the status to set (a definition in RecallUnschedStatus), combined as in `setRecallStatus`; null for none. |
+| `CommlogNote` | string | With `RecallNum`: an entry of this text in the communication log, with the mode `Text`; left out, none. |
+| `Seen` | object | **required** · The record as the sender saw it. Of an appointment `AptStatus` and `AptDateTime` are needed. |
 
 ### NextLink
 

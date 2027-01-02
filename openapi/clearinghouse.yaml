@@ -46,7 +46,7 @@ x-events:
   - {Type: clearinghouse.reply.held, Resource: /clearinghouse/transactions, Description: 'A reply the implementation built (271, 277 or 835) failed validation and was held back; a workflow alert is raised too.', Permission: [ClaimSend]}
   - {Type: clearinghouse.intervention.requested, Resource: /clearinghouse/interventions, Description: 'A payer''s site needs a person (a one-time code, a terms page, a changed sign-in).', Permission: [ClaimSend]}
   - {Type: clearinghouse.intervention.updated, Resource: /clearinghouse/interventions, Description: 'An intervention was answered, dismissed or expired.', Permission: [ClaimSend]}
-  - {Type: clearinghouse.connector.updated, Resource: /clearinghouse/connectors, Description: 'What `listClearinghouseConnectors` answers changed: the connectors were saved, one worked for the first time, began to have an error, has another one or none any more, or a report began to wait for a person or was decided. It has no `Key`.', Permission: [Setup]}
+  - {Type: clearinghouse.connector.updated, Resource: /clearinghouse/connectors, Description: 'What `listClearinghouseConnectors` answers changed: the connectors were saved, one worked for the first time, began to have an error, has another one or none any more, or a report began to wait for a person, was decided or was opened again. It has no `Key`.', Permission: [Setup, InsPayCreate]}
 paths:
   # ------------------------------------------------------------------ batches
   /clearinghouse/batches:
@@ -118,7 +118,8 @@ paths:
 
         A claim with a procedure whose attachments or narrative the payers require and whose provider has not completed
         them (`getProcedureAttachments`) is accepted with its batch but not sent: its delivery's parts are `Held`
-        (`WaitingFor` `Attachments`) and go by themselves once every such procedure is completed (decision 2026-12-16).
+        (`WaitingFor` `Attachments`) and go by themselves once every such procedure is completed (decision 2026-12-16). For a payer
+        who wants a narrative, the claim waits until staff have put it into the claim's note (`ClaimNote`) too.
 
         A body that is not X12 (it does not start with a 106-character `ISA` segment) is `400`.
         `Idempotency-Key` is recommended: a retried submission replays the first acknowledgement instead of
@@ -205,81 +206,6 @@ paths:
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /clearinghouse/batches/Validate:
-    post:
-      operationId: validateClearinghouseBatch
-      summary: Check an 837 batch without sending it.
-      description: >-
-        Runs every check a submission runs (X12 syntax, the implementation guide, and what each claim's payer
-        requires, such as attachments for certain procedures) and answers with the 999 that a submission would
-        get, plus the findings as JSON. Nothing is sent and no batch is recorded. Lets the client warn before a
-        claim leaves.
-      tags: [Clearinghouse batches]
-      x-since: "1.0"
-      x-permission: [ClaimSend]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/edi-x12:
-            schema: {$ref: '#/components/schemas/ClearinghouseX12'}
-      responses:
-        "200":
-          description: The findings; the 999 is in `Acknowledgement`.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ClearinghouseBatchValidation'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /clearinghouse/batches/{BatchNum}:
-    parameters:
-      - name: BatchNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-    get:
-      operationId: getClearinghouseBatch
-      summary: Get one batch, with its claims and where each went.
-      tags: [Clearinghouse batches]
-      x-since: "1.0"
-      x-permission: [ClaimSend, ClaimView]
-      responses:
-        "200":
-          description: The batch.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ClearinghouseBatch'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /clearinghouse/batches/{BatchNum}/x12:
-    parameters:
-      - name: BatchNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-    get:
-      operationId: getClearinghouseBatchX12
-      summary: Fetch the 837 exactly as it was received.
-      tags: [Clearinghouse batches]
-      x-since: "1.0"
-      x-permission: [ClaimSend, ClaimView]
-      responses:
-        "200":
-          description: The raw 837.
-          content:
-            application/edi-x12:
-              schema: {$ref: '#/components/schemas/ClearinghouseX12'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ reports
   /clearinghouse/reports:
     get:
@@ -357,30 +283,6 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /clearinghouse/reports/{ReportNum}:
-    parameters:
-      - name: ReportNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-    get:
-      operationId: getClearinghouseReport
-      summary: Get a report's metadata.
-      tags: [Clearinghouse reports]
-      x-since: "1.0"
-      x-permission: [ClaimSend, ClaimView]
-      responses:
-        "200":
-          description: The report.
-          headers:
-            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ClearinghouseReport'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /clearinghouse/reports/{ReportNum}/x12:
     parameters:
       - name: ReportNum
@@ -420,6 +322,12 @@ paths:
         Marks the report picked up, so it leaves the waiting list. The client may say which of its own records
         holds it (`EtransNum`). Acknowledging again is harmless and returns the report as it is. Emits
         `clearinghouse.report.acknowledged`.
+
+
+        **An ERA that was deleted** (`ImportAgain`, only where the server lists the feature `ImportAgain` on `/clearinghouse/reports`; an earlier one refuses the member): the report waits again, and the
+        `EraPosting` job, which starts at once, imports those of its ERAs that were deleted (`DeletedEras`) and posts them as it posts any other. One that is there stays as it is. It never happens without
+        being asked for, as a deletion would undo itself otherwise. It needs `InsPayCreate` too and has an entry in the audit trail. 409 `report_not_waiting` when none was deleted; asked once more before
+        it is done, it has the same answer. Emits `clearinghouse.report.available`.
       tags: [Clearinghouse reports]
       x-since: "1.0"
       x-permission: [ClaimSend]
@@ -433,6 +341,7 @@ paths:
               type: object
               properties:
                 EtransNum: {type: [integer, 'null'], format: int64, description: 'The client''s `etrans` record of the imported report.'}
+                ImportAgain: {type: boolean, default: false, description: 'true: the report is to be imported again for its ERAs that were deleted. Not with `EtransNum`.'}
       responses:
         "200":
           description: The acknowledged report.
@@ -442,38 +351,10 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ inquiries
   /clearinghouse/eligibility:
-    get:
-      operationId: listClearinghouseEligibility
-      summary: List eligibility inquiries, newest first.
-      tags: [Clearinghouse inquiries]
-      x-since: "1.0"
-      x-permission: [InsuranceVerification, InsPlanEdit]
-      parameters:
-        - name: State
-          in: query
-          schema: {$ref: '#/components/schemas/ClearinghouseInquiryState'}
-        - name: PayerNum
-          in: query
-          schema: {type: integer, format: int64, minimum: 1}
-        - {$ref: 'common.yaml#/components/parameters/PatNum'}
-        - name: From
-          in: query
-          schema: {type: string, format: date-time}
-        - {$ref: 'common.yaml#/components/parameters/Offset'}
-        - {$ref: 'common.yaml#/components/parameters/Limit'}
-      responses:
-        "200":
-          description: A page of inquiries.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ClearinghouseInquiryList'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
     post:
       operationId: requestClearinghouseEligibility
       summary: Send a 270 eligibility and benefits inquiry and get the 271.
@@ -591,33 +472,6 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /clearinghouse/eligibility/{InquiryNum}/summary:
-    parameters:
-      - name: InquiryNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-    get:
-      operationId: getClearinghouseEligibilitySummary
-      summary: Fetch the payer's readable benefits summary for an inquiry, where it gave one.
-      description: >-
-        An HTML or PDF page as the payer presented the benefits, kept as evidence and for printing. `404` when
-        the payer gave none.
-      tags: [Clearinghouse inquiries]
-      x-since: "1.0"
-      x-permission: [InsuranceVerification, InsPlanEdit]
-      responses:
-        "200":
-          description: The summary.
-          content:
-            text/html:
-              schema: {type: string}
-            application/pdf:
-              schema: {type: string, contentMediaType: application/pdf}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ deliveries and mailings
   /clearinghouse/deliveries:
     get:
@@ -728,6 +582,8 @@ paths:
         then no longer waits. `409` `attachments_incomplete` while a procedure of the claim needs attachments or a
         narrative its provider has not completed (`getProcedureAttachments`), the problem's `detail` naming the
         procedures; there is no send-anyway. Emits `clearinghouse.delivery.updated` (decision 2026-12-13).
+        From the program's next release, with clinics on, a user restricted to clinics retries the deliveries of the claims of theirs only, and none of no clinic: `403`
+        `clinic_restricted` otherwise, with `ClaimNums`, before anything is written. One of no claim is anybody's.
       tags: [Clearinghouse deliveries]
       x-since: "1.0"
       x-permission: [ClaimSend]
@@ -770,6 +626,8 @@ paths:
         (`WaitingFor` `Attachments`) is not sent by a person: `409` `attachments_incomplete`, naming the procedures,
         until each procedure's provider completes them (decision 2026-12-16), after which it goes by itself. Emits
         `clearinghouse.delivery.updated`.
+        From the program's next release, with clinics on, a user restricted to clinics sends the deliveries of the claims of theirs only, and none of no clinic: `403`
+        `clinic_restricted` otherwise, with `ClaimNums`, before anything is written. One of no claim is anybody's.
       tags: [Clearinghouse deliveries]
       x-since: "1.0"
       x-permission: [ClaimSend]
@@ -805,7 +663,9 @@ paths:
         address. The claim's attached pictures (JPEG, PNG, BMP, GIF) are printed each on a page of its own; with
         Feature `AttachmentPages` on `/clearinghouse/mailings`, so is every page of an attached PDF (in its own
         size, fitted to a letter page) and every frame of an attached TIFF, for mail and for fax alike (decision
-        2026-12-20). Without the feature, a claim with an attached PDF or TIFF fails to send.
+        2026-12-20). A file that takes longer than two minutes to read is given up. The workflow alert
+        `attached_file_unending` (kind `NeedsPerson`) then tells those with `SecurityAdmin`, since such files can hold
+        up further claims with attached files, and closes by itself. Without the feature, a claim with an attached PDF or TIFF fails to send.
       tags: [Clearinghouse deliveries]
       x-since: "1.0"
       x-permission: [ClaimSend]
@@ -835,7 +695,11 @@ paths:
       summary: Fetch one PDF of several mailings, ready to print.
       description: >-
         The packets of the given mailings (by default every one waiting), one after another, each starting on a
-        new sheet, with labels on label pages when `Labels: Sheet`. Fetching does not mark them printed.
+        new sheet, with labels on label pages when `Labels: Sheet`. Fetching does not mark them printed. `409` `claim_form_picture`: a picture of one of the claim forms cannot be drawn. `detail` names the mailing and says why; nothing was printed, that mailing waits until the form is corrected, and the others are printed without it (`MailingNums`).
+        From the program's next release, with clinics on, a user restricted to clinics prints the mailings of the claims of theirs only, and none of no
+        clinic: with one of another claim among them, also when `MailingNums` is left out, nothing is printed, `403`
+        `clinic_restricted`, with `ClaimNums` the claims of others; the rest can be printed without them. One of no claim
+        is anybody's.
       tags: [Clearinghouse deliveries]
       x-since: "1.0"
       x-permission: [ClaimSend]
@@ -892,6 +756,7 @@ paths:
     get:
       operationId: getClearinghouseMailingDocument
       summary: Fetch a mailing's print-ready packet, or only its label.
+      description: '`409` `claim_form_picture` as in `printClearinghouseMailings`.'
       tags: [Clearinghouse deliveries]
       x-since: "1.0"
       x-permission: [ClaimSend]
@@ -918,7 +783,10 @@ paths:
     post:
       operationId: markClearinghouseMailingPrinted
       summary: Record that a mailing was printed.
-      description: Emits `clearinghouse.mailing.updated`.
+      description: >-
+        Emits `clearinghouse.mailing.updated`.
+        From the program's next release, with clinics on, a user restricted to clinics marks the mailings of the claims of theirs only, and none of no clinic: `403`
+        `clinic_restricted` otherwise, with `ClaimNums`, before anything is written. One of no claim is anybody's.
       tags: [Clearinghouse deliveries]
       x-since: "1.0"
       x-permission: [ClaimSend]
@@ -949,6 +817,8 @@ paths:
         Completes the mail part of its delivery. The client records the claim as printed in its own history, as
         it does for any paper claim. A cancelled mailing cannot be marked mailed (`409`). Emits
         `clearinghouse.mailing.updated` and `clearinghouse.delivery.updated`.
+        From the program's next release, with clinics on, a user restricted to clinics marks the mailings of the claims of theirs only, and none of no clinic: `403`
+        `clinic_restricted` otherwise, with `ClaimNums`, before anything is written. One of no claim is anybody's.
       tags: [Clearinghouse deliveries]
       x-since: "1.0"
       x-permission: [ClaimSend]
@@ -983,7 +853,10 @@ paths:
     post:
       operationId: cancelClearinghouseMailing
       summary: Cancel a mailing that will not be sent (the claim was resent another way or withdrawn).
-      description: The mail part of its delivery becomes `Cancelled`. A mailed one cannot be cancelled (`409`).
+      description: >-
+        The mail part of its delivery becomes `Cancelled`. A mailed one cannot be cancelled (`409`).
+        From the program's next release, with clinics on, a user restricted to clinics cancels the mailings of the claims of theirs only, and none of no clinic: `403`
+        `clinic_restricted` otherwise, with `ClaimNums`, before anything is written. One of no claim is anybody's.
       tags: [Clearinghouse deliveries]
       x-since: "1.0"
       x-permission: [ClaimSend]
@@ -1201,100 +1074,6 @@ paths:
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ evidence
-  /clearinghouse/transactions:
-    get:
-      operationId: listClearinghouseTransactions
-      summary: List transactions with payers, newest first.
-      description: >-
-        Every exchange the implementation had for the practice: what the client sent, what went to the payer
-        and how, what came back, the replies built from it and whether they passed validation. Kept as patient
-        data, never deleted through the API.
-      tags: [Clearinghouse evidence]
-      x-since: "1.0"
-      x-permission: [ClaimView]
-      parameters:
-        - name: Kind
-          in: query
-          schema: {$ref: '#/components/schemas/ClearinghouseTransactionKind'}
-        - name: PayerNum
-          in: query
-          schema: {type: integer, format: int64, minimum: 1}
-        - name: ClaimIdentifier
-          in: query
-          schema: {type: string, maxLength: 20}
-        - {$ref: 'common.yaml#/components/parameters/PatNum'}
-        - name: Validation
-          in: query
-          description: Only transactions whose built reply passed or failed validation.
-          schema: {type: string, enum: [Passed, Failed]}
-        - name: From
-          in: query
-          schema: {type: string, format: date-time}
-        - name: To
-          in: query
-          schema: {type: string, format: date-time}
-        - {$ref: 'common.yaml#/components/parameters/Offset'}
-        - {$ref: 'common.yaml#/components/parameters/Limit'}
-      responses:
-        "200":
-          description: A page of transactions.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ClearinghouseTransactionList'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /clearinghouse/transactions/{TransactionNum}:
-    parameters:
-      - name: TransactionNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-    get:
-      operationId: getClearinghouseTransaction
-      summary: Get one transaction, with its payloads and validation result.
-      tags: [Clearinghouse evidence]
-      x-since: "1.0"
-      x-permission: [ClaimView]
-      responses:
-        "200":
-          description: The transaction.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ClearinghouseTransaction'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /clearinghouse/transactions/{TransactionNum}/payloads/{PayloadIndex}:
-    parameters:
-      - name: TransactionNum
-        in: path
-        required: true
-        schema: {type: integer, format: int64, minimum: 1}
-      - name: PayloadIndex
-        in: path
-        required: true
-        description: The payload's position in the transaction's `Payloads`, from 1.
-        schema: {type: integer, minimum: 1}
-    get:
-      operationId: getClearinghouseTransactionPayload
-      summary: Fetch one payload of a transaction (raw X12, a payer's reply, a page image, a PDF).
-      description: Streamed with its stored media type. Each fetch is recorded in the audit log.
-      tags: [Clearinghouse evidence]
-      x-since: "1.0"
-      x-permission: [ClaimView]
-      responses:
-        "200":
-          description: The payload.
-          content:
-            application/octet-stream:
-              schema: {type: string, contentMediaType: application/octet-stream}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /clearinghouse/interventions:
     get:
       operationId: listClearinghouseInterventions
@@ -1408,19 +1187,50 @@ paths:
 
         **Secrets.** A password or token is never sent to the server and never answered by it. The person who runs the server puts it into
         the server's key store, under the name `connector-<Name>-<Key>`. `MissingSecrets` says which of those that a connector needs are not
-        there. A secret put there is used from the server's next start on.
+        there. A secret put there is used from the server's next start on. `DateTimeSecretsRead` says when the server read its key store: it
+        doesn't know of anything put there or replaced since, and says so of none.
 
         **Version.** What a save compares of the `ETag` covers `Items` as they are entered, without `MissingSecrets` and `State`. So a save
         is not refused because a connector worked meanwhile.
 
         `Reports` has the answers that no software may finish: a payment that is there already (`Held`), and a report that could not be
-        imported (`Failed`). `decideClearinghouseConnectorReport` settles them.
+        imported (`Failed`). `decideClearinghouseConnectorReport` settles them. `Payments` says what is paid in one, and `ShownBy` which
+        operation shows the report itself, without anything of it being entered.
+
+        **For whoever posts payments** (`ReportsOnly=true`): the reports alone, without the connectors and their settings. `Items` and `Kinds`
+        are empty then, there is no `ETag`, and `InsPayCreate` is enough. Without it the caller needs `Setup` (`403` `not_granted`).
+
+        **What goes where.** Of the clearinghouses with the Comm Bridge "OpenPMS API":
+
+        1. The claims of one that a connector is entered for (`ClearinghouseNum`) go through this connector, if it is on.
+        2. Otherwise through the server's own clearinghouse, if it has one.
+        3. Otherwise through a connector that is on and has no `ClearinghouseNum`, if the practice has only one such clearinghouse.
+        4. Otherwise nowhere: they wait, and an alert says why.
+
+        A clearinghouse with another Comm Bridge can be entered for a connector, but its claims don't go through it as long as it has that
+        Comm Bridge. While the setting Legacy Open Dental claims is on, the program sends all claims itself and none goes through a connector;
+        what the connectors bring is imported all the same. Eligibility isn't asked through a connector.
+
+        **From the version that lists the feature `ConnectorsWindow`** on `/clearinghouse/connectors`: `ReportsOnly`, `DecidedDays`,
+        `DateTimeSecretsRead`, `IsUsed` and `HasStoppedAsking` of a connector, `Label` of a kind, `IsServerKey` and `ChoiceLabels` of a setting, `Payments`,
+        `FailReason`, `ShownBy` and `CanReopen` of a report, `Reopen` of `decideClearinghouseConnectorReport`, `ConnectorReportNum` of `getEraEdit` and
+        `getEtransEdit`, and the `Action` of the connectors' alerts. An earlier server leaves the members out and refuses the parameters (`400`).
 
         For how long a connector may be away before an alert tells it, and how long a claim is tried, are settings of the part `Workflow`
         (`Workflow.Connectors.AlertMinutes`, `Workflow.Connectors.TellHours`, `Workflow.Connectors.LeaveHours`; `SystemSettingsPart`).
       tags: [Clearinghouse connectors]
       x-since: "1.0"
-      x-permission: [Setup]
+      x-permission: [Setup, InsPayCreate]
+      parameters:
+        - name: ReportsOnly
+          in: query
+          description: 'true: only `Reports`, for which `InsPayCreate` is enough. `Items` and `Kinds` are empty, and there is no `ETag`.'
+          schema: {type: boolean, default: false}
+        - name: DecidedDays
+          in: query
+          description: >-
+            `Reports` also has those that a person decided within so many days, for `Reopen` and for looking them up, and those imported within them of which an ERA was deleted (`DeletedEras`). 0: only those that wait.
+          schema: {type: integer, minimum: 0, maximum: 90, default: 0}
       responses:
         "200":
           description: The connectors.
@@ -1429,6 +1239,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ClearinghouseConnectorList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
@@ -1444,6 +1255,7 @@ paths:
           connector. Turn it off instead.
         - **To turn one on** (`Enabled`), it needs `AgreementDate` and every value that its kind requires. One that is off may be half
           entered. A secret that is not in the key store refuses nothing: `MissingSecrets` of the answer tells it.
+        - **`AgreementDate` is no later than today**, by the practice's clock, also for one that is off: an agreement that isn't in force yet is none.
         - **One for each clearinghouse:** of the connectors that are on, no two have the same `ClearinghouseNum`, and only one has none.
         - A `ClearinghouseNum` that is entered anew is one that is there. What is sent as it is stored is refused for nothing of its own.
         - What doesn't fit is `422` `validation_failed`, with the member in `errors`, for example `Items[0].AgreementDate` or
@@ -1528,14 +1340,24 @@ paths:
         |---|---|---|---|
         | `Same` | `Held` | It is the payment that is there already: closed, nothing is posted | `Setup` |
         | `Import` | `Held` | It is another payment: imported and posted by the next run, which starts at once | `InsPayCreate` |
+        | `Import` | `Imported`, with `DeletedEras` above 0 | Its ERAs that were deleted are imported again and posted by the next run, which starts at once; one that is there stays as it is | `InsPayCreate` |
         | `ByHand` | `Failed` | Somebody saw to it: closed, nothing is imported. `Reason` is required | `Setup` |
+        | `Reopen` | `Decided` | The decision is taken back: the report waits again as before, and its alert is there again | The one that the decision needed |
 
-        **A decision is final:** nothing takes it back, and a client says so before it sends one.
+        **A decision is final** on a server that doesn't list the feature `ConnectorsWindow` on `/clearinghouse/connectors`: nothing takes it back there,
+        and a client says so before it sends one.
+
+        **`Reopen`** (with that feature) is for a mistaken `Same` or `ByHand`, at any time, for nothing was posted by them. An `Import` can be taken back only
+        until the import of the report has begun, which is mostly at once. After that it is `409` `report_not_waiting`: what is posted is
+        corrected as in any other ERA. A report that waits already has the same answer, and nothing changes. `CanReopen` says beforehand whether it can be. A `Failed`
+        report that is opened again is tried again with the next run, so it may be imported then.
+
+        **An ERA that was deleted** comes back only so, never by itself; on a server that lists the feature `ImportAgain` on `/clearinghouse/connectors`. Such an `Import` isn't taken back with `Reopen`: the ERA is deleted again.
 
         Each decision has an entry in the audit trail with who made it, `ByHand` with the reason. The same decision sent once more has the
         same answer and changes nothing. A report that doesn't wait for this decision, or not any more, is `409` `report_not_waiting`.
         While reports are being imported it is `409` `record_busy`: nothing was decided, send it again after the seconds in `Retry-After`. The
-        report's alert closes. Emits `clearinghouse.connector.updated`.
+        report's alert closes, but with `Reopen`. Emits `clearinghouse.connector.updated`.
       tags: [Clearinghouse connectors]
       x-since: "1.0"
       x-permission: [Setup, InsPayCreate]
@@ -1705,6 +1527,12 @@ components:
         DateTimeAcknowledged: {type: [string, 'null'], format: date-time}
         AcknowledgedByUserNum: {type: [integer, 'null'], format: int64}
         EtransNum: {type: [integer, 'null'], format: int64}
+        DeletedEras:
+          type: integer
+          minimum: 0
+          description: >-
+            How many of the ERAs that the server imported from it were deleted since (`deleteEra`). Above 0, `ImportAgain` of `acknowledgeClearinghouseReport` brings them back. From the version that lists
+            the feature `ImportAgain` on `/clearinghouse/reports`.
     ClearinghouseReportList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -2340,6 +2168,13 @@ components:
           items: {type: string}
           description: The names in the server's key store of the secrets that it needs and that are not there.
           examples: [[connector-north-password]]
+        IsUsed: {type: boolean, description: 'Whether it has sent claims or brought reports, so that it can''t be left out of a save (`connector_in_use`).'}
+        HasStoppedAsking:
+          type: boolean
+          description: >-
+            Whether the server has stopped asking the clearinghouse by itself, so that the account isn't locked: it refused what is entered (`State.LastError`
+            says how). A trial that finds that it works starts it again (`tryClearinghouseConnector`), and so do changed settings, a person
+            who sends a claim through it, and a start of the server.
         State:
           oneOf:
             - {$ref: '#/components/schemas/ClearinghouseConnectorState'}
@@ -2385,6 +2220,7 @@ components:
       required: [Name, Settings]
       properties:
         Name: {type: string, examples: [Folder, Http]}
+        Label: {type: string, description: What a person reads for it. Shown as it is., examples: [A folder on the clearinghouse's server (SFTP)]}
         Settings: {type: array, items: {$ref: '#/components/schemas/ClearinghouseConnectorSetting'}, description: In the order of the form.}
     ClearinghouseConnectorSetting:
       type: object
@@ -2403,12 +2239,14 @@ components:
         Least: {type: integer, format: int64, description: Of a `Number`.}
         Most: {type: integer, format: int64, description: Of a `Number`.}
         Choices: {type: array, items: {type: string}, description: Of a `Choice`.}
+        ChoiceLabels: {type: array, items: {type: string}, description: 'Of a `Choice`: what a person reads for each of `Choices`, in the same order.'}
+        IsServerKey: {type: boolean, description: 'Whether it takes the key of the clearinghouse''s server, so that a client can put the `ServerKey` of a trial there once a person has compared it.'}
     ClearinghouseConnectorReport:
       type: object
       required: [ReportNum, ConnectorName, Type, State, DateTimeMade, SameAsEtransNum, Decision, DecidedByUserNum, DateTimeDecided]
       description: A report that a person has to decide about, or has. The reason of a decision is in the audit trail alone.
       properties:
-        ReportNum: {type: integer, format: int64}
+        ReportNum: {type: integer, format: int64, description: 'Its number among the connectors'' reports. The operations of `/clearinghouse/reports` have other numbers and don''t know it.'}
         ConnectorName: {type: string}
         Type:
           oneOf:
@@ -2423,15 +2261,65 @@ components:
             every run. `Decided`: a person decided, and an `Import` is still to come. `Imported`: it is in the practice's records.
         DateTimeMade: {type: string, format: date-time, description: When the clearinghouse made it.}
         SameAsEtransNum: {type: [integer, 'null'], format: int64, description: 'Of one that was `Held`: the ERA that is there already (`etrans.EtransNum`).'}
+        FailReason:
+          oneOf:
+            - {$ref: '#/components/schemas/ClearinghouseConnectorFailReason'}
+            - {type: 'null'}
+          description: Why it is `Failed`; `null` for any other.
+        Payments:
+          type: array
+          items: {$ref: '#/components/schemas/ClearinghouseConnectorPayment'}
+          description: >-
+            The payments in it, in the file's order: what a person compares with the ERA that is there. Empty for a report that isn't an ERA, and for one that can't be
+            read as one.
+        ShownBy:
+          type: string
+          enum: [Era, Message]
+          description: >-
+            Which operation shows it, with `EtransNum` 0 and its `ReportNum` as `ConnectorReportNum`. `Era`: `getEraEdit`. `Message`: `getEtransEdit`, for every
+            other report, and for an ERA that can't be read as one. Nothing is entered by that.
+        CanReopen: {type: boolean, description: Whether `Reopen` takes its decision back.}
+        DeletedEras:
+          type: integer
+          minimum: 0
+          description: >-
+            How many of its ERAs were deleted since it was imported. Above 0, the decision `Import` brings them back. From the version that lists the feature `ImportAgain` on `/clearinghouse/connectors`.
         Decision:
           oneOf:
             - {$ref: '#/components/schemas/ClearinghouseConnectorDecision'}
             - {type: 'null'}
         DecidedByUserNum: {type: [integer, 'null'], format: int64}
         DateTimeDecided: {type: [string, 'null'], format: date-time}
+    ClearinghouseConnectorPayment:
+      type: object
+      required: [PayerName, Amount, IsCredit, DateEffective, TraceNumber, ClaimCount]
+      description: One payment of an ERA that a connector brought. A member that the message doesn't say, or that can't be read, is `null`.
+      properties:
+        PayerName: {type: [string, 'null']}
+        Amount: {type: [number, 'null'], x-money: true, description: Without a sign; `IsCredit` has it.}
+        IsCredit: {type: boolean, description: 'true: paid to the practice. false: taken from it.'}
+        DateEffective: {type: [string, 'null'], format: date, description: The day of the payment.}
+        TraceNumber: {type: [string, 'null'], description: The number of the check or transfer.}
+        ClaimCount: {type: integer, description: How many claims it is for.}
+    ClearinghouseConnectorFailReason:
+      type: string
+      description: |
+        Why a report could not be imported. A client shows a sentence of its own for each. What is wrong in the file is never quoted, for it can
+        name a patient.
+
+        | | |
+        |---|---|
+        | `NotReadable` | It can't be read as X12 |
+        | `SyntaxErrors` | It can be read, but breaks the rules of X12 |
+        | `NotBalanced` | A payment in it doesn't add up |
+        | `NotRecognized` | It is not of a form that Open PMS imports |
+        | `Interrupted` | Its import stopped part way: some of its claims may be attached and paid, so a person checks each. It isn't tried again by itself |
+        | `Other` | Anything else. A client takes a word that it doesn't know for this one |
+      enum: [NotReadable, SyntaxErrors, NotBalanced, NotRecognized, Interrupted, Other]
     ClearinghouseConnectorDecision:
       type: string
-      enum: [Same, Import, ByHand]
+      enum: [Same, Import, ByHand, Reopen]
+      description: '`Reopen` is only sent: a report that was opened again has no decision.'
     ClearinghouseConnectorDecide:
       type: object
       required: [Decision]
@@ -2446,9 +2334,13 @@ components:
       type: object
       required: [Items, Kinds, Reports]
       properties:
-        Items: {type: array, items: {$ref: '#/components/schemas/ClearinghouseConnector'}}
-        Kinds: {type: array, items: {$ref: '#/components/schemas/ClearinghouseConnectorKind'}}
-        Reports: {type: array, items: {$ref: '#/components/schemas/ClearinghouseConnectorReport'}, description: 'Those `Held` or `Failed`, oldest first.'}
+        Items: {type: array, items: {$ref: '#/components/schemas/ClearinghouseConnector'}, description: Empty with `ReportsOnly`.}
+        Kinds: {type: array, items: {$ref: '#/components/schemas/ClearinghouseConnectorKind'}, description: Empty with `ReportsOnly`.}
+        Reports:
+          type: array
+          items: {$ref: '#/components/schemas/ClearinghouseConnectorReport'}
+          description: 'Those `Held` or `Failed`, oldest first. With `DecidedDays`, after them those decided within these days, the newest decision first, and then those imported within them of which an ERA was deleted.'
+        DateTimeSecretsRead: {type: string, format: date-time, description: 'When the server read its key store: at its last start. `MissingSecrets` is as of then. Left out with `ReportsOnly`.'}
     ClearinghouseConnectorTrial:
       type: object
       required: [Works, Error, ServerKey]

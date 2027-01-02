@@ -4,26 +4,6 @@
 
 What is each table's own. All else is alike for every table: [simple operations](../simple-operations.md). · [EHR Labs](ehr-labs.md) · [All tables](tables.md)
 
-## `/ehrlabclinicalinfos`
-
-Better saved with [`saveEhrLab`](ehr-labs.md#post-ehrlabssave).
-
-### `GET /ehrlabclinicalinfos`
-
-Operation: `listEhrLabClinicalInfos` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabNum` | query | integer (int64) | Only items whose EhrLabNum is this value. |
-
-Answer: [EhrLabClinicalInfoList](#ehrlabclinicalinfolist)
-
-### `GET /ehrlabclinicalinfos/{EhrLabClinicalInfoNum}`
-
-Operation: `getEhrLabClinicalInfo` · since 1.0 · permission: `ChartModule`
-
-Answer: [EhrLabClinicalInfo](ehr-labs.md#ehrlabclinicalinfo)
-
 ## `/ehrlabimages`
 
 Better saved with [`setEhrLabImages`](ehr-labs.md#post-ehrlabsehrlabnumimages).
@@ -45,27 +25,6 @@ Operation: `getEhrLabImage` · since 1.0 · permission: `ChartModule`
 
 Answer: [EhrLabImage](#ehrlabimage)
 
-## `/ehrlabnotes`
-
-Better saved with [`saveEhrLab`](ehr-labs.md#post-ehrlabssave).
-
-### `GET /ehrlabnotes`
-
-Operation: `listEhrLabNotes` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabNum` | query | integer (int64) | Only items whose EhrLabNum is this value. |
-| `EhrLabResultNum` | query | integer (int64) | Only items whose EhrLabResultNum is this value. |
-
-Answer: [EhrLabNoteList](#ehrlabnotelist)
-
-### `GET /ehrlabnotes/{EhrLabNoteNum}`
-
-Operation: `getEhrLabNote` · since 1.0 · permission: `ChartModule`
-
-Answer: [EhrLabNote](ehr-labs.md#ehrlabnote)
-
 ## `/ehrlabresults`
 
 Better saved with [`saveEhrLab`](ehr-labs.md#post-ehrlabssave).
@@ -86,26 +45,6 @@ Answer: [EhrLabResultList](#ehrlabresultlist)
 Operation: `getEhrLabResult` · since 1.0 · permission: `ChartModule`
 
 Answer: [EhrLabResult](ehr-labs.md#ehrlabresult)
-
-## `/ehrlabresultscopytos`
-
-Better saved with [`saveEhrLab`](ehr-labs.md#post-ehrlabssave).
-
-### `GET /ehrlabresultscopytos`
-
-Operation: `listEhrLabResultsCopyTos` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabNum` | query | integer (int64) | Only items whose EhrLabNum is this value. |
-
-Answer: [EhrLabResultsCopyToList](#ehrlabresultscopytolist)
-
-### `GET /ehrlabresultscopytos/{EhrLabResultsCopyToNum}`
-
-Operation: `getEhrLabResultsCopyTo` · since 1.0 · permission: `ChartModule`
-
-Answer: [EhrLabResultsCopyTo](ehr-labs.md#ehrlabresultscopyto)
 
 ## `/ehrlabs`
 
@@ -136,75 +75,7 @@ Deletes the order and everything attached to it (clinical information, notes, sp
 
 Operation: `deleteEhrLab` · since 1.0 · permission: `ChartModule`
 
-## `/ehrlabspecimenconditions`
-
-Better saved with [`saveEhrLab`](ehr-labs.md#post-ehrlabssave).
-
-### `GET /ehrlabspecimenconditions`
-
-Operation: `listEhrLabSpecimenConditions` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabSpecimenNum` | query | integer (int64) | Only items whose EhrLabSpecimenNum is this value. |
-
-Answer: [EhrLabSpecimenConditionList](#ehrlabspecimenconditionlist)
-
-### `GET /ehrlabspecimenconditions/{EhrLabSpecimenConditionNum}`
-
-Operation: `getEhrLabSpecimenCondition` · since 1.0 · permission: `ChartModule`
-
-Answer: [EhrLabSpecimenCondition](ehr-labs.md#ehrlabspecimencondition)
-
-## `/ehrlabspecimenrejectreasons`
-
-Better saved with [`saveEhrLab`](ehr-labs.md#post-ehrlabssave).
-
-### `GET /ehrlabspecimenrejectreasons`
-
-Operation: `listEhrLabSpecimenRejectReasons` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabSpecimenNum` | query | integer (int64) | Only items whose EhrLabSpecimenNum is this value. |
-
-Answer: [EhrLabSpecimenRejectReasonList](#ehrlabspecimenrejectreasonlist)
-
-### `GET /ehrlabspecimenrejectreasons/{EhrLabSpecimenRejectReasonNum}`
-
-Operation: `getEhrLabSpecimenRejectReason` · since 1.0 · permission: `ChartModule`
-
-Answer: [EhrLabSpecimenRejectReason](ehr-labs.md#ehrlabspecimenrejectreason)
-
-## `/ehrlabspecimens`
-
-Better saved with [`saveEhrLab`](ehr-labs.md#post-ehrlabssave).
-
-### `GET /ehrlabspecimens`
-
-Operation: `listEhrLabSpecimens` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `EhrLabNum` | query | integer (int64) | Only items whose EhrLabNum is this value. |
-
-Answer: [EhrLabSpecimenList](#ehrlabspecimenlist)
-
-### `GET /ehrlabspecimens/{EhrLabSpecimenNum}`
-
-Operation: `getEhrLabSpecimen` · since 1.0 · permission: `ChartModule`
-
-Answer: [EhrLabSpecimen](ehr-labs.md#ehrlabspecimen)
-
 ## Schemas
-
-### EhrLabClinicalInfoList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabClinicalInfo](ehr-labs.md#ehrlabclinicalinfo) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### EhrLabImage
 
@@ -232,51 +103,11 @@ An image (`DocNum`) attached to a lab order. A row with `DocNum` -1 marks an ord
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### EhrLabNoteList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabNote](ehr-labs.md#ehrlabnote) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### EhrLabResultList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [EhrLabResult](ehr-labs.md#ehrlabresult) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabResultsCopyToList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabResultsCopyTo](ehr-labs.md#ehrlabresultscopyto) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabSpecimenConditionList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabSpecimenCondition](ehr-labs.md#ehrlabspecimencondition) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabSpecimenList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabSpecimen](ehr-labs.md#ehrlabspecimen) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrLabSpecimenRejectReasonList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [EhrLabSpecimenRejectReason](ehr-labs.md#ehrlabspecimenrejectreason) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 

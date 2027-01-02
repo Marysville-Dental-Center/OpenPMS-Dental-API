@@ -79,7 +79,7 @@ domains:
               has the `L`. Left out of an answer where the practice's database does not keep it yet; there true (with an `L`) is
               refused with `409` `not_available`.
         permissions:
-          read: [ChartModule, TPModule, AppointmentsModule, AccountModule]
+          read: [ChartModule, TPModule, AppointmentsModule, AccountModule, ClaimView]
           create: [ChartModule, TreatPlanEdit, ProcComplCreate]
           update: [ProcEdit, ProcCompleteEdit, ProcCompleteStatusEdit, ProcExistingEdit, TreatPlanEdit]
           delete: [ProcDelete, ProcCompleteStatusEdit, ProcExistingEdit]
@@ -142,10 +142,7 @@ domains:
             As Edit Procedure's Delete. A procedure not done needs `ProcDelete` within its date limit; a completed one
             `ProcCompleteStatusEdit` and `ProcCompleteEdit`, existing work `ProcExistingEdit`, and either is a billing
             write. Refused with 409 when the procedure is on a claim (other than a pre-authorization), has insurance or
-            patient payments, adjustments, a prescription, a referral or a payment plan attached, is the last procedure
-            of a pre-authorization, or of an appointment when the practice wants none empty, is one its appointment's
-            type requires, or is linked to an ortho case. The row is kept with status `D`; its estimates are removed. A
-            locked procedure is only invalidated (`invalidateProcedure`). The procedure's labs (Canada) are deleted with
+            patient payments, adjustments, a prescription, a referral or a payment plan attached, is the last procedure of a pre-authorization (`last_on_preauth`), or of an appointment when the practice wants none empty (`last_on_appointment`), is one its appointment's type requires (`required_procedure`), or is linked to an ortho case (`ortho_procedure`). The row is kept with status `D`; its estimates are removed. A group note is deleted with `deleteProcedureGroupNote` (409 `group_note`). A locked procedure is only invalidated (`invalidateProcedure`). The procedure's labs (Canada) are deleted with
             it, and one that may not be deleted refuses the whole.
         actions:
           - name: RadiologyOrders
@@ -200,7 +197,7 @@ domains:
               409 `ortho_procedure`: the status of a completed procedure of an ortho case, its code and its fee do not change until it is detached.
               When the code, date, fee or quantity of a procedure that is paid on a claim changes, the blue book's rows of that claim are brought up to date.
             signer: 1
-            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
+            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule, AppointmentEdit]
             billing_write: true
             if_match: true
             event: procedure.updated
@@ -245,7 +242,7 @@ domains:
               once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as
               `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto
               code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code
-              (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`).
+              (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`). The code of a range is looked for by the lower arch as soon as one of its teeth is a lower one; with `Edited`, as in `saveProcedure`, only when none is an upper one.
               `Source` says who enters them and what goes with it. `Dictation`: the chart's entry, each with a line that it was
               entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account's, one entry with
               `Edited`, with the account's line; a quick charge of several codes sends them in one call, with
@@ -263,7 +260,7 @@ domains:
               put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge`, `Hl7` and `OrthoAuto` do not look at the setting
               to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`,
               within its date limit; a message's (`Hl7`) without the limit; `OrthoAuto`'s needs `ClaimView` alone, as the claim that follows. Every other source needs one of the
-              module permissions. `Openpms-Signer` is taken with `Edited` or
+              module permissions, or `AppointmentEdit`. `Openpms-Signer` is taken with `Edited` or
               `EditedEntries` only. When the user was changed in some of the windows of a quick charge, or to different persons, the
               header has each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one request and one line.
               Nobody's signature is guessed: as soon as the header has more than one person, or any entry names its signer, every entry with a
@@ -277,13 +274,133 @@ domains:
               An entry with a `DeviceSignature` has its `Note`, the whole text that was signed: without it 400 `required` at the entry's `Note`. The server adds nothing to that note: no default note of the
               code or the provider, no prompt filled in, nothing of another rule (the default notes of a completed procedure go to the visit's group note, as always).
               409 `setting_complete_off` for a completed one and 409 `group_note` for the code `~GRP~` as in `saveProcedure`; `createProcedureGroupNote` makes a group note.
+
+
+              **What somebody picked** (`Picks`, in place of `Entries`; where the server lists the feature `ProcedurePicks` on `/procedurelogs`; served by no release yet). Each pick is a procedure button, a quick button or a code, with its own
+              selected teeth and surfaces; `Common` has what is chosen once for all of them. The server makes the entries by the rules below, pick after pick in the order sent, and enters them as it enters `Entries`: all or none. So a client holds
+              none of these rules. For the sources `Chart` and `TreatmentPlan`; not together with `MultiVisitGroups`, `IsDraft`, `Edited`, `EditedEntries` or the `TeethSelected` beside `PatNum` (400 `not_allowed`), for each pick has its own.
+
+
+              **When something lacks** (409 `entries_incomplete`), nothing is written, and everything that lacks is named at once. The problem's `Entries` are all the entries that were made, in the form that this operation takes, without the
+              members that lack; its `Lacking` says of each of these what it is and what there is to choose from. The client asks for all of it in one place and sends the same request again, with the same `Picks` and with `Entries` beside them
+              as they were answered, now filled in. Then no entry is made: those sent are checked and entered. Who wants to leave one out doesn't send it. Only when nothing lacks any more come the other refusals and
+              questions, one at a time and with their `Entry` (`hidden_code`, `question` `auto_code`, and the rest); with `Picks` their problem has `Entries` too, and the answer goes the same way (`AutoCode` of the entry).
+
+
+              **Which entries a code makes**, by its treatment area (`TreatArea`):
+
+
+                | Area | No tooth selected | Teeth selected |
+                |---|---|---|
+                | `None`, `Mouth` | One | One, without the teeth |
+                | `Tooth` | One that lacks its tooth | One for each tooth |
+                | `Surf` | One that lacks its tooth, with the chosen surfaces; it lacks them too where none were chosen | One for each tooth, with those of the chosen surfaces that the tooth has; it lacks them where none is left |
+                | `ToothRange` | One that lacks its teeth | One with all teeth |
+                | `Quad` | One: of a procedure button, and of a quick button without a `Surf` of its own, with the quadrants `UR`, `UL`, `LL`, `LR` in turn: every pick begins with `UR`, and the button's codes and auto codes are counted together; of a quick button with one, that quadrant; of a code it lacks its quadrant, also when several are picked | One for each quadrant that has one of the teeth, in the order of the teeth |
+                | `Arch` | One that lacks its arch, with a suggestion | One for each arch that has one of the teeth, `U` before `L` |
+                | `Sextant` | One that lacks its sextant | The same |
+                | `Quad` or `Arch` with `AreaAlsoToothRange` | One that lacks its quadrant or arch, and its teeth | As without it, each with those of the teeth that are in it |
+
+
+              - The teeth count in the order sent, the surfaces as they are stored, in any order. A back tooth has `M`, `O`, `D`, `B`, `V` and `L`, a front tooth (6 to 11, 22 to 27, `C` to `H`, `M` to `R`) `M`, `I`, `D`, `F`, `V` and `L`. A letter that a tooth hasn't is left out for that tooth, and never turned into another one.
+
+              - A primary tooth is in the quadrant and the arch of its place: `A` to `J` are 4 to 13, `K` to `T` are 20 to 29.
+
+              - **A quick button** has one code (`CodeValue`). Of a code for surfaces its own `Surf` counts and not what was chosen, read as the program shows surfaces (`B5` and `F5` are `V`, `L5` is a lingual Class V); without one of its own, the
+              entry lacks its surfaces, whatever was chosen. A `Surf` that is no quadrant, for a quadrant code without teeth, makes an entry that lacks its quadrant.
+
+              - **The arch that is suggested** is `U`, in Canada none. For a code that was picked itself and is an item of an auto code with exactly one condition, it is what that condition says: `U` for the upper arch, `L` for the lower, none for any other condition.
+
+              - **`Area`** of a code or a quick button, where a person named it: one entry, with that quadrant, arch or sextant in place of what the teeth would give. Teeth go with it only for a code with `AreaAlsoToothRange`, and must be in it.
+
+
+              **A procedure button** makes the entries of its codes first, in their order (`ItemOrder`), for each code tooth after tooth; then those of its auto codes:
+
+
+              - For each tooth, or once without one, the auto code gives a code: the first of its items, by number, whose conditions all hold for the tooth, and when there is none, its first item. The code's own area then decides, by the table
+              above. An area that isn't single teeth counts only when the first tooth gave it; found for a later tooth it makes nothing.
+
+              - For a range with teeth of both arches there are two entries, one of the upper teeth and one of the lower ones, each with the code that the auto code gives for the first selected tooth of that arch, without surfaces.
+
+              - For an arch there is one entry for each, and its code is the one that the auto code gives for tooth 1 (`U`) or tooth 32 (`L`), without surfaces.
+
+              - The surfaces are counted as a claim has them: `V` is a `B` on a back tooth and an `F` on a front one, and together with that letter it is one surface; the `L` of a lingual Class V is an `L`; a letter that the tooth hasn't isn't counted. In Canada it is the same.
+
+
+                | Condition | Holds |
+                |---|---|
+                | `Anterior`, `Posterior` | For a front tooth; for any other tooth |
+                | `Premolar` | 4, 5, 12, 13, 20, 21, 28, 29, and the primary teeth at these places |
+                | `Molar` | 1 to 3, 14 to 19, 30 to 32, and the primary teeth `A`, `B`, `I` to `L`, `S`, `T` |
+                | `One_Surf` to `Five_Surf` | That many surfaces, counted as said above; without a tooth only `M`, `D` and `L` |
+                | `First`, `EachAdditional` | The first tooth of the pick, or none; every later one |
+                | `Maxillary`, `Mandibular` | 1 to 16 and `A` to `J`; everything else, also without a tooth |
+                | `Primary`, `Permanent` | `A` to `T`; everything else, also without a tooth |
+                | `Pontic`, `Retainer` | The tooth is missing or will be; it isn't. It is when it is marked missing, or has a procedure whose code is drawn as an extraction (`PaintType`) and that is neither deleted nor inactive-planned. The entries made before it in this request count with the status they will have. For a range or an arch it is the first tooth of the pick that decides |
+                | `AgeOver18` | The patient is older than 18 today |
+
+
+              - **Six pictures:** a button of six codes, its auto codes not counted, whose abbreviations (`AbbrDesc`) are in this order `PA` and five times `PA+`, takes no notice of the selected teeth, for its auto codes and groups neither. Its
+              first code is entered without a tooth, the others for 8, 14, 19, 24 and 30.
+
+              - **Visits** (`Visit` of the button's codes), for the status `TP` only: an entry of visit *v* gets the treatment plan priority at the place *last + v* among those that aren't hidden. *Last* is the highest place of a priority
+              that one of the patient's planned procedures has (`TP`, `TPi`), or an entry of an earlier pick; 0 without one. All codes of one pick count from the same *last*. Where the list is too short, the server adds priorities at its
+              end, each named by its place (`7`, `8`), before the first procedure is stored and after every check. `DefEdit` isn't asked for that, each has the line in the security log that `createDefinition` writes, and
+              `definition.created` tells of it; the answer names them (`PrioritiesAdded`). A code that is on the button twice has the visit of each place. An entry without a visit, every one of an auto code, and every one of another status has the priority that was chosen.
+
+              - **Groups of visits:** of a button with `IsMultiVisit` the entries become one group when it has an auto code. Otherwise there is one for each tooth, of its entries for single teeth, and one of all entries that aren't for a single tooth, those with a range among them. What would be a group of one entry is none.
+
+
+              **With `Source` `TreatmentPlan`**, whose window shows each pick in a row, these are different: the status is `TP`. Of a code or a quick button nothing that was sent is left out: 400 `invalid` at the pick's member for a surface that one of the teeth hasn't, and for teeth, surfaces or an
+              area that the code doesn't take. The pick's own `Surfaces` or `Area` goes before the quick button's, whose `Surf` counts as `Area` for a quadrant, an arch or a sextant. No quick button gives the quadrants in turn, no arch is suggested, and quadrants come in the order `UR`, `UL`, `LR`, `LL`.
+
+
+              **Refused before any entry is made:** 400 `not_found` for a button or a code that isn't there, and 400 `invalid` for a quick button that is a label (`IsLabel`), each at the pick's member; 409 with `Pick`: `code_missing` for a button
+              whose code is gone, `auto_code_missing` for one whose auto code is gone, `auto_code_empty` for an auto code without items; 409 `nothing_to_enter` when all picks together make no entry (a button without codes); 400 `too_long` for more teeth than a range holds,
+              which is never cut, and 400 `too_many` above 10,000 entries.
+
+
+              For example, with made-up codes, `T1234` for the surfaces of a tooth, `T4321` for a quadrant, `N3214` for the whole mouth, and an auto code of `T1231` (one surface), `T1232` (two) and `T1233` (three):
+
+
+                | Pick | Entries |
+                |---|---|
+                | Button with `N3214` and `T1234`; teeth 3, 8; `Surfaces` `MO` | `N3214`; `T1234` 3 `MO`; `T1234` 8 `M` |
+                | The same; no teeth, no surfaces | 409: `N3214`; `T1234`, which lacks `ToothNum` and `Surf` |
+                | Button with `T4321` four times; no teeth | `T4321` `UR`, `UL`, `LL`, `LR` |
+                | The same; teeth 19, 30, 31 | Four times `T4321` `LL` and `T4321` `LR` |
+                | Code `T4321`; no teeth | 409: `T4321`, which lacks `Surf`: `UR`, `UL`, `LL` or `LR` |
+                | Button with the auto code; teeth 3, 8; `Surfaces` `MO` | `T1232` 3 `MO`; `T1231` 8 `M` |
+                | The same; tooth 3; `Surfaces` `BV` | `T1231` 3 `BV`, for the two count as one |
+                | Button with an auto code of two codes for a range, `T2341` (`Maxillary`) and `T2342` (`Mandibular`); teeth 30, 3, 2 | `T2341` `3,2`; `T2342` `30` |
             signer: many
-            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule, ClaimView]
+            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule, ClaimView, AppointmentEdit]
             billing_write: true
             event: procedure.created
             request:
               type: object
-              required: [PatNum, Entries]
+              description: '`Entries` or `Picks`; both only when what a pick lacks is filled in (409 `entries_incomplete`).'
+              required: [PatNum]
+              examples:
+                - PatNum: 1001
+                  Source: Chart
+                  TreatPlanNums: [501]
+                  Common: {ProcStatus: TP, DateTP: '2026-03-02', Priority: 310}
+                  Picks:
+                    - {ProcButtonNum: 12, TeethSelected: ['3', '14'], Surfaces: MO}
+                - PatNum: 1001
+                  Source: TreatmentPlan
+                  Common: {ProcStatus: TP}
+                  Picks:
+                    - {ProcButtonQuickNum: 7, TeethSelected: ['19']}
+                    - {ProcCode: T4321, Area: UR, Priority: 311}
+                - PatNum: 1001
+                  Source: Chart
+                  Common: {ProcStatus: TP}
+                  Picks:
+                    - {ProcButtonNum: 12}
+                  Entries:
+                    - {Pick: 0, CodeNum: 88, ProcStatus: TP, DateTP: '2026-03-02', ToothNum: '3', Surf: MO, Visit: 1}
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 Source: {type: string, enum: [Chart, TreatmentPlan, Dictation, QuickCharge, SalesTax, Screening, RepeatingCharge, Hl7, OrthoAuto, Appointment], default: Chart, description: 'TreatmentPlan: each procedure is entered in the security log as added from that module. Appointment: planned procedures only, taken without a tooth or surface their code needs, and with a hidden code; no other code is suggested.'}
@@ -303,11 +420,19 @@ domains:
                     of one planned procedure (`TP`), without `Edited`. No code is suggested here, and the tooth or surface its code needs may be missing (one that is sent
                     must be right): both are asked at the window's Save, which is
                     `saveProcedure` and ends the draft, also when nothing changed. The window's Cancel is `cancelNewProcedure`.
+                Picks:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items: {$ref: '#/components/schemas/ProcedurePick'}
+                  description: 'What was picked, in order; the server makes the entries. Only where it lists the feature `ProcedurePicks` on `/procedurelogs`: an earlier one takes `Entries` alone.'
+                Common: {$ref: '#/components/schemas/ProcedurePicksCommon', description: 'With `Picks`, and required with them. With `Entries` beside them it changes nothing: an entry has its own.'}
                 Entries:
                   type: array
                   minItems: 1
                   maxItems: 10000
                   items: {$ref: '#/components/schemas/ProcedureEntry'}
+                  description: 'Required without `Picks`. Beside them: the entries of the problem `entries_incomplete` (or of another refusal), filled in, without those that are not to be entered.'
                 Edited: {$ref: '#/components/schemas/ProcedureEntryEdited'}
                 EditedEntries: {type: array, minItems: 1, maxItems: 10000, items: {$ref: '#/components/schemas/ProcedureEntryEdited'}, description: 'With `QuickCharge`, in place of `Edited`: one for each of `Entries`, in their order.'}
             response: ProceduresWritten
@@ -361,6 +486,7 @@ domains:
               from the chart, and `ProcComplCreate` within its date limit. A code of a hidden category is refused for `C` only
               (`409` `hidden_code`), and every status when the patient does not exist any more (`409` `patient_missing`).
               Labs (Canada) and their procedure change together, as in `saveProcedure`.
+              `AppointmentsModule` is enough with `Source` `Screening` only.
               409 `code_missing`, `setting_complete_off`, `patient_paid` and `group_note` are as in `saveProcedure`; `same_status` is a procedure that has the status already: the client reads it again.
               409 `deleted`: another user deleted the procedure. 409 `ortho_procedure`: one that is linked to an ortho case stays completed until it is detached.
             permission: [ChartModule, AppointmentsModule]
@@ -405,6 +531,10 @@ domains:
               Marks procedures as entered by a provider (`IsCpoe`), never the other way. Only a provider who enters orders in
               the computer may (403 `not_cpoe`). With `Openpms-Signer` it is that person, as a cancelled Edit Procedure window
               keeps the mark of the user it was changed to.
+
+
+              **Another computer**: `ETags` has the `ETag` that each was read with (`listRadiologyOrders`, `getProcedure`). One that was changed or deleted since is left out and named in `Changed`, as nobody
+              approved it as it is now; the others are approved. One without an `ETag` isn't compared. From the version that serves `getEFormKind`.
             signer: 1
             permission: [ChartModule, AppointmentsModule]
             event: procedure.updated
@@ -414,6 +544,7 @@ domains:
               properties:
                 ProcNums: {type: array, minItems: 1, maxItems: 10000, items: {type: integer, format: int64, minimum: 1}}
                 Source: {type: string, enum: [RadiologyOrders, EditProcedure], default: RadiologyOrders, description: '`EditProcedure`: Edit Procedure closed without a save, whose mark is entered in the security log.'}
+                ETags: {type: object, additionalProperties: {type: string}, description: 'The `ETag` each was read with, by its `ProcNum`.'}
             response: ProceduresApproved
           - name: UpdateFees
             scope: collection
@@ -443,7 +574,7 @@ domains:
             summary: Give planned procedures of a patient a percent discount.
             description: >-
               As the Treatment Plan module's Discount: `Percent` of each fee as the plan shows it, for all units, from the version on that serves `getTreatPlanModule`; before it, of one unit's fee. From the version on that serves `getReferenceData` it is worked out in decimals and rounded to the cent, half a cent up: 10 percent of 33.35 is 3.34. 0 clears it. Needs `AdjustmentCreate` today, and
-              the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with
+              the practice's treatment plan discount type open to the user (403 `type_denied`: an administrator opens it). Procedures of an ortho case are skipped, with
               their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already, `409` `patient_missing`
               when the patient does not exist any more.
             permission: [TPModule]
@@ -501,8 +632,8 @@ domains:
               made since that another user made or that a payment is on. A refused procedure stays as it is, and is still a draft.
               The procedure of an automatic ortho claim (`Source` `OrthoAuto`) is taken back the same way when its claim was refused, by the
               same user and on the same day, with `ClaimView` alone; once `createClaimsFromProcedures` has made the claim it is no draft any more. A draft of the chart
-              needs one of the module permissions.
-            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule, ClaimView]
+              needs one of the module permissions, or `AppointmentEdit`.
+            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule, ClaimView, AppointmentEdit]
             billing_write: true
             event: procedure.deleted
             response: none
@@ -581,7 +712,7 @@ domains:
             permission: [ChartModule, TPModule, AccountModule, AppointmentsModule]
             changed_by:
               Events:
-                - Types: [procedure.*, procnote.*, procmultivisit.*, claimproc.*, claim.*, paysplit.*, payment.*, adjustment.*, refattache.*, orthoproclink.*, patplan.*, inssub.*, toothinitial.*, appointment.*]
+                - Types: [procedure.*, procnote.*, procmultivisit.*, claimproc.*, claim.*, paysplit.*, payment.*, adjustment.*, refattache.*, orthoproclink.*, patplan.*, inssub.*, toothinitial.*, appointment.*, patient.updated]
                   By: PatNum
                 - {Types: [insplan.*, benefit.*, substitutionlink.*, referral.*, supplyledger.*, supplylot.*, supplysetting.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
@@ -612,6 +743,10 @@ domains:
               plain text out of the procedures' surfaces, which the program's check does not count. A signed note stays as it is, because
               the signature is made over the text: `Log` names its key, in a line for each column, and `NumberFound` does not count it. So does
               `DatesNoZeros` with the dates of a group note's procedure once a note of it is signed.
+
+
+              **For one patient** (`PatNum`) the four checks that take one need no permission, only a signed-in staff member, as in `runClaimsMaintenanceCheck`: `ProcedurelogCodeNumInvalid`,
+              `ProcedurelogDeletedWithAttachedIncome`, `ProcedurelogFixInvalidToothranges` and `ProcedurelogNotCompletedAttachedToReceivedClaimprocOrPaySplitOrAdj`. Without `PatNum` they and every other check need `Setup`.
             permission: [Setup]
             request:
               type: object
@@ -716,7 +851,7 @@ domains:
               note row (notes are never overwritten), and a changed text, date or set of procedures clears the
               signatures not made again here. The note needs `ProcCompleteNote` (a completed procedure, or none,
               attached) or `ProcDelete`; the date, the provider and the procedures `ProcCompleteEdit` or `ProcDelete`,
-              for the group note as it was and as it will be; a note another user signed `GroupNoteEditSigned`.
+              for the group note as it was and as it will be; a note another user signed `GroupNoteEditSigned` (409 `signed_by_another`; the second box alone may still be signed).
               `Openpms-Signer` makes the first signature and `Openpms-Signer2` the second, the signed-in user where the header is
               left out; two people's (409 `same_signer`).
               `409` `question` `note_merge` when a newer note was written than `ProcNoteNumSeen`, and
@@ -759,12 +894,12 @@ domains:
               Text added is signed as it is saved: drawn (`Signature`), or by a device or the practice's digital signature
               (`DeviceSignature`), made with the key text of `getAppendedNoteSignatureKey` and sent with its `AppendedAt` and
               `ProcNoteNumSeen`. The person signed in adds it: `Openpms-Signer` with `AppendNote` is 400.
-              Besides a note permission (editing another user's signed note needs `ProcedureNoteFull`), a completed
-              procedure's note needs `ProcCompleteNote` and existing work's `ProcExistingEdit`, each within its date
-              limit; a group note's its own permissions (`createProcedureGroupNote`).
+              A procedure's own note, also what is added to it, needs `ProcedureNoteFull` or `ProcedureNoteUser` (editing another user's signed note `ProcedureNoteFull`: 409 `signed_by_another`),
+              and besides, a completed procedure's `ProcCompleteNote` and existing work's `ProcExistingEdit`, each within its date limit.
+              A group note, also what is added to it, needs of the person signed in its own permission alone, `ProcCompleteNote`, or `ProcDelete` when no complete procedure is attached, within its date limit, and `GroupNoteEditSigned` where somebody else signed it (409 `signed_by_another`).
               With a signature, 409 `prompts_left` when the text has auto note prompts that nobody answered and the practice doesn't let such a note be signed (`ProcNoteSigsBlockedAutoNoteIncomplete`): staff complete them, or save without the signature. 409 `sign_again` when the text to be stored is not the one that was signed, as after a merge: the client saves it without the signature and has it signed as it is then. 409 `not_locked` for `AppendNote` on a note that is not locked: its whole text is saved instead. Nothing is saved with any of them.
             signer: 1
-            permission: [ProcedureNoteFull, ProcedureNoteUser]
+            permission: [ProcedureNoteFull, ProcedureNoteUser, ProcCompleteNote, ProcDelete]
             event: procnote.created
             event_description: A procedure note was written (a new row; the newest is the procedure's note).
             request:
@@ -793,6 +928,7 @@ domains:
               the same text. Another person signs with `Openpms-Signer`. `Signature` is drawn once for all; a device
               that encrypts by itself sends one text per procedure (`Signatures`), made with the key text of
               `getProcedureNoteSignatureKey`. A note that may not be signed is skipped with its reason.
+              Each note is asked its own permissions, as in `saveProcedureNote`; without `ProcedureNoteFull` and `ProcedureNoteUser` the call needs a group note among them whose permission the person signed in has (403), and a procedure's own note beside it is skipped.
               `IsLocked` is Lock with a signature a device encrypts by itself, sent after `saveProcedure`: each procedure is
               locked as it is signed, and one skipped is not. Refused as in `saveProcedure` before anything is signed: `409`
               `locking_off`, or `not_complete` with the `ProcNum` (a group note is not locked here); it needs
@@ -802,7 +938,7 @@ domains:
               the caller or the signer; another is skipped. With `Box` 2 also on the row by which the caller has just taken
               the second signature away, when nothing else of the note changed.
             signer: 1
-            permission: [ProcedureNoteFull, ProcedureNoteUser]
+            permission: [ProcedureNoteFull, ProcedureNoteUser, ProcCompleteNote, ProcDelete]
             event: procnote.created
             request:
               type: object
@@ -835,8 +971,9 @@ domains:
               bound to, for the signed-in user or the `Openpms-Signer`. A signature drawn in a client needs no key (`signProcedureNotes`).
               `KeyText` is the MD5 of that text with every byte from 0x80 up as `?`: it says which text it is. The program's signature box encrypts under the MD5's own bytes.
               409 `empty_note` when the note is empty: there is nothing to sign.
+              It needs `ProcedureNoteFull` or `ProcedureNoteUser`; for a group note the permissions with which the person signed in may sign that box are enough (`saveProcedureNote`; for the second box, whoever signed the first).
             signer: 1
-            permission: [ProcedureNoteFull, ProcedureNoteUser]
+            permission: [ProcedureNoteFull, ProcedureNoteUser, ProcCompleteNote, ProcDelete]
             query:
               - {name: Box, description: '2: the second signature of a group note.', schema: {type: integer, enum: [1, 2], default: 1}}
             response:
@@ -855,7 +992,8 @@ domains:
               will be stored, and the text its signature is bound to. Nothing is written. When the note changed since
               (`ProcNoteNum`), the save asks for a new signature (409 `signature_stale`).
               409 `not_locked` when the note is not locked: its whole text is saved instead. 409 `prompts_left` as in `saveProcedureNote`.
-            permission: [ProcedureNoteFull, ProcedureNoteUser]
+              With a group note, the group note's own rule alone is asked, as in `saveProcedureNote` with `AppendNote`: whoever may add to the note may sign what they add. Every other note needs `ProcedureNoteFull` or `ProcedureNoteUser`.
+            permission: [ProcedureNoteFull, ProcedureNoteUser, ProcCompleteNote, ProcDelete]
             request:
               type: object
               required: [Note]
@@ -906,6 +1044,7 @@ domains:
               Preferences: [InsHistPerioScalingCode]
             response: ProcedureInsuranceHistoryEdit
             response_description: The window's rows with their dates.
+            etag: true
           - name: InsuranceHistory/Save
             scope: collection
             method: POST
@@ -926,7 +1065,12 @@ domains:
               row whatever its coverage, as the program's import does, without `ProcExistingEdit` or its date limit, and an
               older date of the row may be the same. It is logged as every other. An item for which any of this does not hold
               follows the rules above.
+
+
+              **Another computer**: `If-Match` is the `ETag` of `getProcedureInsuranceHistoryEdit`. When a date of this coverage was added, changed or removed since, or a procedure of it completed, nothing is saved (412), and the client reads
+              the window again. Without it nothing is compared. From the version that serves `listSpeechRecordings`.
             permission: [InsPlanEdit, FamilyModule]
+            if_match: The `ETag` of `getProcedureInsuranceHistoryEdit`, as it was read.
             event: procedure.updated
             request:
               type: object
@@ -1115,6 +1259,9 @@ domains:
                   ProcCode: {type: string, description: 'The procedure code as text, instead of `CodeNum`.'}
                   Note: {x-column: procnote.Note, type: string, description: 'The first procedure note.'}
                   AutoCode: {type: string, enum: ['Yes', 'No'], description: 'The answer to `auto_code` for this entry.'}
+                  Pick: {type: integer, minimum: 0, description: 'With `Picks`, and required then: the place (from 0) of the pick that the entry is of. It says which entries make a group of visits.'}
+                  Visit: {type: [integer, 'null'], minimum: 1, maximum: 99, description: 'With `Picks`, for a planned entry of a button: the visit that the button''s code has, from which its priority is worked out, in place of `Priority`. Null, or left out, for the priority in `Priority`. 400 `invalid` for a visit that the button doesn''t have.'}
+                  IsAdditional: {type: boolean, default: false, description: 'With `Picks`: it is of an auto code, for a later tooth than the first. Not stored: when another code is suggested (`auto_code`), the conditions `First` and `EachAdditional` go by it.'}
                   RepeatChargeNum: {type: integer, format: int64, minimum: 1, description: 'With `RepeatingCharge`: the patient''s repeating charge it is of.'}
                   ExternalId:
                     type: object
@@ -1140,6 +1287,60 @@ domains:
               IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
               SignerUserNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Who signs this entry: a person of `Openpms-Signer`, or the signed-in user where the user was not changed in its window (400 `not_a_signer` for anyone else). It may be left out of every entry when the header has one person at most, whose they all are then, or without the header the signed-in user''s; else an entry with a `Signature` or a `DeviceSignature` needs it (400 `signer_required`).'}
               Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
+          ProcedurePick:
+            type: object
+            description: 'What a person picked, with the teeth and surfaces chosen for it. Exactly one of `ProcButtonNum`, `ProcButtonQuickNum`, `CodeNum` and `ProcCode` (400 `invalid`).'
+            properties:
+              ProcButtonNum: {type: integer, format: int64, minimum: 1, x-references: procbutton.ProcButtonNum}
+              ProcButtonQuickNum: {type: integer, format: int64, minimum: 1, x-references: procbuttonquick.ProcButtonQuickNum}
+              CodeNum: {type: integer, format: int64, minimum: 1, x-references: procedurecode.CodeNum}
+              ProcCode: {type: string, minLength: 1, maxLength: 15, description: 'A code as it was typed. A small `d` at its start is a `D`. Where the practice''s language (`LanguageAndRegion`) is `en-US`, four digits that are no code, or one in a hidden category, get a `D` in front.'}
+              TeethSelected:
+                type: array
+                maxItems: 104
+                uniqueItems: true
+                items: {type: string}
+                description: 'The selected teeth as they are stored, 1 to 32 and `A` to `T`, in the order in which they were selected. Left out or empty: none. The security log names them for a completed entry, as `TeethSelected` of `Entries`.'
+              Surfaces: {type: string, maxLength: 10, pattern: '^[MOIDBFVL]*$', default: '', description: 'The chosen surfaces as they are stored (`V` for a facial Class V, in Canada too).'}
+              IsLingualClassV: {type: boolean, default: false, description: 'The `L` of `Surfaces` is a Class V. 409 `not_available` as in an entry.'}
+              Area: {type: string, enum: [UR, UL, LL, LR, U, L, '1', '2', '3', '4', '5', '6'], description: 'The quadrant, arch or sextant that a person named, for a code or a quick button (400 `not_allowed` with `ProcButtonNum`). 400 `invalid` for one of another kind than the code takes, and for teeth that are not in it.'}
+              Priority: {type: [integer, 'null'], format: int64, minimum: 1, x-references: definition.DefNum, description: 'Of this pick alone, in place of that in `Common`; null for none.'}
+          ProcedurePicksCommon:
+            type: object
+            description: What is chosen once for all picks. What is left out is filled in as in an entry.
+            required: [ProcStatus]
+            properties:
+              ProcStatus: {type: string, enum: [TP, C, EC, EO, R, Cn], description: 'With `TreatmentPlan` `TP` only.'}
+              DateTP: {type: string, format: date, description: 'The day that is chosen, today when left out. It is the `ProcDate` of the entries too, but of `EO`, which has none.'}
+              Priority: {type: [integer, 'null'], format: int64, minimum: 1, x-references: definition.DefNum}
+              Dx: {type: [integer, 'null'], format: int64, minimum: 1, x-references: definition.DefNum}
+              Prognosis: {type: [integer, 'null'], format: int64, minimum: 1, x-references: definition.DefNum}
+              ProvNum: {type: integer, format: int64, minimum: 1, x-references: provider.ProvNum, description: 'Only where a person chose one.'}
+              ClinicNum: {type: integer, format: int64, minimum: 0, x-references: clinic.ClinicNum, description: 'As `ProvNum`.'}
+          ProcedureEntryLacking:
+            type: object
+            description: One member that an entry made of a pick lacks (409 `entries_incomplete`).
+            required: [Entry, Member, Kind, Choices, Suggested]
+            examples:
+              - {Entry: 1, Member: Surf, Kind: Surfaces, Choices: [M, O, D, B, V, L], Suggested: null}
+              - {Entry: 2, Member: Surf, Kind: Arch, Choices: [U, L], Suggested: U}
+              - {Entry: 3, Member: ToothNum, Kind: Tooth, Choices: null, Suggested: null}
+            properties:
+              Entry: {type: integer, minimum: 0, description: 'The place of the entry in the problem''s `Entries`, counted from 0.'}
+              Member: {type: string, enum: [ToothNum, Surf, ToothRange], description: The member of the entry that is to be filled in.}
+              Kind: {type: string, enum: [Tooth, Surfaces, Quadrant, Arch, Sextant, ToothRange], description: 'What it is. Of `Surfaces` and `ToothRange` several may be taken, of the others one.'}
+              Choices:
+                type: [array, 'null']
+                items: {type: string}
+                description: 'What can be chosen, as it is stored: for `Surfaces` those of the tooth, and all eight letters while the tooth lacks too. Null for any tooth; the teeth of a range beside a quadrant or an arch are in that one.'
+              Suggested: {type: [string, 'null'], description: 'One of `Choices` to begin with; null for none.'}
+          RecordETags:
+            type: object
+            description: >-
+              The `ETag` that each record of the request was read with, by its number, as its own GET answers it. When one is another by now, or gone, nothing is written: `412` `changed`, with the
+              numbers in `Changed`. Left out, or a record left out: not compared, and the last save wins. A merge or a deletion that stopped part-way is finished by the same request without them. From the
+              version that serves `getEFormKind`.
+            additionalProperties: {type: string}
           ProcedureETags:
             type: object
             description: >-
@@ -1152,6 +1353,7 @@ domains:
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/Procedure'}, description: 'The procedures as stored, in the order sent.'}
               Warnings: {type: array, items: {type: string}, description: 'What was left undone and why, in words, no patient data.'}
+              PrioritiesAdded: {type: array, items: {type: integer, format: int64, x-references: definition.DefNum}, description: 'Of `createProcedures` with `Picks`: the treatment plan priorities (`DefNum`) that were added for visits; left out when none was.'}
           ProceduresLocked:
             type: object
             required: [Locked]
@@ -1162,6 +1364,7 @@ domains:
             required: [ProcNums]
             properties:
               ProcNums: {type: array, items: {type: integer, format: int64}, description: 'Those newly marked.'}
+              Changed: {type: array, items: {type: integer, format: int64}, description: 'Those of `ETags` that were changed or deleted since, and are not approved.'}
           ProceduresDeleted:
             type: object
             required: [Deleted, Skipped, AptNumsDeleted]
@@ -1226,6 +1429,10 @@ domains:
                 properties:
                   Count: {type: integer, minimum: 0, description: 'How many materials, each lot by itself. 0 where supplies were never tracked.'}
                   ImplantLots: {type: array, items: {type: string}, description: 'The lot numbers of the implants among them, each once.'}
+              PatientSiteNum:
+                type: [integer, 'null']
+                format: int64
+                description: 'The patient''s site; null without one. Set Complete in the program''s window gives it to the procedure: a client sends it as `SiteNum` with the status. Left out by a server from before it.'
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               PatPlans: {type: array, items: {$ref: '#/components/schemas/PatPlan'}, description: 'The patient''s plans, by `Ordinal`.'}
               InsSubs: {type: array, items: {$ref: '#/components/schemas/InsSub'}, description: 'Every subscription a member of the family holds or is covered by, by effective date.'}
@@ -1898,6 +2105,9 @@ domains:
           ResponsPartyName:
             oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}]
             description: Only in `getTreatPlan`'s answer. The names of `ResponsParty`; null without one, and when they are gone.
+          KeyText:
+            type: [string, 'null']
+            description: 'Only in `getTreatPlan`''s answer, and not by every server. The 16 characters that a saved plan and its rows are bound to as they are now, in base 64: sent back as `ExpectedKeyText` of `signTreatPlan`, they make sure that what is signed is what was read. null for a plan that isn''t saved.'
           Document:
             type: [object, 'null']
             description: Only in `getTreatPlan`'s answer. The stored copy, `DocNum`; null without one, and when its document is gone.
@@ -2094,11 +2304,30 @@ domains:
               itself sends the rows it shows (`Rows`), and they are saved in that order: the description, amounts and names as
               sent, the tooth, surface and code from the procedure as it is now, and the priority from the plan (none for a
               procedure no longer on it). Such a row may be of a procedure completed or deleted meanwhile, but only of this patient.
+
+
+              **As it is shown** (where the server lists the feature `SaveAsShown` on `/treatplans`; served by no release yet). A screen can show the amounts without the annual maximum and deductible, or as of another day. `WithoutMax` and `AsOf` say which
+              amounts are meant, so a client need not send them; they go alone or together, with `ProcNums` or for the whole plan, and not with `Rows` (400 `not_allowed`). The rows that are saved then have what `getTreatPlanModule` shows with the same `AsOf`:
+
+
+                | Saved | Otherwise | `WithoutMax` |
+                |---|---|---|
+                | `PriInsAmt`, `SecInsAmt` | `InsEst` of the first and the second coverage | `BaseEst` of them |
+                | `PatAmt` | `PatAmt` | `PatAmtWithoutMax` |
+                | `Descript` | The code's words, with the notes of the estimate: a limit, a deductible that was applied, the day of an appointment as of which it is estimated | The same without these notes. Why a frequency limit makes the amount 0 stays |
+
+
+              All else is the same: the fee, the allowed fee, the discount, the tax, and the discount plan's amount of a patient without insurance. Without `ProcNums` or with them, each amount counts what the procedures before it on the whole plan use up. `ExpectedPatAmt` is compared with the sum of the
+              `PatAmt` that are saved. The plan's day stays `DateTP`, and nothing in it says which amounts were meant. Nothing else is written: the stored estimates stay as they are.
             permission: [TPModule, TreatPlanEdit]
             event: treatplan.created
             event_description: A treatment plan was created (including saved copies).
             request:
               type: object
+              examples:
+                - {ProcNums: [7001, 7002], ExpectedPatAmt: 479.0}
+                - {Heading: Without the yearly maximum, ProcNums: [7001, 7002], WithoutMax: true, ExpectedPatAmt: 312.5}
+                - {AsOf: '2027-01-12', ExpectedPatAmt: 280.0}
               properties:
                 Heading: {type: string, description: 'Stored as sent; not blank. The source plan''s heading if left out.'}
                 UserNumPresenter: {type: [integer, "null"], format: int64}
@@ -2112,7 +2341,9 @@ domains:
                   maxItems: 10000
                   items: {$ref: '#/components/schemas/TreatPlanRowShown'}
                   description: The rows as the client shows them, in order; not together with `ProcNums`.
-                ExpectedPatAmt: {type: number, x-money: true, description: 'The patient portion the caller showed, to be checked.'}
+                WithoutMax: {type: boolean, default: false, description: 'The insurance''s amounts and the patient''s part without the annual maximum and deductible, as a screen shows them whose box for these is off. Only where the server lists `SaveAsShown` on `/treatplans`.'}
+                AsOf: {type: string, format: date, description: 'The day as of which the amounts are, by the rules of `AsOf` in `getTreatPlanModule`: it counts only while the preference `InsChecksFrequency` is on, and a procedure on a scheduled appointment is as of that day all the same. Today when left out. Only where the server lists `SaveAsShown` on `/treatplans`.'}
+                ExpectedPatAmt: {type: number, x-money: true, description: 'The patient portion the caller showed, to be checked: the sum of the rows that are saved, as they are saved (`WithoutMax`, `AsOf`).'}
                 DocNum: {type: [integer, "null"], format: int64, description: 'An archived copy already stored as a document.'}
                 DateTP: {type: string, format: date, description: 'The day at the computer that saves the plan, at most a day from the server''s. The server''s day when left out.'}
             response: self
@@ -2133,14 +2364,13 @@ domains:
               on its treatment plan sheet. Sending no `Strokes` clears that signature. When the practice keeps
               signed plans as PDFs, one is archived to the patient's documents. A patient signs a saved plan with
               `patient/me/treatmentplans/{TreatPlanNum}/Sign`, which uses this. A plan the patient declined is not signed (409
-              `declined`). A patient's new signature chooses the plan, wherever it is made: the patient's other open saved plans
+              `declined`). A `ClinicNum` that the user may not work in, 0 too for one restricted to clinics, is 403 `clinic_restricted`. A patient's new signature chooses the plan, wherever it is made: the patient's other open saved plans
               are declined for it, and the plan it was saved from becomes the active one.
 
               A client with a signature window sends the boxes it saves, `Patient`, `Practice` or both, in place of `Signer` and
               its fields: a box left out is not touched. When a typed name changes, a signature not made again is stored again so
               that it stays valid; one from a signature pad the client sends again (`Topaz` with `StoredAgain`), else 409
-              `other_signature_topaz`. A box that the practice's sheet (that of `ClinicNum`) restricts to providers needs a signer who
-              is one, and an electronic signature a box that allows it. Another person than the signed-in user signs with their own
+              `other_signature_topaz`. A box that the practice's sheet (that of `ClinicNum`) restricts to providers needs a signer who is one (403 `providers_only`), and an electronic signature a box that allows it (422 `not_electronic`: the client offers the drawn one). Another person than the signed-in user signs with their own
               session: `Openpms-Signer` for the patient's box, `Openpms-Signer2` for the practice's. The permission and the security
               log's user stay the signed-in user's, and the log names who signed. Neither header goes with `Signer`. A box signed,
               cleared or given another name whose signature is then there gives a new archived copy. `ExpectedKeyText` and an `If-Match` make sure that the plan is as the window read it.
@@ -2253,7 +2483,7 @@ domains:
               Practice: {$ref: '#/components/schemas/TreatPlanSignBox'}
               ResponsParty: {type: [integer, "null"], format: int64, description: 'Who signed when not the patient (a guarantor for a minor).'}
               ExpectedPatAmt: {type: number, x-money: true}
-              ExpectedKeyText: {type: string, description: 'The 16 characters the plan as the client read it is bound to, in base 64: when they are no longer the plan''s, 409 `plan_changed`.'}
+              ExpectedKeyText: {type: string, description: 'The 16 characters the plan as the client read it is bound to, in base 64 (`KeyText` of `getTreatPlan`): when they are no longer the plan''s, 409 `plan_changed`.'}
               ClinicNum: {type: integer, format: int64, minimum: 0, description: 'The clinic the user works in, whose treatment plan sheet has the boxes'' rules (0 the practice''s); one the user may see. The patient''s when left out. Not with `Signer`.'}
               Pdf: {type: string, format: byte, description: 'The practice''s own copy of the plan as signed, a PDF, stored in place of the server''s in every image category for treatment plans. At most 11 MB; a larger one goes with `PdfFileKey`.'}
               PdfFileKey: {type: string, format: uuid, description: 'The same copy, given before with `uploadDocumentFile` and `Purpose` `TreatPlanCopy` by the signed-in user for the plan''s patient; as large as `MaxFileBytes` allows. 422 `file_not_given` when there is no such file, 409 `file_taken` when it was taken for another plan. Sent again with the same signature it makes no second copy. Not with `Pdf`, `NoCopy` or `Signer`.'}
@@ -2689,28 +2919,6 @@ domains:
                       Movement: {type: number, minimum: -1000, maximum: 1000, default: 0, description: 'Millimetres or degrees, for a movement.'}
             response: ToothMarks
             response_description: The patient's tooth chart marks as they are now.
-          - name: ClearMovements
-            scope: collection
-            method: POST
-            operationId: clearToothMovements
-            screens: [getChartModule]
-            summary: Remove the movement marks from some or all teeth.
-            permission: [ChartModule]
-            event: toothinitial.deleted
-            event_description: A tooth chart mark was removed.
-            request:
-              type: object
-              required: [PatNum]
-              properties:
-                PatNum: {type: integer, format: int64}
-                ToothNums:
-                  type: array
-                  items: {type: string}
-                ClearAll: {type: boolean, default: false}
-              anyOf:
-                - required: [ToothNums]
-                - required: [ClearAll]
-            response: none
         schemas:
           ToothMarkType:
             type: string
@@ -2748,7 +2956,7 @@ domains:
             teeth, also the permanent teeth charted missing or hidden, without the implants the practice shows. `Default` adds the
             practice's default probing depths for the teeth not skipped (422 `no_default_exam` when none is set up); `Copy` adds the measurements of an earlier exam (422 `no_exam` when the patient has none: the first one is made with another `Kind`), one row for each kind and tooth, without its note. `Measures` are readings to
             store with it, as when another user changed the exam being charted and its readings are saved as a new one.
-            `PerioEdit` is asked with today's date and its date limit. The answer is the exam with its measurements.
+            `PerioEdit` is asked with today's date and its date limit, and `PerioEditCopy` of a user for `Copy`, as the program shows the button only then. The answer is the exam with its measurements.
           update: >-
             The exam's date, provider and note; a measurement is saved with `savePerioExam`. `PerioEdit` is asked with the
             exam's stored date and its date limit; the new one is not asked about.
@@ -2868,18 +3076,11 @@ domains:
         label: perio measurements
         label_one: perio measurement
         event: periomeasure
-        ops: [list, get, create, update, delete]
-        filters: [PerioExamNum, SequenceType, IntTooth]
+        ops: []
+        also_emits: [created, updated, deleted]
         create_required: [PerioExamNum, SequenceType, IntTooth]
         read_only: [PerioExamNum, SequenceType, IntTooth]
         permissions: {read: [ChartModule], create: [PerioEdit], update: [PerioEdit], delete: [PerioEdit]}
-        descriptions:
-          list: One row per exam, tooth (1 to 32) and kind of measurement; attachment levels are computed, never stored.
-          create: >-
-            At most one row per exam, tooth and kind. Mobility and skipped teeth use `ToothValue`; the others use
-            the six site values (`null` for not measured): probing depths, gingival margins (negative values for
-            hyperplasia), mucogingival junctions (facial only on upper teeth), furcations, and bleeding,
-            suppuration, plaque and calculus as flags.
 
       # ------------------------------------------------------------------ chart views
       - path: chartmodules
@@ -2930,7 +3131,7 @@ domains:
                 explode: false
                 schema:
                   type: array
-                  maxItems: 24
+                  maxItems: 25
                   items: {$ref: '#/components/schemas/ChartModulePart'}
               - {name: Audit, schema: {type: boolean, default: false}, description: 'For `ProgressNotes`: deleted procedures, sheets and chart letters and the letters'' old versions too, and every version of each note, the newest first.'}
               - {name: SuperFamilyCommlogs, schema: {type: boolean, default: false}, description: 'For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there. Commlogs that the program link Podium wrote are left out, unless its property `Show Commlogs In Chart` is on.'}
@@ -2940,6 +3141,7 @@ domains:
                 - Types: [patient.*, patientnote.*, procedure.*, procnote.*, procgroupitem.*, procmultivisit.*, toothinitial.*, appointment.*, commlog.*, task.*, tasknote.*, taskattachment.*, emailmessage.*, labcase.*, rxpat.*, sheet.*, eform.*, formpat.*, document.*, mount.*, treatplan.*, treatplanattach.*, orthochart.*, orthochartrow.*, orthohardware.*, orthocase.*, orthoproclink.*, allergy.*, disease.*, medicationpat.*, patfield.*, patrestriction.*, payortype.*, refattache.*, patplan.*, inssub.*, ehrpatient.*, ehrmeasureevent.*, popup.*, patientlink.*, adjustment.*, claim.created, claim.updated, claim.received, claim.deleted, claimproc.*, paysplit.*, scheduling.release.*]
                   By: PatNum
                 - {Types: [definition.*, displayfield.*, procedurecode.*, tasklist.*, laboratory.*, allergydef.*, referral.*, patfielddef.*, insplan.*, carrier.*, employer.*, benefit.*, deflink.*, program.*, programproperty.*], By: All}
+                - {Types: [imageshare.*, imagecomparison.*], By: PatNum, When: [Parts]}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
               Preferences: [BrokenAppointmentAdjustmentType, PatientDOBMasked, PatientSSNMasked, ShowFeaturePatientClone, ShowFeatureSuperfamilies, TitleBarShowSpecialty]
@@ -2991,9 +3193,8 @@ domains:
                   items: {$ref: '#/components/schemas/MedicalHistoryPart'}
             changed_by:
               Events:
-                - {Types: [patient.*, patientnote.*, medicationpat.*, disease.*, allergy.*, vitalsign.*, familyhealth.*, ehrmeasureevent.*, intervention.*, ehrnotperformed.*], By: PatNum}
-                - {Types: [allergydef.*], By: All}
-                - {Types: [ehrcode.updated, codesystem.updated], By: All, When: [Parts]}
+                - {Types: [patient.*, patientnote.*, medicationpat.*, disease.*, allergy.*, vitalsign.*, familyhealth.*, ehrmeasureevent.*, intervention.*, ehrnotperformed.*, eform.*], By: PatNum}
+                - {Types: [allergydef.*, ehrcode.updated, codesystem.updated], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date]
             response: MedicalHistory
@@ -3011,6 +3212,11 @@ domains:
               value sets, and without them nothing is recorded and the answer says so (`MedsNotRecorded`). False deletes today's
               event when the reason it was not done is on file (`ehrnotperformeds`); without one the event stays. Changes to the
               patient's own fields enter the security log as `updatePatient` does.
+
+
+              **Another computer**: beside each field but `MedsDocumented`, the same name with `Old` says what was last read (`getMedicalHistory`), `null` as empty. When a field that would change has
+              another value by now (line ends aside), nothing at all is written: `409` `changed_elsewhere`, with every such field in `errors`, by name alone. A field that has the new value
+              already counts as saved. Without the member the last save wins; it is refused (400) without its field.
             permission: [ChartModule]
             request:
               type: object
@@ -3021,6 +3227,12 @@ domains:
                 Medical: {type: string, maxLength: 65535, description: The medical summary.}
                 Service: {type: string, maxLength: 65535, description: The service notes.}
                 MedicalComp: {type: string, maxLength: 16777215, description: The complete medical history.}
+                SmokingSnoMedOld: {type: [string, 'null'], description: '`SmokingSnoMed` as last read; so with the other five.'}
+                PremedOld: {type: boolean}
+                MedUrgNoteOld: {type: [string, 'null']}
+                MedicalOld: {type: [string, 'null']}
+                ServiceOld: {type: [string, 'null']}
+                MedicalCompOld: {type: [string, 'null']}
                 MedsDocumented: {type: [boolean, 'null'], description: 'Current medications documented today; `null` or left out when it was not answered.'}
             response:
               type: object
@@ -3053,8 +3265,11 @@ domains:
               replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program.
               Emits the events of the rows it writes. Everything is checked before the first write. While the feature `ClinicalArea` is listed
               on `/chartmodules`, the program saves the clinical records through the API: allergies, problems, medications,
-              prescriptions, vital signs, periodontal and orthodontic charts and what belongs to them. Needs no permission of its own, as in the program: who may fill or
-              import the form is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list
+              prescriptions, vital signs, periodontal and orthodontic charts and what belongs to them.
+              **Permission, by `Source`:** `Sheet`, `EForm` and `EFormAuto` need none of their own: who may fill or import the form is asked there. With `Hl7` and
+              `Bridge` a user needs the permission of each list that has items: `PatAllergyListEdit` for `Allergies`, `PatProblemListEdit` for `Problems`,
+              `PatMedicationListEdit` for `Medications`; the 403 names the missing one. A client without a user needs none. Feature `AsksPermission` on
+              `/chartmodules/{PatNum}/HealthHistory/Import`. What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list
               with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.
             permission: []
             request:
@@ -3087,6 +3302,7 @@ domains:
               transition of care and has none yet: one whose day is at most 1 day before and 3 days after the event. A referral without a date takes none; the program's check stops there with an error.
               `Icd9InvalidCodes` deletes the rows of `icd9` without a code (left by an old import; no record can name one), and beside `DatesNoZeros` nothing else writes that table: ICD-9-CM codes are not added, changed or imported.
               `RxAlertBadAllergyDefNum` takes an allergy that is gone out of the alerts of a prescription.
+              `ToothChartInvalidDrawingSegments` for one patient (`PatNum`) needs no permission, only a signed-in staff member, as in `runClaimsMaintenanceCheck`; without `PatNum` it and every other check need `Setup`.
               The answer carries the program's log text.
             permission: [Setup]
             request:
@@ -3231,7 +3447,9 @@ domains:
               - `Images`: `Images`.
 
               - `Buttons`: `ProcButtonQuicks`, the same for every patient, so once is enough.
-            enum: [ProgressNotes, ToothChart, PlannedAppts, Appointments, Ortho, OrthoChart, PatientNote, Insurance, Benefits, PatFields, PatRestrictions, Referrals, PayorType, Discharge, PopUps, Specialty, Tobacco, BrokenAppts, Allergies, Problems, Medications, TreatPlans, Images, Buttons]
+
+              - `BeforeAndAfter`: `BeforeAndAfter`. Feature `ImageShares` on `/imageshares`.
+            enum: [ProgressNotes, ToothChart, PlannedAppts, Appointments, Ortho, OrthoChart, PatientNote, Insurance, Benefits, PatFields, PatRestrictions, Referrals, PayorType, Discharge, PopUps, Specialty, Tobacco, BrokenAppts, Allergies, Problems, Medications, TreatPlans, Images, Buttons, BeforeAndAfter]
           ChartModule:
             type: object
             x-table: patient
@@ -3312,6 +3530,7 @@ domains:
                     Description: {type: string, description: 'Of the code that was found; blank when the practice doesn''t have it.'}
                     MoreInfo: {type: string}
               BrokenAppts: {type: integer, minimum: 0, description: 'How many appointments the patient broke: the procedures D9986 that are not deleted, whatever `Audit` says, so a locked one that was made invalid does not count; where the practice has no such code, the adjustments of the type in `BrokenAppointmentAdjustmentType`.'}
+              HealthWaiting: {oneOf: [{$ref: 'common.yaml#/components/schemas/HealthWaiting'}, {type: 'null'}], description: 'With `Allergies`, `Problems` or `Medications`: as in `getMedicalHistory`, of all three.'}
               Allergies:
                 type: array
                 description: 'The active ones, by number.'
@@ -3375,6 +3594,18 @@ domains:
                     HasSmallPicture: {type: boolean, description: As in `ImagesModuleRow`.}
                     SmallPictureVersion: {type: string, description: As in `ImagesModuleRow`.}
               ProcButtonQuicks: {type: array, description: By line and place., items: {$ref: '#/components/schemas/ProcButtonQuick'}}
+              BeforeAndAfter:
+                type: array
+                description: One row for each completed procedure that changes how teeth look, by `ProcNum`. The before and after itself is the images screen's (`getImagesModule`), with its permission.
+                items:
+                  type: object
+                  required: [ProcNum, ComparisonNums, Missing]
+                  properties:
+                    ProcNum: {type: integer, format: int64}
+                    ComparisonNums: {type: array, items: {type: integer, format: int64}, description: 'Those that show its work, one for each view. Empty when there is none.'}
+                    State: {allOf: [{$ref: '#/components/schemas/ImageComparisonState'}], description: '`Ready` when one of them is; left out when there is none.'}
+                    IsShared: {type: boolean, description: 'The patient sees one of them.'}
+                    Missing: {type: [string, 'null'], enum: [Before, After, Both, null], description: 'Which picture of these teeth is not there, when there is none. `null` also when both are there and did not fit together.'}
               ETags:
                 type: array
                 description: >-
@@ -3619,6 +3850,7 @@ domains:
               PatientNote: {$ref: '#/components/schemas/PatientNote'}
               Medications: {type: array, description: 'All of the patient, by number.', items: {$ref: '#/components/schemas/MedicationPat'}}
               Problems: {type: array, description: 'All of the patient, by number.', items: {$ref: '#/components/schemas/Disease'}}
+              HealthWaiting: {oneOf: [{$ref: 'common.yaml#/components/schemas/HealthWaiting'}, {type: 'null'}], description: 'What patients said on forms about these three lists and waits for a person, with the names; `null` when nothing does. Served with `HealthWaiting` on `/eforms`.'}
               Allergies:
                 type: array
                 description: 'All of the patient, by number.'
@@ -3638,6 +3870,26 @@ domains:
                 properties:
                   EhrMeasureEventNum: {type: [integer, 'null'], format: int64, description: 'Today''s event (`CurrentMedsDocumented`); `null` for none.'}
                   EhrNotPerformedNum: {type: [integer, 'null'], format: int64, description: 'Today''s reason why they were not; `null` for none, and while the practice''s value sets have no code for it.'}
+                  NotDocumented:
+                    type: [object, 'null']
+                    description: >-
+                      What a No is recorded with: `createEhrNotPerformed` takes the code (`CodeSystem`, `CodeValue`) and one of `Reasons` (`CodeSystemReason`, `CodeValueReason`) with today's date, and then
+                      `saveMedicalHistory` takes `MedsDocumented` false. `null` while the practice's value sets or the code system of the code are not imported. Left out by a server from before it.
+                    required: [CodeSystem, CodeValue, Description, Reasons]
+                    properties:
+                      CodeSystem: {type: string}
+                      CodeValue: {type: string}
+                      Description: {type: string}
+                      Reasons:
+                        type: array
+                        description: The reasons to choose from, in the order of their import; empty while the code system of theirs is not imported. A No is taken without one too.
+                        items:
+                          type: object
+                          required: [CodeSystem, CodeValue, Description]
+                          properties:
+                            CodeSystem: {type: string}
+                            CodeValue: {type: string}
+                            Description: {type: string}
               FamilyHealths: {type: array, description: 'With the part `FamilyHealth`, by number.', items: {$ref: '#/components/schemas/FamilyHealth'}}
               Tobacco: {$ref: '#/components/schemas/MedicalHistoryTobacco'}
               ETags:
@@ -3878,10 +4130,12 @@ domains:
               for each. A merge that stops part-way is finished by the same request, without what is gone.
             permission: [AllergyMerge]
             event: allergydef.updated
+            tells_changed: true
             request:
               type: object
               required: [IntoNum, FromNums]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 IntoNum: {type: integer, format: int64, minimum: 1, description: The definition that stays.}
                 FromNums: {type: array, minItems: 1, maxItems: 200, items: {type: integer, format: int64, minimum: 1}}
             response: self
@@ -4019,10 +4273,12 @@ domains:
               merge that stops part-way is finished by the same request. 400 when the two are the same.
             permission: [ProblemDefEdit]
             event: diseasedef.updated
+            tells_changed: true
             request:
               type: object
               required: [IntoNum, FromNum]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 IntoNum: {type: integer, format: int64, minimum: 1, description: The definition that stays.}
                 FromNum: {type: integer, format: int64, minimum: 1, description: The definition that goes.}
             response: DiseaseDefMergeResult
@@ -4033,6 +4289,8 @@ domains:
             summary: Give the problem definitions with an ICD-9 code their SNOMED CT code.
             description: >-
               Each definition with an ICD-9 code and no SNOMED CT code gets the one the program's table maps it to exactly. One line of the security log, also when nothing changed.
+              Refused with 409 `not_available` by a server that doesn't have the program's table from ICD-9 to SNOMED CT codes: no definition is
+              changed, and nothing is logged.
             permission: [ProblemDefEdit]
             event: diseasedef.updated
             response:
@@ -4114,10 +4372,12 @@ domains:
               `has_brands` when `FromNum` is a generic with brands; 400 when the two are the same.
             permission: [MedicationMerge]
             event: medication.updated
+            tells_changed: true
             request:
               type: object
               required: [IntoNum, FromNum]
               properties:
+                ETags: {$ref: '#/components/schemas/RecordETags'}
                 IntoNum: {type: integer, format: int64, minimum: 1, description: The medication that stays.}
                 FromNum: {type: integer, format: int64, minimum: 1, description: The medication that goes.}
             response:
@@ -4266,6 +4526,7 @@ domains:
           - {name: RxDateTo, description: 'Only prescriptions written on or before this date.', schema: {type: string, format: date}}
         create_required: [PatNum, ProvNum]
         create_request: RxPatNew
+        update_request: RxPatChange
         read_only: [ErxGuid, IsErxOld, ErxPharmacyInfo, UserNum]
         permissions: {read: [ChartModule], create: [RxCreate], update: [RxEdit, RxCreate], delete: [RxEdit]}
         descriptions:
@@ -4277,10 +4538,38 @@ domains:
             was not saved and can be sent again. 422 `provider_term` when the provider's term date is past. Its
             pharmacy is linked to the clinic when it was not. When the medication can't be written, neither is the prescription, and the
             same request can be sent again. Enters the security log.
+
+
+            **The patient's allergies** (feature `AllergyAsked` on `/rxpats`). The drug is compared with the allergies on the patient's own chart
+            that are active: by their names, by the medication that the practice's list links to them with its generic one, by RxNorm, and by the
+            practice's own alert about the allergy on a template with just this drug (`listRxAlertMatches`), however the drug was entered. The words and
+            cases are data that the server and the clients read alike; `question.wordsVersion` is the version the server has.
+
+            - With `Answers`, even empty, the client says that it can ask: `409` `question` `rx_allergy` when the drug is one that the patient
+              is allergic to, with `question.allergies`. Nothing is saved yet. `Yes` saves it, `No` is `409` `cancelled`. A client begins at No.
+
+            - With `AllergiesSeen` the client has asked by itself: an allergy in it isn't asked about again. Without `Answers` beside it nothing
+              is asked, as the client couldn't.
+
+            - `RxAlertsSeen` has the alerts of a template that the client showed when it was chosen: an allergy that one of them is about isn't asked
+              about again. Which alerts a question comes from stands in `question.allergies` (`rxAlertNums`).
+
+            - Nobody is asked twice: a `Yes` is kept for the prescription and the allergy until the prescription has another drug.
+
+            - With neither, as from a client of before, the prescription is saved as ever. Whoever holds `RxCreate` gets an alert at once
+              (`NeedsPerson`, code `rx_allergy.<RxNum>`), and so does a client that left an allergy out of `AllergiesSeen` and has no `Answers`.
+
+            - Each way enters a line of its own in the security log, with the number of the allergy. Only a prescription that a person saves is
+              compared, not what an electronic prescribing service reports: that one checks by itself.
           update: >-
             Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The provider,
             sent or stored, must be there and not past the term date, as on the create. `RxDate` can't be emptied (400); a prescription stored without it can still be changed while its date is left alone. A change enters the security log; a changed `SendStatus` has a line of its own. While the prescription is the user's own of today and
             was not sent (its `ErxGuid` is `Unsent` with a number), a changed drug, directions, date or provider is carried into the medication entry made with it.
+
+
+            With the feature `AllergyAsked` on `/rxpats` the patient's allergies are asked about as in `createRxPat`, when the drug is changed
+            (`Drug` or `RxCui`) or when `SendStatus` changes to another than `Unsent`.
+            A change of the directions alone asks nothing.
           delete: >-
             Enters the security log. The patient's medication entry stays. A procedure the prescription was written for does not
             hold it back. 409 `access_record` for the record of a monitoring report.
@@ -4324,6 +4613,13 @@ domains:
               Sent once the printer took them. Each becomes `Printed`, unless it is queued or was sent electronically, and enters the
               security log. One without a provider is not printed: it is left as it is and named in `Skipped`. For one
               prescription the line of its changed status comes first and then `Printed as`; for several, the other way round.
+
+
+              **Before the printer** (feature `AllergyAsked` on `/rxpats`): with `CheckOnly` the patients' allergies are asked about as in
+              `createRxPat`, for an allergy may be newer than the prescription. It changes no prescription. `409` `question` `rx_allergy` while an
+              allergy is neither in `AllergiesSeen` nor answered before, one question for all of `RxNums`; else `200` with `Items` empty and in
+              `Skipped` those that have no provider. The `Yes` is kept, so the call after the printer needs no answer. That call asks nothing, as
+              the paper is there: what nobody was asked about raises the alert of `createRxPat`, once for a prescription and an allergy.
             permission: [ChartModule]
             event: rxpat.updated
             request:
@@ -4331,6 +4627,9 @@ domains:
               required: [RxNums]
               properties:
                 RxNums: {type: array, minItems: 1, maxItems: 200, items: {type: integer, format: int64, minimum: 1}}
+                CheckOnly: {type: boolean, description: 'Only asks, before the prescriptions go to the printer. Only with the feature `AllergyAsked`; an earlier server refuses it (`400`).'}
+                Answers: {$ref: '#/components/schemas/RxAnswers'}
+                AllergiesSeen: {$ref: '#/components/schemas/RxAllergiesSeen'}
             response:
               type: object
               required: [Items, Skipped]
@@ -4846,6 +5145,40 @@ domains:
               - type: object
                 properties:
                   RxDefNum: {type: [integer, "null"], format: int64, description: 'A prescription template to start from.'}
+                  Answers: {$ref: '#/components/schemas/RxAnswers'}
+                  AllergiesSeen: {$ref: '#/components/schemas/RxAllergiesSeen'}
+                  RxAlertsSeen: {$ref: '#/components/schemas/RxAlertsSeen'}
+          RxPatChange:
+            allOf:
+              - {$ref: '#/components/schemas/RxPatUpdate'}
+              - type: object
+                properties:
+                  Answers: {$ref: '#/components/schemas/RxAnswers'}
+                  AllergiesSeen: {$ref: '#/components/schemas/RxAllergiesSeen'}
+                  RxAlertsSeen: {$ref: '#/components/schemas/RxAlertsSeen'}
+          RxAnswers:
+            type: object
+            description: >-
+              The answers to `409` `question`, by its code. Sent even when empty by a client that can ask one: without it the server asks nothing. Only
+              with the feature `AllergyAsked` on `/rxpats`; an earlier server refuses it (`400`).
+              The one code is `rx_allergy`, with `Yes` or `No`.
+            additionalProperties: {type: string}
+            example: {rx_allergy: 'Yes'}
+          RxAllergiesSeen:
+            type: array
+            maxItems: 1000
+            items: {type: integer, format: int64, minimum: 1}
+            description: >-
+              The patient's allergies (`AllergyNum`) that the client has shown for this drug by itself and the user went on with. Sent even when
+              empty by a client that compares by itself. Only with the feature `AllergyAsked` on `/rxpats`; an earlier server refuses it (`400`).
+          RxAlertsSeen:
+            type: array
+            maxItems: 1000
+            items: {type: integer, format: int64, minimum: 1}
+            description: >-
+              The alerts of a prescription template (`RxAlertNum` of `listRxAlertMatches`) that the client has shown when the template was chosen and the
+              user went on with, those about problems and medications too. The server asks nothing about an allergy that one of them is about. Of
+              problems and medications it never asks. Only with the feature `AllergyAsked` on `/rxpats`; an earlier server refuses it (`400`).
 
       - path: pharmacies
         table: Pharmacy
@@ -4864,7 +5197,9 @@ domains:
         descriptions:
           delete: Deletes the pharmacy with its links to clinics. Prescriptions that named it keep its number; it is then shown as unknown.
         tree:
-          description: '`createPharmacy` makes a pharmacy without clinics.'
+          description: >-
+            `createPharmacy` makes a pharmacy without clinics. A user who is restricted to clinics adds and removes only links to
+            those, and to `ClinicNum` 0 (`403` `clinic_restricted`, nothing is written); a link to another clinic is sent back as it is.
           exclude: [PharmID]
           children:
             - as: Clinics
@@ -4956,7 +5291,7 @@ domains:
         create_required: [PatNum, LaboratoryNum, ProvNum]
         screens: {create: [getAppointmentEdit, listLabCasesShown], delete: [getAppointmentEdit, getChartModule, listLabCasesShown], save: [getAppointmentEdit, getChartModule, listLabCasesShown, getLabCaseEdit]}
         read_only: [PatNum]
-        permissions: {read: [AppointmentsModule, ChartModule, TPModule], create: [AppointmentsModule, ChartModule, TPModule], update: [AppointmentsModule, ChartModule, TPModule], delete: [AppointmentsModule, ChartModule, TPModule]}
+        permissions: {read: [AppointmentsModule, ChartModule, TPModule], create: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule], update: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule], delete: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]}
         descriptions:
           create: >-
             As the program's Lab Case window. `DateTimeCreated` is now when it is not sent. `AptNum` must be an appointment
@@ -5160,6 +5495,7 @@ domains:
               LaboratoryNum: {type: [integer, 'null'], format: int64}
               LaboratoryName: {type: string}
               LaboratoryPhone: {type: string}
+              DateTimeDue: {type: [string, 'null'], format: date-time, description: 'When the laboratory is to have it back; null without a date. Left out by a server from before it.'}
               DateTimeSent: {type: [string, 'null'], format: date-time}
               DateTimeRecd: {type: [string, 'null'], format: date-time}
               DateTimeChecked: {type: [string, 'null'], format: date-time}

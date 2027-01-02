@@ -18,15 +18,9 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/ehrlabclinicalinfos` | [list](simple-ehr-labs.md#get-ehrlabclinicalinfos) · [get](simple-ehr-labs.md#get-ehrlabclinicalinfosehrlabclinicalinfonum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
 | `/ehrlabimages` | [list](simple-ehr-labs.md#get-ehrlabimages) · [get](simple-ehr-labs.md#get-ehrlabimagesehrlabimagenum) | [`setEhrLabImages`](ehr-labs.md#post-ehrlabsehrlabnumimages) |
-| `/ehrlabnotes` | [list](simple-ehr-labs.md#get-ehrlabnotes) · [get](simple-ehr-labs.md#get-ehrlabnotesehrlabnotenum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
 | `/ehrlabresults` | [list](simple-ehr-labs.md#get-ehrlabresults) · [get](simple-ehr-labs.md#get-ehrlabresultsehrlabresultnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
-| `/ehrlabresultscopytos` | [list](simple-ehr-labs.md#get-ehrlabresultscopytos) · [get](simple-ehr-labs.md#get-ehrlabresultscopytosehrlabresultscopytonum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
 | `/ehrlabs` | [list](simple-ehr-labs.md#get-ehrlabs) · [get](simple-ehr-labs.md#get-ehrlabsehrlabnum) · [delete](simple-ehr-labs.md#delete-ehrlabsehrlabnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
-| `/ehrlabspecimenconditions` | [list](simple-ehr-labs.md#get-ehrlabspecimenconditions) · [get](simple-ehr-labs.md#get-ehrlabspecimenconditionsehrlabspecimenconditionnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
-| `/ehrlabspecimenrejectreasons` | [list](simple-ehr-labs.md#get-ehrlabspecimenrejectreasons) · [get](simple-ehr-labs.md#get-ehrlabspecimenrejectreasonsehrlabspecimenrejectreasonnum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
-| `/ehrlabspecimens` | [list](simple-ehr-labs.md#get-ehrlabspecimens) · [get](simple-ehr-labs.md#get-ehrlabspecimensehrlabspecimennum) | [`saveEhrLab`](ehr-labs.md#post-ehrlabssave) |
 
 ## Operations
 
@@ -46,7 +40,7 @@ Operation: `saveEhrLab` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `EhrLabNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [EhrLabSave](#ehrlabsave)
@@ -56,7 +50,7 @@ Request body (`application/json`): [EhrLabSave](#ehrlabsave)
 | `200` | The record as stored. (application/json: [EhrLabSaved](#ehrlabsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
@@ -69,12 +63,14 @@ Request body (`application/json`): [EhrLabSave](#ehrlabsave)
 
 The documents of the patient attached to the order, as they are to be; one left out is detached and stays with the patient. An order waits for images only while it has none.
 
+**Another computer**: `DocNumsOld` and `IsWaitingOld` say what was last read (`listEhrLabImages`). When the order has other images by now, or another mark, and not already what is sent, nothing is written: `409` `changed_elsewhere`, with the `DocNums` and the `IsWaiting` that are there now. Without them the last save wins. From the version that serves `getEFormKind`.
+
 Operation: `setEhrLabImages` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EhrLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller, from their first use: no later use renews them. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -83,7 +79,7 @@ Request body (`application/json`): object
 | `200` | The images as stored. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
@@ -105,7 +101,7 @@ Operation: `getEhrLabWhole` · since 1.0 · permission: `ChartModule`
 |---|---|
 | `200` | The record with its rows. (application/json: [EhrLabWhole](#ehrlabwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `403` | Authenticated, but not permitted: the permission is missing or limited by date or clinic, or the request is outside what a patient's token reaches (`code` `patient_scope`). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
