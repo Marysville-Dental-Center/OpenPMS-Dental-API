@@ -424,7 +424,8 @@ paths:
           `Allergies` is that entry. As the words may be only a remark, staff get a workflow alert (kind `NeedsPerson`, without the
           words), once for the same words, and until somebody has decided each new prescription asks (`rx_allergy`): until the entry
           is changed or made inactive, or, where it is right as it stands, the alert is acknowledged or resolved. Where the
-          practice takes no "Other" from forms, the alert comes without an entry. Words that a client also sends as a name in
+          practice takes no "Other" from forms, the alert comes without an entry, and so it does for a name in `Allergies` or
+          `Conditions` that the practice's list lacks, sent without words. Words that a client also sends as a name in
           `Allergies` are the words, once: on one line, whatever the spaces and capitals, or cut to 255 characters;
         - what the patient writes in `ConditionNotes` stands in the medical note, and the same alert tells staff of it (from server
           1.1.1 on), also beside `NoConditions`, unless every name in the words is in `Conditions` or in the chart. It makes no
