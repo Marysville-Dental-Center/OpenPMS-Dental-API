@@ -416,6 +416,12 @@ paths:
           `LastAnswers` an allergy or a medical condition also goes into the chart as "Other" in the patient's words, where
           the practice has that entry and takes names so (`EFormImportAllergiesAsOther`, `EFormImportProblemsAsOther`), and
           "none" drops no such name: staff decide;
+        - what the patient writes in `AllergyNotes` goes into the chart too (from server 1.1.1 on), whole and as one entry: the one
+          of the practice's list with just that name, else "Other" with the words. So also beside an allergy in `Allergies`, unless
+          every name in the words is there or in the chart. An entry that says there are none becomes inactive. "Other" in
+          `Allergies` is that entry. As the words may be only a remark, staff get a workflow alert (kind `NeedsPerson`, without the
+          words), once for the same words, and until somebody has decided each new prescription asks (`rx_allergy`). Where the
+          practice takes no "Other" from forms, the alert comes without an entry;
         - dental conditions are the catalog's entries coded as dental conditions or named in
           `PatientMeSettings.HealthHistory.DentalConditionNames` (which only staff change); they are never counted
           among the medical conditions;

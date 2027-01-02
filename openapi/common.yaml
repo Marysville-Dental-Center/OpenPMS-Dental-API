@@ -859,7 +859,7 @@ components:
                 properties:
                   rxNum: {type: [integer, 'null'], format: int64, description: 'The prescription; null for one that isn''t saved yet.'}
                   drug: {type: string}
-                  allergyNum: {type: integer, format: int64, description: 'The patient''s allergy (`/allergies`), as `AllergiesSeen` takes it.'}
+                  allergyNum: {type: integer, format: int64, description: 'The patient''s allergy (`/allergies`), as `AllergiesSeen` takes it. 0 (from server 1.1.1 on) for words that the patient wrote in a health history and that are in no entry of the chart: `name` is "Other", `reaction` has the words, and only `Answers` answers the question.'}
                   name: {type: string, description: 'What the patient is allergic to, as the chart names it.'}
                   reaction: {type: string, description: 'Empty for none.'}
                   rxAlertNums: {type: array, items: {type: integer, format: int64}, description: 'The practice''s own alerts about this allergy on templates with just this drug, as `RxAlertsSeen` takes them; empty where the names alone say it.'}
