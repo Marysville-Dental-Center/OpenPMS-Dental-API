@@ -11,7 +11,7 @@ saves through the API and no longer opens the practice's database itself. From h
 ```mermaid
 flowchart LR
   P["Open PMS for Windows"] --> A
-  W["Web app<br/>being built"] --> A
+  W["Web app<br/>in beta"] --> A
   O["Patient-facing applications, shared devices,<br/>imaging programs, a CRM"] --> A
   A{{"OpenPMS API<br/>this specification"}} --> S["The practice's server"]
   S --> D[("The practice's<br/>database")]
@@ -37,7 +37,7 @@ checks, no telemetry, nothing that phones home ([more](docs/proposal.md#local-to
 | [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) | The program for Windows, and the database's tables |
 | [OpenPMS-Dental-API-Service](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API-Service) | The practice's server: the one way to the database |
 | **OpenPMS-Dental-API** | The specification that both follow |
-| [OpenPMS-Dental-Web](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-Web) | The web app, being built |
+| [OpenPMS-Dental-Web](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-Web) | The web app, in beta: you can try it now, at your own risk |
 
 ## Development
 
