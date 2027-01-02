@@ -994,8 +994,10 @@ domains:
             changed_by:
               Events:
                 - {Types: [creditcard.*, cardtransaction.*, patient.*, system.screens_changed], By: PatNum}
-                - {Types: [payplan.*, payplancharge.*, payplanlink.*, paysplit.*, procedure.*, adjustment.*], By: PatNum, When: [WithPayPlans]}
-              Also: [Date, Rights]
+                - {Types: [payplan.*, payplancharge.*, payplanlink.*, paysplit.*, claimproc.*, procedure.*, adjustment.*], By: PatNum, When: [WithPayPlans]}
+                - {Types: [procedurecode.*, insplan.*, carrier.*], By: All, When: [WithPayPlans]}
+              Also: [Date, Rights, Preferences]
+              Preferences: [PayPlansVersion, DynamicPayPlanPrepaymentUnearnedType, PrepaymentUnearnedType, AllowPrepayProvider, SalesTaxDoAutomate, SalesTaxPercentage]
             response: SavedCardList
           - name: ""
             scope: item

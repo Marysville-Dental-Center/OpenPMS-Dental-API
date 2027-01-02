@@ -1822,7 +1822,7 @@ Operation: `getPatientOverview` · since 1.0 · permission: `AccountModule` or `
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `EasyHideInsurance`, `RecallTypeSpecialProphy`, `RecallTypeSpecialPerio`, `PayPlansVersion`, `PayPlansBillInAdvanceDays`, `BalancesDontSubtractIns`, `AgingProcLifo`, `PayPlanItemDateShowProc`, `SalesTaxProcCode`, `SalesTaxAdjustmentType`, `SalesTaxPercentage`, `SalesTaxDoAutomate`, `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
+| without an event of its own | a preference changed: `EasyHideInsurance`, `RecallTypeSpecialProphy`, `RecallTypeSpecialPerio`, `PayPlansVersion`, `PayPlansBillInAdvanceDays`, `DynamicPayPlanPrepaymentUnearnedType`, `PrepaymentUnearnedType`, `AllowPrepayProvider`, `BalancesDontSubtractIns`, `AgingProcLifo`, `PayPlanItemDateShowProc`, `SalesTaxProcCode`, `SalesTaxAdjustmentType`, `SalesTaxPercentage`, `SalesTaxDoAutomate`, `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
 
 | Response | Meaning |
 |---|---|

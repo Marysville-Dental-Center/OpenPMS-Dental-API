@@ -6627,6 +6627,9 @@ paths:
         Preferences:
         - PayPlansVersion
         - PayPlansBillInAdvanceDays
+        - DynamicPayPlanPrepaymentUnearnedType
+        - PrepaymentUnearnedType
+        - AllowPrepayProvider
         - BalancesDontSubtractIns
         - AgingProcLifo
         - PayPlanItemDateShowProc
@@ -6947,6 +6950,7 @@ paths:
         - RigorousAccounting
         - AllowPrepayProvider
         - PrepaymentUnearnedType
+        - DynamicPayPlanPrepaymentUnearnedType
         - TpUnearnedType
         - IncomeTransfersTreatNegativeProductionAsIncome
         - SalesTaxDoAutomate
@@ -33739,14 +33743,30 @@ paths:
           - payplancharge.*
           - payplanlink.*
           - paysplit.*
+          - claimproc.*
           - procedure.*
           - adjustment.*
           By: PatNum
           When:
           - WithPayPlans
+        - Types:
+          - procedurecode.*
+          - insplan.*
+          - carrier.*
+          By: All
+          When:
+          - WithPayPlans
         Also:
         - Date
         - Rights
+        - Preferences
+        Preferences:
+        - PayPlansVersion
+        - DynamicPayPlanPrepaymentUnearnedType
+        - PrepaymentUnearnedType
+        - AllowPrepayProvider
+        - SalesTaxDoAutomate
+        - SalesTaxPercentage
     post:
       operationId: createCreditCard
       summary: Add a card to a patient by hand, or a card once more for another recurring charge.
@@ -84165,6 +84185,9 @@ paths:
         - RecallTypeSpecialPerio
         - PayPlansVersion
         - PayPlansBillInAdvanceDays
+        - DynamicPayPlanPrepaymentUnearnedType
+        - PrepaymentUnearnedType
+        - AllowPrepayProvider
         - BalancesDontSubtractIns
         - AgingProcLifo
         - PayPlanItemDateShowProc
@@ -86863,6 +86886,7 @@ paths:
         - RigorousAccounting
         - AllowPrepayProvider
         - PrepaymentUnearnedType
+        - DynamicPayPlanPrepaymentUnearnedType
         - TpUnearnedType
         - IncomeTransfersTreatNegativeProductionAsIncome
         - SalesTaxDoAutomate
@@ -87376,6 +87400,7 @@ paths:
         - RigorousAccounting
         - AllowPrepayProvider
         - PrepaymentUnearnedType
+        - DynamicPayPlanPrepaymentUnearnedType
         - TpUnearnedType
         - IncomeTransfersTreatNegativeProductionAsIncome
         - SalesTaxDoAutomate
@@ -89119,6 +89144,10 @@ paths:
         - Rights
         - Preferences
         Preferences:
+        - PayPlansVersion
+        - DynamicPayPlanPrepaymentUnearnedType
+        - PrepaymentUnearnedType
+        - AllowPrepayProvider
         - SalesTaxDoAutomate
         - SalesTaxPercentage
   /payplans/NewEdit:
@@ -117542,14 +117571,33 @@ paths:
           By: Key
         - Types:
           - document.*
+          - payplan.*
+          - payplancharge.*
+          - payplanlink.*
+          - paysplit.*
+          - claimproc.*
+          - procedure.*
+          - adjustment.*
           - patient.updated
           - patient.deleted
           - patient.family_changed
           - patient.balances_updated
           - system.screens_changed
           By: PatNum
+        - Types:
+          - procedurecode.*
+          By: All
         Also:
         - Rights
+        - Preferences
+        Preferences:
+        - PayPlansVersion
+        - PayPlansBillInAdvanceDays
+        - DynamicPayPlanPrepaymentUnearnedType
+        - PrepaymentUnearnedType
+        - AllowPrepayProvider
+        - SalesTaxDoAutomate
+        - SalesTaxPercentage
   /statements/{StatementNum}/EmailPreview:
     get:
       operationId: previewStatementEmail

@@ -130,7 +130,7 @@ domains:
                 - {Types: [deposit.*, reconcile.*, transaction.*, journalentry.*, account.*, recurringcharge.*, insplan.*, carrier.*, clinic.*, procedurecode.*, definition.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxPercentage, SalesTaxAdjustmentType, EasyNoClinics]
+              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, DynamicPayPlanPrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxPercentage, SalesTaxAdjustmentType, EasyNoClinics]
             response: PaymentEditWindow
             response_description: The payment's window.
           - name: NewEdit
@@ -1188,7 +1188,7 @@ domains:
                 - {Types: [payplan.*, payplancharge.*, payplanlink.*, paysplit.*, claimproc.*, procedure.*, adjustment.*, patient.updated, patient.deleted], By: PatNum}
                 - {Types: [procedurecode.*], By: All}
               Also: [Date, Rights, Preferences]
-              Preferences: [SalesTaxDoAutomate, SalesTaxPercentage]
+              Preferences: [PayPlansVersion, DynamicPayPlanPrepaymentUnearnedType, PrepaymentUnearnedType, AllowPrepayProvider, SalesTaxDoAutomate, SalesTaxPercentage]
             response: PayPlanFigureList
             response_description: The plans.
           - name: Edit
@@ -2602,8 +2602,10 @@ domains:
             changed_by:
               Events:
                 - {Types: [statement.*], By: Key}
-                - {Types: [document.*, patient.updated, patient.deleted, patient.family_changed, patient.balances_updated, system.screens_changed], By: PatNum}
-              Also: [Rights]
+                - {Types: [document.*, payplan.*, payplancharge.*, payplanlink.*, paysplit.*, claimproc.*, procedure.*, adjustment.*, patient.updated, patient.deleted, patient.family_changed, patient.balances_updated, system.screens_changed], By: PatNum}
+                - {Types: [procedurecode.*], By: All}
+              Also: [Rights, Preferences]
+              Preferences: [PayPlansVersion, PayPlansBillInAdvanceDays, DynamicPayPlanPrepaymentUnearnedType, PrepaymentUnearnedType, AllowPrepayProvider, SalesTaxDoAutomate, SalesTaxPercentage]
             response: StatementEditWindow
             response_description: The statement's window.
           - name: EmailPreview
@@ -3350,7 +3352,7 @@ domains:
                 - {Types: [insplan.*, benefit.*, carrier.*, definition.*, procedurecode.*, displayfield.*, deflink.*, patfielddef.*, discountplan.*, codegroup.*, covcat.*, covspan.*, feesched.*, provider.*, program.*, programproperty.*, referencedata.forksettings.changed], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PayPlansVersion, PayPlansBillInAdvanceDays, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, SalesTaxPercentage, SalesTaxDoAutomate, OrthoDefaultMonthsTreat, OrthoDebondProcCompletedSetsMonthsTreat, OrthoClaimUseDatePlacement, OrthoAutoProcCodeNum, OrthoPlacementProcsList, InsChecksFrequency, TreatPlanSortByTooth, PracticeDefaultProv, EnterpriseHygProcUsePriProvFee, MedicalFeeUsedForNewProcs, InsPpoAlwaysUseUcrFee, InsPPOsecWriteoffs, InsPlanUseUcrFeeForExclusions, InsPlanExclusionsMarkDoNotBillIns, InsPlansZeroWriteOffsOnAnnualMax, InsPlansZeroWriteOffsOnFreqOrAging, InsEstRecalcReceived, ClaimProcsAllowedToBackdate, FixedBenefitBlankLikeZero, InsOutOfNetworkBlankLikeZero, CoPay_FeeSchedule_BlankLikeZero, LanguageAndRegion, PatientDOBMasked, PatientSSNMasked, TitleBarShowSpecialty]
+              Preferences: [PayPlansVersion, PayPlansBillInAdvanceDays, DynamicPayPlanPrepaymentUnearnedType, PrepaymentUnearnedType, AllowPrepayProvider, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, SalesTaxPercentage, SalesTaxDoAutomate, OrthoDefaultMonthsTreat, OrthoDebondProcCompletedSetsMonthsTreat, OrthoClaimUseDatePlacement, OrthoAutoProcCodeNum, OrthoPlacementProcsList, InsChecksFrequency, TreatPlanSortByTooth, PracticeDefaultProv, EnterpriseHygProcUsePriProvFee, MedicalFeeUsedForNewProcs, InsPpoAlwaysUseUcrFee, InsPPOsecWriteoffs, InsPlanUseUcrFeeForExclusions, InsPlanExclusionsMarkDoNotBillIns, InsPlansZeroWriteOffsOnAnnualMax, InsPlansZeroWriteOffsOnFreqOrAging, InsEstRecalcReceived, ClaimProcsAllowedToBackdate, FixedBenefitBlankLikeZero, InsOutOfNetworkBlankLikeZero, CoPay_FeeSchedule_BlankLikeZero, LanguageAndRegion, PatientDOBMasked, PatientSSNMasked, TitleBarShowSpecialty]
             response: AccountModule
             response_description: The account screen's data.
           - name: Aging
@@ -3422,7 +3424,7 @@ domains:
                 - {Types: [definition.*, procedurecode.*, clinic.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxPercentage, SalesTaxAdjustmentType, EasyNoClinics]
+              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, DynamicPayPlanPrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxPercentage, SalesTaxAdjustmentType, EasyNoClinics]
             response: AccountCharges
             response_description: The charges with what is left on them.
           - name: BillingHome

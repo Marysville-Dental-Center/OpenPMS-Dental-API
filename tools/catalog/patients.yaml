@@ -590,7 +590,7 @@ domains:
                 - {Types: [task.created, task.updated, task.deleted, insplan.*, benefit.*, carrier.*, definition.*, procedurecode.*, discountplan.*, codegroup.*, covcat.*, covspan.*, feesched.*, provider.*, referencedata.forksettings.changed, forms.rule.*, eformdef.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [EasyHideInsurance, RecallTypeSpecialProphy, RecallTypeSpecialPerio, PayPlansVersion, PayPlansBillInAdvanceDays, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, SalesTaxPercentage, SalesTaxDoAutomate, LanguageAndRegion, PatientDOBMasked, PatientSSNMasked]
+              Preferences: [EasyHideInsurance, RecallTypeSpecialProphy, RecallTypeSpecialPerio, PayPlansVersion, PayPlansBillInAdvanceDays, DynamicPayPlanPrepaymentUnearnedType, PrepaymentUnearnedType, AllowPrepayProvider, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, SalesTaxPercentage, SalesTaxDoAutomate, LanguageAndRegion, PatientDOBMasked, PatientSSNMasked]
             response: PatientOverview
             response_description: The parts that were asked for and that the caller may see.
           - name: SetGuarantor

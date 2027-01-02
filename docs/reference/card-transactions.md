@@ -740,9 +740,11 @@ Operation: `listCreditCards` · since 1.0 · permission: `AccountModule`
 | May have changed after | Which |
 |---|---|
 | `creditcard.*`, `cardtransaction.*`, `patient.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
-| `payplan.*`, `payplancharge.*`, `payplanlink.*`, `paysplit.*`, `procedure.*`, `adjustment.*` | of a patient in `Covers.PatNums`, only with `WithPayPlans` |
+| `payplan.*`, `payplancharge.*`, `payplanlink.*`, `paysplit.*`, `claimproc.*`, `procedure.*`, `adjustment.*` | of a patient in `Covers.PatNums`, only with `WithPayPlans` |
+| `procedurecode.*`, `insplan.*`, `carrier.*` | any, only with `WithPayPlans` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PayPlansVersion`, `DynamicPayPlanPrepaymentUnearnedType`, `PrepaymentUnearnedType`, `AllowPrepayProvider`, `SalesTaxDoAutomate`, `SalesTaxPercentage` |
 
 | Response | Meaning |
 |---|---|
